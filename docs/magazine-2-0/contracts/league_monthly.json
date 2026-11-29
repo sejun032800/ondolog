@@ -7,10 +7,11 @@
     "min": 1,
     "max": 2,
     "note": "기획서 1절 #5 \"1~2면\". CORNER_LAYOUT 3-5(1~2) · 3-6(2~3)과 다름 - open_questions",
-    "r158": "pages.max 2 유지(R157-8 g · R158-9) - 디자인 요청 3(2 → 3)은 받지 않음. 능력치 배분은 2면 안"
+    "r158": "pages.max 2 유지(R157-8 g · R158-9) - 디자인 요청 3(2 → 3)은 받지 않음. 능력치 배분은 2면 안",
+    "a2": "m20-a2 ⑦: 스코어보드 1 + 해설 1 = 2면 고정. 해설 면이 넘치면 변동 항목을 뒤에서부터(가장 작은 변동부터) 빼고 발행 노트 \"싣지 않은 것\"에 적는다(F4 되받기 - measure.json v2 league-report · 열쇠 lg:n). 원문 인용은 자르지 않는다"
   },
   "publish_condition": "채팅이 있는 주가 2주 이상 (기획서 1절 #5)",
-  "skip_note": "TBD - 기획서에 문장 없음",
+  "skip_note": "메인 세션 안(m20-a2 · PM 확인): 성격 정보 없음 = \"성격 정보가 아직 없어 싣지 않았습니다\"(두 사람의 결과 같은 문장) · 채팅 주 2주 미만 = \"대화가 오간 주가 두 주보다 적어 싣지 않았습니다\" - 발행 노트 \"연애리그 — 이유\" 한 줄(render/league20.py)",
   "llm_calls": 1,
   "base_structure": "docs/ONDOLOG_CORNER_CONTENT.md §4 LeagueWeeklyPayload · §5 LeagueMonthlyPayload",
   "fields": [
@@ -18,42 +19,44 @@
       "path": "payload.current.cards[2]",
       "type": "array(2)",
       "shape": "{name, ovr, ovrDeltaText, stats}",
-      "source": "TBD 엔진(A2) - 그달 마지막 주 카드(문법에 [last]가 없어 따로)",
+      "source": "src/engine/leagueSeason.ts computeLeagueSeason - 그달 마지막 주 카드(weeklyCards 마지막과 같은 값) · 렌더러가 ovrDelta → ovrDeltaText(\"지난주보다 ▲2\" · \"지난주와 같음\")",
       "r158": "R158-9 추가 수락"
     },
     {
       "path": "payload.matchReport",
       "type": "object",
       "shape": "{weekLabel, items[11]{term,label,valueText,measured}}",
-      "source": "TBD 엔진(A2) - 마지막 주 매치 리포트",
-      "r158": "R158-9 추가 수락"
+      "source": "src/engine/leagueSeason.ts computeMatchReport(마지막 주 · LLM 0) - 항목 key · term · label · valueText · measured · held",
+      "r158": "R158-9 추가 수락",
+      "a2": "판정 금지 점검(위임 ④): fouls · yellow_cards · final_score · late_winner · var_review · offside는 ⑨ PM 결정 전 held(label \"\" · valueText null · measured false - 자리만). 나머지 5개는 v0 산출식(⑨ 보고)"
     },
     {
       "path": "payload.season.weekCount",
       "type": "number",
-      "source": "그달 주 수(KST) - TBD 엔진 함수 없음",
+      "source": "src/engine/leagueSeason.ts splitLeagueWeeks(LEAGUE_WEEKS_V0 - 월요일 시작 · KST · 그달 안 날만 · 4일 미만 첫/끝 주는 옆 주에 붙임) → 4 또는 5",
       "deterministic": true,
       "required": true,
       "range": [
-        2,
-        6
-      ]
+        4,
+        5
+      ],
+      "range_note": "production 기준. compressed(시험 전용)는 하루 = 한 주"
     },
     {
       "path": "payload.weeklyCards[]",
       "type": "array",
-      "source": "DB stat_snapshots(period_type=weekly) (008_metrics.sql:29)",
+      "source": "호 생성 때 그달 메시지로 주마다 다시 계산(새 표 0 - stat_snapshots에 쓰지 않음) · src/engine/leagueSeason.ts seasonFromObservationInputs",
       "deterministic": true,
       "required": true,
       "count": {
-        "min": 2,
-        "max": 6
+        "min": 4,
+        "max": 5
       }
     },
     {
       "path": "payload.weeklyCards[].cards[].stats",
       "type": "object",
-      "source": "src/engine/leagueStats.ts:147 computeSixStats",
+      "source": "src/engine/leagueStats.ts computeSixStats(사전값) + leagueSeason.ts 관측 · 수축(⑨ 승인 전 꺼짐 - 사전값 그대로)",
       "deterministic": true,
       "required": true,
       "range": [
@@ -65,7 +68,7 @@
     {
       "path": "payload.weeklyCards[].cards[].ovr",
       "type": "number",
-      "source": "src/engine/leagueStats.ts:203 computeOvrRawScore -> src/engine/normPercentile.ts:143 lookupCompositePercentile -> src/engine/leagueStats.ts:267 mapPercentileToOvr",
+      "source": "src/engine/leagueSeason.ts ovrOf = leagueStats.computeOvrRawScore(정수 스탯) → normPercentile.lookupCompositePercentile → leagueStats.mapPercentileToOvr",
       "deterministic": true,
       "required": true,
       "range": [
@@ -78,15 +81,14 @@
     {
       "path": "payload.weeklyCards[].cards[].shrunk",
       "type": "boolean",
-      "source": "TBD: leagueStats.shrinkage v0 (UNRESOLVED)",
+      "source": "src/engine/leagueSeason.ts - 그 카드의 스탯 중 채팅 관측으로 고친 것이 있는가. ⑨ 승인 전 늘 false(UNRESOLVED leagueStats.shrinkage 그대로)",
       "deterministic": true,
-      "required": true,
-      "trace": "채팅 관측으로 스탯을 갱신하는 함수가 아직 없다"
+      "required": true
     },
     {
       "path": "payload.weeklyCards[].matchReport.items[]",
       "type": "array",
-      "source": "DB match_reports.metrics (008_metrics.sql:84) - 산출 엔진 없음(TBD MASTER 17-3)",
+      "source": "마지막 주만 payload.matchReport(R158-9) - 주마다 리포트는 싣지 않음(2.0 뒤 주간 발행 트랙)",
       "deterministic": true,
       "required": true,
       "count": {
@@ -98,7 +100,7 @@
     {
       "path": "payload.statChanges[]",
       "type": "array",
-      "source": "stat_snapshots.delta + llm 해설",
+      "source": "src/engine/leagueSeason.ts statChangeFacts(시즌 시작 사전값 → 마지막 주 · |증감| 큰 순서 · 동점은 스탯 순서 → a 먼저 · 최대 3) + 변동 해설 LLM 1회(supabase/functions/_shared/corners/leagueMonthly.ts). 변동 0개면 LLM 0",
       "deterministic": false,
       "required": true,
       "count": {
@@ -115,38 +117,40 @@
       "max_chars": 120,
       "tone": "합니다체",
       "checks": [
-        "말투(84-c)",
-        "숫자·시각 대조(84-c)",
+        "말투 합니다체(84-c)",
+        "숫자 · 날짜 대조 - 그 항목의 숫자와 근거 주의 날짜만(근거 밖 날짜 실패)",
         "요일(84-c)",
-        "금지어"
+        "금지어(정책어)",
+        "태도 · 의지 · 성의 낱말(LEAGUE_ATTITUDE_WORDS)",
+        "별지 금지 낱말(질투 · 집착 · 신경성)"
       ],
       "extra_rule": "상황 귀속 · 태도 지목 금지 · 근거 없으면 생성 안 함 (MASTER 17-3 변동 해설 규격)"
     },
     {
       "path": "payload.statChanges[].evidence[]",
       "type": "array",
-      "source": "DB messages(원문 발췌) · 지표",
+      "source": "근거 주(관측이 증감 방향으로 사전에서 가장 멀리 간 채팅 주) · 지표 값 + 인용 1줄(있으면)",
       "deterministic": true,
       "required": true,
       "count": {
         "min": 1,
-        "max": 3
+        "max": 1
       }
     },
     {
       "path": "payload.statChanges[].evidence[].excerpt",
       "type": "string",
-      "source": "DB messages.body",
+      "source": "DB messages.body - LLM이 근거 주 · 그 사람의 후보(60자 이하 · 최대 12줄) 가운데 id로 고르고 골격이 원문을 채움",
       "deterministic": true,
       "required": false,
       "original": true,
-      "original_rule": "원문 불변 · 자르지 않음(R29-3)",
-      "input_limit_suggestion": "채팅 입력 상한 그대로"
+      "original_rule": "원문 불변 · 자르지 않음(R29-3) · 다정한 말들과 같은 다툼 · 화해 맥락 제외 검사(R158-11 - 같은 제외 문장 + conflict 자기 점검 → true면 뺌). 통과 줄이 없으면 null(날짜 + 지표만)",
+      "input_limit_suggestion": "LEAGUE_EXCERPT_MAX_CHARS 60(넘는 줄은 후보에서 뺌 - 메인 세션 안)"
     },
     {
-      "path": "payload.statBreakdown[].contributions[].share",
+      "path": "payload.statBreakdown[].parts.{a,b}[].share",
       "type": "number",
-      "source": "src/engine/leagueStats.ts:147 computeSixStats 가중치",
+      "source": "src/engine/leagueSeason.ts statBreakdown(17-3 ③ - 가중 기여 ÷ 합 · 관측 반영 뒤에는 \"이번 달 대화\" 몫 w 추가). 지면 한 줄 = 기여가 가장 큰 재료(a.top · b.top - \"외향성이 40%\" · 50%는 \"절반\")",
       "deterministic": true,
       "required": true,
       "range": [
@@ -159,10 +163,38 @@
     {
       "path": "payload.publishMode",
       "type": "string",
-      "source": "app_config publish.mode (010_app_config.sql:15 시드는 compressed)",
+      "source": "엔진 상수 production(기획서 2절 5. - 운영 production · compressed는 시험만). app_config publish.mode는 읽지 않음",
       "deterministic": true,
       "required": true,
       "sample_value": "production"
+    },
+    {
+      "path": "payload.coeffVersion",
+      "type": "string",
+      "source": "⑨ 승인 전 league_prior_only · 승인 뒤 league_v0",
+      "deterministic": true,
+      "required": true
+    },
+    {
+      "path": "payload.normVersion",
+      "type": "string",
+      "source": "norm-synthetic-v3(호출부가 규준 파일 주입 - MASTER 10-8-3)",
+      "deterministic": true,
+      "required": true
+    },
+    {
+      "path": "payload.chatApplied",
+      "type": "boolean",
+      "source": "관측 · 수축이 켜졌는가(⑨ 전 false - 지면 \"채팅 반영 전\")",
+      "deterministic": true,
+      "required": true
+    },
+    {
+      "path": "payload.seasonTrend[]",
+      "type": "array",
+      "source": "시즌 개요(결정론) - 주마다 두 사람 OVR · 채팅 주 · 먼저 말 건 비율(채팅 주만). 승/무/패 0(④ 결정 전)",
+      "deterministic": true,
+      "required": true
     }
   ],
   "sample": {
@@ -195,12 +227,19 @@
     }
   },
   "open_questions": [
-    "shrinkage v0: 사전 분산은 규준 파일(stats.*.stdDev)에 있으나, 채팅 관측으로 스탯을 갱신하는 관측식 자체가 없다(leagueStats.ts:14 \"구현하지 않음\")",
-    "매치 리포트 11항목 산출 엔진이 없다(점유율 · 티키타카 등 실측 항목 포함) - 2.0-A 범위에 넣을지",
-    "별지 쪽 수: 기획서 1~2면 vs CORNER_LAYOUT 주간 1~2 + 월간 2~3면",
-    "positionCode 네이밍 체계 미확정(CORNER_CONTENT §10) - 2.0에서 null 유지 여부",
-    "app_config publish.mode 시드가 compressed - 운영 값은 원격(읽지 않음), 기획서는 production",
-    "스킵 시 발행 노트 문장이 기획서에 없다"
+    "shrinkage v0 · 관측 앵커 - ⑨ PM 승인 대상(LEAGUE_V0_PROPOSAL)",
+    "매치 리포트 held 6항목 (가)/(나) - ⑨ PM 결정",
+    "positionCode 네이밍 체계 미확정(CORNER_CONTENT §10) - 2.0에서 null 유지(지면에 싣지 않음)",
+    "빠짐 문장(채팅 주 부족) - 메인 세션 안 PM 확인",
+    "틀 league-board.html 지면 검사 3건(렌더 PC) - 디자인 묶음 6"
   ],
-  "common_rules": "contracts/README.md"
+  "common_rules": "contracts/README.md",
+  "a2_implemented": {
+    "by": "m20-a2 (2026-11-29) - ⑨ 멈춤(v0 숫자 · 매치 리포트 표현 PM 승인 전)",
+    "stored_at": "corners(corner_type league_monthly · seq 7) content",
+    "engine": "src/engine/leagueSeason.ts · src/types/corners/storedContent.ts LeagueMonthlyPayloadSchema",
+    "render": "render/league20.py (뒤표지 뒤 별지 2면 · 폴리오 \"별지 1 · 2\" · 목차 밖)",
+    "att_label": "ATT 표시 이름 \"애정 확인\"(R158-10). 틀 league-board.html의 고정 문구 \"질투 · 집착력\"은 렌더러가 바꿔 넣음(디자인 묶음 6 전까지 - render/league20.py ATT_LABEL_FIX)",
+    "known_blocker": "렌더 PC에서 틀 league-board.html 자체(틀 견본 그대로도)가 지면 검사 3건(머리 상자 overset 3px · OVR 숫자 ∩ \"OVR\" 글자 겹침 2) - 렌더 gate 실패. 디자인 틀 수정 필요(⑨ 보고 · PM)"
+  }
 }

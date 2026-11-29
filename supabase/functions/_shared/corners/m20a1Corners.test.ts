@@ -20,7 +20,7 @@ const FACTS: LoveDnaFactsInput = {
     { key: 'c', label: '성실성', a: 70, b: 40, gap: 30, relation: 'apart' },
     { key: 'e', label: '외향성', a: 80, b: 20, gap: 60, relation: 'apart' },
     { key: 'a', label: '우호성', a: 50, b: 50, gap: 0, relation: 'close' },
-    { key: 'n', label: '신경성', a: 40, b: 45, gap: 5, relation: 'close' },
+    { key: 'n', label: '감정의 진폭', a: 40, b: 45, gap: 5, relation: 'close' },
   ],
   sternberg: { intimacy: { a: 70, b: 70, shared: 70 }, passion: { a: 60, b: 30, shared: 30 }, commitment: { a: 80, b: 60, shared: 60 } },
   attachment: { a: 'secure', b: 'avoidant' },

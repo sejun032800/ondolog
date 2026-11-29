@@ -44,6 +44,7 @@ import { sweetWordsModule } from '../../supabase/functions/_shared/corners/sweet
 import { thisMonthModule } from '../../supabase/functions/_shared/corners/thisMonth.ts'
 import { loveDnaModule, type LoveDnaInput } from '../../supabase/functions/_shared/corners/loveDna.ts'
 import { roughGuessModule, type RoughGuessInput } from '../../supabase/functions/_shared/corners/roughGuess.ts'
+import { leagueModule, leagueResponseSpec, type LeagueInput } from '../../supabase/functions/_shared/corners/leagueMonthly.ts'
 import { assembleIssueExtras } from '../../supabase/functions/_shared/extrasAssembly.ts'
 import { periodLabelOf } from '../../supabase/functions/_shared/periodLabel.ts'
 import { NEW_PAGE_TITLES } from '../../src/types/corners/cornerTitles.ts'
@@ -58,6 +59,10 @@ import {
 import { computeChatMetrics } from '../../src/engine/chatMetrics.ts'
 import { computeLoveDnaFacts } from '../../src/engine/loveDna.ts'
 import { computeRoughGuess } from '../../src/engine/roughGuess.ts'
+// 2.0-A2 연애리그 별지(위임 `m20-a2` ⑧) - 관측 · 수축은 ⑨ PM 승인 전 꺼짐(`LEAGUE_COEFFICIENTS = null`)
+import { LEAGUE_COEFFICIENTS, computeLeagueSeason, splitLeagueWeeks, type LeagueCoefficients, type LeagueSeasonResult } from '../../src/engine/leagueSeason.ts'
+import type { NormData } from '../../src/engine/normPercentile.ts'
+import { leagueInputOf } from './leagueInput.ts'
 import type { CoupleProfiles } from '../../src/engine/coupleProfile.ts'
 import { kstDayKey } from '../../src/engine/temperature.ts'
 import {
@@ -101,17 +106,20 @@ import {
   sampleSweetWords,
   sampleLoveDna,
   sampleRoughGuess,
+  sampleLeague,
   sampleThisMonth,
 } from './sampleOutputs.ts'
 
 type CornerKind = 'date_archive' | 'sweet_words' | 'this_month'
 /** 2.0-A1(위임 `m20-a1`): 두 사람의 결 · 어림짐작(LLM 1회씩) · 부록(LLM 0 - 부속 3종 · 발행 노트 재료 포함). */
 type Corner20Kind = 'love_dna' | 'rough_guess' | 'appendix'
-type ReportCornerKind = CornerKind | Corner20Kind
+/** 2.0-A2(위임 `m20-a2`): 연애리그 별지(변동 해설 LLM 0~1회). 지면 순서 seq는 2.0-A1 코너 뒤(7). */
+type LeagueKind = 'league_monthly'
+type ReportCornerKind = CornerKind | Corner20Kind | LeagueKind
 
 /** LLM 경로 코너 하나(3코너 표와 2.0 표가 같은 모양). */
 interface LlmCornerEntry {
-  readonly kind: CornerKind | Exclude<Corner20Kind, 'appendix'>
+  readonly kind: CornerKind | Exclude<Corner20Kind, 'appendix'> | LeagueKind
   readonly module: CornerModule<any, any, any>
   readonly sampleOf: (input: any) => unknown
 }
@@ -146,6 +154,9 @@ export const LOVE_DNA_ENTRY: LlmCornerEntry = { kind: 'love_dna', module: loveDn
 export const ROUGH_GUESS_ENTRY: LlmCornerEntry = { kind: 'rough_guess', module: roughGuessModule, sampleOf: sampleRoughGuess }
 /** 부록(LLM 0) 행의 `engine_version`. */
 export const SUPPLEMENTS_ENGINE_VERSION = 'm20-a1-supplements-v1'
+export const LEAGUE_ENTRY: LlmCornerEntry = { kind: 'league_monthly', module: leagueModule, sampleOf: sampleLeague }
+/** 리그 별지를 변동 해설 없이(변동 0개 - LLM 0) 저장한 행의 `engine_version`. */
+export const LEAGUE_ENGINE_VERSION = 'm20-a2-league-v1'
 
 export interface Magazine20Summary {
   readonly personality: { readonly a: boolean; readonly b: boolean }
@@ -153,6 +164,8 @@ export interface Magazine20Summary {
   readonly chatSessions: number
   readonly loveDna: 'material' | 'no_personality'
   readonly roughGuess: 'material' | 'no_personality' | 'little_chat'
+  /** 2.0-A2 리그 별지 - 재료 · 빠짐 사유 · 주 수(절대량 0). 규준이 주입되지 않은 실행이면 null(리그 행을 만들지 않음). */
+  readonly league: { readonly status: 'material' | 'no_personality' | 'little_chat'; readonly weekCount: number; readonly chatWeekCount: number; readonly chatApplied: boolean; readonly changes: number } | null
 }
 
 /** 지난 달 호의 두 사람의 결 일치율(저장된 코너 값). 없으면 null(첫 호). */
@@ -211,6 +224,13 @@ export interface LiveDeps {
    * `resolvePhoneTestCouple` 말고 이 값을 채우는 곳은 없다.
    */
   readonly phoneTestCoupleId?: string | null
+}
+
+/** 2.0-A2 리그 별지 의존성. 규준 파일은 호출부가 주입한다(MASTER 10-8-3) - CLI는 `src/engine/data/norm-synthetic-v3.json`을 읽어 넘긴다. */
+export interface LeagueDeps {
+  readonly norm: NormData
+  /** **시험 전용**(관측을 켠 v0 안으로 경로를 시험할 때). CLI는 넘기지 않는다 - 없으면 `LEAGUE_COEFFICIENTS`(⑨ 전 null). */
+  readonly coefficientsForTest?: LeagueCoefficients
 }
 
 /** 실제 모드로 저장한 코너 행의 `engine_version` 앞머리(뒤에 모델 id). 샘플(`SAMPLE_ENGINE_VERSION`)과 구별한다. */
@@ -286,14 +306,14 @@ function assertDateString(value: string, name: string): void {
 
 /** 샘플 모드(기존 이름 그대로 - 실제 모드는 `generateIssue`에 `mode: 'live'`). */
 export function generateSampleIssue(
-  deps: { readonly store: OpsStore; readonly media: MediaStore },
+  deps: { readonly store: OpsStore; readonly media: MediaStore; readonly league?: LeagueDeps },
   params: GenerateParams,
 ): Promise<GenerateReport> {
   return generateIssue(deps, { ...params, mode: 'sample' })
 }
 
 export async function generateIssue(
-  deps: { readonly store: OpsStore; readonly media: MediaStore; readonly live?: LiveDeps },
+  deps: { readonly store: OpsStore; readonly media: MediaStore; readonly live?: LiveDeps; readonly league?: LeagueDeps },
   params: GenerateParams,
 ): Promise<GenerateReport> {
   const { store, media } = deps
@@ -600,6 +620,21 @@ export async function generateIssue(
     const metrics = computeChatMetrics(extras.chatEvents, extras.people)
     const periodEnd = inclusiveEndDate(params.periodEndExclusive)
 
+    // 2.0-A2 리그 별지 - 그달 메시지로 주마다 다시 계산(새 표 0). 규준이 주입된 실행만(`deps.league`). 부록 발행 노트 재료에 주 수를 싣는다
+    const league: LeagueSeasonResult | null =
+      deps.league === undefined
+        ? null
+        : computeLeagueSeason({
+            profiles,
+            people: extras.people,
+            events: extras.chatEvents,
+            periodStart: params.periodStart,
+            periodEndExclusive: params.periodEndExclusive,
+            mode: 'production',   // 기획서 2절 5. - 운영은 production · compressed는 엔진 시험에서만
+            norm: deps.league.norm,
+            coefficients: deps.league.coefficientsForTest ?? LEAGUE_COEFFICIENTS,
+          })
+
     // 2.0 코너 행(없는 것만). 지면 순서 seq는 3코너 뒤(4 · 5 · 6).
     for (const [index, kind] of CORNER_20_ORDER.entries()) {
       if (!rows.has(kind)) {
@@ -686,6 +721,10 @@ export async function generateIssue(
             chatMessages: metrics.messageCount,
             chatMetricsVersion: metrics.version,
             photosCollected: assembled.photos.length,
+            // 2.0-A2 리그 재료(주 수만). 규준이 주입되지 않은 실행이면 칸 없음
+            ...(league === null
+              ? {}
+              : { league: { weekCount: league.ok ? league.facts.weekCount : weeksOfLeague(params), chatWeekCount: league.ok ? league.facts.chatWeekCount : league.chatWeekCount, chatApplied: league.ok && league.facts.chatApplied } }),
           },
       }
       // 결정론 값도 정식 검증 길(`validateCornerResponse` - 금지 키 · Zod · 파생 · 저장 스키마 · 브랜드)로만 저장한다(브랜드 캐스트 0).
@@ -695,12 +734,51 @@ export async function generateIssue(
       regenerated = true
       reports.push({ cornerType: 'appendix', cornerId: appendixRow.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
     }
+
+    // ── 2.0-A2 연애리그 별지(seq 7) - 변동 0개면 LLM 0(같은 검증 길로 저장) · 있으면 변동 해설 LLM 1회(CostMeter · 시간 · 요청 4키는 같은 길) ──
+    let leagueSummary: Magazine20Summary['league'] = null
+    if (league !== null) {
+      if (!rows.has('league_monthly')) {
+        rows.set(
+          'league_monthly',
+          await store.insertCorner({
+            couple_id: params.coupleId,
+            issue_id: issue.id,
+            corner_type: 'league_monthly',
+            seq: CORNER_TABLE.length + CORNER_20_ORDER.length + 1,
+            period_start: params.periodStart,
+            period_end: periodEnd,
+          }),
+        )
+      }
+      const leagueRow = rows.get('league_monthly') as CornerRow
+      const leagueInput: LeagueInput = leagueInputOf(league, extras.people, extras.chatEvents, assembled.messages)
+      const leagueNow = (await store.listCorners(issue.id)).find((c) => c.id === leagueRow.id) ?? leagueRow
+      if (leagueInput.facts !== null && leagueInput.changes.length === 0 && leagueNow.status !== 'ready' && leagueNow.status !== 'published') {
+        // 변동 0개(⑨ 전 = 관측 끔 → 늘 여기) - 해설할 것이 없어 LLM 0. 결정론 값도 정식 검증 길로만 저장한다(브랜드 캐스트 0)
+        const validated = validateCornerResponse(JSON.stringify({ changes: [] }), leagueResponseSpec(leagueInput, context), context, [])
+        if (!validated.ok) throw new OpsStopError(`리그 content가 검증을 통과하지 못했다 (${validated.reason}) - 엔진 결과를 확인`)
+        await saveCornerSuccess(store.cornersTable, { cornerId: leagueRow.id, content: validated.content, coeffBundle: undefined, generationAttempts: 0, engineVersion: LEAGUE_ENGINE_VERSION })
+        regenerated = true
+        reports.push({ cornerType: 'league_monthly', cornerId: leagueRow.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+      } else if (leagueInput.facts !== null && leagueInput.changes.length === 0) {
+        reports.push({ cornerType: 'league_monthly', cornerId: leagueRow.id, outcome: 'kept_ready', status: leagueNow.status, skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+      } else {
+        // 재료가 없으면(빠짐) 골격의 선행 검사가 호출 전에 멈춘다(`insufficient_input` - 클라이언트를 만들지 않음)
+        reports.push(await runLlmCorner(LEAGUE_ENTRY, leagueNow, leagueInput, true))
+      }
+      leagueSummary = league.ok
+        ? { status: 'material', weekCount: league.facts.weekCount, chatWeekCount: league.facts.chatWeekCount, chatApplied: league.facts.chatApplied, changes: leagueInput.changes.length }
+        : { status: league.skip, weekCount: weeksOfLeague(params), chatWeekCount: league.chatWeekCount, chatApplied: false, changes: 0 }
+    }
+
     magazine20 = {
       personality: { a: profiles.a !== null, b: profiles.b !== null },
       chatMessages: metrics.messageCount,
       chatSessions: metrics.sessionCount,
       loveDna: dna.ok ? 'material' : dna.skip,
       roughGuess: guess.ok ? 'material' : guess.skip,
+      league: leagueSummary,
     }
   }
 
@@ -739,6 +817,11 @@ export async function generateIssue(
     media: mediaReport,
     magazine20,
   }
+}
+
+/** 리그가 빠진 호의 주 수(발행 노트 재료) - 엔진의 주 나누기 그대로. */
+function weeksOfLeague(params: GenerateParams): number {
+  return splitLeagueWeeks(params.periodStart, params.periodEndExclusive, 'production').length
 }
 
 /** 17-1 저장 content의 기사들이 가리키는 데이트 ID(실린 데이트, 17-0-10-E). */

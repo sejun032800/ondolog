@@ -120,8 +120,16 @@
   "design_request_pending_pm": {
     "note": "2.0-D(ROADMAP r158) - 디자인 v2.0.0 README §10 ③ 필드 요청 중 PM이 아직 정하지 않은 것. 엔진 · 저장은 바꾸지 않았다. PE가 PM에게 올림",
     "items": [
-      "answers[]{name, own, partnerName, predictedByPartner} - 지면은 그 사람의 답 + 상대가 짐작한 그 사람의 답을 짝지어 실음(렌더러가 짝 바꾸기)",
-      "pages.max 3(문항 단위 되받기) - R158-5(우리 사이 2→1면)와 어긋남: 2가 맞음, 확인용"
+      "answers[]{name, own, partnerName, predictedByPartner} - 지면은 그 사람의 답 + 상대가 짐작한 그 사람의 답을 짝지어 실음(렌더러가 짝 바꾸기)"
+    ]
+  },
+  "decided": {
+    "basis": "ROADMAP r160 R160-5 (m20-a2 ⓪ 0-3)",
+    "items": [
+      {
+        "request": "pages.max 3(문항 단위 되받기) - R158-5(우리 사이 2→1면)와 어긋남: 2가 맞음, 확인용",
+        "decision": "pages.max = 2 (R158-5 ⑥ 그대로 · 디자인 요청 3은 받지 않음)"
+      }
     ]
   }
 }

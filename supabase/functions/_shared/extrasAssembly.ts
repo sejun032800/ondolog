@@ -31,6 +31,9 @@ export interface ExtrasPersonProfile {
   readonly attachAnxiety: number
   readonly attachAvoidance: number
   readonly attachment: 'secure' | 'anxious' | 'avoidant' | 'fearful'
+  /** 2.0-A2 리그 - 5문항 Q1 · Q2 원 응답(없으면 null). */
+  readonly q1: 'A' | 'B' | 'C' | null
+  readonly q2: 'A' | 'B' | 'C' | null
 }
 
 /** `src/engine/chatMetrics.ts` `ChatEvent`와 같은 모양. */
@@ -106,6 +109,12 @@ function assertCouple(rows: readonly AssemblyRow[], table: string, coupleId: str
 
 const ATTACHMENTS = new Set(['secure', 'anxious', 'avoidant', 'fearful'])
 
+/** 5문항 응답 칸(A/B/C) - 아니면 null(조용히 다른 값으로 바꾸지 않는다 - 리그만 빠진다). */
+function quizOf(row: AssemblyRow, key: 'q1' | 'q2'): 'A' | 'B' | 'C' | null {
+  const v = row[key]
+  return v === 'A' || v === 'B' || v === 'C' ? v : null
+}
+
 export async function assembleIssueExtras(
   client: InputAssemblyClient,
   context: CornerContext,
@@ -150,7 +159,7 @@ export async function assembleIssueExtras(
           () =>
             client
               .from('personality_assessments')
-              .select('id, user_id, mbti, big_o, big_c, big_e, big_a, big_n, stern_intimacy, stern_passion, stern_commitment, attach_anxiety, attach_avoidance, attachment')
+              .select('id, user_id, mbti, q1, q2, big_o, big_c, big_e, big_a, big_n, stern_intimacy, stern_passion, stern_commitment, attach_anxiety, attach_avoidance, attachment')
               .in('id', activeIds),
           ['id'],
         )
@@ -190,6 +199,9 @@ export async function assembleIssueExtras(
       attachAnxiety: num(pa, 'attach_anxiety', 'personality_assessments'),
       attachAvoidance: num(pa, 'attach_avoidance', 'personality_assessments'),
       attachment: attachment as ExtrasPersonProfile['attachment'],
+      // 2.0-A2 리그(6각 스탯 보너스 - MASTER 17-3). 값이 A/B/C가 아니면 null(리그만 빠짐 - A1 코너는 읽지 않는다)
+      q1: quizOf(pa, 'q1'),
+      q2: quizOf(pa, 'q2'),
     }
   }
 

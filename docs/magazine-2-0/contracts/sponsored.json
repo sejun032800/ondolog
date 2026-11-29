@@ -68,10 +68,13 @@
     "커플 데이터로 고르지 않음 - \"전 커플 동일 슬롯\"인지 확인"
   ],
   "common_rules": "contracts/README.md",
-  "design_request_pending_pm": {
-    "note": "2.0-D(ROADMAP r158) - 디자인 v2.0.0 README §10 ③ 필드 요청 중 PM이 아직 정하지 않은 것. 엔진 · 저장은 바꾸지 않았다. PE가 PM에게 올림",
+  "decided": {
+    "basis": "ROADMAP r160 R160-5 (m20-a2 ⓪ 0-3)",
     "items": [
-      "skip_note 없음(협찬 없음은 독자에게 사유가 아님)"
+      {
+        "request": "skip_note 없음(협찬 없음은 독자에게 사유가 아님)",
+        "decision": "협찬 빠짐 문장 없음 - 발행 노트 skippedCorners에도 협찬은 적지 않는다(광고 부재는 독자에게 알릴 일이 아님)"
+      }
     ]
   }
 }

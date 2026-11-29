@@ -30,6 +30,7 @@ import type { SweetWordsInput } from '../../supabase/functions/_shared/corners/s
 import type { ThisMonthInput } from '../../supabase/functions/_shared/corners/thisMonth.ts'
 import type { LoveDnaInput } from '../../supabase/functions/_shared/corners/loveDna.ts'
 import type { RoughGuessInput } from '../../supabase/functions/_shared/corners/roughGuess.ts'
+import type { LeagueInput } from '../../supabase/functions/_shared/corners/leagueMonthly.ts'
 
 /** 샘플 출력으로 저장한 코너 행의 `engine_version`. 실제 생성물과 구별하는 표시다. */
 export const SAMPLE_ENGINE_VERSION = 'sample-output-v1'
@@ -168,4 +169,18 @@ export function sampleLoveDna(input: LoveDnaInput): unknown {
 /** 2.0-A1 어림짐작 7번 - 샘플은 한 줄을 만들지 않는다(날짜만 - MASTER 17-9 "추출 불가 시"와 같은 모양). */
 export function sampleRoughGuess(_input: RoughGuessInput): unknown {
   return { line: null }
+}
+
+/**
+ * 2.0-A2 연애리그 변동 해설 - 샘플은 근거의 사실 한 문장만(지표 이름 · 값 · 주) · 인용 0(날짜 + 지표만 - R158-11 "통과한 줄이 없으면").
+ * 하락 해설 규격(17-3)의 "근거에 상황 정보가 없으면 사실만"과 같은 꼴.
+ */
+export function sampleLeague(input: LeagueInput): unknown {
+  return {
+    changes: input.changes.map((c) => {
+      const m = c.evidence.metrics[0]
+      const fact = m === undefined ? `${c.evidence.weekLabel}의 대화 지표가 근거입니다.` : `${c.evidence.weekLabel}의 ${m.label}: ${m.valueText}입니다.`
+      return { key: c.key, explanation: fact, excerpt: null }
+    }),
+  }
 }

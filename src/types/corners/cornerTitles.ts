@@ -48,3 +48,11 @@ export const NEW_PAGE_TITLES: Readonly<Record<NewPageId, CornerTitles>> = {
 
 /** 지면 제목이 지켜야 하는 형식(r41). 라틴 문자·숫자 금지, 7자 이내. */
 export const PAGE_TITLE_PATTERN = /^[가-힣 ]{1,7}$/
+
+/**
+ * 2.0-A2 연애리그 별지(`league_monthly` - DB 코너 값 있음 · 002_enums.sql). 별지라 본지 쪽 수 · 목차 밖(기획서 3절 "본지 + 별지").
+ * 위 2.0-A1 표(`NEW_PAGE_TITLES`)와 따로 둔다 - 그 표를 고정하는 시험을 바꾸지 않기 위해서다.
+ */
+export const LEAGUE_PAGE_TITLES: Readonly<Record<'league_monthly', CornerTitles>> = {
+  league_monthly: { cornerName: '연애리그', pageTitle: '연애리그' },
+}

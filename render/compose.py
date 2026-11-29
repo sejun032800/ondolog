@@ -27,7 +27,8 @@ from typing import Any, Optional
 sys.dont_write_bytecode = True
 
 from romanize import romanize_place  # noqa: E402
-from compose20 import LABELS20, Pages20, is_issue20  # noqa: E402  (2.0-A1 새 지면 - appendix가 있는 호만)
+from compose20 import LABELS20, SKIP20_NO_PERSONALITY, Pages20, is_issue20  # noqa: E402  (2.0-A1 새 지면 - appendix가 있는 호만)
+import league20  # noqa: E402  (2.0-A2 연애리그 별지 - 2.0 호에서 league_monthly가 ready일 때만)
 from page_plan import BODY_PAGE_CAP, plan_pages  # noqa: E402  (2.0-A1 쪽 수 규칙)
 from promise_check import promise_violations, visible_strings  # noqa: E402  (R157-7 약속 문장 금지)
 import measured  # noqa: E402  (88-b 렌더 되받기 - 그린 결과로 잰 높이)
@@ -803,7 +804,12 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
     # 그 밖의 호는 이 가지를 지나지 않는다.
     p20 = Pages20(b) if is_issue20(b) else None
     plan = None
+    league = None
+    league_pages: list = []
     if p20 is not None:
+        # 2.0-A2 별지 - 본지 쪽 수(4의 배수 · 36쪽) 밖. 해설 면 변동 항목 맞추기(F4)가 발행 노트 "싣지 않은 것"보다 먼저
+        league = league20.LeaguePages(b, PageSpec)
+        league_pages = league.pages()
         dna, rough = p20.dna_pages(), p20.rough_pages()
         n_postcards = 1 if p20.postcard_cards() else 0
         n_next = 1 if p20.has_next_month() else 0
@@ -866,13 +872,23 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         if n > 1:
             p.computed['page'] = f'{n - 1:02d}'
     assert len(pages) == len(stems)
+    # 2.0-A2 별지 2면은 뒤표지 뒤(기획서 3절 "본지 + 별지") - 폴리오는 "별지 1 · 2"(쪽 번호 · 목차 밖)
+    for p_ in league_pages:
+        p_.computed.setdefault('issue', iv)
+    pages.extend(league_pages)
 
     note = _note_values(b, pages)
     if p20 is not None:   # ⑥ 발행 노트 새 줄 - 재료 표(`@note.materials`에 더함 · 6줄 이상이면 틀 `grid`) · 빠진 코너
         note['materials'] = list(note['materials']) + p20.note_rows(plan.photo_breaks if plan else 0)
         lines = p20.empty_lines()
+        # 2.0-A2 리그 - 재료 줄(주 수만) · 빠진 코너 한 줄 · 해설 면에서 뺀 변동 항목(F4)
+        note['materials'] = list(note['materials']) + league20.note_row(p20.appendix, bool(league_pages))
+        lines = lines + league20.empty_line(b, p20.appendix, SKIP20_NO_PERSONALITY, SKIP_REASON_OTHER)
         if lines:
             note['emptyCorners'] = [x for x in note['emptyCorners'] if x != '이번 호에는 없습니다'] + lines
+        dropped = league.not_used_lines() if league is not None else []
+        if dropped:
+            note['notUsed'] = [x for x in note['notUsed'] if x != '모두 실었습니다'] + dropped
     # R157-7 약속 문장 금지 - 뒤표지 · 발행 노트 · 다음 달(사실은 허용, 약속 문장은 0). 걸리면 렌더를 멈춘다
     for page_ in [pages[-1], *[p_ for p_ in pages if p_.stem in ('next', 'colophon')]]:
         found = promise_violations(' '.join(visible_strings(page_.computed)))
@@ -909,6 +925,9 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
                               'total': plan.total, 'short': plan.short, 'multipleOf4': plan.total % 4 == 0}
         if plan.reductions:   # R158-5 - 36쪽을 넘어 줄인 차례(없으면 키 0 - 넘치지 않은 호의 보고는 그대로)
             report['pagePlan']['reductions'] = list(plan.reductions)
+    if league_pages:   # 2.0-A2 별지(키는 별지가 있는 호만 - 없는 호의 보고는 그대로)
+        report['leagueSheet'] = {'pages': len(league_pages), 'statChangesShown': len(league_pages[1].corner['payload']['statChanges']),
+                                 'statChangesDropped': len(league.dropped) if league else 0}
     return Composition(pages, b.theme, list(b.shown), b.sentences, report)
 
 

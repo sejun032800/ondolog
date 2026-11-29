@@ -67,8 +67,22 @@
   "design_request_pending_pm": {
     "note": "2.0-D(ROADMAP r158) - 디자인 v2.0.0 README §10 ③ 필드 요청 중 PM이 아직 정하지 않은 것. 엔진 · 저장은 바꾸지 않았다. PE가 PM에게 올림",
     "items": [
-      "errata[]{where, text} - 지난 호 정정(입력 길은 운영) · 지금은 늘 빈 배열(지면 줄째 빠짐)",
-      "판권 줄 writers · photographers(content에 없음 - 지금은 빈 값으로 줄째 빠짐)"
+      "errata[]{where, text} - 지난 호 정정(입력 길은 운영) · 지금은 늘 빈 배열(지면 줄째 빠짐)"
     ]
+  },
+  "decided": {
+    "basis": "ROADMAP r160 R160-4 (m20-a2 ⓪ 0-2)",
+    "items": [
+      {
+        "request": "판권 줄 writers · photographers(content에 없음 - 지금은 빈 값으로 줄째 빠짐)",
+        "decision": "content 칸은 두지 않는다. 판권 줄 상수(구조상 늘 참인 것만) - 렌더러 render/compose20.py COLOPHON_WRITERS · COLOPHON_PHOTOGRAPHERS · COLOPHON_PUBLISHER"
+      }
+    ]
+  },
+  "colophon_lines_r160": {
+    "writers": "글 · {두 사람 이름} · 정리 온도록 (@colophon.writers = \"{names} · 정리 온도록\" - 이름이 없으면 줄째 빠짐)",
+    "photographers": "사진 · 두 사람의 기록 (@colophon.photographers - 사람별 사진가 줄 없음: 누가 어떤 사진을 찍었는지 알 수 없다)",
+    "publisher": "펴낸 곳 · 온도록 (@colophon.maker - 틀 colophon.html 칸 이름은 \"만든 곳\": 칸 이름 문구는 디자인 묶음 몫)",
+    "missing_material": "재료가 없는 줄(달력 noStartNote 등)은 지금처럼 줄째 빠짐"
   }
 }

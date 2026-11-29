@@ -11,6 +11,31 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
+## `2.0-A2` 연애리그 별지 엔진 + r160 앞머리 (메인 세션, 2026-11-29, 위임문 `phase-7/m20-a2-dispatch-league.md` · ROADMAP r160 · MASTER r86) - 1차 ⓪~⑧ 완료 · **⑨ 멈춤**(v0 숫자 · 매치 리포트 표현 PM 승인 전) · 멈춤 사유 1(틀 `league-board.html` 지면 검사) (미커밋)
+
+시작 확인: ROADMAP `r160` · MASTER `r86`(커밋 `848f3a1` "1129 시작" - 처음 확인 때 r85라 한 번 멈췄고 사람이 반입) · r159 덧붙임 `a1b498c`. LLM 0 · 원격 0 · 마이그레이션 0(`corner_type` enum에 `league_monthly` 이미 있음 - `002_enums.sql:24`) · 앱(web) 0 · 새 패키지 0 · 설정 파일 0.
+
+### ⓪ 앞머리 (r160)
+- 0-1 `src/engine/loveDna.ts` `ATTACHMENT_PAIR_LABELS` `avoidant+fearful` → "고요한 마음과 오가는 마음이 만나는 짝"(R160-2). 시험 `__tests__/engine/m20a2League.test.ts` "0-1 애착 짝 문장 10개 고정".
+- 0-2 판권 줄 상수(R160-4) `render/compose20.py` `COLOPHON_WRITERS` "{names} · 정리 온도록" · `COLOPHON_PHOTOGRAPHERS` "두 사람의 기록" · `COLOPHON_PUBLISHER` "온도록"(틀 칸 이름은 "만든 곳" - 틀 문구는 디자인 몫). 이름이 없으면 글 줄째 빠짐. content 칸 추가 0. 계약 `colophon.json` `decided` · `colophon_lines_r160`. 시험 `render/tests/test_m20a2.py` `ColophonLines` 2.
+- 0-3 계약 `decided`(R160-5): couple_interview(pages.max 2) · sponsored(빠짐 문장 없음 · 발행 노트에도 0) · appendix(엽서 1장 = 면 1) · special_guest(질문별 100자) · love_dna(3축 · "감정의 진폭"). 남은 pending: love_dna name · bigFive 키(PE 정리안 → ⑨ 승인문) · interview answers[] · setlog 2 · next_issue · colophon errata.
+- 0-4 (가) `src/engine/loveDna.ts` `BIG_FIVE_AXES` n 라벨 "감정의 진폭"(LLM 입력 축 이름도) · `src/engine/corners/valueChecks.ts` `LOVE_DNA_JUDGEMENT_WORDS`에 "신경성"(AI 문장 검사). 시험 "0-4 (가)" + `test_m20a2.LeagueWords` 모든 지면 출력 "신경성" 0. (나) 확인만: DNA 3축(`dna-axes.html:73-92` · `compose20.py` sternbergOverlap) · 엽서 1장 면 1(`compose20.appendix_pages`) · 협찬 발행 노트 0(파이프라인에 협찬 없음) - 고친 것 0.
+
+### ①~⑧
+- 엔진 `src/engine/leagueSeason.ts`: 주 나누기 `LEAGUE_WEEKS_V0`(월요일 시작 · KST · 그달 안 날만 · 4일 미만 첫/끝 주는 옆 주에 붙임 - ISO 주 과반 원칙) · `weeklyChatMetrics`(chatMetrics 그대로 · 주마다 다시 부름) · 채팅 주 = `turnTaking !== null` · 관측 표 PUS ↔ 먼저 말 건 비율 / EMP ↔ 자기 답장 리듬 + 주고받기 · 수축 `n/(n+k)` · `LEAGUE_COEFFICIENTS = null`(⑨ 전 - 사전값만) · 매치 리포트 11(held 6 = 자리만) · 변동 근거 · 능력치 배분 · ATT "애정 확인".
+- 모듈 `supabase/functions/_shared/corners/leagueMonthly.ts`: 변동 해설 LLM 1회(변동 0개면 호출 0 - 파이프라인이 같은 검증 길로 저장) · 인용 = 다정한 말들 제외 문장 그대로(`SWEET_WORDS_CONFLICT_RULES` - 시험이 sweetWords 요청과 대조) + `conflict` 자기 점검 + `dropConflictExcerpts` · 검사 = 길이 120 · 합니다체 · 숫자/날짜(근거 주 날짜만) · 태도 낱말 · 질투/집착/신경성.
+- 파이프라인 `scripts/ops/generateIssue.ts`(리그 seq 7 · `deps.league.norm` 주입 · `coefficientsForTest`는 시험 전용) · `scripts/ops/leagueInput.ts` · CLI는 규준 파일 읽기(`--allow-read`에 `src/engine/data/norm-synthetic-v3.json` 추가 필요) · 성격 행 Q1 · Q2(`extrasAssembly.ts` select 추가 · 없으면 리그만 빠짐).
+- 렌더 `render/league20.py`: 뒤표지 뒤 별지 2면 · 폴리오 "별지 1 · 2" · 목차 · 본지 쪽 수 밖 · F4(`lg:n` · measure v2 league-report · 넘치면 뒤에서부터 빼고 발행 노트) · 틀 고정 문구 대체(ATT 이름 · 승인 전 "채팅 반영 전" 두 줄 - 자리가 없으면 렌더 멈춤) · 리그 출력 금지 낱말 검사(`render_issue.league_output_violations`).
+
+### 멈춤 사유(⑦) - 틀 `league-board.html` 지면 검사 3건(렌더 PC)
+틀 견본 그대로(데이터 0)도 같다: 머리 상자(`.ab.col` top 86) overset need 99 / have 96 · OVR 숫자 ∩ "OVR" 글자 text-overlap 2(면적 119 - 64px 숫자 글자 상자와 top 88 라벨이 3px 겹침). 리그 면은 옮길 항목이 없어 처리 길 = 실패 → **리그가 실린 호는 렌더 gate에서 멈춘다.** 디자인 틀 수정(묶음 6) 또는 PM 결정 전까지 고치지 않음(디자인 틀 0). 해설 면(`league-report`)은 넘침 · 겹침 0.
+
+### 검증(1차)
+루트 tsc 0 · 함수 tsc 0 · jest 140 스위트 / 2499(전 136 / 2448) · deno check(`_shared/corners/leagueMonthly.ts` · `loveDna.ts` · `extrasAssembly.ts` · ops 4 sloppy) 0 · 렌더 시험 전체(1차 486 중 1 실패 `test_88_v124.SafetyLines` - 리그 줄 수 열을 88- 설정표에 넣어서 · 고친 뒤 다시 486 통과 1524초) · `npm run gate`(web) 통과 237.6초(smoke 44/44) · 시드 11 시나리오 채운 HTML HEAD와 바이트 같음 · 2.0 견본은 판권 면만 다름(⓪ 0-2) · 견본 렌더 4권(로컬 · 저장소 밖): 리그 빠짐 권 통과 · 리그 실린 3권은 board 지면 검사로 멈춤(위 멈춤 사유).
+
+### 다음 (⑨ 승인 뒤 같은 세션)
+`LEAGUE_COEFFICIENTS` = 승인 숫자 · `coeffVersion league_v0` · `UNRESOLVED` `leagueStats.shrinkage` 지움(+ 레지스트리 시험) · 매치 리포트 승인 표현 · "채팅 반영 전" 대체 표 조건 · 검증 다시.
+
 ## `2.0-D` 덧붙임 - r159 어림짐작 10 · 12 · 짐작 2번 라벨 · 인터뷰 견본 풀 질문 · zip 추적 해제 (메인 세션, 2026-11-26, PM r159 지시문) (미커밋)
 
 시작 확인: **저장소 ROADMAP `r158` · MASTER `r85`**(지시는 r159 · r86 - 문서 갱신 전, 지시문을 따름) · 2.0-D 내용은 커밋 `4b60387`("1126 1806"). LLM 0 · 원격 0 · 마이그레이션 0.

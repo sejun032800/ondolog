@@ -394,7 +394,9 @@ def load_templates(pages_dir: Path = PAGES_DIR) -> dict[str, str]:
 
 
 # 2.0-D F5(README v2.0.0 §10 ④) - 약속 문장 금지(R157-7)를 채운 출력에 거는 지면. 뒤표지는 A1부터 같은 규칙
-PROMISE_CHECKED_STEMS = frozenset({'next', 'colophon', 'note', 'back'})
+PROMISE_CHECKED_STEMS = frozenset({'next', 'colophon', 'note', 'back', 'league-board', 'league-report'})   # 2.0-A2 - 리그 별지 출력에도(위임 m20-a2 ⑦)
+# 2.0-A2(R158-10 · R160-5 · R158-8 ①) - 리그 별지 채운 출력에 0이어야 하는 낱말(질투 · 집착 · 신경성 · 애착 유형 이름)
+LEAGUE_STEMS = frozenset({'league-board', 'league-report'})
 
 
 def output_visible_text(html: str) -> str:
@@ -419,7 +421,22 @@ def fill_page(spec: PageSpec, theme: str, templates: dict[str, str]) -> str:
     html, n = re.subn(r'(<html\b[^>]*\bdata-theme=")[^"]*(")', rf'\g<1>{theme}\g<2>', html, count=1)
     if n != 1:
         raise StopError(f'지면에 <html data-theme>가 없다 ({spec.stem})')
+    # 2.0-A2: 틀 고정 문구 대체(디자인 묶음 6 전까지 - `league20.py` 머리말). 자리가 없으면 멈춘다(틀이 바뀌었으면 표를 지운다)
+    for old, new in (spec.computed.get('templateText') or []):
+        if old not in html:
+            raise StopError(f'틀 고정 문구 대체 자리가 없다 ({spec.stem}) - 틀이 바뀌었으면 league20 표를 지운다')
+        html = html.replace(old, new)
     return html
+
+
+def league_output_violations(stem: str, html: str) -> list:
+    """리그 별지 채운 출력의 금지 낱말(R158-10 · R160-5 · R158-8 ①). 다른 지면은 빈 목록."""
+    if stem not in LEAGUE_STEMS:
+        return []
+    from compose20 import ATTACHMENT_TYPE_NAMES  # noqa: E402
+    from league20 import LEAGUE_BANNED_OUTPUT_WORDS  # noqa: E402
+    text = output_visible_text(html)
+    return [w for w in (*LEAGUE_BANNED_OUTPUT_WORDS, *ATTACHMENT_TYPE_NAMES) if w in text]
 
 
 # 84-g 개발 임시 수정(작업 폴더 `base.css` 사본 끝에 붙이던 `DEV_TEMP_CSS_84G` - 제목 keep-all · 막대 margin-left .3em)은 88-에서 뺐다:
@@ -583,6 +600,9 @@ def build_pages(composition: Composition, templates: dict[str, str], work: Path,
         found = output_promise_violations(spec.stem, html)
         if found:   # 2.0-D F5 · R157-7 - 채운 **출력**(틀 고정 문구 포함)에 다음 호 약속 문장이 있으면 멈춘다
             raise StopError(f'약속 문장 금지 - {spec.stem}: {found}')
+        found = league_output_violations(spec.stem, html)
+        if found:   # 2.0-A2 - 리그 별지 출력에 판정 · 유형 낱말이 있으면 멈춘다
+            raise StopError(f'리그 별지 금지 낱말 - {spec.stem}: {found}')
         for src in re.findall(r'<img\b[^>]*\bsrc="([^"]*)"', html):
             if not src.startswith('../photos/') or not (work / 'pages' / src).resolve().exists():
                 raise StopError(f'채운 지면의 이미지 경로가 작업 폴더의 사진이 아니다 ({spec.stem}: {src})')

@@ -1,0 +1,2566 @@
+{
+ "prior4": {
+  "schemaVersion": "1.0",
+  "header": {
+   "cornerName": "연애리그",
+   "title": "연애리그",
+   "periodLabel": "2026년 9월"
+  },
+  "payload": {
+   "season": {
+    "label": "2026년 9월",
+    "weekCount": 4,
+    "chatWeekCount": 4
+   },
+   "current": {
+    "weekLabel": "9월 4주차",
+    "cards": [
+     {
+      "name": "test-세준",
+      "ovr": 110,
+      "ovrDelta": 0,
+      "stats": {
+       "pus": 80,
+       "emp": 45,
+       "att": 34,
+       "def": 69,
+       "tac": 36,
+       "rea": 59
+      },
+      "statDeltas": {
+       "pus": 0,
+       "emp": 0,
+       "att": 0,
+       "def": 0,
+       "tac": 0,
+       "rea": 0
+      },
+      "shrunk": false
+     },
+     {
+      "name": "test-서영",
+      "ovr": 40,
+      "ovrDelta": 0,
+      "stats": {
+       "pus": 17,
+       "emp": 41,
+       "att": 25,
+       "def": 42,
+       "tac": 61,
+       "rea": 58
+      },
+      "statDeltas": {
+       "pus": 0,
+       "emp": 0,
+       "att": 0,
+       "def": 0,
+       "tac": 0,
+       "rea": 0
+      },
+      "shrunk": false
+     }
+    ]
+   },
+   "weeklyCards": [
+    {
+     "weekLabel": "9월 1주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 110,
+       "ovrDelta": null,
+       "stats": {
+        "pus": 80,
+        "emp": 45,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": null,
+       "shrunk": false
+      },
+      {
+       "name": "test-서영",
+       "ovr": 40,
+       "ovrDelta": null,
+       "stats": {
+        "pus": 17,
+        "emp": 41,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": null,
+       "shrunk": false
+      }
+     ]
+    },
+    {
+     "weekLabel": "9월 2주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 110,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 80,
+        "emp": 45,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": {
+        "pus": 0,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": false
+      },
+      {
+       "name": "test-서영",
+       "ovr": 40,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 17,
+        "emp": 41,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": {
+        "pus": 0,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": false
+      }
+     ]
+    },
+    {
+     "weekLabel": "9월 3주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 110,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 80,
+        "emp": 45,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": {
+        "pus": 0,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": false
+      },
+      {
+       "name": "test-서영",
+       "ovr": 40,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 17,
+        "emp": 41,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": {
+        "pus": 0,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": false
+      }
+     ]
+    },
+    {
+     "weekLabel": "9월 4주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 110,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 80,
+        "emp": 45,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": {
+        "pus": 0,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": false
+      },
+      {
+       "name": "test-서영",
+       "ovr": 40,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 17,
+        "emp": 41,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": {
+        "pus": 0,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": false
+      }
+     ]
+    }
+   ],
+   "matchReport": {
+    "weekLabel": "9월 4주차",
+    "items": [
+     {
+      "key": "possession",
+      "term": "점유율",
+      "label": "예상 대화 점유율",
+      "valueText": "50 : 50",
+      "measured": true,
+      "held": false
+     },
+     {
+      "key": "shots_on_target",
+      "term": "유효슈팅",
+      "label": "드립 유효슈팅",
+      "valueText": "51 : 50",
+      "measured": false,
+      "held": false
+     },
+     {
+      "key": "pass_accuracy",
+      "term": "패스 성공률",
+      "label": "티키타카 성공률",
+      "valueText": "100%",
+      "measured": true,
+      "held": false
+     },
+     {
+      "key": "fouls",
+      "term": "파울",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "yellow_cards",
+      "term": "옐로카드",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "final_score",
+      "term": "최종 스코어",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "substitution",
+      "term": "교체",
+      "label": "밀당 타이밍 체인지",
+      "valueText": "36 : 61",
+      "measured": false,
+      "held": false
+     },
+     {
+      "key": "late_winner",
+      "term": "극장골",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "var_review",
+      "term": "VAR 판독",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "assists",
+      "term": "어시스트",
+      "label": "리액션 어시스트",
+      "valueText": "13% : 25%",
+      "measured": true,
+      "held": false
+     },
+     {
+      "key": "offside",
+      "term": "오프사이드",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     }
+    ]
+   },
+   "statChanges": [],
+   "statBreakdown": [
+    {
+     "statKey": "pus",
+     "statLabel": "연애 추진력",
+     "a": {
+      "value": 80,
+      "top": "외향성이 40%"
+     },
+     "b": {
+      "value": 17,
+      "top": "열정이 53%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "extraversion",
+        "sourceLabel": "외향성",
+        "rawValue": 80,
+        "weight": 0.4,
+        "share": 0.4
+       },
+       {
+        "source": "horney_assertive",
+        "sourceLabel": "주장형 보너스",
+        "rawValue": 100,
+        "weight": 0.3,
+        "share": 0.38
+       },
+       {
+        "source": "sternberg_passion",
+        "sourceLabel": "열정",
+        "rawValue": 60,
+        "weight": 0.3,
+        "share": 0.23
+       }
+      ],
+      "b": [
+       {
+        "source": "extraversion",
+        "sourceLabel": "외향성",
+        "rawValue": 20,
+        "weight": 0.4,
+        "share": 0.47
+       },
+       {
+        "source": "horney_assertive",
+        "sourceLabel": "주장형 보너스",
+        "rawValue": 0,
+        "weight": 0.3,
+        "share": 0
+       },
+       {
+        "source": "sternberg_passion",
+        "sourceLabel": "열정",
+        "rawValue": 30,
+        "weight": 0.3,
+        "share": 0.53
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "emp",
+     "statLabel": "감정 공감력",
+     "a": {
+      "value": 45,
+      "top": "우호성이 39%"
+     },
+     "b": {
+      "value": 41,
+      "top": "우호성이 43%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "agreeableness",
+        "sourceLabel": "우호성",
+        "rawValue": 50,
+        "weight": 0.35,
+        "share": 0.39
+       },
+       {
+        "source": "attachment_stability",
+        "sourceLabel": "애착 안정성",
+        "rawValue": 65,
+        "weight": 0.2,
+        "share": 0.29
+       },
+       {
+        "source": "sternberg_intimacy",
+        "sourceLabel": "친밀감",
+        "rawValue": 70,
+        "weight": 0.2,
+        "share": 0.31
+       },
+       {
+        "source": "horney_compliant",
+        "sourceLabel": "순응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       }
+      ],
+      "b": [
+       {
+        "source": "agreeableness",
+        "sourceLabel": "우호성",
+        "rawValue": 50,
+        "weight": 0.35,
+        "share": 0.43
+       },
+       {
+        "source": "attachment_stability",
+        "sourceLabel": "애착 안정성",
+        "rawValue": 47.5,
+        "weight": 0.2,
+        "share": 0.23
+       },
+       {
+        "source": "sternberg_intimacy",
+        "sourceLabel": "친밀감",
+        "rawValue": 70,
+        "weight": 0.2,
+        "share": 0.34
+       },
+       {
+        "source": "horney_compliant",
+        "sourceLabel": "순응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "att",
+     "statLabel": "애정 확인",
+     "a": {
+      "value": 34,
+      "top": "애착 불안이 52%"
+     },
+     "b": {
+      "value": 25,
+      "top": "감정의 진폭이 72%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "neuroticism",
+        "sourceLabel": "감정의 진폭",
+        "rawValue": 40,
+        "weight": 0.4,
+        "share": 0.48
+       },
+       {
+        "source": "attachment_anxiety",
+        "sourceLabel": "애착 불안",
+        "rawValue": 50,
+        "weight": 0.35,
+        "share": 0.52
+       },
+       {
+        "source": "harmonic_reactive",
+        "sourceLabel": "반응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       }
+      ],
+      "b": [
+       {
+        "source": "neuroticism",
+        "sourceLabel": "감정의 진폭",
+        "rawValue": 45,
+        "weight": 0.4,
+        "share": 0.72
+       },
+       {
+        "source": "attachment_anxiety",
+        "sourceLabel": "애착 불안",
+        "rawValue": 20,
+        "weight": 0.35,
+        "share": 0.28
+       },
+       {
+        "source": "harmonic_reactive",
+        "sourceLabel": "반응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "def",
+     "statLabel": "멘탈 회복력",
+     "a": {
+      "value": 69,
+      "top": "긍정형 보너스가 43%"
+     },
+     "b": {
+      "value": 42,
+      "top": "정서 안정이 53%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "emotional_stability",
+        "sourceLabel": "정서 안정",
+        "rawValue": 60,
+        "weight": 0.4,
+        "share": 0.35
+       },
+       {
+        "source": "harmonic_positive",
+        "sourceLabel": "긍정형 보너스",
+        "rawValue": 100,
+        "weight": 0.3,
+        "share": 0.43
+       },
+       {
+        "source": "attachment_anxiety_stability",
+        "sourceLabel": "애착 불안 안정성",
+        "rawValue": 50,
+        "weight": 0.3,
+        "share": 0.22
+       }
+      ],
+      "b": [
+       {
+        "source": "emotional_stability",
+        "sourceLabel": "정서 안정",
+        "rawValue": 55,
+        "weight": 0.4,
+        "share": 0.53
+       },
+       {
+        "source": "harmonic_positive",
+        "sourceLabel": "긍정형 보너스",
+        "rawValue": 0,
+        "weight": 0.3,
+        "share": 0
+       },
+       {
+        "source": "attachment_anxiety_stability",
+        "sourceLabel": "애착 불안 안정성",
+        "rawValue": 65,
+        "weight": 0.3,
+        "share": 0.47
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "tac",
+     "statLabel": "밀당 지능",
+     "a": {
+      "value": 36,
+      "top": "개방성이 58%"
+     },
+     "b": {
+      "value": 61,
+      "top": "후퇴형 보너스가 49%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "openness",
+        "sourceLabel": "개방성",
+        "rawValue": 60,
+        "weight": 0.35,
+        "share": 0.58
+       },
+       {
+        "source": "horney_withdrawn",
+        "sourceLabel": "후퇴형 보너스",
+        "rawValue": 0,
+        "weight": 0.3,
+        "share": 0
+       },
+       {
+        "source": "sternberg_passion_share",
+        "sourceLabel": "열정과 헌신의 비율",
+        "rawValue": 42.86,
+        "weight": 0.35,
+        "share": 0.42
+       }
+      ],
+      "b": [
+       {
+        "source": "openness",
+        "sourceLabel": "개방성",
+        "rawValue": 55,
+        "weight": 0.35,
+        "share": 0.32
+       },
+       {
+        "source": "horney_withdrawn",
+        "sourceLabel": "후퇴형 보너스",
+        "rawValue": 100,
+        "weight": 0.3,
+        "share": 0.49
+       },
+       {
+        "source": "sternberg_passion_share",
+        "sourceLabel": "열정과 헌신의 비율",
+        "rawValue": 33.33,
+        "weight": 0.35,
+        "share": 0.19
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "rea",
+     "statLabel": "현실 타협력",
+     "a": {
+      "value": 59,
+      "top": "성실성이 59%"
+     },
+     "b": {
+      "value": 58,
+      "top": "성실성이 34%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "conscientiousness",
+        "sourceLabel": "성실성",
+        "rawValue": 70,
+        "weight": 0.5,
+        "share": 0.59
+       },
+       {
+        "source": "sternberg_commitment",
+        "sourceLabel": "헌신",
+        "rawValue": 80,
+        "weight": 0.3,
+        "share": 0.41
+       },
+       {
+        "source": "harmonic_competency",
+        "sourceLabel": "역량형 보너스",
+        "rawValue": 0,
+        "weight": 0.2,
+        "share": 0
+       }
+      ],
+      "b": [
+       {
+        "source": "conscientiousness",
+        "sourceLabel": "성실성",
+        "rawValue": 40,
+        "weight": 0.5,
+        "share": 0.34
+       },
+       {
+        "source": "sternberg_commitment",
+        "sourceLabel": "헌신",
+        "rawValue": 60,
+        "weight": 0.3,
+        "share": 0.31
+       },
+       {
+        "source": "harmonic_competency",
+        "sourceLabel": "역량형 보너스",
+        "rawValue": 100,
+        "weight": 0.2,
+        "share": 0.34
+       }
+      ]
+     }
+    }
+   ],
+   "seasonTrend": [
+    {
+     "weekLabel": "9월 1주차",
+     "chatWeek": true,
+     "ovr": [
+      110,
+      40
+     ],
+     "initiator": [
+      75,
+      25
+     ]
+    },
+    {
+     "weekLabel": "9월 2주차",
+     "chatWeek": true,
+     "ovr": [
+      110,
+      40
+     ],
+     "initiator": [
+      75,
+      25
+     ]
+    },
+    {
+     "weekLabel": "9월 3주차",
+     "chatWeek": true,
+     "ovr": [
+      110,
+      40
+     ],
+     "initiator": [
+      50,
+      50
+     ]
+    },
+    {
+     "weekLabel": "9월 4주차",
+     "chatWeek": true,
+     "ovr": [
+      110,
+      40
+     ],
+     "initiator": [
+      75,
+      25
+     ]
+    }
+   ],
+   "chatApplied": false,
+   "coeffVersion": "league_prior_only",
+   "normVersion": "norm-synthetic-v3",
+   "weeksVersion": "league_weeks_v0",
+   "publishMode": "production"
+  }
+ },
+ "v0preview": {
+  "schemaVersion": "1.0",
+  "header": {
+   "cornerName": "연애리그",
+   "title": "연애리그",
+   "periodLabel": "2026년 9월"
+  },
+  "payload": {
+   "season": {
+    "label": "2026년 9월",
+    "weekCount": 4,
+    "chatWeekCount": 4
+   },
+   "current": {
+    "weekLabel": "9월 4주차",
+    "cards": [
+     {
+      "name": "test-세준",
+      "ovr": 120,
+      "ovrDelta": 0,
+      "stats": {
+       "pus": 81,
+       "emp": 57,
+       "att": 34,
+       "def": 69,
+       "tac": 36,
+       "rea": 59
+      },
+      "statDeltas": {
+       "pus": 2,
+       "emp": 0,
+       "att": 0,
+       "def": 0,
+       "tac": 0,
+       "rea": 0
+      },
+      "shrunk": true
+     },
+     {
+      "name": "test-서영",
+      "ovr": 46,
+      "ovrDelta": -1,
+      "stats": {
+       "pus": 18,
+       "emp": 53,
+       "att": 25,
+       "def": 42,
+       "tac": 61,
+       "rea": 58
+      },
+      "statDeltas": {
+       "pus": -2,
+       "emp": 0,
+       "att": 0,
+       "def": 0,
+       "tac": 0,
+       "rea": 0
+      },
+      "shrunk": true
+     }
+    ]
+   },
+   "weeklyCards": [
+    {
+     "weekLabel": "9월 1주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 120,
+       "ovrDelta": null,
+       "stats": {
+        "pus": 83,
+        "emp": 57,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": null,
+       "shrunk": true
+      },
+      {
+       "name": "test-서영",
+       "ovr": 43,
+       "ovrDelta": null,
+       "stats": {
+        "pus": 15,
+        "emp": 54,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": null,
+       "shrunk": true
+      }
+     ]
+    },
+    {
+     "weekLabel": "9월 2주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 120,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 85,
+        "emp": 57,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": {
+        "pus": 2,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      },
+      {
+       "name": "test-서영",
+       "ovr": 41,
+       "ovrDelta": -2,
+       "stats": {
+        "pus": 13,
+        "emp": 53,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": {
+        "pus": -2,
+        "emp": -1,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      }
+     ]
+    },
+    {
+     "weekLabel": "9월 3주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 120,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 79,
+        "emp": 57,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": {
+        "pus": -6,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      },
+      {
+       "name": "test-서영",
+       "ovr": 47,
+       "ovrDelta": 6,
+       "stats": {
+        "pus": 20,
+        "emp": 53,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": {
+        "pus": 7,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      }
+     ]
+    },
+    {
+     "weekLabel": "9월 4주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 120,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 81,
+        "emp": 57,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": {
+        "pus": 2,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      },
+      {
+       "name": "test-서영",
+       "ovr": 46,
+       "ovrDelta": -1,
+       "stats": {
+        "pus": 18,
+        "emp": 53,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": {
+        "pus": -2,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      }
+     ]
+    }
+   ],
+   "matchReport": {
+    "weekLabel": "9월 4주차",
+    "items": [
+     {
+      "key": "possession",
+      "term": "점유율",
+      "label": "예상 대화 점유율",
+      "valueText": "50 : 50",
+      "measured": true,
+      "held": false
+     },
+     {
+      "key": "shots_on_target",
+      "term": "유효슈팅",
+      "label": "드립 유효슈팅",
+      "valueText": "57 : 56",
+      "measured": false,
+      "held": false
+     },
+     {
+      "key": "pass_accuracy",
+      "term": "패스 성공률",
+      "label": "티키타카 성공률",
+      "valueText": "100%",
+      "measured": true,
+      "held": false
+     },
+     {
+      "key": "fouls",
+      "term": "파울",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "yellow_cards",
+      "term": "옐로카드",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "final_score",
+      "term": "최종 스코어",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "substitution",
+      "term": "교체",
+      "label": "밀당 타이밍 체인지",
+      "valueText": "36 : 61",
+      "measured": false,
+      "held": false
+     },
+     {
+      "key": "late_winner",
+      "term": "극장골",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "var_review",
+      "term": "VAR 판독",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "assists",
+      "term": "어시스트",
+      "label": "리액션 어시스트",
+      "valueText": "13% : 25%",
+      "measured": true,
+      "held": false
+     },
+     {
+      "key": "offside",
+      "term": "오프사이드",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     }
+    ]
+   },
+   "statChanges": [
+    {
+     "side": "a",
+     "name": "test-세준",
+     "stat": "emp",
+     "statLabel": "감정 공감력",
+     "from": 45,
+     "to": 57,
+     "delta": 12,
+     "explanation": "9월 1주차의 답장 간격(가운데 값): 1분입니다.",
+     "evidence": [
+      {
+       "weekLabel": "9월 1주차",
+       "metrics": [
+        {
+         "key": "replyGap",
+         "label": "답장 간격(가운데 값)",
+         "valueText": "1분"
+        },
+        {
+         "key": "turnTaking",
+         "label": "주고받기 비율",
+         "valueText": "100%"
+        }
+       ],
+       "excerpt": "점심 뭐 먹었어?",
+       "messageId": "m-02-0-0",
+       "at": "2026-09-02T09:00:00+09:00"
+      }
+     ]
+    },
+    {
+     "side": "b",
+     "name": "test-서영",
+     "stat": "emp",
+     "statLabel": "감정 공감력",
+     "from": 41,
+     "to": 53,
+     "delta": 12,
+     "explanation": "9월 1주차의 답장 간격(가운데 값): 1분입니다.",
+     "evidence": [
+      {
+       "weekLabel": "9월 1주차",
+       "metrics": [
+        {
+         "key": "replyGap",
+         "label": "답장 간격(가운데 값)",
+         "valueText": "1분"
+        },
+        {
+         "key": "turnTaking",
+         "label": "주고받기 비율",
+         "valueText": "100%"
+        }
+       ],
+       "excerpt": "김밥이랑 라면 먹었어 🍜",
+       "messageId": "m-02-0-1",
+       "at": "2026-09-02T09:01:00+09:00"
+      }
+     ]
+    },
+    {
+     "side": "a",
+     "name": "test-세준",
+     "stat": "pus",
+     "statLabel": "연애 추진력",
+     "from": 80,
+     "to": 81,
+     "delta": 1,
+     "explanation": "9월 1주차의 먼저 말을 건 비율: 75%입니다.",
+     "evidence": [
+      {
+       "weekLabel": "9월 1주차",
+       "metrics": [
+        {
+         "key": "initiator",
+         "label": "먼저 말을 건 비율",
+         "valueText": "75%"
+        }
+       ],
+       "excerpt": "점심 뭐 먹었어?",
+       "messageId": "m-02-0-0",
+       "at": "2026-09-02T09:00:00+09:00"
+      }
+     ]
+    }
+   ],
+   "statBreakdown": [
+    {
+     "statKey": "pus",
+     "statLabel": "연애 추진력",
+     "a": {
+      "value": 81,
+      "top": "이번 달 대화가 59%"
+     },
+     "b": {
+      "value": 18,
+      "top": "이번 달 대화가 60%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "extraversion",
+        "sourceLabel": "외향성",
+        "rawValue": 80,
+        "weight": 0.4,
+        "share": 0.17
+       },
+       {
+        "source": "horney_assertive",
+        "sourceLabel": "주장형 보너스",
+        "rawValue": 100,
+        "weight": 0.3,
+        "share": 0.16
+       },
+       {
+        "source": "sternberg_passion",
+        "sourceLabel": "열정",
+        "rawValue": 60,
+        "weight": 0.3,
+        "share": 0.09
+       },
+       {
+        "source": "chat",
+        "sourceLabel": "이번 달 대화",
+        "rawValue": 81.72,
+        "weight": 0.5814,
+        "share": 0.59
+       }
+      ],
+      "b": [
+       {
+        "source": "extraversion",
+        "sourceLabel": "외향성",
+        "rawValue": 20,
+        "weight": 0.4,
+        "share": 0.19
+       },
+       {
+        "source": "horney_assertive",
+        "sourceLabel": "주장형 보너스",
+        "rawValue": 0,
+        "weight": 0.3,
+        "share": 0
+       },
+       {
+        "source": "sternberg_passion",
+        "sourceLabel": "열정",
+        "rawValue": 30,
+        "weight": 0.3,
+        "share": 0.21
+       },
+       {
+        "source": "chat",
+        "sourceLabel": "이번 달 대화",
+        "rawValue": 18.72,
+        "weight": 0.5814,
+        "share": 0.6
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "emp",
+     "statLabel": "감정 공감력",
+     "a": {
+      "value": 57,
+      "top": "이번 달 대화가 63%"
+     },
+     "b": {
+      "value": 53,
+      "top": "이번 달 대화가 63%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "agreeableness",
+        "sourceLabel": "우호성",
+        "rawValue": 50,
+        "weight": 0.35,
+        "share": 0.15
+       },
+       {
+        "source": "attachment_stability",
+        "sourceLabel": "애착 안정성",
+        "rawValue": 65,
+        "weight": 0.2,
+        "share": 0.11
+       },
+       {
+        "source": "sternberg_intimacy",
+        "sourceLabel": "친밀감",
+        "rawValue": 70,
+        "weight": 0.2,
+        "share": 0.12
+       },
+       {
+        "source": "horney_compliant",
+        "sourceLabel": "순응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       },
+       {
+        "source": "chat",
+        "sourceLabel": "이번 달 대화",
+        "rawValue": 67.8,
+        "weight": 0.5263,
+        "share": 0.63
+       }
+      ],
+      "b": [
+       {
+        "source": "agreeableness",
+        "sourceLabel": "우호성",
+        "rawValue": 50,
+        "weight": 0.35,
+        "share": 0.16
+       },
+       {
+        "source": "attachment_stability",
+        "sourceLabel": "애착 안정성",
+        "rawValue": 47.5,
+        "weight": 0.2,
+        "share": 0.08
+       },
+       {
+        "source": "sternberg_intimacy",
+        "sourceLabel": "친밀감",
+        "rawValue": 70,
+        "weight": 0.2,
+        "share": 0.13
+       },
+       {
+        "source": "horney_compliant",
+        "sourceLabel": "순응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       },
+       {
+        "source": "chat",
+        "sourceLabel": "이번 달 대화",
+        "rawValue": 63.8,
+        "weight": 0.5263,
+        "share": 0.63
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "att",
+     "statLabel": "애정 확인",
+     "a": {
+      "value": 34,
+      "top": "애착 불안이 52%"
+     },
+     "b": {
+      "value": 25,
+      "top": "감정의 진폭이 72%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "neuroticism",
+        "sourceLabel": "감정의 진폭",
+        "rawValue": 40,
+        "weight": 0.4,
+        "share": 0.48
+       },
+       {
+        "source": "attachment_anxiety",
+        "sourceLabel": "애착 불안",
+        "rawValue": 50,
+        "weight": 0.35,
+        "share": 0.52
+       },
+       {
+        "source": "harmonic_reactive",
+        "sourceLabel": "반응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       }
+      ],
+      "b": [
+       {
+        "source": "neuroticism",
+        "sourceLabel": "감정의 진폭",
+        "rawValue": 45,
+        "weight": 0.4,
+        "share": 0.72
+       },
+       {
+        "source": "attachment_anxiety",
+        "sourceLabel": "애착 불안",
+        "rawValue": 20,
+        "weight": 0.35,
+        "share": 0.28
+       },
+       {
+        "source": "harmonic_reactive",
+        "sourceLabel": "반응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "def",
+     "statLabel": "멘탈 회복력",
+     "a": {
+      "value": 69,
+      "top": "긍정형 보너스가 43%"
+     },
+     "b": {
+      "value": 42,
+      "top": "정서 안정이 53%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "emotional_stability",
+        "sourceLabel": "정서 안정",
+        "rawValue": 60,
+        "weight": 0.4,
+        "share": 0.35
+       },
+       {
+        "source": "harmonic_positive",
+        "sourceLabel": "긍정형 보너스",
+        "rawValue": 100,
+        "weight": 0.3,
+        "share": 0.43
+       },
+       {
+        "source": "attachment_anxiety_stability",
+        "sourceLabel": "애착 불안 안정성",
+        "rawValue": 50,
+        "weight": 0.3,
+        "share": 0.22
+       }
+      ],
+      "b": [
+       {
+        "source": "emotional_stability",
+        "sourceLabel": "정서 안정",
+        "rawValue": 55,
+        "weight": 0.4,
+        "share": 0.53
+       },
+       {
+        "source": "harmonic_positive",
+        "sourceLabel": "긍정형 보너스",
+        "rawValue": 0,
+        "weight": 0.3,
+        "share": 0
+       },
+       {
+        "source": "attachment_anxiety_stability",
+        "sourceLabel": "애착 불안 안정성",
+        "rawValue": 65,
+        "weight": 0.3,
+        "share": 0.47
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "tac",
+     "statLabel": "밀당 지능",
+     "a": {
+      "value": 36,
+      "top": "개방성이 58%"
+     },
+     "b": {
+      "value": 61,
+      "top": "후퇴형 보너스가 49%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "openness",
+        "sourceLabel": "개방성",
+        "rawValue": 60,
+        "weight": 0.35,
+        "share": 0.58
+       },
+       {
+        "source": "horney_withdrawn",
+        "sourceLabel": "후퇴형 보너스",
+        "rawValue": 0,
+        "weight": 0.3,
+        "share": 0
+       },
+       {
+        "source": "sternberg_passion_share",
+        "sourceLabel": "열정과 헌신의 비율",
+        "rawValue": 42.86,
+        "weight": 0.35,
+        "share": 0.42
+       }
+      ],
+      "b": [
+       {
+        "source": "openness",
+        "sourceLabel": "개방성",
+        "rawValue": 55,
+        "weight": 0.35,
+        "share": 0.32
+       },
+       {
+        "source": "horney_withdrawn",
+        "sourceLabel": "후퇴형 보너스",
+        "rawValue": 100,
+        "weight": 0.3,
+        "share": 0.49
+       },
+       {
+        "source": "sternberg_passion_share",
+        "sourceLabel": "열정과 헌신의 비율",
+        "rawValue": 33.33,
+        "weight": 0.35,
+        "share": 0.19
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "rea",
+     "statLabel": "현실 타협력",
+     "a": {
+      "value": 59,
+      "top": "성실성이 59%"
+     },
+     "b": {
+      "value": 58,
+      "top": "성실성이 34%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "conscientiousness",
+        "sourceLabel": "성실성",
+        "rawValue": 70,
+        "weight": 0.5,
+        "share": 0.59
+       },
+       {
+        "source": "sternberg_commitment",
+        "sourceLabel": "헌신",
+        "rawValue": 80,
+        "weight": 0.3,
+        "share": 0.41
+       },
+       {
+        "source": "harmonic_competency",
+        "sourceLabel": "역량형 보너스",
+        "rawValue": 0,
+        "weight": 0.2,
+        "share": 0
+       }
+      ],
+      "b": [
+       {
+        "source": "conscientiousness",
+        "sourceLabel": "성실성",
+        "rawValue": 40,
+        "weight": 0.5,
+        "share": 0.34
+       },
+       {
+        "source": "sternberg_commitment",
+        "sourceLabel": "헌신",
+        "rawValue": 60,
+        "weight": 0.3,
+        "share": 0.31
+       },
+       {
+        "source": "harmonic_competency",
+        "sourceLabel": "역량형 보너스",
+        "rawValue": 100,
+        "weight": 0.2,
+        "share": 0.34
+       }
+      ]
+     }
+    }
+   ],
+   "seasonTrend": [
+    {
+     "weekLabel": "9월 1주차",
+     "chatWeek": true,
+     "ovr": [
+      120,
+      43
+     ],
+     "initiator": [
+      75,
+      25
+     ]
+    },
+    {
+     "weekLabel": "9월 2주차",
+     "chatWeek": true,
+     "ovr": [
+      120,
+      41
+     ],
+     "initiator": [
+      75,
+      25
+     ]
+    },
+    {
+     "weekLabel": "9월 3주차",
+     "chatWeek": true,
+     "ovr": [
+      120,
+      47
+     ],
+     "initiator": [
+      50,
+      50
+     ]
+    },
+    {
+     "weekLabel": "9월 4주차",
+     "chatWeek": true,
+     "ovr": [
+      120,
+      46
+     ],
+     "initiator": [
+      75,
+      25
+     ]
+    }
+   ],
+   "chatApplied": true,
+   "coeffVersion": "league_v0",
+   "normVersion": "norm-synthetic-v3",
+   "weeksVersion": "league_weeks_v0",
+   "publishMode": "production"
+  }
+ },
+ "v0long": {
+  "schemaVersion": "1.0",
+  "header": {
+   "cornerName": "연애리그",
+   "title": "연애리그",
+   "periodLabel": "2026년 9월"
+  },
+  "payload": {
+   "season": {
+    "label": "2026년 9월",
+    "weekCount": 4,
+    "chatWeekCount": 4
+   },
+   "current": {
+    "weekLabel": "9월 4주차",
+    "cards": [
+     {
+      "name": "test-세준",
+      "ovr": 120,
+      "ovrDelta": 0,
+      "stats": {
+       "pus": 81,
+       "emp": 57,
+       "att": 34,
+       "def": 69,
+       "tac": 36,
+       "rea": 59
+      },
+      "statDeltas": {
+       "pus": 2,
+       "emp": 0,
+       "att": 0,
+       "def": 0,
+       "tac": 0,
+       "rea": 0
+      },
+      "shrunk": true
+     },
+     {
+      "name": "test-서영",
+      "ovr": 46,
+      "ovrDelta": -1,
+      "stats": {
+       "pus": 18,
+       "emp": 53,
+       "att": 25,
+       "def": 42,
+       "tac": 61,
+       "rea": 58
+      },
+      "statDeltas": {
+       "pus": -2,
+       "emp": 0,
+       "att": 0,
+       "def": 0,
+       "tac": 0,
+       "rea": 0
+      },
+      "shrunk": true
+     }
+    ]
+   },
+   "weeklyCards": [
+    {
+     "weekLabel": "9월 1주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 120,
+       "ovrDelta": null,
+       "stats": {
+        "pus": 83,
+        "emp": 57,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": null,
+       "shrunk": true
+      },
+      {
+       "name": "test-서영",
+       "ovr": 43,
+       "ovrDelta": null,
+       "stats": {
+        "pus": 15,
+        "emp": 54,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": null,
+       "shrunk": true
+      }
+     ]
+    },
+    {
+     "weekLabel": "9월 2주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 120,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 85,
+        "emp": 57,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": {
+        "pus": 2,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      },
+      {
+       "name": "test-서영",
+       "ovr": 41,
+       "ovrDelta": -2,
+       "stats": {
+        "pus": 13,
+        "emp": 53,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": {
+        "pus": -2,
+        "emp": -1,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      }
+     ]
+    },
+    {
+     "weekLabel": "9월 3주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 120,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 79,
+        "emp": 57,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": {
+        "pus": -6,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      },
+      {
+       "name": "test-서영",
+       "ovr": 47,
+       "ovrDelta": 6,
+       "stats": {
+        "pus": 20,
+        "emp": 53,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": {
+        "pus": 7,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      }
+     ]
+    },
+    {
+     "weekLabel": "9월 4주차",
+     "chatWeek": true,
+     "cards": [
+      {
+       "name": "test-세준",
+       "ovr": 120,
+       "ovrDelta": 0,
+       "stats": {
+        "pus": 81,
+        "emp": 57,
+        "att": 34,
+        "def": 69,
+        "tac": 36,
+        "rea": 59
+       },
+       "statDeltas": {
+        "pus": 2,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      },
+      {
+       "name": "test-서영",
+       "ovr": 46,
+       "ovrDelta": -1,
+       "stats": {
+        "pus": 18,
+        "emp": 53,
+        "att": 25,
+        "def": 42,
+        "tac": 61,
+        "rea": 58
+       },
+       "statDeltas": {
+        "pus": -2,
+        "emp": 0,
+        "att": 0,
+        "def": 0,
+        "tac": 0,
+        "rea": 0
+       },
+       "shrunk": true
+      }
+     ]
+    }
+   ],
+   "matchReport": {
+    "weekLabel": "9월 4주차",
+    "items": [
+     {
+      "key": "possession",
+      "term": "점유율",
+      "label": "예상 대화 점유율",
+      "valueText": "50 : 50",
+      "measured": true,
+      "held": false
+     },
+     {
+      "key": "shots_on_target",
+      "term": "유효슈팅",
+      "label": "드립 유효슈팅",
+      "valueText": "57 : 56",
+      "measured": false,
+      "held": false
+     },
+     {
+      "key": "pass_accuracy",
+      "term": "패스 성공률",
+      "label": "티키타카 성공률",
+      "valueText": "100%",
+      "measured": true,
+      "held": false
+     },
+     {
+      "key": "fouls",
+      "term": "파울",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "yellow_cards",
+      "term": "옐로카드",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "final_score",
+      "term": "최종 스코어",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "substitution",
+      "term": "교체",
+      "label": "밀당 타이밍 체인지",
+      "valueText": "36 : 61",
+      "measured": false,
+      "held": false
+     },
+     {
+      "key": "late_winner",
+      "term": "극장골",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "var_review",
+      "term": "VAR 판독",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     },
+     {
+      "key": "assists",
+      "term": "어시스트",
+      "label": "리액션 어시스트",
+      "valueText": "13% : 25%",
+      "measured": true,
+      "held": false
+     },
+     {
+      "key": "offside",
+      "term": "오프사이드",
+      "label": "",
+      "valueText": null,
+      "measured": false,
+      "held": true
+     }
+    ]
+   },
+   "statChanges": [
+    {
+     "side": "a",
+     "name": "test-세준",
+     "stat": "emp",
+     "statLabel": "감정 공감력",
+     "from": 45,
+     "to": 57,
+     "delta": 12,
+     "explanation": "9월 1주차의 답장 간격(가운데 값): 1분입니다. 그 주에는 두 사람의 대화가 평소와 다른 시간대에 오갔고 주고받는 흐름도 조금 달랐습니다. 사실만 적었습니다.",
+     "evidence": [
+      {
+       "weekLabel": "9월 1주차",
+       "metrics": [
+        {
+         "key": "replyGap",
+         "label": "답장 간격(가운데 값)",
+         "valueText": "1분"
+        },
+        {
+         "key": "turnTaking",
+         "label": "주고받기 비율",
+         "valueText": "100%"
+        }
+       ],
+       "excerpt": "점심 뭐 먹었어?",
+       "messageId": "m-02-0-0",
+       "at": "2026-09-02T09:00:00+09:00"
+      }
+     ]
+    },
+    {
+     "side": "b",
+     "name": "test-서영",
+     "stat": "emp",
+     "statLabel": "감정 공감력",
+     "from": 41,
+     "to": 53,
+     "delta": 12,
+     "explanation": "9월 1주차의 답장 간격(가운데 값): 1분입니다. 그 주에는 두 사람의 대화가 평소와 다른 시간대에 오갔고 주고받는 흐름도 조금 달랐습니다. 사실만 적었습니다.",
+     "evidence": [
+      {
+       "weekLabel": "9월 1주차",
+       "metrics": [
+        {
+         "key": "replyGap",
+         "label": "답장 간격(가운데 값)",
+         "valueText": "1분"
+        },
+        {
+         "key": "turnTaking",
+         "label": "주고받기 비율",
+         "valueText": "100%"
+        }
+       ],
+       "excerpt": "김밥이랑 라면 먹었어 🍜",
+       "messageId": "m-02-0-1",
+       "at": "2026-09-02T09:01:00+09:00"
+      }
+     ]
+    },
+    {
+     "side": "a",
+     "name": "test-세준",
+     "stat": "pus",
+     "statLabel": "연애 추진력",
+     "from": 80,
+     "to": 81,
+     "delta": 1,
+     "explanation": "9월 1주차의 먼저 말을 건 비율: 75%입니다. 그 주에는 두 사람의 대화가 평소와 다른 시간대에 오갔고 주고받는 흐름도 조금 달랐습니다. 사실만 적었습니다.",
+     "evidence": [
+      {
+       "weekLabel": "9월 1주차",
+       "metrics": [
+        {
+         "key": "initiator",
+         "label": "먼저 말을 건 비율",
+         "valueText": "75%"
+        }
+       ],
+       "excerpt": "점심 뭐 먹었어?",
+       "messageId": "m-02-0-0",
+       "at": "2026-09-02T09:00:00+09:00"
+      }
+     ]
+    }
+   ],
+   "statBreakdown": [
+    {
+     "statKey": "pus",
+     "statLabel": "연애 추진력",
+     "a": {
+      "value": 81,
+      "top": "이번 달 대화가 59%"
+     },
+     "b": {
+      "value": 18,
+      "top": "이번 달 대화가 60%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "extraversion",
+        "sourceLabel": "외향성",
+        "rawValue": 80,
+        "weight": 0.4,
+        "share": 0.17
+       },
+       {
+        "source": "horney_assertive",
+        "sourceLabel": "주장형 보너스",
+        "rawValue": 100,
+        "weight": 0.3,
+        "share": 0.16
+       },
+       {
+        "source": "sternberg_passion",
+        "sourceLabel": "열정",
+        "rawValue": 60,
+        "weight": 0.3,
+        "share": 0.09
+       },
+       {
+        "source": "chat",
+        "sourceLabel": "이번 달 대화",
+        "rawValue": 81.72,
+        "weight": 0.5814,
+        "share": 0.59
+       }
+      ],
+      "b": [
+       {
+        "source": "extraversion",
+        "sourceLabel": "외향성",
+        "rawValue": 20,
+        "weight": 0.4,
+        "share": 0.19
+       },
+       {
+        "source": "horney_assertive",
+        "sourceLabel": "주장형 보너스",
+        "rawValue": 0,
+        "weight": 0.3,
+        "share": 0
+       },
+       {
+        "source": "sternberg_passion",
+        "sourceLabel": "열정",
+        "rawValue": 30,
+        "weight": 0.3,
+        "share": 0.21
+       },
+       {
+        "source": "chat",
+        "sourceLabel": "이번 달 대화",
+        "rawValue": 18.72,
+        "weight": 0.5814,
+        "share": 0.6
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "emp",
+     "statLabel": "감정 공감력",
+     "a": {
+      "value": 57,
+      "top": "이번 달 대화가 63%"
+     },
+     "b": {
+      "value": 53,
+      "top": "이번 달 대화가 63%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "agreeableness",
+        "sourceLabel": "우호성",
+        "rawValue": 50,
+        "weight": 0.35,
+        "share": 0.15
+       },
+       {
+        "source": "attachment_stability",
+        "sourceLabel": "애착 안정성",
+        "rawValue": 65,
+        "weight": 0.2,
+        "share": 0.11
+       },
+       {
+        "source": "sternberg_intimacy",
+        "sourceLabel": "친밀감",
+        "rawValue": 70,
+        "weight": 0.2,
+        "share": 0.12
+       },
+       {
+        "source": "horney_compliant",
+        "sourceLabel": "순응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       },
+       {
+        "source": "chat",
+        "sourceLabel": "이번 달 대화",
+        "rawValue": 67.8,
+        "weight": 0.5263,
+        "share": 0.63
+       }
+      ],
+      "b": [
+       {
+        "source": "agreeableness",
+        "sourceLabel": "우호성",
+        "rawValue": 50,
+        "weight": 0.35,
+        "share": 0.16
+       },
+       {
+        "source": "attachment_stability",
+        "sourceLabel": "애착 안정성",
+        "rawValue": 47.5,
+        "weight": 0.2,
+        "share": 0.08
+       },
+       {
+        "source": "sternberg_intimacy",
+        "sourceLabel": "친밀감",
+        "rawValue": 70,
+        "weight": 0.2,
+        "share": 0.13
+       },
+       {
+        "source": "horney_compliant",
+        "sourceLabel": "순응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       },
+       {
+        "source": "chat",
+        "sourceLabel": "이번 달 대화",
+        "rawValue": 63.8,
+        "weight": 0.5263,
+        "share": 0.63
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "att",
+     "statLabel": "애정 확인",
+     "a": {
+      "value": 34,
+      "top": "애착 불안이 52%"
+     },
+     "b": {
+      "value": 25,
+      "top": "감정의 진폭이 72%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "neuroticism",
+        "sourceLabel": "감정의 진폭",
+        "rawValue": 40,
+        "weight": 0.4,
+        "share": 0.48
+       },
+       {
+        "source": "attachment_anxiety",
+        "sourceLabel": "애착 불안",
+        "rawValue": 50,
+        "weight": 0.35,
+        "share": 0.52
+       },
+       {
+        "source": "harmonic_reactive",
+        "sourceLabel": "반응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       }
+      ],
+      "b": [
+       {
+        "source": "neuroticism",
+        "sourceLabel": "감정의 진폭",
+        "rawValue": 45,
+        "weight": 0.4,
+        "share": 0.72
+       },
+       {
+        "source": "attachment_anxiety",
+        "sourceLabel": "애착 불안",
+        "rawValue": 20,
+        "weight": 0.35,
+        "share": 0.28
+       },
+       {
+        "source": "harmonic_reactive",
+        "sourceLabel": "반응형 보너스",
+        "rawValue": 0,
+        "weight": 0.25,
+        "share": 0
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "def",
+     "statLabel": "멘탈 회복력",
+     "a": {
+      "value": 69,
+      "top": "긍정형 보너스가 43%"
+     },
+     "b": {
+      "value": 42,
+      "top": "정서 안정이 53%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "emotional_stability",
+        "sourceLabel": "정서 안정",
+        "rawValue": 60,
+        "weight": 0.4,
+        "share": 0.35
+       },
+       {
+        "source": "harmonic_positive",
+        "sourceLabel": "긍정형 보너스",
+        "rawValue": 100,
+        "weight": 0.3,
+        "share": 0.43
+       },
+       {
+        "source": "attachment_anxiety_stability",
+        "sourceLabel": "애착 불안 안정성",
+        "rawValue": 50,
+        "weight": 0.3,
+        "share": 0.22
+       }
+      ],
+      "b": [
+       {
+        "source": "emotional_stability",
+        "sourceLabel": "정서 안정",
+        "rawValue": 55,
+        "weight": 0.4,
+        "share": 0.53
+       },
+       {
+        "source": "harmonic_positive",
+        "sourceLabel": "긍정형 보너스",
+        "rawValue": 0,
+        "weight": 0.3,
+        "share": 0
+       },
+       {
+        "source": "attachment_anxiety_stability",
+        "sourceLabel": "애착 불안 안정성",
+        "rawValue": 65,
+        "weight": 0.3,
+        "share": 0.47
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "tac",
+     "statLabel": "밀당 지능",
+     "a": {
+      "value": 36,
+      "top": "개방성이 58%"
+     },
+     "b": {
+      "value": 61,
+      "top": "후퇴형 보너스가 49%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "openness",
+        "sourceLabel": "개방성",
+        "rawValue": 60,
+        "weight": 0.35,
+        "share": 0.58
+       },
+       {
+        "source": "horney_withdrawn",
+        "sourceLabel": "후퇴형 보너스",
+        "rawValue": 0,
+        "weight": 0.3,
+        "share": 0
+       },
+       {
+        "source": "sternberg_passion_share",
+        "sourceLabel": "열정과 헌신의 비율",
+        "rawValue": 42.86,
+        "weight": 0.35,
+        "share": 0.42
+       }
+      ],
+      "b": [
+       {
+        "source": "openness",
+        "sourceLabel": "개방성",
+        "rawValue": 55,
+        "weight": 0.35,
+        "share": 0.32
+       },
+       {
+        "source": "horney_withdrawn",
+        "sourceLabel": "후퇴형 보너스",
+        "rawValue": 100,
+        "weight": 0.3,
+        "share": 0.49
+       },
+       {
+        "source": "sternberg_passion_share",
+        "sourceLabel": "열정과 헌신의 비율",
+        "rawValue": 33.33,
+        "weight": 0.35,
+        "share": 0.19
+       }
+      ]
+     }
+    },
+    {
+     "statKey": "rea",
+     "statLabel": "현실 타협력",
+     "a": {
+      "value": 59,
+      "top": "성실성이 59%"
+     },
+     "b": {
+      "value": 58,
+      "top": "성실성이 34%"
+     },
+     "parts": {
+      "a": [
+       {
+        "source": "conscientiousness",
+        "sourceLabel": "성실성",
+        "rawValue": 70,
+        "weight": 0.5,
+        "share": 0.59
+       },
+       {
+        "source": "sternberg_commitment",
+        "sourceLabel": "헌신",
+        "rawValue": 80,
+        "weight": 0.3,
+        "share": 0.41
+       },
+       {
+        "source": "harmonic_competency",
+        "sourceLabel": "역량형 보너스",
+        "rawValue": 0,
+        "weight": 0.2,
+        "share": 0
+       }
+      ],
+      "b": [
+       {
+        "source": "conscientiousness",
+        "sourceLabel": "성실성",
+        "rawValue": 40,
+        "weight": 0.5,
+        "share": 0.34
+       },
+       {
+        "source": "sternberg_commitment",
+        "sourceLabel": "헌신",
+        "rawValue": 60,
+        "weight": 0.3,
+        "share": 0.31
+       },
+       {
+        "source": "harmonic_competency",
+        "sourceLabel": "역량형 보너스",
+        "rawValue": 100,
+        "weight": 0.2,
+        "share": 0.34
+       }
+      ]
+     }
+    }
+   ],
+   "seasonTrend": [
+    {
+     "weekLabel": "9월 1주차",
+     "chatWeek": true,
+     "ovr": [
+      120,
+      43
+     ],
+     "initiator": [
+      75,
+      25
+     ]
+    },
+    {
+     "weekLabel": "9월 2주차",
+     "chatWeek": true,
+     "ovr": [
+      120,
+      41
+     ],
+     "initiator": [
+      75,
+      25
+     ]
+    },
+    {
+     "weekLabel": "9월 3주차",
+     "chatWeek": true,
+     "ovr": [
+      120,
+      47
+     ],
+     "initiator": [
+      50,
+      50
+     ]
+    },
+    {
+     "weekLabel": "9월 4주차",
+     "chatWeek": true,
+     "ovr": [
+      120,
+      46
+     ],
+     "initiator": [
+      75,
+      25
+     ]
+    }
+   ],
+   "chatApplied": true,
+   "coeffVersion": "league_v0",
+   "normVersion": "norm-synthetic-v3",
+   "weeksVersion": "league_weeks_v0",
+   "publishMode": "production"
+  }
+ },
+ "oneWeek": {
+  "skip": "little_chat",
+  "chatWeekCount": 1,
+  "weekCount": 4
+ }
+}

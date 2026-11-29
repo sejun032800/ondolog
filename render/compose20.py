@@ -45,6 +45,11 @@ ATTACHMENT_TYPE_NAMES = ('안정형', '불안형', '회피형', '혼란형', '�
 
 # 판권 고정 줄(틀 · 렌더러가 아는 사실만)
 COLOPHON_FONTS = 'Pretendard · 마루부리'   # `render/issue/fonts/` 그대로
+# R160-4 판권 줄 상수 - 지어내지 않고 구조상 늘 참인 것만. 사람별 사진가 줄 · content의 writers/photographers 칸은 두지 않는다
+#   글 = "{두 사람 이름} · 정리 온도록" · 사진 = "두 사람의 기록" · 펴낸 곳 = "온도록"(틀 `colophon.html`의 칸 이름은 "만든 곳" - 틀 문구는 디자인 몫)
+COLOPHON_WRITERS = '{names} · 정리 온도록'
+COLOPHON_PHOTOGRAPHERS = '두 사람의 기록'
+COLOPHON_PUBLISHER = '온도록'
 
 
 def ready20(b: Any) -> dict:
@@ -275,8 +280,10 @@ class Pages20:
         computed = {'colophon': {
             'issueLabel': issue_label,
             'names': ' · '.join(x for x in [c.get('nickname'), c.get('names')] if x),
-            'writers': '', 'photographers': '',   # content에 없는 사실 - 빈 값(줄째 빠짐)
-            'maker': c.get('maker') or '',
+            # R160-4 - 두 사람 이름이 없으면(content에 없음) 글 줄째 빠짐. 사진 · 펴낸 곳은 늘 참인 상수
+            'writers': COLOPHON_WRITERS.format(names=c.get('names')) if c.get('names') else '',
+            'photographers': COLOPHON_PHOTOGRAPHERS,
+            'maker': COLOPHON_PUBLISHER,
             'typeset': f'틀 {template_version}' if template_version else '',
             'fonts': COLOPHON_FONTS,
             'themeLabel': theme or '',

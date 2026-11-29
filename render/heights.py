@@ -162,3 +162,21 @@ def photo_caption_fits(memo_text: Any, photos_on_page: int) -> bool:
     spec = ARTICLE['photoCaption'][key]
     lines = table_lines(ART_PHOTO_MEMO[key], memo_text)
     return box(spec['memoBlock'], lines) <= spec['room']
+
+
+# --- 연애리그 별지 해설 면 (README v2.0.0 §13-3 "연애리그 ②") ---------------------
+
+LEAGUE_REPORT = MEASURE['v2']['league-report']
+LEAGUE_REPORT_ROOM = LEAGUE_REPORT['room']
+# 2.0-A2(m20-a2 ⑦) - 88- 판정 표(`LINE_COLUMN` 아홉 칸)와 따로 둔다. 렌더 환경 여유 판정 전이라 여유 있는 열('lines' - 크게 잡는 쪽)
+LEAGUE_LINE_COLUMN = 'lines'
+LG_EXPLANATION = {'chars': LEAGUE_REPORT['explanationLines']['chars'], 'lines': LEAGUE_REPORT['explanationLines'][LEAGUE_LINE_COLUMN]}
+LG_EXCERPT = {'chars': LEAGUE_REPORT['excerptLines']['chars'], 'lines': LEAGUE_REPORT['excerptLines'][LEAGUE_LINE_COLUMN]}
+
+
+def league_change_height(explanation: Any, excerpts: list) -> int:
+    """변동 항목 하나 = blockBase + (해설 줄 수 − 1) × perLine + 인용마다 (줄 수 − 1) × perLine(둘째 인용부터는 줄 수 전부). 인용이 없어도 blockBase 그대로(크게 잡는 쪽)."""
+    h = LEAGUE_REPORT['blockBase'] + LEAGUE_REPORT['explanation']['perLine'] * (table_lines(LG_EXPLANATION, explanation) - 1)
+    for i, ex in enumerate(excerpts):
+        h += LEAGUE_REPORT['excerpt']['perLine'] * (table_lines(LG_EXCERPT, ex) - (1 if i == 0 else 0))
+    return ceil_px(h)

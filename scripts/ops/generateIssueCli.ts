@@ -20,6 +20,7 @@
  *   (못 읽으면 목록이 비어 실제 모드는 멈춘다 - fail-closed).
  *   2.0-A1(m20-a1): `--unstable-sloppy-imports`가 **필요하다** - 생성이 `src/engine/`의 2.0 엔진(채팅 지표 · 두 사람의 결 · 어림짐작 · 부록)을
  *   부르고 그 파일들은 확장자 없는 import를 쓴다(`resetTestAccount.ts` · `purgeWithdrawn.ts`와 같은 실행 꼴). 빠뜨리면 실행 전에 Deno가 멈춘다.
+ *   2.0-A2(m20-a2 ⑧): 연애리그 별지가 규준 파일을 읽는다 - `--allow-read`에 `src/engine/data/norm-synthetic-v3.json`을 더한다(못 읽으면 접속 전에 멈춤).
  * 기간은 `[start, end)` KST 반열린 구간이고 운영자가 넘긴다.
  *
  * 51- ③(R141-3 · R143-4) 두 폰 커플 길 - `--allow-phone-test-couple`(값 없는 플래그). `--couple-id`는 주지 않는다(허용 목록으로 찾는다).
@@ -31,6 +32,7 @@
 
 import { createLlmClient } from '../../supabase/functions/_shared/llmClient.ts'
 import { generateIssue, type LiveDeps } from './generateIssue.ts'
+import type { NormData } from '../../src/engine/normPercentile.ts'
 import { OpsStopError, isSeedListFile, seedListCoupleIds } from './opsGuards.ts'
 import { CONNECTED_LINE, parseFlags, printer, requireFlag, writeJson } from './opsCli.ts'
 import { DRY_RUN_FLAG, PHONE_TEST_COUPLE_FLAG, phoneAllowlistEmails, phoneRunKind, resolvePhoneTestCouple, splitSwitches } from './phoneTestCouple.ts'
@@ -113,6 +115,15 @@ async function readSeedLists(): Promise<{ name: string; text: string }[]> {
   return out
 }
 
+// 2.0-A2: 리그 OVR 규준(MASTER 10-8-3 - 호출부가 주입). 생성 직전에 읽는다(미리 보기 길은 읽지 않음) - 못 읽으면 멈춤(리그를 조용히 빼지 않는다)
+const LEAGUE_NORM_FILE = 'src/engine/data/norm-synthetic-v3.json'
+let leagueNorm: NormData
+try {
+  leagueNorm = JSON.parse(await Deno.readTextFile(LEAGUE_NORM_FILE)) as NormData
+} catch {
+  throw new OpsStopError(`규준 파일을 읽지 못했다 - --allow-read에 ${LEAGUE_NORM_FILE}를 더한다`)
+}
+
 const live: LiveDeps | undefined =
   apiKey === null
     ? undefined
@@ -125,7 +136,7 @@ const live: LiveDeps | undefined =
       }
 
 const report = await generateIssue(
-  { store, media, live },
+  { store, media, live, league: { norm: leagueNorm } },
   {
     coupleId: phoneTestCoupleId ?? requireFlag(flags, 'couple-id'),
     periodStart: requireFlag(flags, 'period-start'),

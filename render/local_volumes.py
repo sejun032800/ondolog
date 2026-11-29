@@ -58,6 +58,8 @@ VOLUMES = [
     ('vol6-batch4', lambda: fx.batch4_scenario('basic')),                         # 88- 디자인 v1.2.4 대조 권(E5) - 메모 0 · 지역 0 · 이달의 우리 없음 · 긴 제목
     ('vol7-m20a1', lambda: fx.m20_scenario('basic')),                             # 2.0-A1 · 2.0-D 디자인 v2.0.0 틀 권 - 새 지면 8종 · 쪽 수 규칙(판권 한 면 - short 기록)
     ('vol7b-m20a1-ondol', lambda: fx.m20_scenario('ondol', photo_breaks=0, dna=False, rough=False)),   # 2.0-A1 - 빠짐 · 사진 없어 4의 배수 못 맞춤(short)
+    ('vol8-m20a2-league4', lambda: fx.m20_scenario('basic', league='prior4')),      # 2.0-A2 - 채팅 주 4주 · 리그 별지 2면(⑨ 전 - 채팅 반영 전)
+    ('vol8b-m20a2-league1', lambda: fx.m20_scenario('night', league='oneWeek')),    # 2.0-A2 - 채팅 주 1주 → 리그 빠짐 + 발행 노트 "코너 — 이유"
 ]
 FAIL_VOLUME = ('vol3-fail', lambda: fx.long_original_scenario('ondol', with_overlong=True))
 MATERIALS = {'messages': 120, 'photos': 20, 'dates': 3, 'memos': 4}
@@ -89,11 +91,19 @@ def facts_check(comp: Any, html_by_page: list) -> list:
     """지면에 찍힌 표시가 데이터와 같은지 확인한다(3-7 '사실과 다른 표시' 점검 중 기계가 할 수 있는 부분). 어긋남 목록을 돌려준다."""
     bad: list = []
     texts = [BeautifulSoup(h, 'html.parser') for h in html_by_page]
+    sheet_no = 0
     for n, (spec, soup) in enumerate(zip(comp.pages, texts), 1):
         body = soup.get_text(' ', strip=True)
         if re.search(r'\bVol\b|Vol\.|발행일', body):
             bad.append(f'{n}쪽 {spec.stem}: Vol 또는 발행일이 찍혔다')
         folio = soup.find(class_='folio')
+        if spec.stem in ('league-board', 'league-report'):   # 2.0-A2 별지 - 폴리오 "별지 N"(본지 쪽 번호 밖)
+            sheet_no += 1
+            got = folio.get_text(strip=True) if folio is not None else None
+            if got != f'별지 {sheet_no}':
+                bad.append(f'{n}쪽 {spec.stem}: 별지 폴리오 {got} (기대 별지 {sheet_no})')
+            bad.extend(league_facts(n, spec, soup))
+            continue
         if folio is not None:
             want = f'{n - 1:02d}'
             if folio.get_text(strip=True) != want:
@@ -106,7 +116,7 @@ def facts_check(comp: Any, html_by_page: list) -> list:
     contents = texts[1]
     first_of: dict = {}
     for n, spec in enumerate(comp.pages, 1):
-        if spec.corner_type and spec.corner_type not in first_of:
+        if spec.corner_type and spec.corner_type != 'league_monthly' and spec.corner_type not in first_of:   # 별지는 목차 밖
             first_of[spec.corner_type] = n - 1
     toc_pages = [int(x.get_text(strip=True)) for x in contents.select('[data-slot=".page"]')]
     if toc_pages != list(first_of.values()):
@@ -137,6 +147,35 @@ def facts_check(comp: Any, html_by_page: list) -> list:
         ordinal = ['One', 'Two', 'Three', 'Four', 'Five'][fi]
         if f'Article {ordinal}' not in texts[i].get_text(' ', strip=True):
             bad.append(f'오프너 Article {ordinal}가 없다')
+    return bad
+
+
+def league_facts(n: int, spec: Any, soup: Any) -> list:
+    """2.0-A2 별지 - 지면 숫자 · 개수가 content(보기)와 같다 · 판정 낱말 0."""
+    bad = []
+    text = soup.get_text(' ', strip=True)
+    p = spec.corner['payload']
+    if spec.stem == 'league-board':
+        for i, c in enumerate(p['current']['cards']):
+            el = soup.find(attrs={'data-slot': f'payload.current.cards[{i}].ovr'})
+            if el is None or el.get_text(strip=True) != str(c['ovr']):
+                bad.append(f'{n}쪽 league-board: 카드 {i} OVR가 content와 다르다')
+            for k, v in c['stats'].items():
+                el = soup.find(attrs={'data-slot': f'payload.current.cards[{i}].stats.{k}'})
+                if el is None or el.get_text(strip=True) != str(v):
+                    bad.append(f'{n}쪽 league-board: 카드 {i} {k}가 content와 다르다')
+        if len(soup.select('[data-repeat="payload.weeklyCards"] > *')) != len(p['weeklyCards']):
+            bad.append(f'{n}쪽 league-board: 주간 카드 수가 content와 다르다')
+        if '애정 확인' not in text:
+            bad.append(f'{n}쪽 league-board: ATT 표시 이름 "애정 확인"이 없다')
+    else:
+        if len(soup.select('[data-repeat="payload.matchReport.items"] > *')) != 11:
+            bad.append(f'{n}쪽 league-report: 매치 리포트가 11항목이 아니다')
+        if len(soup.select('[data-repeat="payload.statChanges"] > *')) != len(p['statChanges']):
+            bad.append(f'{n}쪽 league-report: 변동 해설 수가 content와 다르다')
+    for w in ('질투', '집착', '신경성'):
+        if w in text:
+            bad.append(f'{n}쪽 {spec.stem}: 금지 낱말 「{w}」')
     return bad
 
 

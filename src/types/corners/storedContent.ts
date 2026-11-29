@@ -427,9 +427,108 @@ export const AppendixPayloadSchema = z.object({
     chatMessages: z.number().int().min(0),
     chatMetricsVersion: z.string().min(1),
     photosCollected: z.number().int().min(0),
+    /** 2.0-A2 리그 재료(주 수만 - 절대량 0). 2.0-A2 전에 저장된 호에는 없다. */
+    league: z.object({ weekCount: z.number().int().min(1), chatWeekCount: z.number().int().min(0), chatApplied: z.boolean() }).optional(),
   }),
 })
 
 export const AppendixStoredSchema = cornerEnvelopeSchema(AppendixPayloadSchema)
 export type AppendixPayload = z.infer<typeof AppendixPayloadSchema>
 export type AppendixStored = z.infer<typeof AppendixStoredSchema>
+
+// ---------------------------------------------------------------------------
+// 2.0-A2 연애리그 별지(`league_monthly`) - 계약 `league_monthly.json`. 숫자 칸은 엔진(`src/engine/leagueSeason.ts`)이 채우고,
+// 변동 해설(`statChanges[].explanation`)만 LLM 1회 · 인용(`evidence[].excerpt`)은 골격이 메시지 id로 원문을 채운다(R29-3 · R158-11).
+// ---------------------------------------------------------------------------
+
+const LeagueStatKey = z.enum(['pus', 'emp', 'att', 'def', 'tac', 'rea'])
+const LeagueSixStatsSchema = z.object({ pus: Score0to100, emp: Score0to100, att: Score0to100, def: Score0to100, tac: Score0to100, rea: Score0to100 })
+const LeagueSixDeltasSchema = z.object({ pus: z.number(), emp: z.number(), att: z.number(), def: z.number(), tac: z.number(), rea: z.number() })
+const LeagueCardSchema = z.object({
+  name: z.string().min(1),
+  ovr: z.number().int().min(0).max(120),
+  ovrDelta: z.number().int().nullable(),
+  stats: LeagueSixStatsSchema,
+  statDeltas: LeagueSixDeltasSchema.nullable(),
+  /** 채팅 관측으로 고친 스탯이 있는가(⑨ 승인 전에는 늘 false). */
+  shrunk: z.boolean(),
+})
+const LeagueMetricTextSchema = z.object({ key: z.string().min(1), label: z.string().min(1), valueText: z.string().min(1) })
+
+export const LeagueMonthlyPayloadSchema = z.object({
+  season: z.object({ label: z.string().min(1), weekCount: z.number().int().min(1).max(31), chatWeekCount: z.number().int().min(0) }),
+  /** 그달 마지막 주 카드 2장(R158-9). */
+  current: z.object({ weekLabel: z.string().min(1), cards: z.array(LeagueCardSchema).length(2) }),
+  weeklyCards: z.array(z.object({ weekLabel: z.string().min(1), chatWeek: z.boolean(), cards: z.array(LeagueCardSchema).length(2) })).min(1),
+  /** 마지막 주 매치 리포트 11항목(R158-9). `held` = ⑨ PM 결정 전 - 라벨 빈 글자 · 값 null(자리만). */
+  matchReport: z.object({
+    weekLabel: z.string().min(1),
+    items: z
+      .array(
+        z.object({
+          key: z.string().min(1),
+          term: z.string().min(1),
+          label: z.string(),
+          valueText: z.string().min(1).nullable(),
+          measured: z.boolean(),
+          held: z.boolean(),
+        }),
+      )
+      .length(11),
+  }),
+  statChanges: z
+    .array(
+      z.object({
+        side: z.enum(['a', 'b']),
+        name: z.string().min(1),
+        stat: LeagueStatKey,
+        statLabel: z.string().min(1),
+        from: Score0to100,
+        to: Score0to100,
+        delta: z.number().int(),
+        /** LLM(계약 max_chars 120 · 합니다체 · 상황 귀속). */
+        explanation: stringMaxCodePoints(120),
+        evidence: z
+          .array(
+            z.object({
+              weekLabel: z.string().min(1),
+              metrics: z.array(LeagueMetricTextSchema),
+              /** 원문 그대로(골격이 채움 · 자르지 않음). 다툼 · 화해 맥락 검사를 통과한 줄이 없으면 null(날짜 + 지표만). */
+              excerpt: z.string().min(1).nullable(),
+              messageId: z.string().min(1).nullable(),
+              at: IsoDateTime.nullable(),
+            }),
+          )
+          .min(1)
+          .max(3),
+      }),
+    )
+    .max(3),
+  statBreakdown: z
+    .array(
+      z.object({
+        statKey: LeagueStatKey,
+        statLabel: z.string().min(1),
+        a: z.object({ value: Score0to100, top: z.string().min(1) }),
+        b: z.object({ value: Score0to100, top: z.string().min(1) }),
+        parts: z.object({
+          a: z.array(z.object({ source: z.string().min(1), sourceLabel: z.string().min(1), rawValue: z.number(), weight: z.number(), share: z.number().min(0).max(1) })),
+          b: z.array(z.object({ source: z.string().min(1), sourceLabel: z.string().min(1), rawValue: z.number(), weight: z.number(), share: z.number().min(0).max(1) })),
+        }),
+      }),
+    )
+    .length(6),
+  /** 시즌 개요(결정론 · 숫자 추이만 - 승패 0). */
+  seasonTrend: z.array(
+    z.object({ weekLabel: z.string().min(1), chatWeek: z.boolean(), ovr: z.array(z.number().int()).length(2), initiator: z.array(z.number().int()).length(2).nullable() }),
+  ),
+  chatApplied: z.boolean(),
+  coeffVersion: z.string().min(1),
+  normVersion: z.string().min(1),
+  weeksVersion: z.string().min(1),
+  publishMode: z.enum(['production', 'compressed']),
+})
+
+export const LeagueMonthlyStoredSchema = cornerEnvelopeSchema(LeagueMonthlyPayloadSchema)
+export type LeagueMonthlyPayload = z.infer<typeof LeagueMonthlyPayloadSchema>
+export type LeagueMonthlyStored = z.infer<typeof LeagueMonthlyStoredSchema>

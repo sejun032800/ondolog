@@ -6,6 +6,7 @@
   tl:{n}        대표 기사 타임라인 구간(구간 순서)
   qt:{n}        다정한 말들 인용 대화(대화 순서)
   as:{기사}:{n}  글만 있는 기사(`hero-none`) 구간
+  lg:{n}        연애리그 해설 면 변동 항목(변동이 큰 순서) - 2.0-A2 F4. 넘치면 뒤에서부터 빼고 발행 노트에(`league20.fit_changes`)
   ph:{기사}:{n}  사진 아래 메모 칸 - 틀에서 자리가 정해진 칸이라 다음 면으로 넘길 수 없다. 넘치면 기존 길(D5 - 싣지 않고 발행 노트
                 "메모 n개 — 사진 아래 칸에 들어가지 않아 줄이지 않고 뺐습니다", `facts.article_photo_view`)로 간다. 값 = `math.inf`(들어가지 않음)
 
@@ -22,7 +23,7 @@ from typing import Iterator, Mapping, Optional
 
 sys.dont_write_bytecode = True
 
-KINDS = {'tl': 'timeline', 'qt': 'quote', 'as': 'articleStop', 'ph': 'photoMemo'}
+KINDS = {'tl': 'timeline', 'qt': 'quote', 'as': 'articleStop', 'ph': 'photoMemo', 'lg': 'leagueChange'}
 UNFIT = math.inf
 
 _current: Mapping[str, float] = {}

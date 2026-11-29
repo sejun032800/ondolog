@@ -166,7 +166,8 @@ export const ROUGH_GUESS_VALUE_RULES: readonly ValueRule[] = [{ path: 'line', ma
  *   "낮은 점수를 '안 맞는다'는 판정이 아니라"
  * - 어림짐작 7번: MASTER 17-9 "판정 금지 - '다퉜습니다' 같은 서술 금지"
  */
-export const LOVE_DNA_JUDGEMENT_WORDS: readonly string[] = ['부족', '안 맞', '맞지 않', '안맞', '궁합이 나쁘', '문제']
+// R160-5: 빅5 N의 지면 표시 이름은 "감정의 진폭" - "신경성"은 지면에 0(표시 규칙이라 판정 낱말 목록에 함께 둔다 · 계산 그대로)
+export const LOVE_DNA_JUDGEMENT_WORDS: readonly string[] = ['부족', '안 맞', '맞지 않', '안맞', '궁합이 나쁘', '문제', '신경성']
 export const ROUGH_GUESS_JUDGEMENT_WORDS: readonly string[] = ['다퉜', '다툼', '싸웠', '싸움', '갈등', '서운']
 
 /** 칸 값들에서 코너별 판정 낱말을 찾는다 - "칸: 금지 표현" 꼴(문장 0). 따옴표 안 원문 인용은 검사 밖. */

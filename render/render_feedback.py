@@ -41,6 +41,7 @@ SEL = {
     'quote': '[data-repeat="payload.main"] > *',
     'articleStop': '[data-repeat="@da.articleStops"] > *',
     'photoMemo': '[data-repeat="@da.articlePhotos"] > *',
+    'leagueChange': '[data-repeat="payload.statChanges"] > *',   # 2.0-A2 F4(R152-2) - 연애리그 해설 면
 }
 MEASURE_JS = r"""
 ([sel, mode]) => {
@@ -67,6 +68,8 @@ def _items(spec: Any) -> list[tuple[str, str, list]]:
         out.append(('timeline', 'height', [s.get('_fbKey') for s in stops]))
     elif spec.stem == 'sw-quotes':
         out.append(('quote', 'height', [m.get('_fbKey') for m in spec.corner['payload']['main']]))
+    elif spec.stem == 'league-report' and spec.corner['payload']['statChanges']:
+        out.append(('leagueChange', 'height', [c.get('_fbKey') for c in spec.corner['payload']['statChanges']]))
     elif spec.stem == 'da-article':
         da = spec.computed.get('da', {})
         if da.get('articleStops'):
@@ -92,6 +95,8 @@ def capacity(spec: Any, kind: str) -> float:
         return heights.TIMELINE_CAPACITY_PX
     if kind == 'quote':
         return heights.quote_capacity(len(((spec.corner or {}).get('payload') or {}).get('sub') or []))
+    if kind == 'leagueChange':
+        return heights.LEAGUE_REPORT_ROOM
     return heights.ARTICLE_STOPS_CAPACITY
 
 

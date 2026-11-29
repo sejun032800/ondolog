@@ -83,7 +83,7 @@ export interface SixStats {
   pus: number
   /** 감정 공감력 */
   emp: number
-  /** 질투·집착력 */
+  /** 애정 확인(지면 표시 이름 - ROADMAP R158-10. 약어 · 계산식 그대로) */
   att: number
   /** 멘탈 회복력 */
   def: number

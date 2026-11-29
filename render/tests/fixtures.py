@@ -8,6 +8,7 @@ from __future__ import annotations
 import struct
 import sys
 import zlib
+from pathlib import Path
 from typing import Optional
 
 sys.dont_write_bytecode = True
@@ -538,7 +539,7 @@ def batch4_scenario(theme: str = 'basic') -> dict:
 # ---------------------------------------------------------------------------
 
 def love_dna_content(total: float = 65, explain: str = '이번 일치율은 두 분의 성격 검사 결과만으로 냈습니다.') -> dict:
-    axes = [('o', '개방성', 60, 55), ('c', '성실성', 70, 40), ('e', '외향성', 80, 20), ('a', '우호성', 50, 50), ('n', '신경성', 40, 45)]
+    axes = [('o', '개방성', 60, 55), ('c', '성실성', 70, 40), ('e', '외향성', 80, 20), ('a', '우호성', 50, 50), ('n', '감정의 진폭', 40, 45)]
     return {'schemaVersion': '1.0', 'header': {'cornerName': '우리의 연애 DNA', 'title': '두 사람의 결', 'periodLabel': '2026년 9월'},
             'payload': {
                 'score': {'base': total, 'chatDelta': None, 'chatApplied': False, 'total': total, 'coeffVersion': 'dna_base_only',
@@ -588,7 +589,7 @@ def rough_guess_content(line: Optional[str] = '그날은 이사 얘기가 오갔
 
 
 def appendix_content(photo_breaks: int = 2, postcards: int = 2, next_month: bool = True, personality: tuple = (True, True),
-                     break_note: Optional[str] = None) -> dict:
+                     break_note: Optional[str] = None, league: Optional[dict] = None) -> dict:
     cards = [photo('e01'), photo('e10')][:postcards]
     brk = [{'photo': photo('e20', 1600, 1200), 'caption': break_note or '09.07 · 연남동 카페', 'captionSource': 'note' if break_note else 'date_place'},
            {'photo': photo('e21', 1200, 1600), 'caption': '09.25', 'captionSource': 'date_place'}][:photo_breaks]
@@ -603,15 +604,34 @@ def appendix_content(photo_breaks: int = 2, postcards: int = 2, next_month: bool
                 'colophon': {'editionLabel': '2026년 9월호', 'editionNumber': 3, 'periodStart': '2026-09-01', 'periodEnd': '2026-09-30', 'maker': '온도록',
                              'names': f'{A} · {B}', 'nickname': 'test-늘봄', 'correction': {'path': '설정 › 문의', 'email': 'test-contact@example.invalid'}},
                 'noteMaterials': {'personality': {'a': personality[0], 'b': personality[1]}, 'chatSessions': 18, 'chatMessages': 140,
-                                  'chatMetricsVersion': 'chat_metrics_v0', 'photosCollected': 21},
+                                  'chatMetricsVersion': 'chat_metrics_v0', 'photosCollected': 21, **({'league': league} if league else {})},
             }}
 
 
 def m20_scenario(theme: str = 'basic', photo_breaks: int = 2, dna: bool = True, rough: bool = True, next_month: bool = True,
-                 break_note: Optional[str] = None) -> dict:
-    """2.0-A1 권 - 지금 3코너(photo_scenario 그대로) + 두 사람의 결 · 어림짐작 · 부록. 빠진 2.0 코너는 skipped 행."""
+                 break_note: Optional[str] = None, league: Optional[str] = None) -> dict:
+    """2.0-A1 권 - 지금 3코너(photo_scenario 그대로) + 두 사람의 결 · 어림짐작 · 부록. 빠진 2.0 코너는 skipped 행.
+    2.0-A2: `league` = `league_fixture.json`의 열쇠(prior4 · v0preview · v0long · oneWeek) - 주면 리그 별지 행(seq 7)과 발행 노트 재료를 더한다."""
     rows = list(photo_scenario(theme)['corners'])
     rows.append(corner_row('love_dna', love_dna_content(), seq=4) if dna else corner_row('love_dna', None, 'skipped', 'insufficient_input', seq=4))
     rows.append(corner_row('rough_guess', rough_guess_content(), seq=5) if rough else corner_row('rough_guess', None, 'skipped', 'insufficient_input', seq=5))
-    rows.append(corner_row('appendix', appendix_content(photo_breaks, next_month=next_month, personality=(dna, dna), break_note=break_note), seq=6))
+    material = None
+    if league is not None:
+        lg = league_content(league)
+        if 'payload' in lg:
+            s = lg['payload']['season']
+            material = {'weekCount': s['weekCount'], 'chatWeekCount': s['chatWeekCount'], 'chatApplied': lg['payload']['chatApplied']}
+        else:
+            material = {'weekCount': lg['weekCount'], 'chatWeekCount': lg['chatWeekCount'], 'chatApplied': False}
+    rows.append(corner_row('appendix', appendix_content(photo_breaks, next_month=next_month, personality=(dna, dna), break_note=break_note, league=material), seq=6))
+    if league is not None:
+        lg = league_content(league)
+        rows.append(corner_row('league_monthly', lg, seq=7) if 'payload' in lg else corner_row('league_monthly', None, 'skipped', 'insufficient_input', seq=7))
     return {'theme': theme, 'corners': rows}
+
+
+def league_content(kind: str) -> dict:
+    """2.0-A2 연애리그 별지 content - 엔진 · 검증 길이 만든 합성 값(`league_fixture.json` · jest `scripts/ops/m20a2RenderFixture.test.ts`가 엔진과 대조)."""
+    import json
+    data = json.loads((Path(__file__).resolve().parent / 'league_fixture.json').read_text(encoding='utf-8'))
+    return data[kind]
