@@ -8,7 +8,7 @@
 ## 개정 마커
 
 ```
-DOC_REVISION: 2026-11-25-r85
+DOC_REVISION: 2026-11-26-r86
 ```
 
 **이 블록 하나로 저장소 반영 여부를 확인한다.** 위임 전 사전 점검에서
@@ -4086,7 +4086,7 @@ src/
 | `temperature.activityScore` | 7 | MASTER Part 10-7-3 | 하루치 활동 점수 정의(채팅·피드 건수 → 점수). 실사용 데이터 — **r75: 시험 기간 v0(`activity_v0_provisional`, 10-7-3)으로 채움 · 코드에서 UNRESOLVED 해소. M3 재보정 대상으로 남긴다** |
 | `leagueStats.shrinkage` | 7 | MASTER Part 10-8-3 | 베이지안 수축 강도. **채팅 사후확률 갱신의 관측 분산 확보 후**(사전 분산만으로는 부족 — 10-8-3 참조) |
 | `faceMatch.threshold` | 6 | MASTER Part 9-4 | 얼굴 매칭 임계값. 판정 정책은 확정, **값만** 실기기 캘리브레이션 |
-| `dnaScore.chatDelta` | 7 | MASTER Part 17-2 | 채팅 질 → 점수 변환. 범위 `[−10, +25]`는 확정, **산출식**이 실사용 데이터 대기 |
+| ~~`dnaScore.chatDelta`~~ | 7 | MASTER Part 17-2 | **r86: `dna_v0`으로 해제(ROADMAP R158-2) — 레지스트리에서 빠짐.** 식 `−10 + 35 × (0.5r + 0.5t)` · r = 답장 간격 중앙값(60초 이하 1 · 3시간 이상 0 · 로그 척도) · t = 주고받기 비율(0.2 이하 0 · 0.6 이상 1) · 지표 없으면 "채팅 반영 전". v1은 실사용 분포 분위수로(M3) |
 
 > **v0 계수 정책 (r57, ROADMAP r13 R13-4).** 첫 출시에 **보이는 지표**를 막는 계수(`temperature.activityScore`·`dnaScore.chatDelta`)는
 > 실사용 데이터를 기다리지 않는다. **PM이 v0 값을 결정으로 확정하고 `coeffVersion`을 남긴다.** 베타 데이터로 v1을 정한다.
