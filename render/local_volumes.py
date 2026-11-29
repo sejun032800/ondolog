@@ -166,14 +166,16 @@ def league_facts(n: int, spec: Any, soup: Any) -> list:
                     bad.append(f'{n}쪽 league-board: 카드 {i} {k}가 content와 다르다')
         if len(soup.select('[data-repeat="payload.weeklyCards"] > *')) != len(p['weeklyCards']):
             bad.append(f'{n}쪽 league-board: 주간 카드 수가 content와 다르다')
-        if '애정 확인' not in text:
-            bad.append(f'{n}쪽 league-board: ATT 표시 이름 "애정 확인"이 없다')
+        if '애정 확인' not in text or '마음의 탄력' not in text:
+            bad.append(f'{n}쪽 league-board: 표시 이름 "애정 확인" · "마음의 탄력"이 없다')
+        if text.count('OVR은 성격 검사 기준입니다') != len(p['current']['cards']) or '▲' in text or '▼' in text:
+            bad.append(f'{n}쪽 league-board: OVR 기준 한 줄 · 증감 표시 규칙(R161-5)과 다르다')
     else:
-        if len(soup.select('[data-repeat="payload.matchReport.items"] > *')) != 11:
-            bad.append(f'{n}쪽 league-report: 매치 리포트가 11항목이 아니다')
+        if len(soup.select('[data-repeat="payload.matchReport.items"] > *')) != 7:   # R161-6
+            bad.append(f'{n}쪽 league-report: 매치 리포트가 7항목이 아니다')
         if len(soup.select('[data-repeat="payload.statChanges"] > *')) != len(p['statChanges']):
             bad.append(f'{n}쪽 league-report: 변동 해설 수가 content와 다르다')
-    for w in ('질투', '집착', '신경성'):
+    for w in ('질투', '집착', '신경성', '멘탈 회복력'):
         if w in text:
             bad.append(f'{n}쪽 {spec.stem}: 금지 낱말 「{w}」')
     return bad

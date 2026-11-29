@@ -50,22 +50,23 @@ export const LEAGUE_PEOPLE: readonly [LeaguePersonInput, LeaguePersonInput] = [
   { name: PROFILE_B.name, profile: PROFILE_B, q1: 'C', q2: 'A' },
 ]
 
-function week(initA: number, replyA: number, replyB: number, turn: number): WeekObservationInput {
-  return { chatWeek: true, initiator: { a: initA, b: Math.round((1 - initA) * 10000) / 10000 }, replyMedian: { a: replyA, b: replyB }, turnTaking: turn }
+/** 한 주의 지표 - 먼저 말 건 비율(a) · 두 사람 합친 답장 간격 중앙값(초 - R161-3 EMP는 두 사람 공통 값) · 주고받기 비율. */
+function week(initA: number, replyAll: number, turn: number): WeekObservationInput {
+  return { chatWeek: true, initiator: { a: initA, b: Math.round((1 - initA) * 10000) / 10000 }, replyMedianAll: replyAll, turnTaking: turn }
 }
 
 /** ⑨ 견본 표 입력 - 대화 유형 6개(손으로 만든 값 · 원문 0). `weekly` = 한 주의 지표(같은 값을 n주 반복). */
 export const SAMPLE_DIALOGUE_TYPES: readonly { readonly id: string; readonly label: string; readonly weekly: WeekObservationInput }[] = [
-  { id: 'T1', label: '고르게 주고받음 · 답장 2분 안팎', weekly: week(0.5, 120, 150, 0.55) },
-  { id: 'T2', label: '세준이 먼저 거는 편 · 서영 답장 10분', weekly: week(0.75, 90, 600, 0.45) },
-  { id: 'T3', label: '느린 답장(1~1.5시간) · 긴 대화', weekly: week(0.5, 3600, 5400, 0.35) },
-  { id: 'T4', label: '빠른 짧은 주고받기(30~40초)', weekly: week(0.4, 30, 40, 0.7) },
-  { id: 'T5', label: '드문 대화 · 답장 2~2.5시간', weekly: week(0.6, 7200, 9000, 0.25) },
-  { id: 'T6', label: '서영이 먼저 거는 편 · 한쪽 몰아 말함', weekly: week(0.3, 200, 60, 0.3) },
+  { id: 'T1', label: '고르게 주고받음 · 답장 2분 안팎', weekly: week(0.5, 135, 0.55) },
+  { id: 'T2', label: '세준이 먼저 거는 편 · 답장 5분', weekly: week(0.75, 300, 0.45) },
+  { id: 'T3', label: '느린 답장(1시간 15분) · 긴 대화', weekly: week(0.5, 4500, 0.35) },
+  { id: 'T4', label: '빠른 짧은 주고받기(35초)', weekly: week(0.4, 35, 0.7) },
+  { id: 'T5', label: '드문 대화 · 답장 2시간 15분', weekly: week(0.6, 8100, 0.25) },
+  { id: 'T6', label: '서영이 먼저 거는 편 · 한쪽 몰아 말함', weekly: week(0.3, 120, 0.3) },
 ]
 
 /** 채팅이 없는 주. */
-export const NO_CHAT_WEEK: WeekObservationInput = { chatWeek: false, initiator: null, replyMedian: null, turnTaking: null }
+export const NO_CHAT_WEEK: WeekObservationInput = { chatWeek: false, initiator: null, replyMedianAll: null, turnTaking: null }
 
 // ---------------------------------------------------------------------------
 // 렌더 견본용 합성 채팅(2026년 9월)

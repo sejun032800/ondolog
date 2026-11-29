@@ -448,8 +448,22 @@ def league_output_violations(stem: str, html: str) -> list:
 # 디자인 v2.0.0이 `base.css` body를 `overflow-wrap:anywhere`로 바꿔 틀이 스스로 덩어리를 꺾는다(README §10 ① 5 · F2).
 
 
+# 2.0-A2 개발 임시 CSS(ROADMAP r161 R161-2 · 92- `DEV_TEMP_CSS_92`와 같은 꼴) - **디자인 묶음 6에서 틀이 고쳐지면 지운다.**
+# 렌더 PC(Windows Chromium)에서 틀 `league-board.html` 자체가 지면 검사 2종을 낸다(틀 견본 그대로도):
+#   ① "주마다" 상자(`.ab.col` top 770) overset 3px - 26px 숫자(`.wo b` line-height 1)의 글자 상자가 줄 상자 밖으로 나옴 → 줄 높이 1.2
+#   ② OVR 숫자(64px `.ovr`) 글자 상자 ∩ "OVR" 글자(`.ol` top 88) 4px → `.ol`을 5px 내림(93)
+# 선택자는 리그 1면 몸통(`body.lg.sheet`)에만 - 다른 지면에는 맞는 요소가 없다(시험이 선택자 · 다른 지면 바이트를 고정).
+# 작업 폴더의 `base.css` 사본 끝에만 붙는다(지면 HTML · 틀 원본 0). 이 뒤에도 남는 넘침 · 겹침은 그대로 렌더 실패(판면 예외 0).
+DEV_TEMP_CSS_A2_LEAGUE = (
+    '\n/* A2 개발 임시(틀 수정 전 · 묶음 6에서 제거 · R161-2) - league-board: 주마다 상자 숫자 줄 높이 · OVR 숫자/글자 겹침 */\n'
+    'body.lg.sheet .wo b{line-height:1.2}\n'
+    'body.lg.sheet .ol{top:93px}\n'
+)
+
+
 def prepare_work(work: Path) -> None:
-    """작업 폴더에 스타일·테마·폰트를 복사한다. **견본 사진(images/)은 복사하지 않는다.** 틀은 그대로 복사한다(덧붙이는 CSS 0)."""
+    """작업 폴더에 스타일·테마·폰트를 복사한다. **견본 사진(images/)은 복사하지 않는다.** 틀은 그대로 복사하고,
+    `base.css` 사본 끝에만 A2 개발 임시 CSS(`DEV_TEMP_CSS_A2_LEAGUE` - 리그 1면 선택자만)를 붙인다."""
     if work.exists():
         shutil.rmtree(work)
     (work / 'pages').mkdir(parents=True)
@@ -460,6 +474,8 @@ def prepare_work(work: Path) -> None:
             shutil.copytree(src, work / name)
         else:
             shutil.copy2(src, work / name)
+    with open(work / 'base.css', 'a', encoding='utf-8', newline='\n') as fh:
+        fh.write(DEV_TEMP_CSS_A2_LEAGUE)
 
 
 COVER_QUOTE_MAX_LINES = 2   # README v1.2.3 §11 ⑫ - 표지 이 달의 말은 두 줄까지(넘으면 줄째 지운다 - 원문을 자르지 않는다, R136-2 ③)

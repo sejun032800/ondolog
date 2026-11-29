@@ -17,7 +17,7 @@ import {
   leagueResponseSpec,
   type LeagueInput,
 } from './leagueMonthly.ts'
-import { LEAGUE_BANNED_DISPLAY_WORDS, LEAGUE_V0_PROPOSAL, computeLeagueSeason } from '../../../../src/engine/leagueSeason'
+import { LEAGUE_BANNED_DISPLAY_WORDS, LEAGUE_V0, computeLeagueSeason } from '../../../../src/engine/leagueSeason'
 import type { NormData } from '../../../../src/engine/normPercentile'
 import { leagueInputOf } from '../../../../scripts/ops/leagueInput.ts'
 import { CHAT_DAYS_FOUR_WEEKS, PEOPLE, PROFILE_A, PROFILE_B, septemberEvents } from '../../../../scripts/ops/fixtures/m20a2-league/leagueFixtures'
@@ -47,7 +47,7 @@ function inputWithChanges(): LeagueInput {
   const fast = septemberEvents([2, 4], { gapA: 1, gapB: 1 })
   const slow = septemberEvents(CHAT_DAYS_FOUR_WEEKS.slice(2), { gapA: 90, gapB: 150 })
   const events = [...fast, ...slow]
-  const season = computeLeagueSeason({ profiles: { a: PROFILE_A, b: PROFILE_B }, people: PEOPLE, events, periodStart: '2026-09-01', periodEndExclusive: '2026-10-01', mode: 'production', norm: NORM, coefficients: LEAGUE_V0_PROPOSAL })
+  const season = computeLeagueSeason({ profiles: { a: PROFILE_A, b: PROFILE_B }, people: PEOPLE, events, periodStart: '2026-09-01', periodEndExclusive: '2026-10-01', mode: 'production', norm: NORM, coefficients: LEAGUE_V0 })
   const input = leagueInputOf(season, PEOPLE, events, recordsOf(events))
   if (input.facts === null || input.changes.length === 0) throw new Error('시험 입력에 변동이 있어야 한다')
   return input
@@ -144,7 +144,7 @@ describe('연애리그 변동 해설 - 응답 검사', () => {
     }
   })
 
-  it('변동 0개(⑨ 전)는 LLM 0 - 같은 검증 길로 빈 해설 저장 · hasMaterial false', () => {
+  it('변동 0개(계수 null 시험 경로)는 LLM 0 - 같은 검증 길로 빈 해설 저장 · hasMaterial false', () => {
     const events = septemberEvents(CHAT_DAYS_FOUR_WEEKS)
     const season = computeLeagueSeason({ profiles: { a: PROFILE_A, b: PROFILE_B }, people: PEOPLE, events, periodStart: '2026-09-01', periodEndExclusive: '2026-10-01', mode: 'production', norm: NORM, coefficients: null })
     const input = leagueInputOf(season, PEOPLE, events, recordsOf(events))
@@ -155,7 +155,7 @@ describe('연애리그 변동 해설 - 응답 검사', () => {
     if (!v.ok) return
     expect(v.content.payload.statChanges).toEqual([])
     expect(v.content.payload.chatApplied).toBe(false)
-    expect(v.content.payload.matchReport.items).toHaveLength(11)
+    expect(v.content.payload.matchReport.items).toHaveLength(7)
   })
 })
 
@@ -174,6 +174,6 @@ describe('연애리그 요청 - 같은 제외 검사 · 표시 이름', () => {
     expect(LEAGUE_DISPLAY_BANNED_WORDS).toEqual(LEAGUE_BANNED_DISPLAY_WORDS)
     const req = leagueModule.buildRequest(inputWithChanges(), CONTEXT)
     const all = [...req.system, ...req.user].map((b) => b.text).join('\n')
-    expect(all).not.toMatch(/질투|집착|신경성/)
+    expect(all).not.toMatch(/질투|집착|신경성|멘탈 회복력/)
   })
 })

@@ -59,7 +59,7 @@ import {
 import { computeChatMetrics } from '../../src/engine/chatMetrics.ts'
 import { computeLoveDnaFacts } from '../../src/engine/loveDna.ts'
 import { computeRoughGuess } from '../../src/engine/roughGuess.ts'
-// 2.0-A2 연애리그 별지(위임 `m20-a2` ⑧) - 관측 · 수축은 ⑨ PM 승인 전 꺼짐(`LEAGUE_COEFFICIENTS = null`)
+// 2.0-A2 연애리그 별지(위임 `m20-a2` ⑧) - 관측 · 수축 v0(`LEAGUE_COEFFICIENTS = LEAGUE_V0` · r161 R161-4)
 import { LEAGUE_COEFFICIENTS, computeLeagueSeason, splitLeagueWeeks, type LeagueCoefficients, type LeagueSeasonResult } from '../../src/engine/leagueSeason.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
 import { leagueInputOf } from './leagueInput.ts'
@@ -229,8 +229,8 @@ export interface LiveDeps {
 /** 2.0-A2 리그 별지 의존성. 규준 파일은 호출부가 주입한다(MASTER 10-8-3) - CLI는 `src/engine/data/norm-synthetic-v3.json`을 읽어 넘긴다. */
 export interface LeagueDeps {
   readonly norm: NormData
-  /** **시험 전용**(관측을 켠 v0 안으로 경로를 시험할 때). CLI는 넘기지 않는다 - 없으면 `LEAGUE_COEFFICIENTS`(⑨ 전 null). */
-  readonly coefficientsForTest?: LeagueCoefficients
+  /** **시험 전용**(관측을 끈 경로 = null 등). CLI는 넘기지 않는다 - 칸이 없으면 `LEAGUE_COEFFICIENTS`(r161 `league_v0`). */
+  readonly coefficientsForTest?: LeagueCoefficients | null
 }
 
 /** 실제 모드로 저장한 코너 행의 `engine_version` 앞머리(뒤에 모델 id). 샘플(`SAMPLE_ENGINE_VERSION`)과 구별한다. */
@@ -632,7 +632,7 @@ export async function generateIssue(
             periodEndExclusive: params.periodEndExclusive,
             mode: 'production',   // 기획서 2절 5. - 운영은 production · compressed는 엔진 시험에서만
             norm: deps.league.norm,
-            coefficients: deps.league.coefficientsForTest ?? LEAGUE_COEFFICIENTS,
+            coefficients: deps.league.coefficientsForTest !== undefined ? deps.league.coefficientsForTest : LEAGUE_COEFFICIENTS,
           })
 
     // 2.0 코너 행(없는 것만). 지면 순서 seq는 3코너 뒤(4 · 5 · 6).

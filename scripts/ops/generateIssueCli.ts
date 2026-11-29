@@ -13,14 +13,14 @@
  *   deno run --no-lock --unstable-sloppy-imports --config supabase/functions/deno.json \
  *     --allow-env=ONDOLOG_SUPABASE_URL,ONDOLOG_SUPABASE_SERVICE_ROLE_KEY \
  *     --allow-net=$h \
- *     --allow-read=supabase/.temp/linked-project.json --allow-write=scripts/ops/out \
+ *     --allow-read=supabase/.temp/linked-project.json,src/engine/data/norm-synthetic-v3.json --allow-write=scripts/ops/out \
  *     scripts/ops/generateIssueCli.ts --couple-id <uuid> --period-start 2026-09-01 --period-end 2026-10-01 [--cadence monthly]
  *   실제(84-a): 위에 `--allow-env`에 `ONDOLOG_LLM_API_KEY` · `--allow-net`에 `api.anthropic.com`을 더하고 `--mode live`.
  *   84-f(R141-2): 실제 모드는 `--allow-read`에 `scripts/ops/out`도 더한다 - 로컬 시드 목록(`seed-m2b*.json`)의 커플 id만 대상으로 받는다
  *   (못 읽으면 목록이 비어 실제 모드는 멈춘다 - fail-closed).
  *   2.0-A1(m20-a1): `--unstable-sloppy-imports`가 **필요하다** - 생성이 `src/engine/`의 2.0 엔진(채팅 지표 · 두 사람의 결 · 어림짐작 · 부록)을
  *   부르고 그 파일들은 확장자 없는 import를 쓴다(`resetTestAccount.ts` · `purgeWithdrawn.ts`와 같은 실행 꼴). 빠뜨리면 실행 전에 Deno가 멈춘다.
- *   2.0-A2(m20-a2 ⑧): 연애리그 별지가 규준 파일을 읽는다 - `--allow-read`에 `src/engine/data/norm-synthetic-v3.json`을 더한다(못 읽으면 접속 전에 멈춤).
+ *   2.0-A2(m20-a2 ⑧): 연애리그 별지가 규준 파일을 읽는다 - `--allow-read`에 `src/engine/data/norm-synthetic-v3.json`을 더한다(못 읽으면 생성 직전에 멈춤 · 미리 보기 길은 읽지 않음).
  * 기간은 `[start, end)` KST 반열린 구간이고 운영자가 넘긴다.
  *
  * 51- ③(R141-3 · R143-4) 두 폰 커플 길 - `--allow-phone-test-couple`(값 없는 플래그). `--couple-id`는 주지 않는다(허용 목록으로 찾는다).

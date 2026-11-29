@@ -12,7 +12,7 @@ import { ENTRIES_BUCKET } from '../../supabase/functions/_shared/mediaPath.ts'
 import { estimateRequestTokens } from '../../supabase/functions/_shared/tokenEstimate.ts'
 import { ISSUE_BUDGET_USD, worstCallCostUsd } from '../../src/engine/corners/llmSafety.ts'
 import { AppendixStoredSchema, LeagueMonthlyStoredSchema } from '../../src/types/corners/storedContent.ts'
-import { LEAGUE_V0_PROPOSAL } from '../../src/engine/leagueSeason.ts'
+import { LEAGUE_V0 } from '../../src/engine/leagueSeason.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
 import { COUPLE_ID, FIXTURE_YEAR, SEJUN_ID, SEOYOUNG_ID, buildTables, periodOf } from './fixtures/m1-month/dataset.ts'
 import { CORNER_TABLE, LEAGUE_ENTRY, LEAGUE_ENGINE_VERSION, generateIssue, type GenerateParams, type LiveDeps } from './generateIssue.ts'
@@ -119,9 +119,22 @@ async function liveDeps(tables: Record<string, readonly Record<string, unknown>[
 }
 
 describe('2.0-A2 파이프라인 - 연애리그 별지', () => {
-  it('⑨ 승인 전(관측 끔): 리그 별지는 LLM 0으로 실린다 - 사전값 · 채팅 반영 전 · 발행 노트 재료(주 수만)', async () => {
+  it('v0(league_v0 · 기본): 샘플 모드 - 변동 해설은 샘플 응답 · OVR 사전값 · 매치 리포트 7 · 발행 노트 재료(주 수만)', async () => {
     const { store, media } = world()
     const report = await generateIssue({ store, media, league: { norm: NORM } }, PARAMS)
+    const lg = report.corners.find((c) => c.cornerType === 'league_monthly')
+    const content = LeagueMonthlyStoredSchema.parse(store.corners.find((c) => c.corner_type === 'league_monthly')?.content)
+    expect(content.payload).toMatchObject({ chatApplied: true, coeffVersion: 'league_v0', normVersion: 'norm-synthetic-v3', publishMode: 'production' })
+    expect(content.payload.matchReport.items.map((x) => x.key)).toEqual(['possession', 'shots_on_target', 'pass_accuracy', 'give_take_balance', 'substitution', 'late_night', 'assists'])
+    expect(lg).toMatchObject({ outcome: 'ready', realApiCalls: 0, sampleResponses: content.payload.statChanges.length > 0 ? 1 : 0 })
+    for (const w of content.payload.weeklyCards) for (const c of w.cards) expect('ovrDelta' in c).toBe(false)
+    const appendix = AppendixStoredSchema.parse(store.corners.find((c) => c.corner_type === 'appendix')?.content)
+    expect(appendix.payload.noteMaterials.league).toEqual({ weekCount: content.payload.season.weekCount, chatWeekCount: content.payload.season.chatWeekCount, chatApplied: true })
+  })
+
+  it('계수 null(시험 경로 · 관측 끔): 리그 별지는 LLM 0으로 실린다 - 사전값 · 채팅 반영 전', async () => {
+    const { store, media } = world()
+    const report = await generateIssue({ store, media, league: { norm: NORM, coefficientsForTest: null } }, PARAMS)
     const lg = report.corners.find((c) => c.cornerType === 'league_monthly')
     expect(lg).toMatchObject({ outcome: 'ready', realApiCalls: 0, sampleResponses: 0 })
     const row = store.corners.find((c) => c.corner_type === 'league_monthly')
@@ -130,7 +143,7 @@ describe('2.0-A2 파이프라인 - 연애리그 별지', () => {
     const content = LeagueMonthlyStoredSchema.parse(row?.content)
     expect(content.header).toMatchObject({ cornerName: '연애리그', title: '연애리그' })
     expect(content.payload).toMatchObject({ chatApplied: false, coeffVersion: 'league_prior_only', normVersion: 'norm-synthetic-v3', publishMode: 'production', statChanges: [] })
-    expect(content.payload.matchReport.items).toHaveLength(11)
+    expect(content.payload.matchReport.items).toHaveLength(7)
     expect(content.payload.current.cards.map((c) => c.name)).toEqual(['세준', '서영'])
     const appendix = AppendixStoredSchema.parse(store.corners.find((c) => c.corner_type === 'appendix')?.content)
     expect(appendix.payload.noteMaterials.league).toEqual({ weekCount: content.payload.season.weekCount, chatWeekCount: content.payload.season.chatWeekCount, chatApplied: false })
@@ -164,13 +177,13 @@ describe('2.0-A2 파이프라인 - 연애리그 별지', () => {
     const { store, media, tables } = world()
     // 리그 응답 = 샘플(사실 문장 · 인용 0) - 입력은 생성 중에 정해지므로 같은 엔진 · 같은 입력으로 미리 만든다
     const dry = world()
-    await generateIssue({ store: dry.store, media: dry.media, league: { norm: NORM, coefficientsForTest: LEAGUE_V0_PROPOSAL } }, PARAMS)
+    await generateIssue({ store: dry.store, media: dry.media, league: { norm: NORM, coefficientsForTest: LEAGUE_V0 } }, PARAMS)
     const dryLeague = LeagueMonthlyStoredSchema.parse(dry.store.corners.find((c) => c.corner_type === 'league_monthly')?.content)
     expect(dryLeague.payload.statChanges.length).toBeGreaterThan(0)
     const leagueText = JSON.stringify({ changes: dryLeague.payload.statChanges.map((c) => ({ key: `${c.side}.${c.stat}`, explanation: c.explanation, excerpt: null })) })
 
     const live = await liveDeps(tables, leagueText)
-    const report = await generateIssue({ store, media, live: live.deps, league: { norm: NORM, coefficientsForTest: LEAGUE_V0_PROPOSAL } }, { ...PARAMS, mode: 'live' })
+    const report = await generateIssue({ store, media, live: live.deps, league: { norm: NORM, coefficientsForTest: LEAGUE_V0 } }, { ...PARAMS, mode: 'live' })
     expect(report.corners.map((c) => [c.cornerType, c.outcome, c.realApiCalls])).toEqual([
       ['date_archive', 'ready', 1],
       ['sweet_words', 'ready', 1],

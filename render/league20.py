@@ -9,8 +9,11 @@
   → 다시 짠다. 뺀 항목은 발행 노트 "싣지 않은 것"에 적는다. 하나도 남기지 않아도 넘치면 실패(그 상자는 빠지는 상자라 0개면 넘치지 않는다).
   원문 인용은 자르지 않는다(R29-3).
 - 연애 포지션은 싣지 않는다(`position_code` null - 17-3 "네이밍 미확정").
-- **틀 고정 문구 대체(디자인 묶음 6 전까지 · R160-7)**: 틀에 박힌 ATT 표시 이름 "질투 · 집착력" → "애정 확인"(R158-10), 승인 전(`chatApplied` false)
-  안내 문구 두 곳 → "채팅 반영 전"(사실과 맞게). 자리가 틀에 없으면 렌더가 멈춘다(`render_issue.fill_page`) - 틀이 바뀌면 이 표를 지운다.
+- **틀 고정 문구 대체(디자인 묶음 6 전까지 · R160-7 · R161-5 · R161-7)**: ATT "질투 · 집착력" → "애정 확인"(R158-10) · DEF "멘탈 회복력" →
+  "마음의 탄력"(R161-7) · 바닥 안내 "OVR은 6각 스탯을" → "OVR은 성격 검사 기준 6각 스탯을"(R161-5) · `chatApplied` false(계수 null 시험 경로)일 때
+  안내 두 곳 → "채팅 반영 전". 자리가 틀에 없으면 렌더가 멈춘다(`render_issue.fill_page`) - 틀이 바뀌면 이 표를 지운다.
+- OVR(R161-5): 사전값 고정 · 카드 오른쪽 위 칸에 "OVR은 성격 검사 기준입니다"(증감 ▲▼ 표시 0).
+- 리그 1면 임시 CSS: `render_issue.DEV_TEMP_CSS_A2_LEAGUE`(R161-2 · 묶음 6에서 제거).
 """
 
 from __future__ import annotations
@@ -28,15 +31,19 @@ LEAGUE_TYPE = 'league_monthly'
 LEAGUE_LABELS = ('연애리그', '연애리그')   # `src/types/corners/cornerTitles.ts` `LEAGUE_PAGE_TITLES`(시험이 대조)
 STAT_KEYS = ('pus', 'emp', 'att', 'def', 'tac', 'rea')
 # 지면 표시 이름 - 엔진 `LEAGUE_STAT_LABELS`와 같다(시험이 대조). ATT = "애정 확인"(R158-10)
-STAT_LABELS = {'pus': '연애 추진력', 'emp': '감정 공감력', 'att': '애정 확인', 'def': '멘탈 회복력', 'tac': '밀당 지능', 'rea': '현실 타협력'}
-# 별지 지면 출력에 0이어야 하는 낱말(R158-10 · R160-5) - 렌더가 채운 출력에 건다(`render_issue.build_pages`)
-LEAGUE_BANNED_OUTPUT_WORDS = ('질투', '집착', '신경성')
-# 빠진 코너 문장 - 성격 정보 없음은 두 사람의 결과 같은 문장(기획서 2절 4.) · 채팅 주 부족은 메인 세션 안(계약 skip_note TBD - PM 확인)
+STAT_LABELS = {'pus': '연애 추진력', 'emp': '감정 공감력', 'att': '애정 확인', 'def': '마음의 탄력', 'tac': '밀당 지능', 'rea': '현실 타협력'}
+# 별지 지면 출력에 0이어야 하는 낱말(R158-10 · R160-5 · R161-7) - 렌더가 채운 출력에 건다(`render_issue.build_pages`)
+LEAGUE_BANNED_OUTPUT_WORDS = ('질투', '집착', '신경성', '멘탈 회복력')
+# OVR 카드 한 줄(R161-5 - v0 OVR은 사전값 고정 · OVR 증감 표시 0). 틀의 카드 오른쪽 위 글자 칸(`ovrDeltaText`)에 넣는다
+OVR_BASIS_LINE = 'OVR은 성격 검사 기준입니다'
+# 빠진 코너 문장 - 성격 정보 없음은 두 사람의 결과 같은 문장(기획서 2절 4.) · 채팅 주 부족은 R161-8 확정
 SKIP_LEAGUE_LITTLE_CHAT = '대화가 오간 주가 두 주보다 적어 싣지 않았습니다'
 CHAT_NOT_APPLIED = '채팅 반영 전'
 
-# 틀 고정 문구 대체 - (틀의 글, 바꿀 글). 승인 전 안내 두 줄은 `chatApplied` false일 때만
+# 틀 고정 문구 대체 - (틀의 글, 바꿀 글). 채팅 반영 전 안내 두 줄은 `chatApplied` false일 때만(계수 null 시험 경로)
 ATT_LABEL_FIX = ('<b>ATT</b>질투 · 집착력', '<b>ATT</b>애정 확인')
+DEF_LABEL_FIX = ('<b>DEF</b>멘탈 회복력', '<b>DEF</b>마음의 탄력')   # R161-7
+OVR_NOTE_FIX = ('OVR은 6각 스탯을 합성 규준', 'OVR은 성격 검사 기준 6각 스탯을 합성 규준')   # R161-5 - OVR은 사전 스탯 기준
 BOARD_NOTE_PENDING = (
     ('성격 검사로 시작해 이번 달 대화로 고친 값', f'성격 검사로 낸 값 · {CHAT_NOT_APPLIED}'),
     ('스탯은 성격 검사 5문항에서 시작하고 이번 달 대화로 고칩니다.', f'스탯은 성격 검사 5문항에서 냈습니다. 이번 달 대화는 아직 반영하지 않았습니다({CHAT_NOT_APPLIED}).'),
@@ -48,16 +55,6 @@ def league_content(b: Any) -> dict:
     if row is None or row.get('status') != 'ready' or not isinstance(row.get('content'), dict):
         return {}
     return row['content']
-
-
-def _delta_text(d: Any) -> str:
-    if not isinstance(d, int):
-        return ''
-    if d > 0:
-        return f'지난주보다 ▲{d}'
-    if d < 0:
-        return f'지난주보다 ▼{-d}'
-    return '지난주와 같음'
 
 
 def _change_text(c: dict) -> str:
@@ -118,7 +115,8 @@ class LeaguePages:
         header = as_dict(self.c.get('header'))
         applied = p.get('chatApplied') is True
         cur = as_dict(p.get('current'))
-        cards = [{'name': x.get('name'), 'ovr': x.get('ovr'), 'ovrDeltaText': _delta_text(x.get('ovrDelta')), 'stats': as_dict(x.get('stats'))}
+        # R161-5 - OVR 옆 증감(▲▼) 표시 0 · 그 칸에 "OVR은 성격 검사 기준입니다"
+        cards = [{'name': x.get('name'), 'ovr': x.get('ovr'), 'ovrDeltaText': OVR_BASIS_LINE, 'stats': as_dict(x.get('stats'))}
                  for x in as_list(cur.get('cards'))[:2] if isinstance(x, dict)]
         weekly = [{'weekLabel': w.get('weekLabel'), 'cards': [{'ovr': as_dict(x).get('ovr')} for x in as_list(w.get('cards'))[:2]]}
                   for w in as_list(p.get('weeklyCards')) if isinstance(w, dict)]
@@ -126,9 +124,10 @@ class LeaguePages:
         board = {'header': header, 'payload': {'season': {'label': season.get('label'), 'weekCount': season.get('weekCount')},
                                                'current': {'cards': cards}, 'weeklyCards': weekly,
                                                'normVersion': p.get('normVersion'), 'coeffVersion': p.get('coeffVersion')}}
-        board_fix = [list(ATT_LABEL_FIX)] + ([] if applied else [list(x) for x in BOARD_NOTE_PENDING])
+        board_fix = [list(ATT_LABEL_FIX), list(DEF_LABEL_FIX), list(OVR_NOTE_FIX)] + ([] if applied else [list(x) for x in BOARD_NOTE_PENDING])
 
         mr = as_dict(p.get('matchReport'))
+        # R161-6 - 7항목(틀은 반복 블록 - 항목 수만큼 줄)
         items = [{'term': x.get('term'), 'label': x.get('label') or '', 'valueText': x.get('valueText') or '', 'measured': x.get('measured') is True}
                  for x in as_list(mr.get('items')) if isinstance(x, dict)]
         breakdown = [{'statKey': str(r.get('statKey')).upper(), 'a': as_dict(r.get('a')).get('top'), 'b': as_dict(r.get('b')).get('top')}

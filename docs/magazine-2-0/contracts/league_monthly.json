@@ -11,24 +11,25 @@
     "a2": "m20-a2 ⑦: 스코어보드 1 + 해설 1 = 2면 고정. 해설 면이 넘치면 변동 항목을 뒤에서부터(가장 작은 변동부터) 빼고 발행 노트 \"싣지 않은 것\"에 적는다(F4 되받기 - measure.json v2 league-report · 열쇠 lg:n). 원문 인용은 자르지 않는다"
   },
   "publish_condition": "채팅이 있는 주가 2주 이상 (기획서 1절 #5)",
-  "skip_note": "메인 세션 안(m20-a2 · PM 확인): 성격 정보 없음 = \"성격 정보가 아직 없어 싣지 않았습니다\"(두 사람의 결과 같은 문장) · 채팅 주 2주 미만 = \"대화가 오간 주가 두 주보다 적어 싣지 않았습니다\" - 발행 노트 \"연애리그 — 이유\" 한 줄(render/league20.py)",
+  "skip_note": "R161-8 확정: 성격 정보 없음 = \"성격 정보가 아직 없어 싣지 않았습니다\"(두 사람의 결과 같은 문장) · 채팅 주 2주 미만 = \"연애리그 — 대화가 오간 주가 두 주보다 적어 싣지 않았습니다\" - 발행 노트 한 줄(render/league20.py)",
   "llm_calls": 1,
   "base_structure": "docs/ONDOLOG_CORNER_CONTENT.md §4 LeagueWeeklyPayload · §5 LeagueMonthlyPayload",
   "fields": [
     {
       "path": "payload.current.cards[2]",
       "type": "array(2)",
-      "shape": "{name, ovr, ovrDeltaText, stats}",
-      "source": "src/engine/leagueSeason.ts computeLeagueSeason - 그달 마지막 주 카드(weeklyCards 마지막과 같은 값) · 렌더러가 ovrDelta → ovrDeltaText(\"지난주보다 ▲2\" · \"지난주와 같음\")",
-      "r158": "R158-9 추가 수락"
+      "shape": "{name, ovr, stats, statDeltas, shrunk}",
+      "source": "src/engine/leagueSeason.ts computeLeagueSeason - 그달 마지막 주 카드. OVR = 사전값(5문항) 고정(R161-5) · OVR 증감 칸 없음(▲0 금지 - ovrDeltaText 삭제). 렌더러가 카드 오른쪽 위 칸에 \"OVR은 성격 검사 기준입니다\"",
+      "r158": "R158-9 추가 수락",
+      "r161": "R161-5"
     },
     {
       "path": "payload.matchReport",
       "type": "object",
-      "shape": "{weekLabel, items[11]{term,label,valueText,measured}}",
-      "source": "src/engine/leagueSeason.ts computeMatchReport(마지막 주 · LLM 0) - 항목 key · term · label · valueText · measured · held",
+      "shape": "{weekLabel, items[7]{key, term, label, valueText, measured}}",
+      "source": "src/engine/leagueSeason.ts computeMatchReport(마지막 주 · LLM 0)",
       "r158": "R158-9 추가 수락",
-      "a2": "판정 금지 점검(위임 ④): fouls · yellow_cards · final_score · late_winner · var_review · offside는 ⑨ PM 결정 전 held(label \"\" · valueText null · measured false - 자리만). 나머지 5개는 v0 산출식(⑨ 보고)"
+      "r161": "R161-6: 7항목 = possession 점유율(비율) · shots_on_target 유효슈팅 · pass_accuracy 티키타카 · give_take_balance 주고받기 균형 \"○ : ○\"(상대 말에 이어 답한 차례 비율 · 승패 낱말 0) · substitution 교체 · late_night 늦은 밤의 대화(23:00~01:59 KST 보낸 시각 비율 · 본문 0 · LATE_NIGHT_KST) · assists 어시스트. 파울 · 옐로카드 · VAR · 오프사이드 삭제"
     },
     {
       "path": "payload.season.weekCount",
@@ -56,7 +57,7 @@
     {
       "path": "payload.weeklyCards[].cards[].stats",
       "type": "object",
-      "source": "src/engine/leagueStats.ts computeSixStats(사전값) + leagueSeason.ts 관측 · 수축(⑨ 승인 전 꺼짐 - 사전값 그대로)",
+      "source": "src/engine/leagueStats.ts computeSixStats(사전값) + leagueSeason.ts 관측 · 수축 v0(PUS · EMP만 - R161-3 · R161-4)",
       "deterministic": true,
       "required": true,
       "range": [
@@ -68,7 +69,7 @@
     {
       "path": "payload.weeklyCards[].cards[].ovr",
       "type": "number",
-      "source": "src/engine/leagueSeason.ts ovrOf = leagueStats.computeOvrRawScore(정수 스탯) → normPercentile.lookupCompositePercentile → leagueStats.mapPercentileToOvr",
+      "source": "R161-5 - 사전 스탯(5문항) 기준 고정: leagueStats.computeOvrRawScore(사전 정수 스탯) → normPercentile.lookupCompositePercentile → leagueStats.mapPercentileToOvr. 관측으로 바뀐 인쇄 스탯을 평균해도 OVR과 맞지 않는 것이 v0의 정상",
       "deterministic": true,
       "required": true,
       "range": [
@@ -81,19 +82,19 @@
     {
       "path": "payload.weeklyCards[].cards[].shrunk",
       "type": "boolean",
-      "source": "src/engine/leagueSeason.ts - 그 카드의 스탯 중 채팅 관측으로 고친 것이 있는가. ⑨ 승인 전 늘 false(UNRESOLVED leagueStats.shrinkage 그대로)",
+      "source": "src/engine/leagueSeason.ts - 그 카드의 PUS · EMP 중 채팅 관측으로 고친 것이 있는가(league_v0)",
       "deterministic": true,
       "required": true
     },
     {
       "path": "payload.weeklyCards[].matchReport.items[]",
       "type": "array",
-      "source": "마지막 주만 payload.matchReport(R158-9) - 주마다 리포트는 싣지 않음(2.0 뒤 주간 발행 트랙)",
+      "source": "마지막 주만 payload.matchReport(R158-9 · R161-6 7항목)",
       "deterministic": true,
       "required": true,
       "count": {
-        "min": 11,
-        "max": 11
+        "min": 7,
+        "max": 7
       },
       "extra_rule": "measured=true는 실측 채팅 항목만 (CORNER_CONTENT 4-2)"
     },
@@ -122,7 +123,7 @@
         "요일(84-c)",
         "금지어(정책어)",
         "태도 · 의지 · 성의 낱말(LEAGUE_ATTITUDE_WORDS)",
-        "별지 금지 낱말(질투 · 집착 · 신경성)"
+        "별지 금지 낱말(질투 · 집착 · 신경성 · 멘탈 회복력)"
       ],
       "extra_rule": "상황 귀속 · 태도 지목 금지 · 근거 없으면 생성 안 함 (MASTER 17-3 변동 해설 규격)"
     },
@@ -171,7 +172,7 @@
     {
       "path": "payload.coeffVersion",
       "type": "string",
-      "source": "⑨ 승인 전 league_prior_only · 승인 뒤 league_v0",
+      "source": "league_v0(R161-4) · 계수 null 시험 경로만 league_prior_only",
       "deterministic": true,
       "required": true
     },
@@ -185,7 +186,7 @@
     {
       "path": "payload.chatApplied",
       "type": "boolean",
-      "source": "관측 · 수축이 켜졌는가(⑨ 전 false - 지면 \"채팅 반영 전\")",
+      "source": "관측 · 수축이 켜졌는가(league_v0 = true · 계수 null 시험 경로 = false - 지면 \"채팅 반영 전\")",
       "deterministic": true,
       "required": true
     },
@@ -227,19 +228,36 @@
     }
   },
   "open_questions": [
-    "shrinkage v0 · 관측 앵커 - ⑨ PM 승인 대상(LEAGUE_V0_PROPOSAL)",
-    "매치 리포트 held 6항목 (가)/(나) - ⑨ PM 결정",
     "positionCode 네이밍 체계 미확정(CORNER_CONTENT §10) - 2.0에서 null 유지(지면에 싣지 않음)",
-    "빠짐 문장(채팅 주 부족) - 메인 세션 안 PM 확인",
-    "틀 league-board.html 지면 검사 3건(렌더 PC) - 디자인 묶음 6"
+    "디자인 묶음 6: 리그 1면 주마다 상자 높이 · OVR 겹침(렌더 환경 측정) · ATT · DEF 표시 이름 · 바닥 안내 OVR 문구 · OVR 기준 한 줄 칸"
   ],
   "common_rules": "contracts/README.md",
   "a2_implemented": {
-    "by": "m20-a2 (2026-11-29) - ⑨ 멈춤(v0 숫자 · 매치 리포트 표현 PM 승인 전)",
+    "by": "m20-a2 (2026-11-29) - 1차 ①~⑧ · 2차 ⑨(r161 승인 - league_v0)",
     "stored_at": "corners(corner_type league_monthly · seq 7) content",
     "engine": "src/engine/leagueSeason.ts · src/types/corners/storedContent.ts LeagueMonthlyPayloadSchema",
     "render": "render/league20.py (뒤표지 뒤 별지 2면 · 폴리오 \"별지 1 · 2\" · 목차 밖)",
-    "att_label": "ATT 표시 이름 \"애정 확인\"(R158-10). 틀 league-board.html의 고정 문구 \"질투 · 집착력\"은 렌더러가 바꿔 넣음(디자인 묶음 6 전까지 - render/league20.py ATT_LABEL_FIX)",
-    "known_blocker": "렌더 PC에서 틀 league-board.html 자체(틀 견본 그대로도)가 지면 검사 3건(머리 상자 overset 3px · OVR 숫자 ∩ \"OVR\" 글자 겹침 2) - 렌더 gate 실패. 디자인 틀 수정 필요(⑨ 보고 · PM)"
+    "att_label": "ATT \"애정 확인\"(R158-10) · DEF \"마음의 탄력\"(R161-7) - 틀 league-board.html 고정 문구는 렌더러가 바꿔 넣음(디자인 묶음 6 전까지 - render/league20.py ATT_LABEL_FIX · DEF_LABEL_FIX · OVR_NOTE_FIX)",
+    "temp_css": "렌더 PC에서 틀 league-board.html 자체가 지면 검사 3건(주마다 상자 overset 3px · OVR 숫자 ∩ \"OVR\" 글자 2) → R161-2 렌더러 임시 CSS render/render_issue.py DEV_TEMP_CSS_A2_LEAGUE(body.lg.sheet 선택자 2줄 · 묶음 6에서 제거)"
+  },
+  "observation_v0": {
+    "by": "ROADMAP r161 R161-3 · R161-4",
+    "PUS": "그 사람이 먼저 말 건 비율 · 0.2 이하 0 · 0.8 이상 100 · 직선",
+    "EMP": "두 사람 공통 값 - DNA A′ r(두 사람 합친 답장 간격 중앙값 · 60초~3시간 로그) · t(주고받기 0.2~0.6) 반반 × 100(dnaScore.chatRhythmScore · chatTurnScore · DNA_CHAT_DELTA_V0)",
+    "ATT_DEF_TAC_REA": "관측 없음(사전값)",
+    "shrinkage": "사후 = 사전 + n/(n+k) × (관측 평균 − 사전) · 정수 반올림 1회 · k = (100²/12) ÷ 규준 v3 sd² → PUS 2.88 · EMP 3.60 · coeffVersion league_v0",
+    "v1_recalibration": [
+      "실제 주간 관측 분산으로 k",
+      "실분포 분위수로 앵커",
+      "MASTER 10-8-1 \"백분위 불변\" 재검토(사람마다 n이 달라 수축 몫이 고르지 않음)"
+    ]
+  },
+  "stat_labels": {
+    "pus": "연애 추진력",
+    "emp": "감정 공감력",
+    "att": "애정 확인(R158-10)",
+    "def": "마음의 탄력(R161-7)",
+    "tac": "밀당 지능",
+    "rea": "현실 타협력"
   }
 }

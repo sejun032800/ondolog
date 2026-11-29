@@ -91,7 +91,8 @@ class NoteBarSpacing(unittest.TestCase):
             work = Path(d) / 'work'
             r.prepare_work(work)
             # 2.0-D(F2) - 틀 사본 그대로. 92- 개발 임시 CSS(`DEV_TEMP_CSS_92`)는 틀 v2.0.0이 `overflow-wrap:anywhere`를 맡아 지웠다
-            self.assertEqual((work / 'base.css').read_bytes(), (r.ISSUE_DIR / 'base.css').read_bytes())
+            # 2.0-A2(R161-2) - 덧붙는 것은 리그 1면 임시 CSS 한 블록뿐(묶음 6에서 제거)
+            self.assertEqual((work / 'base.css').read_bytes(), (r.ISSUE_DIR / 'base.css').read_bytes() + r.DEV_TEMP_CSS_A2_LEAGUE.encode('utf-8'))
         self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_84G'))
         self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_92'))
         self.assertIn('overflow-wrap:anywhere', (r.ISSUE_DIR / 'base.css').read_text(encoding='utf-8'))

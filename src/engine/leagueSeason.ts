@@ -16,22 +16,26 @@
  * - "채팅이 있는 주" = 그 주의 채팅 지표가 "없음"이 아닌 주(`turnTaking !== null` = 대화 묶음 2개 이상 · `CHAT_METRICS_V0.minSessions`).
  *   2주 미만이면 리그 별지는 빠진다(기획서 1절 #5 · 계약 `publish_condition`).
  *
- * ── 관측 (MASTER 17-3 설계 원칙 3 "사전(5문항) → 사후(채팅)") ───────────────────
+ * ── 관측 (MASTER 17-3 설계 원칙 3 "사전(5문항) → 사후(채팅)" · ROADMAP r161 R161-3) ───────────────────
  * 관측 표(`LEAGUE_OBSERVATION_TABLE`): 스탯마다 어떤 채팅 지표가 관측치인지. **관측이 없는 스탯은 사전값 그대로**다.
- *   PUS ↔ 그 사람이 먼저 말 건 비율(`initiator`) · EMP ↔ 그 사람의 답장 리듬(`replyGap.byResponder` 중앙값) + 주고받기(`turnTaking`).
- *   ATT · DEF · TAC · REA는 v0에서 관측 0(정서 · 태도를 읽어야 하는 자리 - 낱말 규칙이나 LLM 태깅 없이는 판정 금지 3-7에 걸린다).
- * 관측치를 0~100으로 바꾸는 앵커 · 사전과 섞는 비율(수축)은 **⑨ PM 승인 전에는 켜지 않는다** - `LEAGUE_COEFFICIENTS = null`이면
- * 모든 주의 스탯 = 사전값(`chatApplied = false` · 지면 "채팅 반영 전"). 승인 안은 `LEAGUE_V0_PROPOSAL`(값만 두고 쓰지 않음).
+ *   PUS ↔ 그 사람이 먼저 말 건 비율(`initiator` · 0.2 이하 0 · 0.8 이상 100 · 직선).
+ *   EMP ↔ **두 사람 공통 값** - DNA A′의 r(답장 간격 중앙값 · 두 사람 합친 분포) · t(주고받기 비율)를 같은 함수(`dnaScore.ts`
+ *   `chatRhythmScore` · `chatTurnScore`) · 같은 앵커(`DNA_CHAT_DELTA_V0`)로 재고 두 사람에게 같은 관측을 준다. 한 사람의 답장 간격으로
+ *   "공감력"을 재지 않는다(3-7 · R158-2 · R161-3).
+ *   ATT · DEF · TAC · REA는 관측 0(정서 · 태도를 읽어야 하는 자리 - 판정 금지 3-7).
+ * 켜진 계수 = `LEAGUE_V0`(R161-4 · `coeffVersion = league_v0`). 계수 null(시험 경로)이면 모든 주 = 사전값(`chatApplied = false`).
  *
- * ── 수축 (`leagueStats.shrinkage` - MASTER 16-2 `UNRESOLVED` · ⑨ 전까지 레지스트리 그대로) ─────────────────
+ * ── 수축 (`leagueStats.shrinkage` - r161 R161-4로 `UNRESOLVED` 해소 · 레지스트리에서 빠짐) ─────────────────
  * 그 주까지의 채팅 주 관측(n개)의 평균 ō에 대해 `사후 = 사전 + n/(n+k) × (ō − 사전)` → 정수 반올림 · [0,100](조기 반올림 - 17-3).
  * `k = σ²_관측 / σ²_사전` - 정규-정규 사후 평균의 관측 가중과 같은 꼴. σ_사전 = 규준 전수 열거의 그 스탯 표준편차(`norm-synthetic-v3`
  * `stats.*.stdDev`), σ_관측 = 앵커 구간 위 균등분포의 표준편차 `100/√12`(주 하나의 관측을 "앵커 안 어디든 같은 정도로 그럴 법한 값"보다
- * 정밀하다고 보지 않는 보수적 v0). 실사용 관측 분산이 생기면 v1(M3 재보정).
+ * 정밀하다고 보지 않는 보수적 v0). v1 재보정 조건은 `LEAGUE_V0` 옆 주석.
  *
- * ── OVR ───────────────────────────────────────────────────────────────
- * 기존 처리 그대로: 정수 스탯 6개(인쇄 값) → 평균(`computeOvrRawScore`) → 규준 백분위(`lookupCompositePercentile`) → 매핑(`mapPercentileToOvr`).
- * 그래서 인쇄된 여섯 스탯의 평균이 OVR이 쓴 원점수와 같다(17-3 "조기 반올림").
+ * ── OVR (R161-5 - v0에서는 사전값 고정) ───────────────────────────────────
+ * OVR = **사전 스탯(5문항)** 6개(정수) → 평균(`computeOvrRawScore`) → 규준 백분위(`lookupCompositePercentile`) → 매핑(`mapPercentileToOvr`).
+ * 관측은 PUS · EMP 표시 스탯과 스탯 ▲▼에만 간다 - 규준 합성값 표준편차가 2.63이라 실데이터 없는 계수 하나로 OVR이 40 → 79로 뛴다.
+ * 그래서 관측으로 바뀐 인쇄 스탯을 평균해도 OVR과 맞지 않는 것이 v0의 정상이다(카드 한 줄 "OVR은 성격 검사 기준입니다").
+ * 사전 스탯의 평균은 OVR 원점수와 같다(17-3 "조기 반올림"). v1에서 관측을 포함한 규준을 다시 만든 뒤 OVR에 반영.
  *
  * ── 동점 · 순서 ─────────────────────────────────────────────────────────
  * 두 사람 순서 = 커플 a · b. 스탯 순서 = `SIX_STAT_KEYS`(pus emp att def tac rea). 변동 순서 = |증감| 큰 것부터 → 스탯 순서 → a 먼저.
@@ -39,6 +43,8 @@
  */
 
 import { computeChatMetrics, type ChatEvent, type ChatMetrics } from './chatMetrics'
+import { chatRhythmScore, chatTurnScore } from './dnaScore'
+import { DNA_CHAT_DELTA_V0 } from './loveDna'
 import { computeOvrRawScore, computeSixStats, mapPercentileToOvr, type SixStats, computeAttachmentStability, computeDefAnxietyStability } from './leagueStats'
 import { lookupCompositePercentile, SIX_STAT_KEYS, type NormData, type SixStatKey } from './normPercentile'
 import { kstDayKey } from './temperature'
@@ -63,37 +69,31 @@ export const LEAGUE_WEEKS_V0 = {
 export const LEAGUE_MIN_CHAT_WEEKS = 2
 /** OVR 규준 판(계약 `normVersion`). 규준 파일은 호출부가 주입한다(10-8-3). */
 export const LEAGUE_NORM_VERSION = 'norm-synthetic-v3'
-/** ⑨ 승인 전 산출의 계수 버전(관측 · 수축 0 - 사전값만). 승인 뒤 = `league_v0`. */
+/** 계수 null(시험 경로 · 1차 ⑨ 전 산출)의 계수 버전(관측 · 수축 0 - 사전값만). 켜진 계수 = `league_v0`. */
 export const LEAGUE_COEFF_VERSION_PRIOR_ONLY = 'league_prior_only'
-/** 지면 표시 이름. ATT = "애정 확인"(R158-10 - 약어 · 계산식 그대로 · 표시만). */
+/** 지면 표시 이름. ATT = "애정 확인"(R158-10) · DEF = "마음의 탄력"(R161-7) - 약어 · 계산식 그대로 · 표시만. */
 export const LEAGUE_STAT_LABELS: Readonly<Record<SixStatKey, string>> = {
   pus: '연애 추진력',
   emp: '감정 공감력',
   att: '애정 확인',
-  def: '멘탈 회복력',
+  def: '마음의 탄력',
   tac: '밀당 지능',
   rea: '현실 타협력',
 }
-/** 별지 지면 · 해설에 쓰지 않는 낱말(R158-10 - "ATT 72 = 집착 72" 금지 · R160-5 "신경성" → "감정의 진폭"). */
-export const LEAGUE_BANNED_DISPLAY_WORDS: readonly string[] = ['질투', '집착', '신경성']
+/** 별지 지면 · 해설에 쓰지 않는 낱말(R158-10 - "ATT 72 = 집착 72" 금지 · R160-5 "신경성" → "감정의 진폭" · R161-7 "멘탈 회복력" → "마음의 탄력"). */
+export const LEAGUE_BANNED_DISPLAY_WORDS: readonly string[] = ['질투', '집착', '신경성', '멘탈 회복력']
 
 /** 관측 표 - 스탯 → 관측 지표. 표에 없는 스탯은 관측 0(사전값 그대로). */
 export const LEAGUE_OBSERVATION_TABLE: Readonly<Partial<Record<SixStatKey, { readonly metrics: readonly string[]; readonly direction: 'up' }>>> = {
   pus: { metrics: ['initiator'], direction: 'up' },
-  emp: { metrics: ['replyGap.byResponder.median', 'turnTaking'], direction: 'up' },
+  emp: { metrics: ['replyGap.all.median', 'turnTaking'], direction: 'up' },   // 두 사람 공통 값(R161-3)
 }
 
 export interface LeagueCoefficients {
   readonly version: string
   /** PUS: 먼저 말 건 비율 `low` 이하 0 · `high` 이상 100 · 사이 직선. */
   readonly initiator: { readonly low: number; readonly high: number }
-  /** EMP 리듬: 답장 간격 중앙값 `fastSeconds` 이하 1 · `slowSeconds` 이상 0 · 사이 로그 척도(DNA `chatDelta` A′와 같은 앵커). */
-  readonly rhythm: { readonly fastSeconds: number; readonly slowSeconds: number }
-  /** EMP 주고받기: `low` 이하 0 · `high` 이상 1(DNA A′와 같은 앵커). */
-  readonly turn: { readonly low: number; readonly high: number }
-  /** EMP 관측 = 100 × (w·리듬 + (1−w)·주고받기). */
-  readonly empRhythmWeight: number
-  /** 수축 강도 k(스탯별). 관측 표에 있는 스탯만. */
+  /** 수축 강도 k(스탯별). 관측 표에 있는 스탯만. EMP 앵커는 이 묶음에 없다 - DNA A′(`DNA_CHAT_DELTA_V0`) 그대로. */
   readonly k: Readonly<Partial<Record<SixStatKey, number>>>
 }
 
@@ -107,23 +107,23 @@ export function shrinkageKFromNorm(stat: SixStatKey, norm: NormData): number {
 }
 
 /**
- * ⑨ 승인용 v0 **안**(쓰지 않는다). 앵커는 DNA `chatDelta` A′(R158-2 승인)와 같은 값을 다시 쓴다 - 리듬 60초/3시간 · 주고받기 0.2/0.6.
- * 먼저 말 건 비율 0.2/0.8은 v0 안(반반 0.5가 가운데 50이 되게 · 끝 20%씩은 몇 묶음의 우연으로 본다). k는 `shrinkageKFromNorm`(v3)의 값.
+ * v0 계수(ROADMAP r161 R161-3 · R161-4 승인). PUS 앵커 0.2/0.8(반반 0.5가 가운데 50 · 끝 20%씩은 몇 묶음의 우연으로 본다).
+ * EMP는 DNA A′ 앵커 그대로(리듬 60초/3시간 로그 · 주고받기 0.2/0.6 · 반반) - 이 묶음 밖 `DNA_CHAT_DELTA_V0`. k = `shrinkageKFromNorm`(v3).
+ *
+ * **v1 재보정 조건(R161-4 · M3)** - 셋 다 실사용 채팅이 쌓인 뒤:
+ *   1. k: 균등분포 가정 대신 **실제 주간 관측 분산**으로 k = σ²_관측 / σ²_사전을 다시 낸다.
+ *   2. 앵커: PUS 0.2/0.8 · EMP(DNA A′) 앵커를 **실분포의 분위수**로 다시 맞춘다.
+ *   3. MASTER 10-8-1 "백분위 기준 분포는 수축 전이다 · 수축이 균일하면 백분위 불변" 결정을 **다시 연다** - 사람마다 관측 주 수 n이 달라
+ *      수축 몫 n/(n+k)가 고르지 않다(v0은 OVR을 사전값으로 고정해 이 문제를 OVR 밖에 둔다 - R161-5).
  */
-export const LEAGUE_V0_PROPOSAL: LeagueCoefficients = {
+export const LEAGUE_V0: LeagueCoefficients = {
   version: 'league_v0',
   initiator: { low: 0.2, high: 0.8 },
-  rhythm: { fastSeconds: 60, slowSeconds: 10800 },
-  turn: { low: 0.2, high: 0.6 },
-  empRhythmWeight: 0.5,
   k: { pus: 2.88, emp: 3.6 },
 }
 
-/**
- * 켜진 계수. **⑨ PM 승인 전에는 null**(관측 · 수축 끔 - 사전값만 · "채팅 반영 전").
- * 승인 뒤 `LEAGUE_V0_PROPOSAL`(또는 승인된 숫자)로 바꾸고 `UNRESOLVED`의 `leagueStats.shrinkage`를 지운다.
- */
-export const LEAGUE_COEFFICIENTS: LeagueCoefficients | null = null
+/** 켜진 계수(R161-4 승인 - `league_v0`). */
+export const LEAGUE_COEFFICIENTS: LeagueCoefficients | null = LEAGUE_V0
 
 // ---------------------------------------------------------------------------
 // 날짜 (순수 - Date 객체 0)
@@ -225,8 +225,8 @@ export interface WeekObservationInput {
   readonly chatWeek: boolean
   /** 그 사람이 먼저 말 건 비율 0~1. */
   readonly initiator: { readonly a: number; readonly b: number } | null
-  /** 그 사람이 답한 간격의 중앙값(초). */
-  readonly replyMedian: { readonly a: number | null; readonly b: number | null } | null
+  /** 답장 간격 중앙값(초) - **두 사람 합친 분포**(DNA A′의 r 입력과 같다). */
+  readonly replyMedianAll: number | null
   readonly turnTaking: number | null
 }
 
@@ -234,15 +234,16 @@ export function observationInputOf(m: ChatMetrics): WeekObservationInput {
   return {
     chatWeek: isChatWeek(m),
     initiator: m.initiator,
-    replyMedian: m.replyGap === null ? null : { a: m.replyGap.byResponder.a?.median ?? null, b: m.replyGap.byResponder.b?.median ?? null },
+    replyMedianAll: m.replyGap?.all.median ?? null,
     turnTaking: m.turnTaking,
   }
 }
 
-function rhythmScore(medianSeconds: number, c: LeagueCoefficients): number {
-  const lo = Math.log(c.rhythm.fastSeconds)
-  const hi = Math.log(c.rhythm.slowSeconds)
-  return clamp(1 - (Math.log(Math.max(medianSeconds, 1e-9)) - lo) / (hi - lo), 0, 1)
+/** EMP 관측(0~100, 반올림 전) - DNA A′의 r · t를 같은 함수 · 같은 앵커로. 두 사람 공통 값. 지표가 하나라도 없으면 null. */
+export function empObservation(replyMedianAll: number | null, turnTaking: number | null): number | null {
+  if (replyMedianAll === null || turnTaking === null) return null
+  const d = DNA_CHAT_DELTA_V0
+  return 100 * (d.rhythmWeight * chatRhythmScore(replyMedianAll, d) + (1 - d.rhythmWeight) * chatTurnScore(turnTaking, d))
 }
 
 /** 주 하나 · 한 사람의 관측치(0~100, 반올림 전). 지표가 없으면 null. */
@@ -253,12 +254,8 @@ export function observeWeek(input: WeekObservationInput, side: Side, c: LeagueCo
     const share = input.initiator[side]
     out.pus = 100 * clamp((share - c.initiator.low) / (c.initiator.high - c.initiator.low), 0, 1)
   }
-  const median = input.replyMedian?.[side] ?? null
-  if (median !== null && input.turnTaking !== null) {
-    const r = rhythmScore(median, c)
-    const t = clamp((input.turnTaking - c.turn.low) / (c.turn.high - c.turn.low), 0, 1)
-    out.emp = 100 * (c.empRhythmWeight * r + (1 - c.empRhythmWeight) * t)
-  }
+  const emp = empObservation(input.replyMedianAll, input.turnTaking)   // 두 사람 같은 값(R161-3)
+  if (emp !== null) out.emp = emp
   return out
 }
 
@@ -284,9 +281,9 @@ export interface LeaguePersonInput {
 export interface LeagueCard {
   readonly name: string
   readonly stats: SixStats
+  /** 사전 스탯(5문항) 기준 고정(R161-5) - 주마다 같다. OVR 증감은 두지 않는다(늘 0 · "▲0 금지"). */
   readonly ovr: number
-  /** 지난주 대비(첫 주는 null). */
-  readonly ovrDelta: number | null
+  /** 스탯 지난주 대비(첫 주는 null). */
   readonly statDeltas: SixStats | null
   /** 이 카드의 스탯 중 채팅 관측으로 고친 것이 있는가(계약 `shrunk`). 승인 전에는 늘 false. */
   readonly shrunk: boolean
@@ -338,9 +335,10 @@ export function seasonFromObservationInputs(
   inputs: readonly WeekObservationInput[],
   norm: NormData,
   coeffs: LeagueCoefficients | null,
-  observeWith: LeagueCoefficients = LEAGUE_V0_PROPOSAL,
+  observeWith: LeagueCoefficients = LEAGUE_V0,
 ): SeasonCore {
   const priors: [SixStats, SixStats] = [priorStats(people[0]), priorStats(people[1])]
+  const priorOvr = [ovrOf(priors[0], norm), ovrOf(priors[1], norm)] as const   // R161-5 - OVR은 사전값 고정
   const sides: readonly Side[] = ['a', 'b']
   const seen: [Record<string, number[]>, Record<string, number[]>] = [{}, {}]
   const weeks: LeagueWeekCards[] = []
@@ -367,13 +365,11 @@ export function seasonFromObservationInputs(
           if (stats[key] !== prior[key] || list.length > 0) shrunk = true
         }
       }
-      const ovr = ovrOf(stats, norm)
       const before = prev?.[pi] ?? null
       return {
         name: people[pi].name,
         stats,
-        ovr,
-        ovrDelta: before === null ? null : ovr - before.ovr,
+        ovr: priorOvr[pi],
         statDeltas: before === null ? null : diff(stats, before.stats),
         shrunk,
       }
@@ -386,50 +382,39 @@ export function seasonFromObservationInputs(
 }
 
 // ---------------------------------------------------------------------------
-// ④ 매치 리포트 11항목 (그달 마지막 주)
+// ④ 매치 리포트 7항목 (그달 마지막 주 · ROADMAP r161 R161-6)
 // ---------------------------------------------------------------------------
 
-export type MatchMetricKey =
-  | 'possession'
-  | 'shots_on_target'
-  | 'pass_accuracy'
-  | 'fouls'
-  | 'yellow_cards'
-  | 'final_score'
-  | 'substitution'
-  | 'late_winner'
-  | 'var_review'
-  | 'assists'
-  | 'offside'
+/**
+ * R161-6 - 11 → 7항목. 파울 · 옐로카드 · VAR · 오프사이드는 뺐다(겹치는 값 · 데이터 없음 · 한 사람 지목 · 본문 읽기 확대 금지).
+ * 스코어 → "주고받기 균형"(승패 낱말 0) · 극장골 → "늦은 밤의 대화"(보낸 시각만 · 본문 0).
+ */
+export type MatchMetricKey = 'possession' | 'shots_on_target' | 'pass_accuracy' | 'give_take_balance' | 'substitution' | 'late_night' | 'assists'
 
-/** MASTER 17-3 표 순서 = 지면 순서. `held` = 판정 금지 점검에 걸려 ⑨ PM 결정 전까지 값 · 라벨을 만들지 않는 항목(자리만). */
-export const MATCH_REPORT_ITEMS: readonly { readonly key: MatchMetricKey; readonly term: string; readonly label: string; readonly held: boolean }[] = [
-  { key: 'possession', term: '점유율', label: '예상 대화 점유율', held: false },
-  { key: 'shots_on_target', term: '유효슈팅', label: '드립 유효슈팅', held: false },
-  { key: 'pass_accuracy', term: '패스 성공률', label: '티키타카 성공률', held: false },
-  { key: 'fouls', term: '파울', label: '대화 태클', held: true },
-  { key: 'yellow_cards', term: '옐로카드', label: '삐짐 옐로카드', held: true },
-  { key: 'final_score', term: '최종 스코어', label: '연애 주도권 스코어', held: true },
-  { key: 'substitution', term: '교체', label: '밀당 타이밍 체인지', held: false },
-  { key: 'late_winner', term: '극장골', label: '막판 감동 극장골', held: true },
-  { key: 'var_review', term: 'VAR 판독', label: '오해 판독 VAR', held: true },
-  { key: 'assists', term: '어시스트', label: '리액션 어시스트', held: false },
-  { key: 'offside', term: '오프사이드', label: '타이밍 오프사이드', held: true },
+/** 지면 순서. `term` = 축구 용어(작은 글자) · `label` = 연애 버전. */
+export const MATCH_REPORT_ITEMS: readonly { readonly key: MatchMetricKey; readonly term: string; readonly label: string }[] = [
+  { key: 'possession', term: '점유율', label: '예상 대화 점유율' },
+  { key: 'shots_on_target', term: '유효슈팅', label: '드립 유효슈팅' },
+  { key: 'pass_accuracy', term: '패스 성공률', label: '티키타카 성공률' },
+  { key: 'give_take_balance', term: '최종 스코어', label: '주고받기 균형' },
+  { key: 'substitution', term: '교체', label: '밀당 타이밍 체인지' },
+  { key: 'late_night', term: '극장골', label: '늦은 밤의 대화' },
+  { key: 'assists', term: '어시스트', label: '리액션 어시스트' },
 ]
 
-/** 지면 라벨에 쓰지 않는 낱말 - 한 사람에게 마찰 · 실수 · 부정적 성질을 붙이는 꼴(3-7 · R158-10). 시험이 라벨 전부에 건다. */
-export const MATCH_REPORT_BANNED_LABEL_WORDS: readonly string[] = ['태클', '삐짐', '오해', '미스', '실수', '마찰', '질투', '집착', '반칙']
+/** 늦은 밤 구간(KST) - 23:00 이상 · 02:00 미만(23:00~01:59). 메시지의 보낸 시각만 본다(본문 0). */
+export const LATE_NIGHT_KST = { startMinute: 23 * 60, endMinuteExclusive: 2 * 60 } as const
+
+/** 지면 라벨 · 값에 쓰지 않는 낱말 - 한 사람에게 마찰 · 실수 · 부정적 성질을 붙이거나 승패로 읽히는 꼴(3-7 · R158-10 · R161-6). 시험이 건다. */
+export const MATCH_REPORT_BANNED_LABEL_WORDS: readonly string[] = ['태클', '삐짐', '오해', '미스', '실수', '마찰', '질투', '집착', '반칙', '승', '패', '이김', '졌']
 
 export interface MatchItem {
   readonly key: MatchMetricKey
   readonly term: string
-  /** held 항목은 빈 글자(⑨ 전). */
   readonly label: string
-  /** held 항목은 null(⑨ 전 - 자리만). */
-  readonly valueText: string | null
+  readonly valueText: string
   /** 실제 채팅에서 센 값인가(CORNER_CONTENT 4-2 "measured 정직성"). */
   readonly measured: boolean
-  readonly held: boolean
 }
 
 export interface MatchReport {
@@ -444,17 +429,22 @@ export interface MatchWeekInput {
   readonly messageShare: { readonly a: number; readonly b: number } | null
   readonly turnTaking: number | null
   readonly emoji: { readonly a: number | null; readonly b: number | null } | null
+  /** 상대 메시지에 이어 답한 차례 수(사람별 - `replyGap.byResponder.count`). 비율로만 쓴다. */
+  readonly replyTurns: { readonly a: number; readonly b: number } | null
+  /** 늦은 밤(23:00~01:59 KST)에 보낸 메시지 비율 0~1. 메시지 0이면 null. */
+  readonly lateNightShare: number | null
 }
 
-function pctPair(a: number, b: number): string {
+function pctPair(a: number): string {
   const pa = Math.round(a * 100)
   return `${pa} : ${100 - pa}`
 }
 
 /**
  * 결정론 · LLM 0. 성격 항목(◇)은 그 주 카드 스탯 · 빅5에서, 채팅 항목(◆)은 그 주 지표에서(비율만).
- * 산출식(v0 · ⑨ 보고 대상): 점유율 = 보낸 메시지 비율(채팅 없으면 PUS 비율) · 유효슈팅 = (내 개방성 + 상대 EMP)/2 ·
- * 티키타카 = 주고받기 비율(채팅 없으면 100 − |EMP 차|) · 교체 = 두 사람 TAC · 어시스트 = 이모지 비율(채팅 없으면 (개방성 + 외향성)/2).
+ * 점유율 = 보낸 메시지 비율(채팅 없으면 PUS 비율) · 유효슈팅 = (내 개방성 + 상대 EMP)/2 · 티키타카 = 주고받기 비율(채팅 없으면 100 − |EMP 차|) ·
+ * 주고받기 균형 = 상대 말에 이어 답한 차례의 비율(채팅 없으면 TAC 비율) · 교체 = 두 사람 TAC · 늦은 밤의 대화 = 23:00~01:59 KST에 보낸 비율 ·
+ * 어시스트 = 이모지 비율(채팅 없으면 (개방성 + 외향성)/2).
  */
 export function computeMatchReport(
   week: LeagueWeekCards,
@@ -466,32 +456,31 @@ export function computeMatchReport(
   const value = (key: MatchMetricKey): { valueText: string; measured: boolean } => {
     switch (key) {
       case 'possession':
-        if (m.chatWeek && m.messageShare !== null) return { valueText: pctPair(m.messageShare.a, m.messageShare.b), measured: true }
-        return { valueText: pctPair(ca.stats.pus / Math.max(ca.stats.pus + cb.stats.pus, 1), 0), measured: false }
+        if (m.chatWeek && m.messageShare !== null) return { valueText: pctPair(m.messageShare.a), measured: true }
+        return { valueText: pctPair(ca.stats.pus / Math.max(ca.stats.pus + cb.stats.pus, 1)), measured: false }
       case 'shots_on_target':
         return { valueText: `${Math.round((pa.o + cb.stats.emp) / 2)} : ${Math.round((pb.o + ca.stats.emp) / 2)}`, measured: false }
       case 'pass_accuracy':
         if (m.chatWeek && m.turnTaking !== null) return { valueText: `${Math.round(m.turnTaking * 100)}%`, measured: true }
         return { valueText: `${100 - Math.abs(ca.stats.emp - cb.stats.emp)}%`, measured: false }
+      case 'give_take_balance':
+        if (m.chatWeek && m.replyTurns !== null && m.replyTurns.a + m.replyTurns.b > 0) {
+          return { valueText: pctPair(m.replyTurns.a / (m.replyTurns.a + m.replyTurns.b)), measured: true }
+        }
+        return { valueText: pctPair(ca.stats.tac / Math.max(ca.stats.tac + cb.stats.tac, 1)), measured: false }
       case 'substitution':
         return { valueText: `${ca.stats.tac} : ${cb.stats.tac}`, measured: false }
+      case 'late_night':
+        if (m.chatWeek && m.lateNightShare !== null) return { valueText: `${Math.round(m.lateNightShare * 100)}%`, measured: true }
+        return { valueText: '채팅 없는 주', measured: false }
       case 'assists':
         if (m.chatWeek && m.emoji !== null && m.emoji.a !== null && m.emoji.b !== null) {
           return { valueText: `${Math.round(m.emoji.a * 100)}% : ${Math.round(m.emoji.b * 100)}%`, measured: true }
         }
         return { valueText: `${Math.round((pa.o + pa.e) / 2)} : ${Math.round((pb.o + pb.e) / 2)}`, measured: false }
-      default:
-        throw new RangeError(`매치 리포트: 값 규칙이 없는 항목 (${key})`)
     }
   }
-  return {
-    weekLabel: week.weekLabel,
-    items: MATCH_REPORT_ITEMS.map((it) =>
-      it.held
-        ? { key: it.key, term: it.term, label: '', valueText: null, measured: false, held: true }
-        : { key: it.key, term: it.term, label: it.label, ...value(it.key), held: false },
-    ),
-  }
+  return { weekLabel: week.weekLabel, items: MATCH_REPORT_ITEMS.map((it) => ({ key: it.key, term: it.term, label: it.label, ...value(it.key) })) }
 }
 
 /** 그 주 메시지 비율(두 사람이 보낸 것만 · 합 1). 메시지 0이면 null. */
@@ -505,6 +494,21 @@ export function messageShareOf(events: readonly ChatEvent[], people: readonly [s
   if (a + b === 0) return null
   const ra = roundTo(a / (a + b), 4)
   return { a: ra, b: roundTo(1 - ra, 4) }
+}
+
+/** 늦은 밤(23:00~01:59 KST)에 보낸 메시지 비율(두 사람이 보낸 것만). 보낸 시각만 읽는다 - 본문 0. 메시지 0이면 null. */
+export function lateNightShareOf(events: readonly ChatEvent[], people: readonly [string, string]): number | null {
+  let all = 0
+  let late = 0
+  for (const ev of events) {
+    if (ev.senderId !== people[0] && ev.senderId !== people[1]) continue
+    const ms = Date.parse(ev.sentAt)
+    if (!Number.isFinite(ms)) throw new RangeError(`lateNightShareOf: 시각을 해석할 수 없다 (${ev.id})`)
+    const minute = Math.floor((((ms + 9 * 3_600_000) % DAY_MS) + DAY_MS) % DAY_MS / 60_000)
+    all += 1
+    if (minute >= LATE_NIGHT_KST.startMinute || minute < LATE_NIGHT_KST.endMinuteExclusive) late += 1
+  }
+  return all === 0 ? null : roundTo(late / all, 4)
 }
 
 // ---------------------------------------------------------------------------
@@ -546,9 +550,10 @@ function evidenceMetrics(stat: SixStatKey, side: Side, input: WeekObservationInp
     return [{ key: 'initiator', label: '먼저 말을 건 비율', valueText: `${Math.round(input.initiator[side] * 100)}%` }]
   }
   if (stat === 'emp') {
+    // 두 사람 공통 값(R161-3) - 두 사람 합친 답장 간격 중앙값 · 주고받기 비율
     const out: { key: string; label: string; valueText: string }[] = []
-    const med = input.replyMedian?.[side] ?? null
-    if (med !== null) out.push({ key: 'replyGap', label: '답장 간격(가운데 값)', valueText: secondsText(med) })
+    const med = input.replyMedianAll
+    if (med !== null) out.push({ key: 'replyGap', label: '두 사람의 답장 간격(가운데 값)', valueText: secondsText(med) })
     if (input.turnTaking !== null) out.push({ key: 'turnTaking', label: '주고받기 비율', valueText: `${Math.round(input.turnTaking * 100)}%` })
     return out
   }
@@ -766,6 +771,8 @@ export function computeLeagueSeason(params: LeagueSeasonParams): LeagueSeasonRes
     messageShare: messageShareOf(lastEvents, params.people),
     turnTaking: lm.turnTaking,
     emoji: lm.emoji,
+    replyTurns: lm.replyGap === null ? null : { a: lm.replyGap.byResponder.a?.count ?? 0, b: lm.replyGap.byResponder.b?.count ?? 0 },
+    lateNightShare: lateNightShareOf(lastEvents, params.people),
   })
   const month = Number(params.periodStart.slice(5, 7))
   return {

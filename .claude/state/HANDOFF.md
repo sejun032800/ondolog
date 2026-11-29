@@ -11,7 +11,7 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
-## `2.0-A2` 연애리그 별지 엔진 + r160 앞머리 (메인 세션, 2026-11-29, 위임문 `phase-7/m20-a2-dispatch-league.md` · ROADMAP r160 · MASTER r86) - 1차 ⓪~⑧ 완료 · **⑨ 멈춤**(v0 숫자 · 매치 리포트 표현 PM 승인 전) · 멈춤 사유 1(틀 `league-board.html` 지면 검사) (미커밋)
+## `2.0-A2` 연애리그 별지 엔진 + r160 앞머리 (메인 세션, 2026-11-29, 위임문 `phase-7/m20-a2-dispatch-league.md` · ROADMAP r160 · MASTER r86) - 1차 ⓪~⑧ · 2차 ⑨(r161 승인 · league_v0) 완료 (1차 커밋 `70fd1fe` · 2차 미커밋)
 
 시작 확인: ROADMAP `r160` · MASTER `r86`(커밋 `848f3a1` "1129 시작" - 처음 확인 때 r85라 한 번 멈췄고 사람이 반입) · r159 덧붙임 `a1b498c`. LLM 0 · 원격 0 · 마이그레이션 0(`corner_type` enum에 `league_monthly` 이미 있음 - `002_enums.sql:24`) · 앱(web) 0 · 새 패키지 0 · 설정 파일 0.
 
@@ -33,8 +33,24 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 ### 검증(1차)
 루트 tsc 0 · 함수 tsc 0 · jest 140 스위트 / 2499(전 136 / 2448) · deno check(`_shared/corners/leagueMonthly.ts` · `loveDna.ts` · `extrasAssembly.ts` · ops 4 sloppy) 0 · 렌더 시험 전체(1차 486 중 1 실패 `test_88_v124.SafetyLines` - 리그 줄 수 열을 88- 설정표에 넣어서 · 고친 뒤 다시 486 통과 1524초) · `npm run gate`(web) 통과 237.6초(smoke 44/44) · 시드 11 시나리오 채운 HTML HEAD와 바이트 같음 · 2.0 견본은 판권 면만 다름(⓪ 0-2) · 견본 렌더 4권(로컬 · 저장소 밖): 리그 빠짐 권 통과 · 리그 실린 3권은 board 지면 검사로 멈춤(위 멈춤 사유).
 
-### 다음 (⑨ 승인 뒤 같은 세션)
-`LEAGUE_COEFFICIENTS` = 승인 숫자 · `coeffVersion league_v0` · `UNRESOLVED` `leagueStats.shrinkage` 지움(+ 레지스트리 시험) · 매치 리포트 승인 표현 · "채팅 반영 전" 대체 표 조건 · 검증 다시.
+### 2차 ⑨ (ROADMAP r161 R161-1~9 승인 - 같은 세션 · 2026-11-29) (미커밋)
+시작 확인: ROADMAP `r161` · 1차 커밋 `70fd1fe` · r161 반입 `003a4e6`. LLM 0 · 원격 0 · 마이그레이션 0 · 앱 0 · **실제 호 생성 0(R161-9 - 로컬 합성 견본만)**.
+- R161-2 리그 1면 임시 CSS `render/render_issue.py` `DEV_TEMP_CSS_A2_LEAGUE`(`body.lg.sheet .wo b{line-height:1.2}` · `body.lg.sheet .ol{top:93px}` · 작업 폴더 `base.css` 사본 끝에만 · 묶음 6에서 제거). **1차 정정**: overset 상자는 머리 상자가 아니라 "주마다" 상자(`.ab.col` top 770 - 26px 숫자 글자 상자 3px)였다. 시험 `test_m20a2.TempCssA2` 3(선택자 = 리그 1면만 · 사본 = 원본 + 한 블록 · 다른 지면 PNG 바이트 같음). 적용 전 3건 → 뒤 0(견본 4권).
+- R161-3 EMP 관측 = 두 사람 공통 값(`leagueSeason.ts` `empObservation` - `dnaScore.chatRhythmScore` · `chatTurnScore` · `DNA_CHAT_DELTA_V0`) · 개인 답장 간격 경로 삭제 · PUS 0.2/0.8 그대로.
+- R161-4 `LEAGUE_V0`(PUS k 2.88 · EMP k 3.60 · `league_v0`) = `LEAGUE_COEFFICIENTS` · `UNRESOLVED` `leagueStats.shrinkage` 해제(`unresolved.ts` · 시험 `unresolved.test.ts` v0 동작으로). **v1 재보정 조건 3**: ① 실제 주간 관측 분산으로 k ② 실분포 분위수로 앵커(PUS · DNA A′) ③ MASTER 10-8-1 "백분위 불변" 재검토(사람마다 n이 달라 수축 몫이 고르지 않음) - `LEAGUE_V0` 옆 주석에도.
+- R161-5 OVR = 사전 스탯 고정 · 카드 `ovrDelta` 삭제(계약 `ovrDeltaText` 삭제) · 지면 카드 오른쪽 위 칸 "OVR은 성격 검사 기준입니다" · 바닥 안내 "OVR은 성격 검사 기준 6각 스탯을" · 시험 이름 "OVR = 사전 스탯 … 관측으로 바뀐 인쇄 스탯을 평균해도 OVR이 달라지지 않는 것이 v0의 정상".
+- R161-6 매치 리포트 7(`MATCH_REPORT_ITEMS` · 주고받기 균형 = 상대 말에 이어 답한 차례 비율 · 늦은 밤 `LATE_NIGHT_KST` 23:00~01:59 · 보낸 시각만). 틀은 반복 블록이라 7줄 - 빈 줄 · 넘침 · 겹침 0(견본 렌더).
+- R161-7 DEF "마음의 탄력"(엔진 표시 이름 · 렌더러 틀 문구 대체 `DEF_LABEL_FIX` · 금지 낱말 "멘탈 회복력").
+- R161-8 빠짐 문장 확정 · 생성 명령 `--allow-read`에 규준 파일(이 파일 811 · 1028줄, `generateIssueCli.ts` 머리말 16줄 - 800줄 미리 보기는 규준을 읽지 않아 그대로) · DNA `partners[].bigFive{o,c,e,a,n}` 정수 저장(`loveDna.ts` `partnerOf` · 스키마 선택 칸) · 계약 love_dna decided.
+- 덤: 개발 지면 검사(`render/page_audit.py` `lum`)가 `color(srgb …)` 배경을 0~255로 맞추지 않아 별지 지면에서 거짓 대비 결과 · 디자인 audit과 불일치 → 디자인 audit.py v2.0.0과 같은 규칙으로(대비는 gate 종류 아님).
+
+검증(2차): 루트 tsc 0 · 함수 tsc 0 · jest 140 스위트 / 2504 · deno check(`_shared` 3 · ops 4 sloppy) 0 · 렌더 시험 491 통과(1250초 - 첫 실행 1건 `test_88_v124.NoteBarSpacing` 작업 사본 = 틀 그대로 시험을 "틀 + 임시 CSS 한 블록"으로 바꿈) · `npm run gate`(web) 통과 158.0초(smoke 44/44) · 12 시나리오 채운 HTML HEAD와 바이트 같음 · 견본 5권 렌더 넘침 · 잘림 · 겹침 · 사실 어긋남 0.
+
+### 디자인 묶음 6 모음(개발 쪽 기록 · R160-7에 더함)
+- 리그 1면 "주마다" 상자 높이 · OVR 숫자/"OVR" 글자 겹침(렌더 환경 측정) - 고치면 `DEV_TEMP_CSS_A2_LEAGUE` 삭제(R161-2)
+- 리그 1면 표시 이름 ATT "애정 확인" · DEF "마음의 탄력" · 바닥 안내 "OVR은 성격 검사 기준 6각 스탯을" · OVR 기준 한 줄 칸(지금은 증감 칸 `ovrDeltaText` 자리) - 고치면 `league20.py` 대체 표 삭제
+- 리그 2면 매치 리포트 7줄(아래 빈 자리 - 변형 필요 여부) · 1면 스탯 막대 옆 ▲▼ 칸 없음(지금 ▲▼는 2면 "왜 움직였나"에만)
+- 판권 칸 이름 "만든 곳" → "펴낸 곳"(R161-8)
 
 ## `2.0-D` 덧붙임 - r159 어림짐작 10 · 12 · 짐작 2번 라벨 · 인터뷰 견본 풀 질문 · zip 추적 해제 (메인 세션, 2026-11-26, PM r159 지시문) (미커밋)
 
@@ -808,7 +824,7 @@ $ps = '2026-11-01'; $pe = '2026-12-01'
 
 4-1. 생성(실제 모드 · Sonnet 5.5는 `app_config.llm_provider` · 플래그):
 ```
-deno run --no-lock --unstable-sloppy-imports --config supabase/functions/deno.json --allow-env=ONDOLOG_SUPABASE_URL,ONDOLOG_SUPABASE_SERVICE_ROLE_KEY,ONDOLOG_LLM_API_KEY,ONDOLOG_RESET_ALLOWLIST,USERPROFILE,HOME --allow-net="$h,api.anthropic.com" --allow-read="supabase/.temp/linked-project.json,scripts/ops/out,$al" --allow-write=scripts/ops/out scripts/ops/generateIssueCli.ts --allow-phone-test-couple --mode live --period-start $ps --period-end $pe 2>&1 | m
+deno run --no-lock --unstable-sloppy-imports --config supabase/functions/deno.json --allow-env=ONDOLOG_SUPABASE_URL,ONDOLOG_SUPABASE_SERVICE_ROLE_KEY,ONDOLOG_LLM_API_KEY,ONDOLOG_RESET_ALLOWLIST,USERPROFILE,HOME --allow-net="$h,api.anthropic.com" --allow-read="supabase/.temp/linked-project.json,scripts/ops/out,src/engine/data/norm-synthetic-v3.json,$al" --allow-write=scripts/ops/out scripts/ops/generateIssueCli.ts --allow-phone-test-couple --mode live --period-start $ps --period-end $pe 2>&1 | m
 $iid = (Get-ChildItem scripts\ops\out\generate-*.json | Sort-Object LastWriteTime | Select-Object -Last 1).BaseName -replace '^generate-',''
 $g = Get-Content "scripts\ops\out\generate-$iid.json" -Raw -Encoding UTF8 | ConvertFrom-Json; $g.mode -eq 'live' -and $g.period.start -eq $ps
 ```
@@ -1025,7 +1041,7 @@ $cid = ((Get-Content scripts\ops\out\seed-m2b-2025.json -Raw -Encoding UTF8 | Co
 
 4-1. 생성(실제 모드 · Sonnet 5.5는 `app_config.llm_provider`가 정함 · 기간 2025-09 = `[2025-09-01, 2025-10-01)` KST):
 ```
-deno run --no-lock --unstable-sloppy-imports --config supabase/functions/deno.json --allow-env=ONDOLOG_SUPABASE_URL,ONDOLOG_SUPABASE_SERVICE_ROLE_KEY,ONDOLOG_LLM_API_KEY --allow-net="$h,api.anthropic.com" --allow-read=supabase/.temp/linked-project.json,scripts/ops/out --allow-write=scripts/ops/out scripts/ops/generateIssueCli.ts --couple-id $cid --period-start 2025-09-01 --period-end 2025-10-01 --mode live 2>&1 | m
+deno run --no-lock --unstable-sloppy-imports --config supabase/functions/deno.json --allow-env=ONDOLOG_SUPABASE_URL,ONDOLOG_SUPABASE_SERVICE_ROLE_KEY,ONDOLOG_LLM_API_KEY --allow-net="$h,api.anthropic.com" --allow-read=supabase/.temp/linked-project.json,scripts/ops/out,src/engine/data/norm-synthetic-v3.json --allow-write=scripts/ops/out scripts/ops/generateIssueCli.ts --couple-id $cid --period-start 2025-09-01 --period-end 2025-10-01 --mode live 2>&1 | m
 $iid = (Get-ChildItem scripts\ops\out\generate-*.json | Sort-Object LastWriteTime | Select-Object -Last 1).BaseName -replace '^generate-',''
 (Get-Content "scripts\ops\out\generate-$iid.json" -Raw -Encoding UTF8 | ConvertFrom-Json).coupleId -eq $cid
 ```

@@ -20,7 +20,7 @@ import type { LeagueCard, LeagueSeasonFacts, LeagueSeasonResult } from '../../sr
 import { kstDayKey } from '../../src/engine/temperature.ts'
 
 function cardOf(c: LeagueCard) {
-  return { name: c.name, ovr: c.ovr, ovrDelta: c.ovrDelta, stats: { ...c.stats }, statDeltas: c.statDeltas === null ? null : { ...c.statDeltas }, shrunk: c.shrunk }
+  return { name: c.name, ovr: c.ovr, stats: { ...c.stats }, statDeltas: c.statDeltas === null ? null : { ...c.statDeltas }, shrunk: c.shrunk }
 }
 
 /** 엔진 결과 → 지면 숫자 칸(해설 · 인용 빼고). */
@@ -32,7 +32,7 @@ export function leagueFactsPayload(f: LeagueSeasonFacts): LeagueFactsPayload {
     weeklyCards: f.weeklyCards.map((w) => ({ weekLabel: w.weekLabel, chatWeek: w.chatWeek, cards: w.cards.map(cardOf) })),
     matchReport: {
       weekLabel: f.matchReport.weekLabel,
-      items: f.matchReport.items.map((x) => ({ key: x.key, term: x.term, label: x.label, valueText: x.valueText, measured: x.measured, held: x.held })),
+      items: f.matchReport.items.map((x) => ({ key: x.key, term: x.term, label: x.label, valueText: x.valueText, measured: x.measured })),
     },
     statBreakdown: f.statBreakdown.map((r) => ({
       statKey: r.statKey,

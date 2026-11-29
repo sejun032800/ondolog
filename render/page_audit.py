@@ -49,7 +49,9 @@ AUDIT_JS = r"""
 () => {
   const W = 794, H = 1123, out = [];
   const lum = c => {
-    const m = c.match(/\d+(\.\d+)?/g).map(Number);
+    // 2.0-A2: 디자인 audit.py v2.0.0과 같은 규칙 - color-mix 결과 "color(srgb 0.87 0.85 0.81)"(0~1)는 0~255로 맞춘다(별지 지면색)
+    let m = c.match(/\d+(\.\d+)?/g).map(Number);
+    if (/^color\(srgb/.test(c)) m = m.map(v => v * 255);
     const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]);
   };

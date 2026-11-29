@@ -7,20 +7,19 @@ import {
 } from '../../src/engine/constants/unresolved'
 import { computeChatDelta } from '../../src/engine/dnaScore'
 import { DNA_CHAT_DELTA_V0 } from '../../src/engine/loveDna'
+import { LEAGUE_COEFFICIENTS, LEAGUE_V0, shrinkTowardPrior } from '../../src/engine/leagueSeason'
 
-describe('UNRESOLVED — 등록된 키 2종은 값이 아니라 throw를 낸다', () => {
-  it('leagueStats.shrinkage는 UnresolvedConstantError를 던지고 메시지에 phase(7)와 doc(MASTER Part 10-8-3)을 싣는다', () => {
-    try {
+describe('UNRESOLVED — 등록된 키 1종은 값이 아니라 throw를 낸다', () => {
+  it('leagueStats.shrinkage는 ROADMAP r161 R161-4 v0(league_v0) 확정으로 해소돼 레지스트리에 없다 — 호출하면 UnknownUnresolvedKeyError · 수축은 v0 값으로 돈다', () => {
+    expect(Object.keys(UNRESOLVED_REGISTRY)).not.toContain('leagueStats.shrinkage')
+    expect(() => {
+      // @ts-expect-error — 해소·제거된 키는 UnresolvedKey에 속하지 않는다.
       UNRESOLVED({ key: 'leagueStats.shrinkage' })
-      throw new Error('여기 도달하면 안 된다 — UNRESOLVED는 반드시 throw한다')
-    } catch (e) {
-      expect(e).toBeInstanceOf(UnresolvedConstantError)
-      const err = e as UnresolvedConstantError
-      expect(err.message).toContain('7')
-      expect(err.message).toContain('MASTER Part 10-8-3')
-      expect(err.phase).toBe(7)
-      expect(err.doc).toBe('MASTER Part 10-8-3')
-    }
+    }).toThrow(UnknownUnresolvedKeyError)
+    // v0 동작: 사후 = 사전 + n/(n+k) × (관측 − 사전) · PUS k 2.88 · EMP k 3.60 · coeffVersion league_v0
+    expect(LEAGUE_COEFFICIENTS).toBe(LEAGUE_V0)
+    expect(LEAGUE_V0).toMatchObject({ version: 'league_v0', k: { pus: 2.88, emp: 3.6 } })
+    expect(shrinkTowardPrior(50, [80], 2.88)).toBeCloseTo(50 + (1 / 3.88) * 30, 10)
   })
 
   it('faceMatch.threshold는 UnresolvedConstantError를 던지고 메시지에 phase(6)와 doc(MASTER Part 9-4)을 싣는다', () => {
@@ -56,13 +55,8 @@ describe('UNRESOLVED — 등록된 키 2종은 값이 아니라 throw를 낸다'
     }).toThrow(UnknownUnresolvedKeyError)
   })
 
-  it('레지스트리에 정확히 이 2개 키만 등록돼 있다 (Part 16-2 목록과 1:1 대응 · chatDelta는 r158 해소)', () => {
-    expect(Object.keys(UNRESOLVED_REGISTRY).sort()).toEqual(
-      [
-        'leagueStats.shrinkage',
-        'faceMatch.threshold',
-      ].sort(),
-    )
+  it('레지스트리에 정확히 이 1개 키만 등록돼 있다 (Part 16-2 목록과 1:1 대응 · chatDelta는 r158 · shrinkage는 r161 해소)', () => {
+    expect(Object.keys(UNRESOLVED_REGISTRY).sort()).toEqual(['faceMatch.threshold'])
   })
 })
 
@@ -70,7 +64,7 @@ describe('UNRESOLVED — 결정론 계약', () => {
   it('동일 키로 100회 반복 호출 → 100회 모두 동일한 에러 메시지(결정론)', () => {
     const messages = Array.from({ length: 100 }, () => {
       try {
-        UNRESOLVED({ key: 'leagueStats.shrinkage' })
+        UNRESOLVED({ key: 'faceMatch.threshold' })
         return null
       } catch (e) {
         return (e as Error).message
@@ -81,10 +75,7 @@ describe('UNRESOLVED — 결정론 계약', () => {
   })
 
   it('등록 키 모두 100회 반복해도 매번 throw하며 메시지가 흔들리지 않는다', () => {
-    const keys: readonly UnresolvedKey[] = [
-      'leagueStats.shrinkage',
-      'faceMatch.threshold',
-    ]
+    const keys: readonly UnresolvedKey[] = ['faceMatch.threshold']
     for (const key of keys) {
       const messages = Array.from({ length: 100 }, () => {
         try {

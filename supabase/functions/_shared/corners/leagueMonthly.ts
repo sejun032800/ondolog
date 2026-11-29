@@ -5,7 +5,7 @@
  * ── 이 코너가 하는 것 ───────────────────────────────────────────────────
  * 지면의 숫자 칸(주간 카드 · OVR · 매치 리포트 · 능력치 배분 · 변동 근거)은 엔진(`src/engine/leagueSeason.ts`)이 정해 입력으로 들어온다.
  * LLM은 **1회**, 변동 항목마다 `explanation`(왜 움직였나 한두 문장)을 쓰고, 근거 주의 메시지 후보 가운데 인용할 줄을 **id로** 고른다(없으면 null).
- * 변동 항목이 0개면(⑨ 승인 전 = 관측 끔 → 늘 0개) 호출하지 않는다 - 호출부가 같은 검증 길로 빈 해설(`{"changes":[]}`)을 저장한다(LLM 0).
+ * 변동 항목이 0개면(관측 주가 없거나 움직임이 반올림 뒤 0) 호출하지 않는다 - 호출부가 같은 검증 길로 빈 해설(`{"changes":[]}`)을 저장한다(LLM 0).
  *
  * ── 인용 (R158-11 · R29-3) ───────────────────────────────────────────────
  * 다정한 말들의 **다툼 · 화해 맥락 제외 검사를 똑같이** 건다: 같은 제외 기준 문장(`SWEET_WORDS_CONFLICT_RULES` - 시험이 다정한 말들 요청 안에
@@ -17,7 +17,7 @@
  * - 길이(`explanation` 120 - 계약 max_chars) · 금지어(정책어 · 판정 낱말).
  * - 말투 합니다체 · 숫자 · 날짜 · 요일 대조(84-c `runContentChecks`) - 그 항목의 숫자(전 · 후 · 증감 · 지표 값 · 주차)와 **근거 주의 날짜만** 사실로 준다
  *   → "근거 밖 날짜"는 숫자 대조가 거른다.
- * - 하락 해설 규격(MASTER 17-3): 태도 · 의지 · 성의 낱말(`LEAGUE_ATTITUDE_WORDS`) · 별지 금지 표시 낱말(질투 · 집착 · 신경성)이 있으면 실패.
+ * - 하락 해설 규격(MASTER 17-3): 태도 · 의지 · 성의 낱말(`LEAGUE_ATTITUDE_WORDS`) · 별지 금지 표시 낱말(질투 · 집착 · 신경성 · 멘탈 회복력)이 있으면 실패.
  * 어기면 골격이 재요청 1회 → 그래도 어기면 실패(지금 규칙).
  *
  * ── 이 파일이 하지 않는 것 ────────────────────────────────────────────────
@@ -77,8 +77,8 @@ export const LEAGUE_ATTITUDE_WORDS: readonly string[] = [
   '탓',
   '잘못',
 ]
-/** 별지 표시 금지 낱말(R158-10 · R160-5) - 엔진 `LEAGUE_BANNED_DISPLAY_WORDS`와 같다(시험이 대조). */
-export const LEAGUE_DISPLAY_BANNED_WORDS: readonly string[] = ['질투', '집착', '신경성']
+/** 별지 표시 금지 낱말(R158-10 · R160-5 · R161-7) - 엔진 `LEAGUE_BANNED_DISPLAY_WORDS`와 같다(시험이 대조). */
+export const LEAGUE_DISPLAY_BANNED_WORDS: readonly string[] = ['질투', '집착', '신경성', '멘탈 회복력']
 
 export const LEAGUE_VALUE_RULES: readonly ValueRule[] = [{ path: 'changes[].explanation', maxLength: 120 }]
 

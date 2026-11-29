@@ -296,7 +296,19 @@ export const LoveDnaPayloadSchema = z.object({
     delta: z.number().nullable(),
     firstIssue: z.boolean(),
   }),
-  partners: z.array(z.object({ name: z.string().min(1), labelKo: z.string().min(1).nullable() })).length(2),
+  /**
+   * `bigFive` = 그 사람의 빅5 다섯 값(정수 · 키 o c e a n - R161-8 PE 정리안 수락). 2.0-A2 ⑨ 전에 저장된 호에는 없다(선택).
+   * 출처는 위 `bigFive[]`와 같은 값(같은 성격 검사) - 새로 모으는 개인정보 0. `name` = 다른 코너와 같은 표시 이름.
+   */
+  partners: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        labelKo: z.string().min(1).nullable(),
+        bigFive: z.object({ o: Score0to100.int(), c: Score0to100.int(), e: Score0to100.int(), a: Score0to100.int(), n: Score0to100.int() }).optional(),
+      }),
+    )
+    .length(2),
   bigFive: z
     .array(
       z.object({
@@ -446,11 +458,11 @@ const LeagueSixStatsSchema = z.object({ pus: Score0to100, emp: Score0to100, att:
 const LeagueSixDeltasSchema = z.object({ pus: z.number(), emp: z.number(), att: z.number(), def: z.number(), tac: z.number(), rea: z.number() })
 const LeagueCardSchema = z.object({
   name: z.string().min(1),
+  /** 사전 스탯(5문항) 기준 고정(R161-5). OVR 증감 칸은 두지 않는다(▲0 금지). */
   ovr: z.number().int().min(0).max(120),
-  ovrDelta: z.number().int().nullable(),
   stats: LeagueSixStatsSchema,
   statDeltas: LeagueSixDeltasSchema.nullable(),
-  /** 채팅 관측으로 고친 스탯이 있는가(⑨ 승인 전에는 늘 false). */
+  /** 채팅 관측으로 고친 스탯이 있는가(PUS · EMP). */
   shrunk: z.boolean(),
 })
 const LeagueMetricTextSchema = z.object({ key: z.string().min(1), label: z.string().min(1), valueText: z.string().min(1) })
@@ -460,21 +472,20 @@ export const LeagueMonthlyPayloadSchema = z.object({
   /** 그달 마지막 주 카드 2장(R158-9). */
   current: z.object({ weekLabel: z.string().min(1), cards: z.array(LeagueCardSchema).length(2) }),
   weeklyCards: z.array(z.object({ weekLabel: z.string().min(1), chatWeek: z.boolean(), cards: z.array(LeagueCardSchema).length(2) })).min(1),
-  /** 마지막 주 매치 리포트 11항목(R158-9). `held` = ⑨ PM 결정 전 - 라벨 빈 글자 · 값 null(자리만). */
+  /** 마지막 주 매치 리포트 7항목(R158-9 · R161-6). */
   matchReport: z.object({
     weekLabel: z.string().min(1),
     items: z
       .array(
         z.object({
-          key: z.string().min(1),
+          key: z.enum(['possession', 'shots_on_target', 'pass_accuracy', 'give_take_balance', 'substitution', 'late_night', 'assists']),
           term: z.string().min(1),
-          label: z.string(),
-          valueText: z.string().min(1).nullable(),
+          label: z.string().min(1),
+          valueText: z.string().min(1),
           measured: z.boolean(),
-          held: z.boolean(),
         }),
       )
-      .length(11),
+      .length(7),
   }),
   statChanges: z
     .array(

@@ -139,12 +139,14 @@ export function attachmentPairLabel(x: AttachmentType, y: AttachmentType): strin
 export interface DnaPartner {
   readonly name: string
   readonly labelKo: string | null
+  /** 빅5 다섯 값(정수 · 키 o c e a n - R161-8). 저장 `bigFive[]`와 같은 값. */
+  readonly bigFive: BigFive
 }
 
 export type LoveDnaResult = { readonly ok: true; readonly facts: LoveDnaFacts } | { readonly ok: false; readonly skip: 'no_personality' }
 
 function partnerOf(p: PersonProfile): DnaPartner {
-  return { name: p.name, labelKo: p.labelKo }
+  return { name: p.name, labelKo: p.labelKo, bigFive: { o: p.bigFive.o, c: p.bigFive.c, e: p.bigFive.e, a: p.bigFive.a, n: p.bigFive.n } }
 }
 
 function sternbergPart(x: number, y: number): DnaSternbergPart {

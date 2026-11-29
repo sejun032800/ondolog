@@ -78,7 +78,23 @@ class LeagueSheet(unittest.TestCase):
         self.assertEqual(lg.report['toc'], base.report['toc'])
         self.assertEqual(lg.report['leagueSheet'], {'pages': 2, 'statChangesShown': 0, 'statChangesDropped': 0})
 
-    def test_board_before_approval_shows_chat_not_applied_and_att_name(self):
+    def test_board_v0_default_ovr_basis_line_and_labels(self):
+        # R161-5 · R161-7 - OVR 옆 증감 표시 0 · 카드 한 줄 "OVR은 성격 검사 기준입니다" · ATT "애정 확인" · DEF "마음의 탄력"
+        lg = comp_of(league='four')
+        text = text_of(lg, 'league-board')
+        self.assertEqual(text.count('OVR은 성격 검사 기준입니다'), 2)
+        for w in ('지난주보다', '지난달보다', '지난주와 같음', '▲', '▼'):
+            self.assertNotIn(w, text)
+        self.assertIn('ATT 애정 확인', text)
+        self.assertIn('DEF 마음의 탄력', text)
+        self.assertIn('OVR은 성격 검사 기준 6각 스탯을 합성 규준', text)
+        self.assertIn('league_v0', text)
+        self.assertIn('이번 달 대화로 고친 값', text)
+        content = fx.league_content('four')['payload']
+        for c in content['current']['cards']:
+            self.assertIn(str(c['ovr']), text)
+
+    def test_board_null_coeffs_shows_chat_not_applied_and_att_name(self):
         lg = comp_of(league='prior4')
         text = text_of(lg, 'league-board')
         self.assertIn('ATT 애정 확인', text)
@@ -92,7 +108,7 @@ class LeagueSheet(unittest.TestCase):
             self.assertIn(str(c['ovr']), text)
 
     def test_board_after_approval_keeps_template_line(self):
-        text = text_of(comp_of(league='v0preview'), 'league-board')
+        text = text_of(comp_of(league='four'), 'league-board')
         self.assertIn('이번 달 대화로 고친 값', text)
         self.assertNotIn('채팅 반영 전', text)
         self.assertIn('애정 확인', text)
@@ -101,14 +117,17 @@ class LeagueSheet(unittest.TestCase):
         lg = comp_of(league='v0preview')
         p = page(lg, 'league-report')
         items = p.corner['payload']['matchReport']['items']
-        self.assertEqual(len(items), 11)
-        held = [x for x in items if x['label'] == '']
-        self.assertEqual(len(held), 6)
-        self.assertTrue(all(x['valueText'] == '' and x['measured'] is False for x in held))
+        self.assertEqual([x['label'] for x in items], ['예상 대화 점유율', '드립 유효슈팅', '티키타카 성공률', '주고받기 균형', '밀당 타이밍 체인지', '늦은 밤의 대화', '리액션 어시스트'])
+        self.assertTrue(all(x['label'] and x['valueText'] for x in items))   # R161-6 - 7줄 · 빈 줄 0
+        html = r.fill_page(p, 'basic', r.load_templates())
+        self.assertEqual(html.count('class="mi"'), 7)
+        for gone in ('파울', '옐로카드', 'VAR', '오프사이드', '대화 태클', '삐짐'):
+            self.assertNotIn(gone, r.output_visible_text(html))
         self.assertEqual([x['statKey'] for x in p.corner['payload']['statBreakdown']], ['PUS', 'EMP', 'ATT', 'DEF', 'TAC', 'REA'])
         self.assertEqual(len(p.corner['payload']['statChanges']), 3)
         text = text_of(lg, 'league-report')
         self.assertIn('감정의 진폭', text)
+        self.assertIn('DEF', text)
         for c in fx.league_content('v0preview')['payload']['statChanges']:
             self.assertIn(c['explanation'], text)
             ex = c['evidence'][0]['excerpt']
@@ -131,12 +150,57 @@ class LeagueSheet(unittest.TestCase):
     def test_templates_still_have_the_fixed_text(self):
         # 디자인 묶음 6에서 틀이 바뀌면 이 시험이 먼저 알린다 - 그때 league20 대체 표를 지운다
         board = (ROOT / 'render' / 'issue' / 'pages' / 'league-board.html').read_text(encoding='utf-8')
-        self.assertIn(league20.ATT_LABEL_FIX[0], board)
-        for old, _new in league20.BOARD_NOTE_PENDING:
+        for old, _new in (league20.ATT_LABEL_FIX, league20.DEF_LABEL_FIX, league20.OVR_NOTE_FIX, *league20.BOARD_NOTE_PENDING):
             self.assertIn(old, board)
 
 
+class TempCssA2(unittest.TestCase):
+    """R161-2 - `DEV_TEMP_CSS_A2_LEAGUE`: 리그 1면 선택자에만 · 한 블록 · "묶음 6에서 제거" 주석 · 다른 지면 바이트 변화 0."""
+
+    def test_block_scoped_to_league_board(self):
+        css = r.DEV_TEMP_CSS_A2_LEAGUE
+        self.assertIn('묶음 6에서 제거', css)
+        self.assertIn('R161-2', css)
+        rules = [ln for ln in css.splitlines() if '{' in ln]
+        self.assertEqual(len(rules), 2)
+        for ln in rules:
+            self.assertTrue(ln.startswith('body.lg.sheet '), ln)
+        # `lg` · `sheet`를 함께 가진 몸통은 리그 1면 틀뿐이다(2면은 `lg2 sheet`)
+        bodies = {stem: re.search(r'<body class="([^"]*)"', html).group(1) for stem, html in r.load_templates().items() if re.search(r'<body class="', html)}
+        both = [s for s, cls in bodies.items() if {'lg', 'sheet'} <= set(cls.split())]
+        self.assertEqual(both, ['league-board'])
+
+    def test_prepare_work_appends_once_and_template_unchanged(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / 'work'
+            r.prepare_work(work)
+            src = (ROOT / 'render' / 'issue' / 'base.css').read_text(encoding='utf-8')
+            got = (work / 'base.css').read_text(encoding='utf-8')
+            self.assertEqual(got, src + r.DEV_TEMP_CSS_A2_LEAGUE)
+
+    def test_other_pages_render_bytes_unchanged(self):
+        # 다른 지면(리그 2면 · 발행 노트 · 두 사람의 결 · 판권)은 임시 CSS가 있든 없든 그린 결과(PNG)가 바이트 같다
+        import tempfile
+        from unittest import mock
+        comp = comp_of(league='four')
+        stems = ('league-report', 'note', 'dna-figure', 'colophon')
+        idx = [i for i, p in enumerate(comp.pages) if p.stem in stems]
+
+        def draw(css: str) -> list:
+            with mock.patch.object(r, 'DEV_TEMP_CSS_A2_LEAGUE', css), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp) / 'work'
+                r.prepare_work(work)
+                files = r.build_pages(comp, r.load_templates(), work, fx.ISSUE_ROW, lambda d: fx.png(1200, 1600))
+                return [x['png'] for x in r.render_pages([files[i] for i in idx], with_png=True)]
+
+        self.assertEqual(draw(r.DEV_TEMP_CSS_A2_LEAGUE), draw(''))
+
+
 class LeagueSkip(unittest.TestCase):
+    def test_skip_sentence_is_r161_8(self):
+        self.assertEqual(league20.SKIP_LEAGUE_LITTLE_CHAT, '대화가 오간 주가 두 주보다 적어 싣지 않았습니다')
+
     def test_one_chat_week_skips_with_note_line(self):
         lg = comp_of(league='oneWeek')
         self.assertNotIn('league-board', [p.stem for p in lg.pages])
@@ -153,6 +217,8 @@ class LeagueSkip(unittest.TestCase):
     def test_league_ready_note_row(self):
         note = page(comp_of(league='prior4'), 'note').computed['note']
         self.assertIn({'label': '대화가 오간 주', 'collected': '4주 중 4주', 'used': '관측 0주 · 채팅 반영 전'}, note['materials'])
+        note = page(comp_of(league='four'), 'note').computed['note']
+        self.assertIn({'label': '대화가 오간 주', 'collected': '4주 중 4주', 'used': '관측 4주'}, note['materials'])
 
 
 class LeagueFeedback(unittest.TestCase):
@@ -186,10 +252,10 @@ class LeagueFeedback(unittest.TestCase):
 
 
 class LeagueWords(unittest.TestCase):
-    """⑤ · 0-4(가) - 모든 지면 출력에 "질투" · "집착" · "신경성" 0(애착 이름 시험과 같은 꼴) · 리그 면에 애착 유형 이름 0."""
+    """⑤ · 0-4(가) · R161-7 - 모든 지면 출력에 "질투" · "집착" · "신경성" · "멘탈 회복력" 0(애착 이름 시험과 같은 꼴) · 리그 면에 애착 유형 이름 0."""
 
     def scenarios(self):
-        for k in ('prior4', 'v0preview', 'v0long', 'oneWeek'):
+        for k in ('prior4', 'four', 'v0preview', 'v0long', 'oneWeek'):
             yield k, fx.m20_scenario(league=k)
         yield 'm20', fx.m20_scenario()
         for name in ('photo_scenario', 'type_scenario', 'skipped_scenario', 'batch2_scenario', 'batch4_scenario', 'edge_scenario'):
@@ -202,7 +268,7 @@ class LeagueWords(unittest.TestCase):
             for p in comp.pages:
                 html = r.fill_page(p, comp.theme, templates)
                 text = r.output_visible_text(html)
-                for w in ('질투', '집착', '신경성'):
+                for w in ('질투', '집착', '신경성', '멘탈 회복력'):
                     self.assertNotIn(w, text, (name, p.stem, w))
                 self.assertEqual(r.league_output_violations(p.stem, html), [], (name, p.stem))
                 if p.stem.startswith('league-'):
@@ -223,8 +289,8 @@ class LeagueTables(unittest.TestCase):
         engine = (ROOT / 'src' / 'engine' / 'leagueSeason.ts').read_text(encoding='utf-8')
         for k, label in league20.STAT_LABELS.items():
             self.assertRegex(engine, rf"  {k}: '{re.escape(label)}',")
-        self.assertIn("export const LEAGUE_BANNED_DISPLAY_WORDS: readonly string[] = ['질투', '집착', '신경성']", engine)
-        self.assertEqual(league20.LEAGUE_BANNED_OUTPUT_WORDS, ('질투', '집착', '신경성'))
+        self.assertIn("export const LEAGUE_BANNED_DISPLAY_WORDS: readonly string[] = ['질투', '집착', '신경성', '멘탈 회복력']", engine)
+        self.assertEqual(league20.LEAGUE_BANNED_OUTPUT_WORDS, ('질투', '집착', '신경성', '멘탈 회복력'))
 
 
 if __name__ == '__main__':

@@ -4,8 +4,9 @@
  * 합성 입력만(`fixtures/m20a2-league/leagueFixtures.ts`). 다시 만들기: `WRITE_LEAGUE_RENDER_FIXTURE=1 npx jest --watchAll=false scripts/ops/m20a2RenderFixture.test.ts`
  * (Deno 경로 코드 · Node 파일 읽기를 함께 쓰므로 두 tsc 밖인 이 폴더에 둔다)
  *
- * - `prior4`: 채팅 주 4주 · ⑨ 승인 전(관측 끔) - 지금 실제 호가 내는 모양.
- * - `v0preview`: 같은 대화 · v0 안을 켠 미리 보기(⑨ 보고용) - 해설은 사실 한 문장 · 인용은 후보 첫 줄(가짜 응답).
+ * - `prior4`: 채팅 주 4주 · 계수 null(시험 경로 - 관측 끔 · "채팅 반영 전").
+ * - `four`: 같은 대화 · v0(league_v0 - r161 기본) - 지금 실제 호가 내는 모양.
+ * - `v0preview`: 1주차 빠른 답장 · 3~4주차 느린 답장(변동이 크게) · v0 - 해설은 사실 한 문장 · 인용은 후보 첫 줄(가짜 응답).
  * - `v0long`: 해설 120자 꽉 채움 + 인용 - 해설 면 넘침 → 뒤에서부터 빼기(F4) 시험.
  * - `oneWeek`: 채팅 주 1주 → 빠짐(리그 행 skipped).
  */
@@ -16,7 +17,7 @@ import { validateCornerResponse, type CornerContext } from '../../supabase/funct
 import { leagueResponseSpec } from '../../supabase/functions/_shared/corners/leagueMonthly.ts'
 import type { ChatMessageRecord } from '../../supabase/functions/_shared/corners/cornerCommon.ts'
 import { leagueInputOf } from './leagueInput.ts'
-import { LEAGUE_V0_PROPOSAL, computeLeagueSeason, type LeagueCoefficients } from '../../src/engine/leagueSeason.ts'
+import { LEAGUE_V0, computeLeagueSeason, type LeagueCoefficients } from '../../src/engine/leagueSeason.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
 import { CHAT_DAYS_FOUR_WEEKS, CHAT_DAYS_ONE_WEEK, PEOPLE, PROFILE_A, PROFILE_B, septemberEvents } from './fixtures/m20a2-league/leagueFixtures.ts'
 
@@ -69,8 +70,9 @@ function fixtureNow(): Record<string, unknown> {
   }
   return {
     prior4: build(four, null, fact),
-    v0preview: build(mixed, LEAGUE_V0_PROPOSAL, fact),
-    v0long: build(mixed, LEAGUE_V0_PROPOSAL, longFit),
+    four: build(four, LEAGUE_V0, fact),
+    v0preview: build(mixed, LEAGUE_V0, fact),
+    v0long: build(mixed, LEAGUE_V0, longFit),
     oneWeek: build(septemberEvents(CHAT_DAYS_ONE_WEEK), null, fact),
   }
 }
