@@ -8,7 +8,7 @@
 ## 개정 마커
 
 ```
-DOC_REVISION: 2026-11-26-r86
+DOC_REVISION: 2026-11-29-r87
 ```
 
 **이 블록 하나로 저장소 반영 여부를 확인한다.** 위임 전 사전 점검에서
@@ -4084,7 +4084,7 @@ src/
 | key | phase | doc | 해소 조건 |
 |---|---|---|---|
 | `temperature.activityScore` | 7 | MASTER Part 10-7-3 | 하루치 활동 점수 정의(채팅·피드 건수 → 점수). 실사용 데이터 — **r75: 시험 기간 v0(`activity_v0_provisional`, 10-7-3)으로 채움 · 코드에서 UNRESOLVED 해소. M3 재보정 대상으로 남긴다** |
-| `leagueStats.shrinkage` | 7 | MASTER Part 10-8-3 | 베이지안 수축 강도. **채팅 사후확률 갱신의 관측 분산 확보 후**(사전 분산만으로는 부족 — 10-8-3 참조) |
+| ~~`leagueStats.shrinkage`~~ | 7 | MASTER Part 10-8-3 | **r87: `league_v0`으로 해제(ROADMAP R161-4) — 레지스트리에서 빠짐.** `사후 = 사전 + n/(n+k)(관측 − 사전)` · 정수 반올림 1회 · k = 관측 분산 ÷ 사전 분산(관측 분산 균등분포 가정) → PUS 2.88 · EMP 3.60 · 관측 스탯 = PUS(먼저 말 건 비율) · EMP(두 사람 공통 r · t) · **OVR은 v0 동안 사전값 고정(R161-5)** · v1 조건: 실분산 · 분위수 앵커 · 10-8-1 백분위 불변 재검토. 레지스트리에 남은 키 = `faceMatch.threshold` 1 |
 | `faceMatch.threshold` | 6 | MASTER Part 9-4 | 얼굴 매칭 임계값. 판정 정책은 확정, **값만** 실기기 캘리브레이션 |
 | ~~`dnaScore.chatDelta`~~ | 7 | MASTER Part 17-2 | **r86: `dna_v0`으로 해제(ROADMAP R158-2) — 레지스트리에서 빠짐.** 식 `−10 + 35 × (0.5r + 0.5t)` · r = 답장 간격 중앙값(60초 이하 1 · 3시간 이상 0 · 로그 척도) · t = 주고받기 비율(0.2 이하 0 · 0.6 이상 1) · 지표 없으면 "채팅 반영 전". v1은 실사용 분포 분위수로(M3) |
 
