@@ -162,14 +162,10 @@ class SetlogPages:
         self.toc = ('offline_setlog', f"사진 · {p.get('dayText')}")
         return out
 
-    def not_used_lines(self) -> list:
-        lines = []
-        cap = int(self.p.get('notShown') or 0)
-        if cap:
-            lines.append(f'각자의 하루 조각 {cap}개 — 한 사람 {MAX_PER_COLUMN}개까지 싣습니다')
-        if self.dropped:
-            lines.append(f'각자의 하루 조각 {self.dropped}개 — 지면에 들어가지 않아 싣지 않았습니다')
-        return lines
+    def not_used_line(self, recorded: int) -> list:
+        """R164-4 - 코너마다 한 줄: "각자의 하루 — 기록 n건 중 m건 실음"(n = 그달 기록 수 · 엔진 집계 `noteMaterials.setlog.entries`,
+        m = 지면에 실린 조각 수). 다 실었으면 줄 0. 한 사람 6개 상한 · 지면 되받기로 뺀 것을 항목마다 적던 줄은 지웠다."""
+        return [f'각자의 하루 — 기록 {recorded}건 중 {self.shown}건 실음'] if self.shown < recorded else []
 
 
 class InterviewPages:
@@ -180,6 +176,7 @@ class InterviewPages:
         self.dropped_rounds: list = []
         self.dropped_questions: list = []
         self.printed = 0
+        self.available = 0      # 실을 수 있던 회차(엔진이 content에 넣은 공개 회차 - 문항이 있는 것)
         self.originals: list = []
 
     def _rounds(self) -> list:
@@ -222,6 +219,7 @@ class InterviewPages:
     def pages(self, max_pages: int = MAX_PAGES) -> list:
         room = heights.INTERVIEW_ROOM
         rounds = [r for r in self._rounds() if r['qs']]
+        self.available = len(rounds)
         self.dropped_rounds, self.dropped_questions = [], []
         if max_pages == 1:
             # ⑥ 1면 변형 - 앞 문항부터 들어가는 만큼(R158-5 ⑥)
@@ -287,13 +285,10 @@ class InterviewPages:
         self.toc = ('couple_interview', f'문답 · {self.printed}회차')
         return out
 
-    def not_used_lines(self) -> list:
-        lines = [f'우리 사이 {label} — 지면에 들어가지 않아 싣지 않았습니다' for label in self.dropped_rounds]
-        counts: dict = {}
-        for label, n in self.dropped_questions:
-            counts[label] = counts.get(label, 0) + n
-        lines += [f'우리 사이 {label} 문항 {n}개 — 한 면에 들어가지 않아 싣지 않았습니다' for label, n in counts.items()]
-        return lines
+    def not_used_line(self) -> list:
+        """R164-4 - 코너마다 한 줄: "우리 사이 — n회차 중 m회차 실음"(R163-6 - n = 실을 수 있던 회차 · m = 문항이 하나라도 실린 회차).
+        다 실었으면 줄 0(1면 변형에서 문항만 줄었으면 "쪽 수에 맞추어 줄인 것" 줄이 말한다). 회차 · 문항마다 적던 줄은 지웠다."""
+        return [f'우리 사이 — {self.available}회차 중 {self.printed}회차 실음'] if self.printed < self.available else []
 
 
 def note_rows(materials: dict, setlog: Optional[SetlogPages], interview: Optional[InterviewPages]) -> list:
@@ -314,8 +309,10 @@ def note_rows(materials: dict, setlog: Optional[SetlogPages], interview: Optiona
 def interview_used(interview: Optional[InterviewPages]) -> str:
     """재료 줄의 "실음" 칸(R163-6). 빠진 회차(넘쳐서 통째로 뺀 회차)가 있으면 몇 회차 중 몇 회차인지 적는다."""
     printed = interview.printed if interview else 0
-    dropped = len(interview.dropped_rounds) if interview else 0
-    return f'{printed + dropped}회차 중 {printed}회차 실음' if dropped else f'{printed}회차 실음'
+    available = getattr(interview, 'available', None) if interview else 0
+    if available is None:
+        available = printed + len(interview.dropped_rounds)
+    return f'{available}회차 중 {printed}회차 실음' if available > printed else f'{printed}회차 실음'
 
 
 def empty_lines(b: Any) -> list:

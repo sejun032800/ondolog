@@ -30,7 +30,7 @@ from romanize import romanize_place  # noqa: E402
 from compose20 import LABELS20, SKIP20_NO_PERSONALITY, Pages20, is_issue20  # noqa: E402  (2.0-A1 새 지면 - appendix가 있는 호만)
 import league20  # noqa: E402  (2.0-A2 연애리그 별지 - 2.0 호에서 league_monthly가 ready일 때만)
 import participation20  # noqa: E402  (2.0-B 각자의 하루 · 우리 사이 - 2.0 호에서 그 행이 ready일 때만)
-from page_plan import BODY_PAGE_CAP, plan_pages  # noqa: E402  (2.0-A1 쪽 수 규칙)
+from page_plan import BODY_PAGE_CAP, REDUCE_ORDER, plan_pages  # noqa: E402  (2.0-A1 쪽 수 규칙)
 from promise_check import promise_violations, visible_strings  # noqa: E402  (R157-7 약속 문장 금지)
 import measured  # noqa: E402  (88-b 렌더 되받기 - 그린 결과로 잰 높이)
 import heights  # noqa: E402  (README v1.2.3 §12 - 높이의 원본은 실측 표 `measure.json`이다. 값을 여기 옮겨 적지 않는다)
@@ -68,6 +68,15 @@ SKIP_REASON_OTHER = '이번 호에 싣지 못했습니다'
 # 2.0-D 변형 기준(README v2.0.0 §3) - 목차 short는 8항목까지 · 발행 노트 rows는 재료 5줄까지
 CONTENTS_SHORT_MAX = 8
 NOTE_ROWS_MAX = 5
+# R164-4 - "쪽 수에 맞추어 줄인 것" 줄의 이름(R158-5 줄이는 순서 `REDUCE_ORDER` 차례로 · 실제로 줄인 것만)
+REDUCTION_NOTE_LABELS = {'photo_break': '사진 한 장', 'colophon': '판권', 'next_month': '다음 달', 'postcards': '엽서',
+                         'each_day': '각자의 하루 1면', 'between_us': '우리 사이 1면'}
+REDUCTION_NOTE_HEAD = '쪽 수에 맞추어 줄인 것'
+# R164-5 - 발행 노트 목록(싣지 않은 것 + 빠진 코너)이 한 면에 들어가는 줄 수. 렌더 PC 실측(grid 변형 · 재료 표 9줄 · 문장 출처 막대 ·
+# 한 줄 목록 · 두 목록 머리 모두 있음): 재소환 사진 줄이 있으면 7줄 · 없으면 8줄(`render/tests/test_note164.py`가 Chromium으로 고정).
+# 넘치면 이유가 같은 빠진 코너끼리만 한 줄로 묶고, 그래도 넘치면 렌더를 멈춘다(줄 자르기 0). 실제 넘침은 렌더 뒤 지면 검사가 따로 막는다.
+NOTE_LIST_MAX_LINES = 7
+NOTE_LIST_MAX_LINES_NO_RECALLED = 8
 # 판권 '조판' 줄 - 틀 판(디자인 `measure.py`가 `measure.json`에 적는 판 이름)
 TEMPLATE_VERSION = str(heights.MEASURE.get('version') or '')
 
@@ -905,10 +914,15 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         lines = participation20.empty_lines(b) + lines
         if lines:
             note['emptyCorners'] = [x for x in note['emptyCorners'] if x != '이번 호에는 없습니다'] + lines
-        dropped = (setlog.not_used_lines() if setlog is not None else []) + (interview.not_used_lines() if interview is not None else [])
+        # R164-4 - 싣지 않은 것은 코너마다 한 줄("기록 n건 중 m건 실음" · "n회차 중 m회차 실음") + 쪽 수에 맞추어 줄인 것 한 줄
+        nm = as_dict(p20.appendix.get('noteMaterials'))
+        dropped = (setlog.not_used_line(int(as_dict(nm.get('setlog')).get('entries') or 0)) if setlog is not None else [])
+        dropped += interview.not_used_line() if interview is not None else []
         dropped += league.not_used_lines() if league is not None else []
+        dropped += reduction_note_line(plan.reductions if plan else ())
         if dropped:
             note['notUsed'] = [x for x in note['notUsed'] if x != '모두 실었습니다'] + dropped
+        note['emptyCorners'] = fit_note_lists(note)
     # R157-7 약속 문장 금지 - 뒤표지 · 발행 노트 · 다음 달(사실은 허용, 약속 문장은 0). 걸리면 렌더를 멈춘다
     for page_ in [pages[-1], *[p_ for p_ in pages if p_.stem in ('next', 'colophon')]]:
         found = promise_violations(' '.join(visible_strings(page_.computed)))
@@ -1096,6 +1110,49 @@ INFO_TEXTS = {
     'omitted_places': lambda n: f'장소 {n}곳 — 목록에 {PLACES_CAP}곳까지 싣습니다',
     'article_dropped_stops': lambda n: f'구간 {n}곳 — 글만 있는 기사 한 면에 들어가지 않았습니다',
 }
+
+
+def reduction_note_line(reductions) -> list:
+    """R164-4 - "쪽 수에 맞추어 줄인 것 — 다음 달 · 엽서 · 각자의 하루 1면 · 우리 사이 1면". 실제로 줄인 것만 · R158-5 순서대로 · 없으면 줄 0."""
+    done = set(reductions or ())
+    names = [REDUCTION_NOTE_LABELS[k] for k, _ in REDUCE_ORDER if k in done]
+    return [f"{REDUCTION_NOTE_HEAD} — {' · '.join(names)}"] if names else []
+
+
+def group_same_reason(lines: list) -> list:
+    """R164-5 - 이유가 같은 빠진 코너끼리만 한 줄로("두 사람의 결 · 어림짐작 — 성격 정보가 아직 없어 싣지 않았습니다"). 처음 나온 차례 그대로 ·
+    다른 이유끼리는 묶지 않는다 · "코너 — 이유" 모양이 아닌 줄은 그대로 둔다."""
+    out: list = []
+    at: dict = {}
+    for line in lines:
+        name, sep, reason = line.partition(' — ')
+        if not sep:
+            out.append(line)
+            continue
+        if reason in at:
+            out[at[reason]][0].append(name)
+        else:
+            at[reason] = len(out)
+            out.append(([name], reason))
+    return [x if isinstance(x, str) else f"{' · '.join(x[0])} — {x[1]}" for x in out]
+
+
+def note_list_capacity(note: dict) -> int:
+    return NOTE_LIST_MAX_LINES if note.get('recalledPhotosLine') else NOTE_LIST_MAX_LINES_NO_RECALLED
+
+
+def fit_note_lists(note: dict) -> list:
+    """R164-5 - 목록 줄 수(싣지 않은 것 + 빠진 코너)가 수용량을 넘으면 빠진 코너를 이유끼리 묶는다. 그래도 넘치면 멈춘다(줄 자르기 0).
+    돌려주는 것 = 빠진 코너 목록(넘치지 않으면 그대로)."""
+    cap = note_list_capacity(note)
+    empty = list(note['emptyCorners'])
+    if len(note['notUsed']) + len(empty) <= cap:
+        return empty
+    empty = group_same_reason(empty)
+    total = len(note['notUsed']) + len(empty)
+    if total > cap:
+        raise ComposeError(f'발행 노트 목록이 {total}줄 - 한 면 {cap}줄을 넘는다(이유가 같은 빠진 코너를 묶어도 넘침 · 줄을 자르지 않는다 R164-5)')
+    return empty
 
 
 def _note_values(b: _Builder, pages: list) -> dict:
