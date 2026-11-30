@@ -56,3 +56,16 @@ export const PAGE_TITLE_PATTERN = /^[가-힣 ]{1,7}$/
 export const LEAGUE_PAGE_TITLES: Readonly<Record<'league_monthly', CornerTitles>> = {
   league_monthly: { cornerName: '연애리그', pageTitle: '연애리그' },
 }
+
+/**
+ * 2.0-B 참여형 · 부속 제 행(위임 `m20-b` · R158-6). 위 두 표(`NEW_PAGE_TITLES` · `LEAGUE_PAGE_TITLES`)와 따로 둔다 - 그 표를 고정하는 시험을 바꾸지 않기 위해서다.
+ * - 각자의 하루 · 우리 사이: 코너 이름도 지면 제목과 같게 둔다 - "셋로그" · "인터뷰"는 내부 이름이라 지면(목차 · 발행 노트)에 쓰지 않는다(위임 0-4 빠짐 문장 PE 정리안과 같은 결).
+ * - 발행 노트 재료 행(`publication_note`)은 지면이 아니다(발행 노트 지면은 렌더러가 늘 그린다) - 머리 칸을 채우려고 이름만 둔다.
+ */
+export type ParticipationPageId = 'offline_setlog' | 'couple_interview' | 'publication_note'
+
+export const PARTICIPATION_PAGE_TITLES: Readonly<Record<ParticipationPageId, CornerTitles>> = {
+  offline_setlog: { cornerName: '각자의 하루', pageTitle: '각자의 하루' },
+  couple_interview: { cornerName: '우리 사이', pageTitle: '우리 사이' },
+  publication_note: { cornerName: '발행 노트', pageTitle: '발행 노트' },
+}

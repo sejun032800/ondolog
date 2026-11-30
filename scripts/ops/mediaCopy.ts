@@ -57,6 +57,19 @@ export function mediaPathsOf(cornerType: string, content: unknown): string[] {
     for (const brk of arrayOf(payload.photoBreaks)) {
       if (isRecord(brk) && isRecord(brk.photo) && typeof brk.photo.path === 'string') paths.push(brk.photo.path)
     }
+  } else if (cornerType === 'photo_break') {
+    // 2.0-B(R158-6) 사진 한 장 제 행 - 칸 이름은 옛 부록 행과 같다(`PhotoBreakPayloadSchema`)
+    for (const brk of arrayOf(payload.photoBreaks)) {
+      if (isRecord(brk) && isRecord(brk.photo) && typeof brk.photo.path === 'string') paths.push(brk.photo.path)
+    }
+  } else if (cornerType === 'offline_setlog') {
+    // 2.0-B 각자의 하루 - 조각마다 사진 한 장(`OfflineSetlogPayloadSchema`)
+    for (const column of arrayOf(payload.columns)) {
+      if (!isRecord(column)) continue
+      for (const entry of arrayOf(column.entries)) {
+        if (isRecord(entry) && isRecord(entry.photo) && typeof entry.photo.path === 'string') paths.push(entry.photo.path)
+      }
+    }
   }
   return paths
 }

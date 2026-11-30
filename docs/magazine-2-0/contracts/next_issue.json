@@ -70,5 +70,10 @@
     "items": [
       "openingCorners[]{text} = 달력 사실로 정해지는 코너의 사실 문장 상수표"
     ]
+  },
+  "storage_r158_6": {
+    "basis": "ROADMAP R158-6 · 위임 m20-b M2 · 마이그레이션 20261130120000_m20b_enum_values.sql",
+    "now": "2.0-B부터 제 코너 행 corners.corner_type = 'next_month' · content.payload.nextMonth(칸 이름은 옛 부록 행과 같다 - src/types/corners/storedContent.ts)",
+    "old": "2.0-A1 · A2 호는 appendix 행 payload.nextMonth 안 - 옮기지 않는다(데이터 이전 0). 렌더러 render/compose20.py Pages20이 두 모양을 한 보기로 읽는다(출력 바이트 같음 - 시험 render/tests/test_m20b.py SupplementRows)"
   }
 }

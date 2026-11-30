@@ -1004,3 +1004,25 @@ input { font: inherit; }
 .fallenNavBtn { min-height: 44px; padding: 0 2px; border: 0; background: transparent; font-size: 13px; color: var(--text); }
 .fallenNavBtn:disabled { opacity: .35; }
 .fallenHint { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--textMute); }
+
+/* 2.0-B(위임 m20-b ④) - 제작 현황 · 우리 사이 · 각자의 하루. 지금 앱 토큰만(R125 - patch9b · patch10). */
+.prodEntry { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 14px 0 4px; padding: 14px 20px; border-radius: 22px; background: var(--inkRaise); }
+.prodHead { margin: 22px 4px 10px; }
+.prodChip { padding: 5px 12px; font-size: 12.5px; color: var(--textSub); }
+.prodChip.action { border-color: var(--lilac); color: var(--text); }
+.prodChip.ready { color: var(--text); }
+.prodChip.waiting { border-style: dashed; color: var(--textMute); }
+.prodChip.together { border-style: dashed; color: var(--textSub); }
+.ivGroup { padding: 16px 20px; margin-top: 12px; gap: 10px; }
+.ivQ { margin: 0; }
+.ivAnswer { display: flex; flex-direction: column; gap: 2px; }
+.ivAnswer.ivLocked { border: 1px dashed var(--hairline); border-radius: 14px; padding: 10px 12px; }
+.ivText { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ivQuestion { margin: 6px 0 4px; }
+.ivLabel { display: block; margin: 18px 0 8px; }
+.ivCount { display: block; text-align: right; margin-top: 6px; }
+.slTitle { white-space: pre-line; }
+.slChip { display: inline-block; margin: 10px 0 16px; font-size: 12.5px; color: var(--textSub); }
+.slPhoto { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 22px; border: 1px dashed var(--hairline); background: var(--inkRaise); overflow: hidden; }
+.slPhoto img { width: 100%; height: 100%; object-fit: cover; }
+.slSentence { min-height: 0; margin-top: 14px; }

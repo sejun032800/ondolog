@@ -79,6 +79,9 @@ describe('경로별 뒤로 가기 결과표', () => {
     ['push-permission', exit, previous, toMain, previous], // 78-: I08
     ['settings-notify', exit, previous, toMain, previous], // 78-: H10
     ['nickname-recheck', exit, previous, toMain, previous], // 78-: R101-5
+    ['magazine-production', exit, previous, toMain, previous], // 2.0-B: K02 제작 현황
+    ['interview', exit, previous, toMain, previous], // 2.0-B: 우리 사이 L01~L04
+    ['setlog', exit, previous, toMain, previous], // 2.0-B: 각자의 하루 N01 · N02
     // 탈퇴 유예 화면: 루트로 들어오는 화면이라 하드웨어 뒤로 = 앱 종료(RN 동작). 화면의 ← 는 로그아웃(`settings.vitest.tsx`).
     ['withdraw-cancel', exit, exit, exit, exit],
     ['main', exit, exit, exit, exit],

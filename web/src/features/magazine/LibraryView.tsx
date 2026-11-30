@@ -3,7 +3,8 @@
  *
  *  - 서재에는 **발행된 호만** 꽂힌다(`issues_public`). 표지는 `cover_path`(1쪽 이미지) 그대로이고 **표지 그림 위에는 아무것도 얹지 않는다** - 호 번호는 표지 밖 라벨 "VOL.NN" + "N월호".
  *    `moon` 색은 이 Vol 라벨에만 쓴다(발행된 호만).
- *  - 다음 호 카드의 진행률은 기간 경과율이고 **정지 값**이다(채움 · 카운트업 0). "제작 현황 →"는 없다(D02는 범위 밖). 재료 수는 못 셌으면 그리지 않는다.
+ *  - 다음 호 카드의 진행률은 기간 경과율이고 **정지 값**이다(채움 · 카운트업 0). 재료 수는 못 셌으면 그리지 않는다.
+ *  - 2.0-B(K01 · R158-12): 카드 아래 "두 사람이 채울 것 N · 제작 현황 ›" 한 줄(`ProductionEntry`) - 서재 구조는 그대로, 줄 하나만 더한다.
  *  - 발행된 호가 0권이면 D14(초안이 있으면 그 진행률). 서재에 호가 있는데 초안이 없으면 다음 호 카드를 그리지 않는다.
  *  - D16(미연결)은 `<CoupleGate fallback>`이 그린다 - 탭은 보이고 잠긴 문을 보여 준다. 버튼은 초대로(`openInvite`).
  *  - D13(정렬 · 검색)으로 가는 것은 없다. 서재 목록은 최신순 한 가지뿐이다.
@@ -16,6 +17,23 @@ import { FIRST_ISSUE_PERCENT_HINT } from './firstIssueHint'
 import { issuePercent } from './monthProgress'
 import { PrimaryButton } from '../../ui'
 import type { LibraryState, NextIssueData } from './libraryData'
+import { PRODUCTION_COPY } from './productionStatus'
+
+export interface ProductionEntryProps {
+  /** 지금 내 차례인 코너 수(못 셌으면 null - 수를 그리지 않는다). */
+  toFill: number | null
+  onOpen: () => void
+}
+
+/** K01 - "두 사람이 채울 것 N · 제작 현황 ›"(재촉 문구 0 · 수만). */
+export function ProductionEntry({ toFill, onOpen }: ProductionEntryProps) {
+  return (
+    <button type="button" className="prodEntry press" onClick={onOpen} data-testid="production-entry">
+      <span className="t-caption c-mute">{toFill === null ? '' : `${PRODUCTION_COPY.toFill} ${toFill}`}</span>
+      <span className="t-sub c-text">{PRODUCTION_COPY.entry}</span>
+    </button>
+  )
+}
 
 /** "VOL.03" - 번호는 발행된 호의 `issue_number`. */
 export function formatVol(volume: number): string {
@@ -161,11 +179,13 @@ export function Unconnected({ onInvite }: { onInvite?: () => void }) {
 }
 
 /** 연결된 유저 쪽 본문 - 상태(`LibraryMode`)에 따라 뼈대 / 오류 / D14 / D01. `pending` · `unconnected`는 그리지 않는다(게이트가 맡는다). */
-export function LibraryContent({ mode, library, onOpen, onRetry }: {
+export function LibraryContent({ mode, library, onOpen, onRetry, production }: {
   mode: LibraryMode
   library: Pick<LibraryState, 'issues' | 'coverUrls' | 'next'>
   onOpen: (issue: PublishedIssue) => void
   onRetry: () => void
+  /** 2.0-B K01 - 없으면(시험 · 옛 호출) 줄을 그리지 않는다. */
+  production?: ProductionEntryProps
 }) {
   if (mode === 'loading') {
     return (
@@ -188,6 +208,7 @@ export function LibraryContent({ mode, library, onOpen, onRetry }: {
     return (
       <div className="libFirst" data-library-mode="first">
         <FirstIssue percent={issuePercent(library.next, kstToday(new Date()))} />
+        {production ? <ProductionEntry {...production} /> : null}
         <ShelfHint />
       </div>
     )
@@ -196,6 +217,7 @@ export function LibraryContent({ mode, library, onOpen, onRetry }: {
     return (
       <div className="libShelfWrap" data-library-mode="shelf">
         {library.next ? <NextIssueCard data={library.next} /> : null}
+        {production ? <ProductionEntry {...production} /> : null}
         {library.next ? <div className="libRule" /> : null}
         <LibraryShelf issues={library.issues} coverUrls={library.coverUrls} onOpen={onOpen} />
       </div>

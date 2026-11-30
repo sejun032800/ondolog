@@ -396,9 +396,52 @@ export type RoughGuessStored = z.infer<typeof RoughGuessStoredSchema>
 const PrintedPhotoSchema = z.object({ path: z.string().min(1), width: z.number(), height: z.number(), capturedAt: IsoDateTime })
 const CalendarMarkSchema = z.object({ date: IsoDate, label: z.string().min(1) })
 
+/** 사진 한 장(부속) 후보 - 최대 2. */
+const PhotoBreaksSchema = z
+  .array(z.object({ photo: PrintedPhotoSchema, caption: z.string().min(1), captionSource: z.enum(['note', 'date_place']) }))
+  .max(2)
+/** 「다음 달」(부속) - 기념일이 없으면 null. */
+const NextMonthSchema = z
+  .object({
+    month: z.string().regex(/^\d{4}-\d{2}$/),
+    monthNumber: z.number().int().min(1).max(12),
+    milestones: z.array(CalendarMarkSchema).min(1),
+    openingCorners: z.array(z.string().min(1)),
+  })
+  .nullable()
+/** 「판권과 정오」(부속). */
+const ColophonSchema = z.object({
+  editionLabel: z.string().min(1),
+  editionNumber: z.number().int().positive().nullable(),
+  periodStart: IsoDate,
+  periodEnd: IsoDate,
+  maker: z.string().min(1),
+  names: z.string().min(1),
+  nickname: z.string().min(1).nullable(),
+  correction: z.object({ path: z.string().min(1), email: z.string().min(1) }),
+})
+/** 발행 노트 새 재료 줄(숫자만 - 원문 · 메시지 id 0). */
+const NoteMaterialsSchema = z.object({
+  personality: z.object({ a: z.boolean(), b: z.boolean() }),
+  chatSessions: z.number().int().min(0),
+  chatMessages: z.number().int().min(0),
+  chatMetricsVersion: z.string().min(1),
+  photosCollected: z.number().int().min(0),
+  /** 2.0-A2 리그 재료(주 수만 - 절대량 0). 2.0-A2 전에 저장된 호에는 없다. */
+  league: z.object({ weekCount: z.number().int().min(1), chatWeekCount: z.number().int().min(0), chatApplied: z.boolean() }).optional(),
+  /** 2.0-B 각자의 하루 재료(그달 기록 수 · 기록이 있는 날 수 · 실은 하루의 조각 수). 2.0-B 전 호에는 없다. */
+  setlog: z.object({ entries: z.number().int().min(0), days: z.number().int().min(0), shown: z.number().int().min(0) }).optional(),
+  /** 2.0-B 우리 사이 재료(회차 수 - "n회 중 m회" 꼴). 2.0-B 전 호에는 없다. */
+  interview: z
+    .object({ monthRounds: z.number().int().min(0), openedInMonth: z.number().int().min(0), printed: z.number().int().min(0), carriedIn: z.number().int().min(0) })
+    .optional(),
+})
+
 /**
- * 부록(`appendix`) - 계약 `appendix.json` + 부속 3종(`photo_break.json` · `next_issue.json`(→ 「다음 달」) · `colophon.json`)
- * + 발행 노트 새 재료(`publication_note.json`). 부속은 DB 코너 값(enum)이 없어 이 행에 함께 싣는다(마이그레이션 0).
+ * 부록(`appendix`) - 계약 `appendix.json`(달력 · 엽서).
+ * **옛 모양(2.0-A1 · A2)**: 부속 3종(`photo_break.json` · `next_issue.json`(→ 「다음 달」) · `colophon.json`) + 발행 노트 재료(`publication_note.json`)도
+ * 이 행에 함께 실었다(enum 값이 없어서). **새 모양(2.0-B · R158-6)**: 부속은 제 코너 값의 행(`photo_break` · `next_month` · `colophon` ·
+ * `publication_note`)에 싣고 이 행에는 달력 · 엽서만. 이미 저장된 호는 옮기지 않는다 - 그래서 네 칸은 선택(옛 행 읽기 · 검증 그대로).
  * LLM 0 - 전부 결정론.
  */
 export const AppendixPayloadSchema = z.object({
@@ -411,42 +454,98 @@ export const AppendixPayloadSchema = z.object({
     marks: z.array(CalendarMarkSchema),
   }),
   postcards: z.array(PrintedPhotoSchema).max(2),
-  photoBreaks: z
-    .array(z.object({ photo: PrintedPhotoSchema, caption: z.string().min(1), captionSource: z.enum(['note', 'date_place']) }))
-    .max(2),
-  nextMonth: z
-    .object({
-      month: z.string().regex(/^\d{4}-\d{2}$/),
-      monthNumber: z.number().int().min(1).max(12),
-      milestones: z.array(CalendarMarkSchema).min(1),
-      openingCorners: z.array(z.string().min(1)),
-    })
-    .nullable(),
-  colophon: z.object({
-    editionLabel: z.string().min(1),
-    editionNumber: z.number().int().positive().nullable(),
-    periodStart: IsoDate,
-    periodEnd: IsoDate,
-    maker: z.string().min(1),
-    names: z.string().min(1),
-    nickname: z.string().min(1).nullable(),
-    correction: z.object({ path: z.string().min(1), email: z.string().min(1) }),
-  }),
-  /** 발행 노트 새 재료 줄(숫자만 - 원문 · 메시지 id 0). */
-  noteMaterials: z.object({
-    personality: z.object({ a: z.boolean(), b: z.boolean() }),
-    chatSessions: z.number().int().min(0),
-    chatMessages: z.number().int().min(0),
-    chatMetricsVersion: z.string().min(1),
-    photosCollected: z.number().int().min(0),
-    /** 2.0-A2 리그 재료(주 수만 - 절대량 0). 2.0-A2 전에 저장된 호에는 없다. */
-    league: z.object({ weekCount: z.number().int().min(1), chatWeekCount: z.number().int().min(0), chatApplied: z.boolean() }).optional(),
-  }),
+  photoBreaks: PhotoBreaksSchema.optional(),
+  nextMonth: NextMonthSchema.optional(),
+  colophon: ColophonSchema.optional(),
+  noteMaterials: NoteMaterialsSchema.optional(),
 })
 
 export const AppendixStoredSchema = cornerEnvelopeSchema(AppendixPayloadSchema)
 export type AppendixPayload = z.infer<typeof AppendixPayloadSchema>
 export type AppendixStored = z.infer<typeof AppendixStoredSchema>
+
+// ---------------------------------------------------------------------------
+// 2.0-B 부속 제 행(R158-6 · 마이그레이션 `20261130120000_m20b_enum_values.sql`) - 칸 이름은 옛 부록 행과 같다(렌더러가 두 모양을 같은 길로 읽는다)
+// ---------------------------------------------------------------------------
+
+export const PhotoBreakPayloadSchema = z.object({ photoBreaks: PhotoBreaksSchema })
+export const PhotoBreakStoredSchema = cornerEnvelopeSchema(PhotoBreakPayloadSchema)
+export const NextMonthPayloadSchema = z.object({ nextMonth: NextMonthSchema })
+export const NextMonthStoredSchema = cornerEnvelopeSchema(NextMonthPayloadSchema)
+export const ColophonPayloadSchema = z.object({ colophon: ColophonSchema })
+export const ColophonStoredSchema = cornerEnvelopeSchema(ColophonPayloadSchema)
+export const PublicationNotePayloadSchema = z.object({ noteMaterials: NoteMaterialsSchema })
+export const PublicationNoteStoredSchema = cornerEnvelopeSchema(PublicationNotePayloadSchema)
+export type PhotoBreakPayload = z.infer<typeof PhotoBreakPayloadSchema>
+export type NextMonthPayload = z.infer<typeof NextMonthPayloadSchema>
+export type ColophonPayload = z.infer<typeof ColophonPayloadSchema>
+export type PublicationNotePayload = z.infer<typeof PublicationNotePayloadSchema>
+
+// ---------------------------------------------------------------------------
+// 2.0-B 각자의 하루(`offline_setlog`) - 계약 `offline_setlog.json`. 엔진 `src/engine/setlogDay.ts`(LLM 0) · 원문(한 문장)은 그대로
+// ---------------------------------------------------------------------------
+
+export const OfflineSetlogPayloadSchema = z.object({
+  day: IsoDate,
+  /** "9월 17일 수요일"(KST · 연도 없음). */
+  dayText: z.string().min(1),
+  /** 기록이 있는 사람만(1 또는 2) - 한쪽만이면 한 열(빈 열 0 · 17-7). */
+  columns: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        entries: z.array(z.object({ time: z.string().regex(/^\d{2}:\d{2}$/), photo: PrintedPhotoSchema, text: z.string().min(1) })).min(1).max(6),
+      }),
+    )
+    .min(1)
+    .max(2),
+  /** 같은 시간대 한 쌍(두 열의 조각 번호) · 없으면 null. */
+  overlap: z.object({ a: z.number().int().min(0), b: z.number().int().min(0) }).nullable(),
+  overlapLine: z.string().min(1).nullable(),
+  /** 한 열 상한(6)으로 싣지 않은 조각 수(발행 노트). */
+  notShown: z.number().int().min(0),
+})
+export const OfflineSetlogStoredSchema = cornerEnvelopeSchema(OfflineSetlogPayloadSchema)
+export type OfflineSetlogPayload = z.infer<typeof OfflineSetlogPayloadSchema>
+export type OfflineSetlogStored = z.infer<typeof OfflineSetlogStoredSchema>
+
+// ---------------------------------------------------------------------------
+// 2.0-B 우리 사이(`couple_interview`) - 계약 `couple_interview.json`. 엔진 `src/engine/interviewRounds.ts`(LLM 0 - Q4 문장은 회차에 이미 저장된 것).
+// 답 · 짐작은 원문 그대로(150자 - DB CHECK). 정오 · 개수 · 순위 칸 0(R158-9 `mostDivergent` 삭제).
+// ---------------------------------------------------------------------------
+
+const InterviewAnswerViewSchema = z.object({
+  name: z.string().min(1),
+  own: z.string().min(1),
+  /** 이 사람이 짐작한 **상대의** 답(저장 뜻 그대로). 지면은 렌더러가 짝을 바꿔 싣는다. */
+  predicted: z.string().min(1).nullable(),
+})
+export const CoupleInterviewPayloadSchema = z.object({
+  rounds: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        periodStart: IsoDate,
+        carried: z.boolean(),
+        questions: z
+          .array(
+            z.object({
+              ref: z.enum(['q1', 'q2', 'q3', 'q4']),
+              text: stringMaxCodePoints(40),
+              basis: stringMaxCodePoints(30).nullable(),
+              answers: z.tuple([InterviewAnswerViewSchema, InterviewAnswerViewSchema]),
+            }),
+          )
+          .min(1)
+          .max(4),
+      }),
+    )
+    .min(1)
+    .max(12),
+})
+export const CoupleInterviewStoredSchema = cornerEnvelopeSchema(CoupleInterviewPayloadSchema)
+export type CoupleInterviewPayload = z.infer<typeof CoupleInterviewPayloadSchema>
+export type CoupleInterviewStored = z.infer<typeof CoupleInterviewStoredSchema>
 
 // ---------------------------------------------------------------------------
 // 2.0-A2 연애리그 별지(`league_monthly`) - 계약 `league_monthly.json`. 숫자 칸은 엔진(`src/engine/leagueSeason.ts`)이 채우고,

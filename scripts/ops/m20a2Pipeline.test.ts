@@ -11,7 +11,7 @@ import { REQUEST_BODY_KEYS, createLlmClient } from '../../supabase/functions/_sh
 import { ENTRIES_BUCKET } from '../../supabase/functions/_shared/mediaPath.ts'
 import { estimateRequestTokens } from '../../supabase/functions/_shared/tokenEstimate.ts'
 import { ISSUE_BUDGET_USD, worstCallCostUsd } from '../../src/engine/corners/llmSafety.ts'
-import { AppendixStoredSchema, LeagueMonthlyStoredSchema } from '../../src/types/corners/storedContent.ts'
+import { LeagueMonthlyStoredSchema, PublicationNoteStoredSchema } from '../../src/types/corners/storedContent.ts'
 import { LEAGUE_V0 } from '../../src/engine/leagueSeason.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
 import { COUPLE_ID, FIXTURE_YEAR, SEJUN_ID, SEOYOUNG_ID, buildTables, periodOf } from './fixtures/m1-month/dataset.ts'
@@ -128,8 +128,9 @@ describe('2.0-A2 파이프라인 - 연애리그 별지', () => {
     expect(content.payload.matchReport.items.map((x) => x.key)).toEqual(['possession', 'shots_on_target', 'pass_accuracy', 'give_take_balance', 'substitution', 'late_night', 'assists'])
     expect(lg).toMatchObject({ outcome: 'ready', realApiCalls: 0, sampleResponses: content.payload.statChanges.length > 0 ? 1 : 0 })
     for (const w of content.payload.weeklyCards) for (const c of w.cards) expect('ovrDelta' in c).toBe(false)
-    const appendix = AppendixStoredSchema.parse(store.corners.find((c) => c.corner_type === 'appendix')?.content)
-    expect(appendix.payload.noteMaterials.league).toEqual({ weekCount: content.payload.season.weekCount, chatWeekCount: content.payload.season.chatWeekCount, chatApplied: true })
+    // 2.0-B(R158-6): 발행 노트 재료는 제 행(`publication_note`)
+    const note = PublicationNoteStoredSchema.parse(store.corners.find((c) => c.corner_type === 'publication_note')?.content)
+    expect(note.payload.noteMaterials.league).toEqual({ weekCount: content.payload.season.weekCount, chatWeekCount: content.payload.season.chatWeekCount, chatApplied: true })
   })
 
   it('계수 null(시험 경로 · 관측 끔): 리그 별지는 LLM 0으로 실린다 - 사전값 · 채팅 반영 전', async () => {
@@ -145,8 +146,9 @@ describe('2.0-A2 파이프라인 - 연애리그 별지', () => {
     expect(content.payload).toMatchObject({ chatApplied: false, coeffVersion: 'league_prior_only', normVersion: 'norm-synthetic-v3', publishMode: 'production', statChanges: [] })
     expect(content.payload.matchReport.items).toHaveLength(7)
     expect(content.payload.current.cards.map((c) => c.name)).toEqual(['세준', '서영'])
-    const appendix = AppendixStoredSchema.parse(store.corners.find((c) => c.corner_type === 'appendix')?.content)
-    expect(appendix.payload.noteMaterials.league).toEqual({ weekCount: content.payload.season.weekCount, chatWeekCount: content.payload.season.chatWeekCount, chatApplied: false })
+    // 2.0-B(R158-6): 발행 노트 재료는 제 행(`publication_note`)
+    const note = PublicationNoteStoredSchema.parse(store.corners.find((c) => c.corner_type === 'publication_note')?.content)
+    expect(note.payload.noteMaterials.league).toEqual({ weekCount: content.payload.season.weekCount, chatWeekCount: content.payload.season.chatWeekCount, chatApplied: false })
     expect(report.magazine20?.league).toMatchObject({ status: 'material', chatApplied: false, changes: 0 })
     // 원문 · 메시지 id 0(⑨ 전 - 인용 없음)
     expect(JSON.stringify(content)).not.toMatch(/"messageId":"[^"]/)
@@ -168,7 +170,8 @@ describe('2.0-A2 파이프라인 - 연애리그 별지', () => {
     expect(a.store.corners.some((c) => c.corner_type === 'league_monthly')).toBe(false)
     expect(ra.magazine20?.league).toBeNull()
     // 3코너 + 두 사람의 결 · 어림짐작 content는 리그가 있든 없든 같다(회귀 0)
-    const five = (s: typeof a.store) => s.corners.filter((c) => c.corner_type !== 'appendix' && c.corner_type !== 'league_monthly').map((c) => c.content)
+    // 발행 노트 재료 행(2.0-B · R158-6)은 리그 재료 줄이 있어 다르다 - 부록과 같이 뺀다
+    const five = (s: typeof a.store) => s.corners.filter((c) => c.corner_type !== 'appendix' && c.corner_type !== 'publication_note' && c.corner_type !== 'league_monthly').map((c) => c.content)
     expect(five(a.store)).toEqual(five(b.store))
     expect(ra.corners.slice(0, 5)).toEqual(rb.corners.slice(0, 5))
   })
@@ -190,7 +193,13 @@ describe('2.0-A2 파이프라인 - 연애리그 별지', () => {
       ['this_month', 'ready', 1],
       ['love_dna', 'ready', 1],
       ['rough_guess', 'ready', 1],
+      ['offline_setlog', 'skipped_insufficient_input', 0],
+      ['couple_interview', 'skipped_insufficient_input', 0],
       ['appendix', 'ready', 0],
+      ['photo_break', 'ready', 0],
+      ['next_month', 'ready', 0],
+      ['colophon', 'ready', 0],
+      ['publication_note', 'ready', 0],
       ['league_monthly', 'ready', 1],
     ])
     expect(live.bodies).toHaveLength(6)

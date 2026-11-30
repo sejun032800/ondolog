@@ -619,6 +619,15 @@ def build_pages(composition: Composition, templates: dict[str, str], work: Path,
         found = league_output_violations(spec.stem, html)
         if found:   # 2.0-A2 - 리그 별지 출력에 판정 · 유형 낱말이 있으면 멈춘다
             raise StopError(f'리그 별지 금지 낱말 - {spec.stem}: {found}')
+        if spec.stem in ('setlog', 'interview'):   # 2.0-B - 원문을 뺀 출력에 정오 · 개수 · 순위 낱말 · 약속 문장 · 애착 유형 이름이 있으면 멈춘다
+            import participation20  # noqa: E402
+            visible = output_visible_text(html)
+            found = participation20.output_violations(spec.stem, visible, list(spec.computed.get('_originals') or []))
+            if found:
+                raise StopError(f'2.0-B 지면 금지 낱말 - {spec.stem}: {found}')
+            missing = participation20.missing_required(spec.stem, visible, list(spec.computed.get('_required') or []))
+            if missing:   # 틀이 칸을 묶지 못해 원문 · Q4 근거가 빠졌다 - 조용히 내보내지 않는다(원문은 로그에 쓰지 않고 개수만)
+                raise StopError(f'2.0-B 지면에 실려야 할 원문 · 근거 {len(missing)}개가 출력에 없다 ({spec.stem}) - 틀 결함(디자인 묶음 6 · PM 결정 대기)')
         for src in re.findall(r'<img\b[^>]*\bsrc="([^"]*)"', html):
             if not src.startswith('../photos/') or not (work / 'pages' / src).resolve().exists():
                 raise StopError(f'채운 지면의 이미지 경로가 작업 폴더의 사진이 아니다 ({spec.stem}: {src})')

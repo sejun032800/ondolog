@@ -11,6 +11,45 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
+## `2.0-B` 참여형 - 각자의 하루(셋로그) · 우리 사이(인터뷰) · 앱 입력 화면 · 새 표 + RLS · 부속 enum 정리 (메인 세션, 2026-11-30, 위임문 `phase-7/m20-b-dispatch-participation.md` · ROADMAP r162 R162-5 · R162-7 · MASTER r87) - ⓪ ~ ⑥ 완료 · **⑨ 멈춤(db push 전)** (미커밋)
+
+시작 확인: ROADMAP `DOC_REVISION: 2026-11-29-r162` · MASTER `2026-11-29-r87` · A2 2차 커밋 `75f4497`("2.0-A2 league v0") - 통과. LLM 실제 호출 0 · 원격 읽기 · 쓰기 0 · db push · 함수 배포 0 · 새 패키지 0 · 설정 파일 0 · `demo_responses` 0 · R34-3 함수 호출 0 · 디자인 틀(`render/issue/`) 0 · 커밋 0.
+
+### 마이그레이션 (허가 범위 M1 ~ M7 - 두 파일)
+- `20261130120000_m20b_enum_values.sql` - M1 `entry_type` + 'setlog' · M2 `corner_type` + 'photo_break' · 'next_month' · 'colophon' · 'publication_note'(A1 부록 행 안의 칸: `generateIssue.ts` 옛 부록 payload · `storedContent.ts` 옛 `AppendixPayloadSchema` photoBreaks · nextMonth · colophon · noteMaterials). 셋로그 · 인터뷰 코너 값은 이미 있음(`002_enums.sql:26-27`). 새 enum 값은 같은 트랜잭션에서 못 써서 파일을 나눔.
+- `20261130120100_m20b_participation.sql` - M1 동반 `data_entries.chk_entry_payload` setlog 줄(사진 + 한 문장 1~60자 · date_id / date_stop_id null) · M3 `interview_questions`(code · category · text 40자 · season · 승인 풀 60 씨앗) · M4 `interview_status` enum + `interview_rounds`(월요일 · +6 · 질문 3 · Q4 jsonb · open/revealed · revealed_at · 사람별 완료 칸 0) · M5 `interview_answers`(답 · 짐작 각 150자 CHECK · submitted_at 앱 쓰기 권한 0 · 지킴이 트리거) · M6 RLS 3표 + 함수 `interview_fnv1a32` · `interview_pick_questions`(내부) · `fn_interview_current_round` · `fn_interview_submit` · M7 `execute_dissolution` 한 줄 추가(개시자 interview_answers 삭제 - 030 본문과 차이 그 한 줄) · FK cascade(couples · rounds · profiles).
+- realtime publication 0 · Storage 정책 0 · 되돌리기 SQL은 파일 머리 주석.
+
+### 엔진 · 코너 · 파이프라인
+- `src/engine/interviewRounds.ts` - 주(KST 월요일) · 계절 · 이름 "{달}월 {n}주차"(목요일 기준) · `pickInterviewQuestions`(DB 함수와 같은 규칙 - PGlite 60주 대조) · `interviewIssueFacts`(공개 회차 · 실리는 호 = max(회차 달, 공개 달) · 이월 `INTERVIEW_V0.carryoverIssues` 1(PE_PROPOSAL) · 둘 다 자기 답을 쓴 문항만).
+- `src/engine/setlogDay.ts` - 대표 하루(17-7 1~4순위 + 이른 날) · 한 열 6 · `evenPick`(처음 · 마지막 + 시간 고르게) · 같은 시간대 30분 가장 가까운 한 쌍 · dayText. 상수 `SETLOG_V0`(PE_PROPOSAL).
+- `src/constants/interviewQuestionPool.ts` - 승인 풀 60(문서 = 상수 = DB 씨앗 시험).
+- `_shared/participationAssembly.ts`(셋로그 · 공개 회차의 답만 읽음 - 공개 전 답 조회 0) · `_shared/corners/interviewQ4.ts`(Q4 LLM 모듈 - 그 주 데이트만 · 해요체 40 · 근거 30 · 근거 밖 사건 · 추궁 · 민감 낱말) · `scripts/ops/interviewQ4.ts`(모델 fail-closed → 3문항 · CostMeter · 1회 · **호출하는 곳 없음 - 마지막 실측**).
+- `generateIssue.ts` - 각자의 하루 · 우리 사이 행(seq 8 · 9, LLM 0 · 결정론 검증 길 `deterministicSpec`) · **부속 제 행(seq 10 ~ 13 - 부록을 새로 만들 때만)** · 부록 행 = 달력 · 엽서만 · 발행 노트 재료 `setlog` · `interview`. 이미 ready인 옛 부록은 그대로(제 행 만들지 않음 · 데이터 이전 0). `mediaCopy.ts` photo_break · offline_setlog 사진.
+- 생성 명령 줄 권한 변화 0(새 import는 `src/` · `_shared/` 안 · 파일 읽기 0).
+
+### 렌더
+- `render/compose20.py` `Pages20` - 부록 행 + 부속 제 행을 한 보기로 합침(옛 · 새 모양 출력 바이트 같음).
+- `render/participation20.py` - 각자의 하루(two/one · 열마다 2면 채움 · 넘치면 시간 고르게 줄임 · 같은 시간대 첫 면) · 우리 사이(짝 바꾸기 · 넘치면 뒤 회차부터 회차째 · 1면 변형 앞 문항부터) · F4 열쇠 `sl:` · `iv:`(`measured.py` · `render_feedback.py`) · 발행 노트 재료 줄 · 빠짐 줄 · 출력 검사(원문 밖 정오 · 개수 · 순위 낱말 · 약속 · 애착 이름) · **실려야 할 원문이 출력에 없으면 멈춤**(`missing_required`).
+- `render/page_plan.py` ⑤ ⑥ 켬(`each_day_pages` · `between_us_pages`) · `compose.py` 지면 순서 이달의 우리 → 각자의 하루 → 우리 사이 → [사진 한 장] → 두 사람의 결 … · 목차 · 보고 `participation`.
+
+### 틀 결함 2(디자인 묶음 6 · ⑨ PM) - 렌더러 임시 처리 하지 않음(R162-5)
+1. `setlog.html` 두 열(`.cl`)에 `payload.columns` 반복 · 묶음이 없다(디자인 `resolve.js`는 개수만 미리 봄) → 열마다 다른 사람을 넣을 길이 없음 → **각자의 하루가 실린 호는 지금 렌더가 멈춘다**(원문 누락 검사).
+2. `interview.html` Q4 근거 칸(`.basis`)이 견본 세 번째 `.q`에만 있다(반복은 첫 자식이 틀) → **Q4가 있는 회차는 렌더가 멈춘다**(Q4는 실측 전 - 지금 회차는 3문항이라 우리 사이는 그려짐).
+
+### 앱(web)
+- 경로 3: `magazine-production`(K02) · `interview`(L01 ~ L04) · `setlog`(N01 · N02 `?view=month`) - `routes.ts` · `routeTable.tsx` · `backRules.ts`. 매거진 탭 K01 = 서재 카드 아래 "두 사람이 채울 것 N · 제작 현황 ›" 한 줄(`LibraryView.ProductionEntry` · `useToFill`).
+- `productionStatus.ts`(칩 4 + "함께 열려요" · 순수) · `participationApi.ts`(새 표는 `LooseDb` - pushCore와 같은 방식) · 화면 3 · CSS 블록(`styles.css` 끝 · 토큰만).
+- N02 알림 칸 없음(저장 칸이 서버에 없음 - ⑨).
+
+### 검증
+루트 tsc 0 · 함수 tsc 0 · web tsc 0 · deno check(ops 3 sloppy · `_shared` participationAssembly · corners/interviewQ4) 0 · lock 0
+jest 145 스위트 / 2581(전 140 / 2504) - 새 `interviewRls20b`(PGlite 19) · `m20bEngines` 17 · `m20bQ4` 10 · `interviewQ4` 4 · `m20bPipeline` 3 · 바뀐 기대값: operatorPath · m20a1/a2Pipeline(새 행) · withdrawalPurge76g(FK 표에 interview_answers.user_id c!)
+렌더 시험 512(1338초) - 1건 실패(test_m20a1 fixture 인터뷰 데이터 0 가정) → 뜻대로(고정 질문은 풀 문장) 고친 뒤 그 파일 + test_m20b 64 통과
+Vitest 1298 중 1296 통과 · **1 실패(errorLog "화면 이름 = 라우트 이름" - 서버 log_app_error 허용 목록에 새 경로 3개 없음 · 범위 밖 · ⑨)** · 1 건너뜀 → gate는 Vitest에서 멈춤 · smoke만 따로 46/46 통과
+시드 11 + 2.0 견본 4 채운 HTML = HEAD 바이트 같음 · 같은 4권을 새 모양(부속 제 행)으로 저장해도 같음
+견본 렌더(저장소 밖): 둘 다 없음 23쪽 통과 · 인터뷰만 24쪽 2권 통과(넘침 · 잘림 · 사실 · 판면 0 · 디자인 audit 같음) · 셋로그 실린 4권은 틀 결함 ①로 멈춤(원문 누락 검사 - 의도)
+
 ## `2.0-A2` 연애리그 별지 엔진 + r160 앞머리 (메인 세션, 2026-11-29, 위임문 `phase-7/m20-a2-dispatch-league.md` · ROADMAP r160 · MASTER r86) - 1차 ⓪~⑧ · 2차 ⑨(r161 승인 · league_v0) 완료 (1차 커밋 `70fd1fe` · 2차 미커밋)
 
 시작 확인: ROADMAP `r160` · MASTER `r86`(커밋 `848f3a1` "1129 시작" - 처음 확인 때 r85라 한 번 멈췄고 사람이 반입) · r159 덧붙임 `a1b498c`. LLM 0 · 원격 0 · 마이그레이션 0(`corner_type` enum에 `league_monthly` 이미 있음 - `002_enums.sql:24`) · 앱(web) 0 · 새 패키지 0 · 설정 파일 0.

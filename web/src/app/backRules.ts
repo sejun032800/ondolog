@@ -54,6 +54,10 @@ export const BACK_RULES: Record<ScreenName, BackRule> = {
   'push-permission': { area: 'stack', back: 'previous' },
   'settings-notify': { area: 'stack', back: 'previous' },
   'nickname-recheck': { area: 'stack', back: 'previous' },
+  // 2.0-B
+  'magazine-production': { area: 'stack', back: 'previous' },
+  interview: { area: 'stack', back: 'previous' },
+  setlog: { area: 'stack', back: 'previous' },
   // 탭
   main: { area: 'tab', back: 'exit' },
   chat: { area: 'tab', back: { to: 'main' } },

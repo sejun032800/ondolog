@@ -42,6 +42,10 @@ SEL = {
     'articleStop': '[data-repeat="@da.articleStops"] > *',
     'photoMemo': '[data-repeat="@da.articlePhotos"] > *',
     'leagueChange': '[data-repeat="payload.statChanges"] > *',   # 2.0-A2 F4(R152-2) - 연애리그 해설 면
+    # 2.0-B F4(R152-2) - 각자의 하루는 열마다 따로 잰다(두 열이 나란히 - 다음 항목 윗변은 같은 열 안에서만 뜻이 있다)
+    'setlogA': '.cols > .cl:nth-child(1) [data-repeat=".entries"] > *',
+    'setlogB': '.cols > .cl:nth-child(2) [data-repeat=".entries"] > *',
+    'interviewQuestion': '[data-repeat=".questions"] > *',
 }
 MEASURE_JS = r"""
 ([sel, mode]) => {
@@ -70,6 +74,14 @@ def _items(spec: Any) -> list[tuple[str, str, list]]:
         out.append(('quote', 'height', [m.get('_fbKey') for m in spec.corner['payload']['main']]))
     elif spec.stem == 'league-report' and spec.corner['payload']['statChanges']:
         out.append(('leagueChange', 'height', [c.get('_fbKey') for c in spec.corner['payload']['statChanges']]))
+    elif spec.stem == 'setlog':
+        for kind, col in zip(('setlogA', 'setlogB'), spec.corner['payload']['columns']):
+            if col['entries']:
+                out.append((kind, 'height', [e.get('_fbKey') for e in col['entries']]))
+    elif spec.stem == 'interview':
+        keys = [q.get('_fbKey') for r in spec.corner['payload']['rounds'] for q in r['questions']]
+        if keys:
+            out.append(('interviewQuestion', 'height', keys))
     elif spec.stem == 'da-article':
         da = spec.computed.get('da', {})
         if da.get('articleStops'):
@@ -97,6 +109,10 @@ def capacity(spec: Any, kind: str) -> float:
         return heights.quote_capacity(len(((spec.corner or {}).get('payload') or {}).get('sub') or []))
     if kind == 'leagueChange':
         return heights.LEAGUE_REPORT_ROOM
+    if kind in ('setlogA', 'setlogB'):
+        return heights.SETLOG_ROOM
+    if kind == 'interviewQuestion':
+        return heights.INTERVIEW_ROOM
     return heights.ARTICLE_STOPS_CAPACITY
 
 

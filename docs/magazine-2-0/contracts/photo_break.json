@@ -53,5 +53,10 @@
     "by": "m20-a1 (2026-11-26)",
     "stored_at": "appendix 행 payload.photoBreaks[] (최대 2)",
     "use": "쪽 수 맞춤(render/page_plan.py)만 - 이달의 우리 뒤 · 어림짐작 뒤"
+  },
+  "storage_r158_6": {
+    "basis": "ROADMAP R158-6 · 위임 m20-b M2 · 마이그레이션 20261130120000_m20b_enum_values.sql",
+    "now": "2.0-B부터 제 코너 행 corners.corner_type = 'photo_break' · content.payload.photoBreaks(칸 이름은 옛 부록 행과 같다 - src/types/corners/storedContent.ts)",
+    "old": "2.0-A1 · A2 호는 appendix 행 payload.photoBreaks 안 - 옮기지 않는다(데이터 이전 0). 렌더러 render/compose20.py Pages20이 두 모양을 한 보기로 읽는다(출력 바이트 같음 - 시험 render/tests/test_m20b.py SupplementRows)"
   }
 }

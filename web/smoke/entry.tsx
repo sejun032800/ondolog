@@ -10,7 +10,7 @@ import { installKeyboardFocus } from '../src/platform/keyboardFocus'
 import { installErrorCapture } from '../src/errorLog/errorLog'
 import { setSupabaseForTest } from '../src/auth/client'
 import { makeFakeClient, SMOKE_MARK } from './fakeClient'
-import { issueProgressRows, makeSeed } from './seed'
+import { SMOKE_ROUND, issueProgressRows, makeSeed } from './seed'
 
 const params = new URLSearchParams(location.search)
 const world = params.get('world') === 'onboarding' ? 'onboarding' : 'account'
@@ -27,7 +27,11 @@ setSupabaseForTest(makeFakeClient({
   // 서명 주소 = 스모크 서버 안의 자리 그림(만든 그림, 네트워크 0).
   mediaUrl: (_bucket, path) => `./smoke-media/${path.endsWith('.pdf') ? 'sample.pdf' : `ph-${path.length % 3}.svg`}`,
   onRpc: (fn, args) => { rpcLog.push({ fn, args }) },
-  rpc: { fn_issue_progress: () => (world === 'account' ? issueProgressRows() : []), fn_delete_my_day: () => true, fn_delete_own_entry: () => true },
+  rpc: {
+    fn_issue_progress: () => (world === 'account' ? issueProgressRows() : []), fn_delete_my_day: () => true, fn_delete_own_entry: () => true,
+    // 2.0-B - 이번 주 회차 열기 · 보내기(상대는 아직 - 'open'. 상대 진행 여부는 화면에 0)
+    fn_interview_current_round: () => SMOKE_ROUND, fn_interview_submit: () => 'open',
+  },
 }))
 ;(window as unknown as Record<string, unknown>)[SMOKE_MARK] = world
 

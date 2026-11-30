@@ -34,6 +34,8 @@ export const STACK_ROUTES = [
   'sky',
   // 78-: I08 알림 권한 안내 · H10 알림 설정 · R101-5 닉네임 변경 안내(F1과 같은 재표시). 모두 뒤로 = 앞 화면.
   'push-permission', 'settings-notify', 'nickname-recheck',
+  // 2.0-B(위임 m20-b ④): K02 제작 현황 · 우리 사이(L01~L04 한 경로 안의 상태) · 각자의 하루(N01 · N02 - `?view=month`). 모두 뒤로 = 앞 화면.
+  'magazine-production', 'interview', 'setlog',
 ] as const
 
 export type OnboardingRoute = (typeof ONBOARDING_ROUTES)[number]

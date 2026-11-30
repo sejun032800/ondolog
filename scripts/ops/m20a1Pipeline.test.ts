@@ -11,7 +11,13 @@ import { REQUEST_BODY_KEYS, createLlmClient } from '../../supabase/functions/_sh
 import { ENTRIES_BUCKET, MAGAZINE_BUCKET } from '../../supabase/functions/_shared/mediaPath.ts'
 import { estimateRequestTokens } from '../../supabase/functions/_shared/tokenEstimate.ts'
 import { ISSUE_BUDGET_USD, usageCostUsd, worstCallCostUsd } from '../../src/engine/corners/llmSafety.ts'
-import { AppendixStoredSchema, LoveDnaStoredSchema, RoughGuessStoredSchema } from '../../src/types/corners/storedContent.ts'
+import {
+  AppendixStoredSchema,
+  LoveDnaStoredSchema,
+  NextMonthStoredSchema,
+  PublicationNoteStoredSchema,
+  RoughGuessStoredSchema,
+} from '../../src/types/corners/storedContent.ts'
 import { COUPLE_ID, FIXTURE_YEAR, SEJUN_ID, SEOYOUNG_ID, buildTables, periodOf } from './fixtures/m1-month/dataset.ts'
 import { CORNER_TABLE, LOVE_DNA_ENTRY, generateIssue, type GenerateParams, type LiveDeps } from './generateIssue.ts'
 import { mediaPathsOf } from './mediaCopy.ts'
@@ -128,7 +134,13 @@ describe('2.0-A1 파이프라인 - 실제 모드(가짜 fetch)', () => {
       ['this_month', 'ready', 1],
       ['love_dna', 'ready', 1],
       ['rough_guess', 'ready', 1],
+      ['offline_setlog', 'skipped_insufficient_input', 0],
+      ['couple_interview', 'skipped_insufficient_input', 0],
       ['appendix', 'ready', 0],
+      ['photo_break', 'ready', 0],
+      ['next_month', 'ready', 0],
+      ['colophon', 'ready', 0],
+      ['publication_note', 'ready', 0],
     ])
     expect(report.realApiCalls).toBe(5)
     expect(live.bodies).toHaveLength(5)
@@ -156,9 +168,13 @@ describe('2.0-A1 파이프라인 - 실제 모드(가짜 fetch)', () => {
     const appendix = AppendixStoredSchema.parse(store.corners.find((c) => c.corner_type === 'appendix')?.content)
     expect(appendix.payload.calendar.month).toBe(`${FIXTURE_YEAR}-10`)
     expect(appendix.payload.calendar.marks).toEqual([{ date: `${FIXTURE_YEAR}-10-13`, label: '500일' }])
-    expect(appendix.payload.nextMonth?.milestones).toEqual([{ date: `${FIXTURE_YEAR}-10-13`, label: '500일' }])
-    expect(appendix.payload.noteMaterials).toMatchObject({ personality: { a: true, b: true }, chatMetricsVersion: 'chat_metrics_v0' })
-    expect(appendix.payload.noteMaterials.chatSessions).toBeGreaterThan(1)
+    // 2.0-B(R158-6): 부속은 제 행 - 부록 행에는 달력 · 엽서만
+    expect(Object.keys(appendix.payload).sort()).toEqual(['calendar', 'postcards'])
+    const nextMonth = NextMonthStoredSchema.parse(store.corners.find((c) => c.corner_type === 'next_month')?.content)
+    expect(nextMonth.payload.nextMonth?.milestones).toEqual([{ date: `${FIXTURE_YEAR}-10-13`, label: '500일' }])
+    const note = PublicationNoteStoredSchema.parse(store.corners.find((c) => c.corner_type === 'publication_note')?.content)
+    expect(note.payload.noteMaterials).toMatchObject({ personality: { a: true, b: true }, chatMetricsVersion: 'chat_metrics_v0' })
+    expect(note.payload.noteMaterials.chatSessions).toBeGreaterThan(1)
     // 부록 사진(엽서 · 사진 한 장)도 목적지로 복제된다
     for (const p of mediaPathsOf('appendix', appendix)) expect(media.objects.has(`${MAGAZINE_BUCKET}/${p}`)).toBe(true)
     expect(appendix.payload.postcards.length).toBeGreaterThan(0)
@@ -187,7 +203,13 @@ describe('2.0-A1 파이프라인 - 실제 모드(가짜 fetch)', () => {
     expect(report.corners.slice(3).map((c) => [c.cornerType, c.outcome, c.realApiCalls])).toEqual([
       ['love_dna', 'skipped_insufficient_input', 0],
       ['rough_guess', 'skipped_insufficient_input', 0],
+      ['offline_setlog', 'skipped_insufficient_input', 0],
+      ['couple_interview', 'skipped_insufficient_input', 0],
       ['appendix', 'ready', 0],
+      ['photo_break', 'ready', 0],
+      ['next_month', 'ready', 0],
+      ['colophon', 'ready', 0],
+      ['publication_note', 'ready', 0],
     ])
     expect(live.created()).toBe(3) // 재료 없는 2.0 코너는 클라이언트도 만들지 않는다
     expect(report.magazine20).toMatchObject({ personality: { a: true, b: false }, loveDna: 'no_personality', roughGuess: 'no_personality' })

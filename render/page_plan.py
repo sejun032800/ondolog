@@ -12,7 +12,7 @@
   ② 판권과 정오 2 → 1면
   ③ 「다음 달」 빼기
   ④ 부록 엽서 면 빼기
-  ⑤ 각자의 하루 2 → 1면 · ⑥ 우리 사이 2 → 1면 - 2.0-B에서(지금은 자리만 - 그 지면이 아직 없어 `parts`에 오지 않는다)
+  ⑤ 각자의 하루 2 → 1면 · ⑥ 우리 사이 2 → 1면 - 2.0-B(위임 m20-b 0-3 (가): 지금 틀 한 면으로 그린다 - 한 열 3조각 · 앞 문항부터)
   ⑦ 그래도 넘으면 `over`로 알리고 호출부(compose)가 렌더를 멈춘다(실패 - 조용히 넘기지 않음)
   지금 짜임에서 ①②는 "모자랄 때 채우는 면"이라 36을 넘는 호에서는 이미 0면 · 1면이다 - 실제로 줄어드는 것은 ③④부터.
   기획서의 "이달의 우리 기사 줄이기"는 쪽 수가 줄지 않아 순서에서 지웠다(R158-5).
@@ -35,8 +35,8 @@ REDUCE_ORDER: tuple = (
     ('colophon', 1),      # ② 판권과 정오 2 → 1
     ('next_month', 0),    # ③ 「다음 달」 빼기
     ('postcards', 0),     # ④ 부록 엽서 면 빼기
-    ('each_day', 1),      # ⑤ 각자의 하루 2 → 1 (2.0-B - 자리만)
-    ('between_us', 1),    # ⑥ 우리 사이 2 → 1 (2.0-B - 자리만)
+    ('each_day', 1),      # ⑤ 각자의 하루 2 → 1 (2.0-B)
+    ('between_us', 1),    # ⑥ 우리 사이 2 → 1 (2.0-B)
 )
 
 
@@ -79,31 +79,36 @@ class PagePlan:
     drop_next_month: bool = False   # ③ 「다음 달」을 뺐다
     drop_postcards: bool = False    # ④ 부록 엽서 면을 뺐다
     reductions: tuple = ()          # 한 면씩 줄인 차례(R158-5 순서표 이름)
+    each_day_pages: int = 0         # ⑤ 뒤 각자의 하루 면 수(2.0-B)
+    between_us_pages: int = 0       # ⑥ 뒤 우리 사이 면 수(2.0-B)
 
 
 def plan_pages(base: int, photo_breaks_available: int, next_month_pages: int = 0, postcard_pages: int = 0,
-               colophon_split_ok: bool = True) -> PagePlan:
+               colophon_split_ok: bool = True, each_day_pages: int = 0, between_us_pages: int = 0) -> PagePlan:
     """`base` = 사진 한 장 · 판권 여백 없이 짠 면 수(「다음 달」 · 엽서 면 · 판권 1면 포함).
     `photo_breaks_available` = 쓸 수 있는 사진 한 장 후보 수. `next_month_pages` · `postcard_pages` = `base`에 든 그 면 수(뺄 수 있는 것).
-    `colophon_split_ok` = 판권과 정오를 두 면으로 나눌 수 있는가 - 디자인 v2.0.0 틀은 한 면뿐이라 렌더러는 False(2.0-D · PM 확인 대상)."""
+    `colophon_split_ok` = 판권과 정오를 두 면으로 나눌 수 있는가 - 디자인 v2.0.0 틀은 한 면뿐이라 렌더러는 False(2.0-D · PM 확인 대상).
+    `each_day_pages` · `between_us_pages` = `base`에 든 각자의 하루 · 우리 사이 면 수(2.0-B - 36쪽을 넘을 때 ⑤ ⑥으로 2 → 1)."""
     if base < 1:
         raise ValueError('면 수는 1 이상')
-    if not (0 <= next_month_pages and 0 <= postcard_pages and next_month_pages + postcard_pages + 1 <= base):
+    if not (0 <= next_month_pages and 0 <= postcard_pages and 0 <= each_day_pages and 0 <= between_us_pages
+            and next_month_pages + postcard_pages + each_day_pages + between_us_pages + 1 <= base):
         raise ValueError('뺄 수 있는 면이 base보다 많다')
     if base > BODY_PAGE_CAP:
         # 넘칠 때: 사진 한 장 0면 · 판권 1면(채우는 면은 아직 없음)에서 R158-5 순서로 줄인다
-        parts = {'photo_break': 0, 'colophon': 1, 'next_month': next_month_pages, 'postcards': postcard_pages}
-        fixed = base - 1 - next_month_pages - postcard_pages
+        parts = {'photo_break': 0, 'colophon': 1, 'next_month': next_month_pages, 'postcards': postcard_pages,
+                 'each_day': each_day_pages, 'between_us': between_us_pages}
+        fixed = base - 1 - next_month_pages - postcard_pages - each_day_pages - between_us_pages
         red = reduce_to_cap(fixed, parts, BODY_PAGE_CAP)
         return PagePlan(base, red.parts['photo_break'], red.parts['colophon'] == 2, red.total, 0, red.over,
                         drop_next_month=next_month_pages > 0 and red.parts['next_month'] == 0,
                         drop_postcards=postcard_pages > 0 and red.parts['postcards'] == 0,
-                        reductions=red.steps)
+                        reductions=red.steps, each_day_pages=red.parts['each_day'], between_us_pages=red.parts['between_us'])
     need = (-base) % PAGE_MULTIPLE
     photos = min(need, PHOTO_BREAK_MAX, max(0, photo_breaks_available))
     split = colophon_split_ok and need - photos >= 1
     total = base + photos + (1 if split else 0)
     short = need - photos - (1 if split else 0)
     if total > BODY_PAGE_CAP:   # 4의 배수로 올리다 36을 넘는 일은 없다(36은 4의 배수) - 방어
-        return PagePlan(base, 0, False, base, 0, total - BODY_PAGE_CAP)
-    return PagePlan(base, photos, split, total, short, 0)
+        return PagePlan(base, 0, False, base, 0, total - BODY_PAGE_CAP, each_day_pages=each_day_pages, between_us_pages=between_us_pages)
+    return PagePlan(base, photos, split, total, short, 0, each_day_pages=each_day_pages, between_us_pages=between_us_pages)

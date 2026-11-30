@@ -107,8 +107,24 @@ export function makeSeed(withSession: boolean, opts: { meteor?: boolean } = {}):
       profiles, couples, personality_profiles, personality_assessments, dates, date_stops, data_entries, messages, daily_temperature, issues_public,
       stories: [], corners, couple_dissolutions: [], push_tokens: [],
       notification_settings: [{ user_id: ME, messages: true, changes: true }],
+      // 2.0-B 우리 사이 - 이번 주 회차 하나(답 0) · 승인 풀의 문장 셋(`interview_questions` 씨앗과 같은 글). 각자의 하루는 행 0(기록하기 화면만 연다)
+      interview_rounds: [{ id: SMOKE_ROUND, couple_id: COUPLE, period_start: kstMonday(), question_ids: ['smoke-q1', 'smoke-q2', 'smoke-q3'], generated_question: null, status: 'open', revealed_at: null }],
+      interview_questions: [
+        { id: 'smoke-q1', text: '가장 좋아하는 계절은 언제예요?' },
+        { id: 'smoke-q2', text: '요즘 가장 자주 가는 장소는 어디예요?' },
+        { id: 'smoke-q3', text: '우리 데이트 중 가장 다시 가고 싶은 곳은 어디예요?' },
+      ],
+      interview_answers: [],
     },
   }
+}
+
+/** 2.0-B 스모크 회차 id · 이번 주 월요일(KST). */
+export const SMOKE_ROUND = 'smoke-round-1'
+export function kstMonday(now = Date.now()): string {
+  const k = new Date(now + 9 * 3_600_000)
+  const dow = k.getUTCDay() === 0 ? 7 : k.getUTCDay()
+  return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - (dow - 1))).toISOString().slice(0, 10)
 }
 
 /** `fn_issue_progress` - 이번 달 초안 하나(메인 매거진 % 칸이 보이게). 칸 이름은 `IssueProgressRow`. */

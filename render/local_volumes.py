@@ -60,6 +60,12 @@ VOLUMES = [
     ('vol7b-m20a1-ondol', lambda: fx.m20_scenario('ondol', photo_breaks=0, dna=False, rough=False)),   # 2.0-A1 - 빠짐 · 사진 없어 4의 배수 못 맞춤(short)
     ('vol8-m20a2-league4', lambda: fx.m20_scenario('basic', league='prior4')),      # 2.0-A2 - 채팅 주 4주 · 리그 별지 2면(⑨ 전 - 채팅 반영 전)
     ('vol8b-m20a2-league1', lambda: fx.m20_scenario('night', league='oneWeek')),    # 2.0-A2 - 채팅 주 1주 → 리그 빠짐 + 발행 노트 "코너 — 이유"
+    # 2.0-B(위임 m20-b ⑤ 견본) - 부속 제 행(새 모양) · 각자의 하루 · 우리 사이
+    ('vol9a-m20b-both', lambda: fx.m20b_scenario('lovely', setlog='both', interview=3)),          # 셋로그 양쪽 · 같은 시간대 · 인터뷰 공개 3회차(2면 - 뒤 회차 1개는 되받기로 빠짐)
+    ('vol9b-m20b-one', lambda: fx.m20b_scenario('hip', setlog='one', interview=2, questions=4)),  # 셋로그 한쪽만(변형 one) · Q4 근거 줄
+    ('vol9c-m20b-many', lambda: fx.m20b_scenario('night', setlog='many', interview=None)),        # 7건 넘는 날(엔진 6 + 지면 되받기) · 인터뷰 빠짐
+    ('vol9d-m20b-none', lambda: fx.m20b_scenario('ondol', setlog=None, interview=None)),          # 둘 다 없음 → 두 코너 빠짐 + 발행 노트 두 줄
+    ('vol9e-m20b-over36', lambda: fx.m20b_over36_scenario('basic')),                               # 36쪽 넘음 → 줄이는 순서 ③ ④ ⑤ ⑥
 ]
 FAIL_VOLUME = ('vol3-fail', lambda: fx.long_original_scenario('ondol', with_overlong=True))
 MATERIALS = {'messages': 120, 'photos': 20, 'dates': 3, 'memos': 4}

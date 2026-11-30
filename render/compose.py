@@ -29,6 +29,7 @@ sys.dont_write_bytecode = True
 from romanize import romanize_place  # noqa: E402
 from compose20 import LABELS20, SKIP20_NO_PERSONALITY, Pages20, is_issue20  # noqa: E402  (2.0-A1 새 지면 - appendix가 있는 호만)
 import league20  # noqa: E402  (2.0-A2 연애리그 별지 - 2.0 호에서 league_monthly가 ready일 때만)
+import participation20  # noqa: E402  (2.0-B 각자의 하루 · 우리 사이 - 2.0 호에서 그 행이 ready일 때만)
 from page_plan import BODY_PAGE_CAP, plan_pages  # noqa: E402  (2.0-A1 쪽 수 규칙)
 from promise_check import promise_violations, visible_strings  # noqa: E402  (R157-7 약속 문장 금지)
 import measured  # noqa: E402  (88-b 렌더 되받기 - 그린 결과로 잰 높이)
@@ -810,23 +811,38 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         # 2.0-A2 별지 - 본지 쪽 수(4의 배수 · 36쪽) 밖. 해설 면 변동 항목 맞추기(F4)가 발행 노트 "싣지 않은 것"보다 먼저
         league = league20.LeaguePages(b, PageSpec)
         league_pages = league.pages()
+        # 2.0-B 각자의 하루 · 우리 사이(행이 ready인 호만 - 그 밖의 호는 0면) - 쪽 수 규칙 ⑤ ⑥이 면 수를 정하므로 먼저 짠다
+        setlog = participation20.SetlogPages(b, PageSpec, p20.r['offline_setlog']) if 'offline_setlog' in p20.r else None
+        interview = participation20.InterviewPages(b, PageSpec, p20.r['couple_interview']) if 'couple_interview' in p20.r else None
+        sl_pages = setlog.pages() if setlog else []
+        iv_pages = interview.pages() if interview else []
         dna, rough = p20.dna_pages(), p20.rough_pages()
         n_postcards = 1 if p20.postcard_cards() else 0
         n_next = 1 if p20.has_next_month() else 0
         # 2.0-D: 새 재료 줄은 발행 노트 `@note.materials`에 그대로 든다(틀 `grid` 변형 - 「발행 노트 · 이어서」 임시 면은 없앴다)
         # + 부록 달력 1 · 엽서 + 다음 달 + 판권과 정오 1 + 뒤표지 1
-        base_count = 3 + sum(len(ps) for _, ps in sections) + len(dna) + len(rough) + 1 + n_postcards + n_next + 1 + 1
+        base_count = 3 + sum(len(ps) for _, ps in sections) + len(sl_pages) + len(iv_pages) + len(dna) + len(rough) + 1 + n_postcards + n_next + 1 + 1
         # 판권과 정오는 v2.0.0 틀이 한 면뿐이라(정오를 다음 면으로 나누는 변형 없음) 판권 여백으로 채우지 않는다 - PM 확인 대상
-        plan = plan_pages(base_count, len(p20.photo_break_candidates()), n_next, n_postcards, colophon_split_ok=False)
-        if plan.over:   # R158-5 ⑦ - ①~④를 다 줄여도 넘는다(⑤ · ⑥은 2.0-B)
-            raise ComposeError(f'본지가 {BODY_PAGE_CAP}쪽을 {plan.over}쪽 넘는다 - 줄이는 순서(사진 한 장 · 판권과 정오 · 다음 달 · 엽서)를 다 써도 넘는다(R158-5)')
+        plan = plan_pages(base_count, len(p20.photo_break_candidates()), n_next, n_postcards, colophon_split_ok=False,
+                          each_day_pages=len(sl_pages), between_us_pages=len(iv_pages))
+        if plan.over:   # R158-5 ⑦ - ①~⑥을 다 줄여도 넘는다
+            raise ComposeError(f'본지가 {BODY_PAGE_CAP}쪽을 {plan.over}쪽 넘는다 - 줄이는 순서(사진 한 장 · 판권과 정오 · 다음 달 · 엽서 · 각자의 하루 · 우리 사이)를 다 써도 넘는다(R158-5)')
+        # ⑤ ⑥ - 1면 변형(각자의 하루 한 열 3조각 · 우리 사이 앞 문항부터)
+        if setlog and plan.each_day_pages < len(sl_pages):
+            sl_pages = setlog.pages(max_pages=plan.each_day_pages)
+        if interview and plan.between_us_pages < len(iv_pages):
+            iv_pages = interview.pages(max_pages=plan.between_us_pages)
+        # 목차 차례 = 지면 차례 - 각자의 하루 · 우리 사이는 두 사람의 결보다 앞(기획서 3절)
+        p20.toc[0:0] = [x.toc for x in (setlog, interview) if x is not None and x.toc and (sl_pages if x is setlog else iv_pages)]
         # 목차 차례 = 부르는 차례(두 사람의 결 → 어림짐작 → 부록 → 다음 달 → 판권과 정오)라 쪽 수가 정해진 뒤에 부른다
         appx = p20.appendix_pages(postcards=not plan.drop_postcards)
         nxt = [] if plan.drop_next_month else p20.next_month_pages()
         breaks = p20.photo_break_pages(plan.photo_breaks)
         colophon = p20.colophon_pages(b.theme, p20.coeff_versions(), TEMPLATE_VERSION)
         # 지면 순서(기획서 3절): … 이달의 우리 → [사진 한 장] → 두 사람의 결 → 어림짐작 → [사진 한 장] → 부록 → 다음 달 → 판권과 정오 → 뒤표지
-        tail = [('photo_break', breaks[:1]), ('love_dna', dna), ('rough_guess', rough), ('photo_break', breaks[1:2]),
+        # 2.0-B: 이달의 우리 → 각자의 하루 → 우리 사이 → [사진 한 장] → 두 사람의 결 … (두 코너가 없는 호는 지금과 같다)
+        tail = [('offline_setlog', sl_pages), ('couple_interview', iv_pages),
+                ('photo_break', breaks[:1]), ('love_dna', dna), ('rough_guess', rough), ('photo_break', breaks[1:2]),
                 ('appendix', appx), ('next_month', nxt), ('colophon', colophon)]
         sections += [(k, ps) for k, ps in tail if ps]
 
@@ -884,9 +900,13 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         # 2.0-A2 리그 - 재료 줄(주 수만) · 빠진 코너 한 줄 · 해설 면에서 뺀 변동 항목(F4)
         note['materials'] = list(note['materials']) + league20.note_row(p20.appendix, bool(league_pages))
         lines = lines + league20.empty_line(b, p20.appendix, SKIP20_NO_PERSONALITY, SKIP_REASON_OTHER)
+        # 2.0-B - 재료 줄(셋로그 기록 · 인터뷰 회차 "n회 중 m회") · 빠진 코너 한 줄 · 지면에 들어가지 않은 조각 · 회차
+        note['materials'] = list(note['materials']) + participation20.note_rows(as_dict(p20.appendix.get('noteMaterials')), setlog, interview)
+        lines = participation20.empty_lines(b) + lines
         if lines:
             note['emptyCorners'] = [x for x in note['emptyCorners'] if x != '이번 호에는 없습니다'] + lines
-        dropped = league.not_used_lines() if league is not None else []
+        dropped = (setlog.not_used_lines() if setlog is not None else []) + (interview.not_used_lines() if interview is not None else [])
+        dropped += league.not_used_lines() if league is not None else []
         if dropped:
             note['notUsed'] = [x for x in note['notUsed'] if x != '모두 실었습니다'] + dropped
     # R157-7 약속 문장 금지 - 뒤표지 · 발행 노트 · 다음 달(사실은 허용, 약속 문장은 0). 걸리면 렌더를 멈춘다
@@ -925,6 +945,10 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
                               'total': plan.total, 'short': plan.short, 'multipleOf4': plan.total % 4 == 0}
         if plan.reductions:   # R158-5 - 36쪽을 넘어 줄인 차례(없으면 키 0 - 넘치지 않은 호의 보고는 그대로)
             report['pagePlan']['reductions'] = list(plan.reductions)
+    if p20 is not None and (setlog is not None or interview is not None):   # 2.0-B(키는 두 코너 중 하나라도 있는 호만)
+        report['participation'] = {'setlogPages': len(sl_pages), 'setlogShown': setlog.shown if setlog else 0, 'setlogDropped': setlog.dropped if setlog else 0,
+                                   'interviewPages': len(iv_pages), 'interviewRounds': interview.printed if interview else 0,
+                                   'interviewDroppedRounds': len(interview.dropped_rounds) if interview else 0}
     if league_pages:   # 2.0-A2 별지(키는 별지가 있는 호만 - 없는 호의 보고는 그대로)
         report['leagueSheet'] = {'pages': len(league_pages), 'statChangesShown': len(league_pages[1].corner['payload']['statChanges']),
                                  'statChangesDropped': len(league.dropped) if league else 0}
@@ -1153,6 +1177,8 @@ def choose_variant(page: PageSpec, names: frozenset, scope: Any) -> Optional[str
     if names == frozenset({'chat', 'chat-pending'}):   # 두 사람의 결 - chatApplied false면 chat-pending
         s = as_dict(as_dict(as_dict(page.corner).get('payload')).get('score'))
         return 'chat' if s.get('chatApplied') is True else 'chat-pending'
+    if names == frozenset({'two', 'one'}):     # 각자의 하루(2.0-B) - 기록이 있는 사람이 둘이면 two · 한쪽만이면 one(빈 열을 그리지 않음)
+        return 'two' if len(as_list(as_dict(as_dict(page.corner).get('payload')).get('columns'))) >= 2 else 'one'
     if names == frozenset({'land', 'port'}):    # 사진 한 장 - 사진 가로 ≥ 세로면 land
         ph = as_dict(as_dict(as_dict(page.corner).get('payload')).get('photo'))
         w, h = ph.get('width'), ph.get('height')

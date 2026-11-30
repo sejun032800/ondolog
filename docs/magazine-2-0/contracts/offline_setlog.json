@@ -7,85 +7,102 @@
     "note": "그달 대표 하루 1~2면 (기획서 2절 7.)"
   },
   "publish_condition": "그달 셋로그 1건 이상 (기획서 1절 #7) · 한쪽만 있으면 한쪽 열만 (MASTER 17-7)",
-  "skip_note": "TBD - 기획서에 문장 없음",
-  "llm_calls": "0~1 (캡션 없으면 0)",
+  "skip_note": "각자의 하루 — 이번 달에는 기록이 없어 싣지 않았습니다 (PE_PROPOSAL · 위임 m20-b 0-4 · ⑨ PM 확정 대기)",
+  "llm_calls": "0 (PE_PROPOSAL 0-4 - 캡션 생성 길 없음 · 17-7 AI 금지 \"설명 다듬기\"와 겹침)",
   "fields": [
     {
       "path": "payload.day",
       "type": "string",
-      "source": "TBD 엔진: 대표 하루 선별 (MASTER 17-7 우선순위 4단)",
+      "source": "엔진 src/engine/setlogDay.ts chooseSetlogDay - 17-7 대표 하루 1~4순위 + 이른 날",
       "deterministic": true,
-      "required": true,
-      "extra_rule": "결정론 · 동률 규칙 필요"
+      "required": true
+    },
+    {
+      "path": "payload.dayText",
+      "type": "string",
+      "source": "엔진 setlogDayText - '9월 17일 수요일'(KST · 연도 없음 · 요일 엔진 계산) PE_PROPOSAL",
+      "deterministic": true,
+      "required": true
     },
     {
       "path": "payload.columns[]",
       "type": "array",
-      "source": "DB data_entries (supabase/migrations/006_archive.sql:89) entry_type='setlog' (enum 값 없음 - 002_enums.sql:10)",
+      "source": "DB data_entries entry_type='setlog'(마이그레이션 20261130120000 · 120100) - 기록이 있는 사람만(a 먼저)",
       "deterministic": true,
       "required": true,
       "count": {
         "min": 1,
         "max": 2
-      },
-      "extra_rule": "userId 기준, 좌우 배치는 렌더러"
+      }
+    },
+    {
+      "path": "payload.columns[].name",
+      "type": "string",
+      "source": "profiles.display_name",
+      "deterministic": true,
+      "required": true
     },
     {
       "path": "payload.columns[].entries[]",
       "type": "array",
-      "source": "DB data_entries (supabase/migrations/006_archive.sql:89)",
+      "source": "그 하루 그 사람의 셋로그 - 시각순 · 7건 이상이면 처음 · 마지막 + 시간 간격 고르게 6(evenPick) PE_PROPOSAL",
       "deterministic": true,
       "required": true,
       "count": {
-        "min": 0,
-        "max": "TBD(한 열 최대)"
+        "min": 1,
+        "max": 6
       }
     },
     {
       "path": "payload.columns[].entries[].time",
       "type": "string",
-      "source": "data_entries.captured_at (EXIF)",
+      "source": "data_entries.captured_at(EXIF 촬영 시각 · 없으면 남긴 시각) KST HH:MM",
       "deterministic": true,
-      "required": true,
-      "extra_rule": "HH:MM"
+      "required": true
     },
     {
       "path": "payload.columns[].entries[].photo",
       "type": "PhotoRef",
-      "source": "data_entries.storage_path · width · height",
+      "source": "data_entries.storage_path → 매거진 목적지 경로(mediaPath) · width · height · capturedAt",
       "deterministic": true,
       "required": true,
-      "count": {
-        "min": 1,
-        "max": 1
-      },
       "aspect_info": true
     },
     {
       "path": "payload.columns[].entries[].text",
       "type": "string",
-      "source": "data_entries.text_content",
+      "source": "data_entries.text_content(앱 60자 · DB CHECK 1~60)",
       "deterministic": true,
       "required": true,
       "original": true,
-      "original_rule": "원문 불변 · 자르지 않음(R29-3)",
-      "input_limit_suggestion": "한 문장 - 제안 60자(앱 입력에서 막음)"
+      "original_rule": "원문 불변 · 자르지 않음(R29-3)"
     },
     {
-      "path": "payload.overlaps[]",
-      "type": "array",
-      "source": "TBD 엔진: 같은 시간대(±30분?) 두 사람 기록",
+      "path": "payload.overlap",
+      "type": "object|null",
+      "source": "엔진 - 두 열 조각이 30분 안이면 가장 가까운 한 쌍 {a, b}(조각 번호) PE_PROPOSAL",
       "deterministic": true,
-      "required": false,
-      "count": {
-        "min": 0,
-        "max": 3
-      }
+      "required": true
+    },
+    {
+      "path": "payload.overlapLine",
+      "type": "string|null",
+      "source": "엔진 - '같은 시간대 · 12:40 가람 · 12:55 나래'(이른 쪽 먼저) → 틀 @setlog.overlapLine(첫 면 · 두 조각이 실렸을 때만)",
+      "deterministic": true,
+      "required": true
+    },
+    {
+      "path": "payload.notShown",
+      "type": "integer",
+      "source": "엔진 - 한 열 6 상한으로 싣지 않은 조각 수(발행 노트 싣지 않은 것)",
+      "deterministic": true,
+      "required": true
     }
   ],
   "sample": {
     "payload": {
       "day": "2026-09-17",
+      "dayText": "9월 17일 목요일",
       "columns": [
         {
           "name": "가람",
@@ -93,35 +110,38 @@
             {
               "time": "08:20",
               "photo": {
-                "path": "x/s1.jpg",
+                "path": "c/i/e1.jpg",
                 "width": 1200,
-                "height": 1600
+                "height": 1600,
+                "capturedAt": "2026-09-17T08:20:00+09:00"
               },
               "text": "지하철에서 책 읽는 중"
             }
           ]
-        },
-        {
-          "name": "나래",
-          "entries": []
         }
       ],
-      "overlaps": []
+      "overlap": null,
+      "overlapLine": null,
+      "notShown": 0
     }
   },
-  "open_questions": [
-    "data_entries.entry_type enum에 'setlog'가 없다 - 마이그레이션으로 값 추가(MASTER 761 '새 테이블 0')",
-    "셋로그 사진이 피드 · 데이트 아카이브 · 사진 한 장 후보에 섞이지 않게 거르는 규칙(지금 질의는 entry_type 구분 없음)",
-    "겹친 시간대 허용 폭(MASTER는 \"같은 시간대\" - 분 단위 기준 없음)",
-    "LLM 0~1회의 캡션이 무엇인지(MASTER 17-7 AI 역할은 배치만 - 사진 설명 금지)",
-    "매일 알림(기본 꺼짐) 설정 저장 위치 - notification_settings에 칸 추가 필요"
-  ],
+  "open_questions": [],
   "common_rules": "contracts/README.md",
   "design_request_pending_pm": {
     "note": "2.0-D(ROADMAP r158) - 디자인 v2.0.0 README §10 ③ 필드 요청 중 PM이 아직 정하지 않은 것. 엔진 · 저장은 바꾸지 않았다. PE가 PM에게 올림",
     "items": [
-      "dayText(\"9월 17일 수요일\")",
-      "한 열 최대 조각 6(2면 × 3)"
+      "dayText('9월 17일 수요일') - PE_PROPOSAL로 구현 · ⑨ 확정 대기",
+      "한 열 최대 조각 6(2면 × 3) - PE_PROPOSAL로 구현 · ⑨ 확정 대기"
+    ]
+  },
+  "decided_2_0_b": {
+    "basis": "위임 m20-b (ROADMAP R162-7) - PE_PROPOSAL 값은 ⑨ PM 확정 대기 · 상수 src/engine/setlogDay.ts SETLOG_V0 · render/participation20.py",
+    "items": [
+      "enum entry_type 'setlog' · CHECK: 사진 + 한 문장 1~60자 · date_id / date_stop_id null(피드 · 데이트 경로와 분리 - 기존 질의는 entry_type으로 거른다)",
+      "한쪽만 기록 = 한 열(변형 one · 빈 열 0) · 둘 다 없음 = 빠짐 + 발행 노트 한 줄",
+      "지면 1~2면 · F4 되받기 열쇠 sl:{열}:{번호}(measure.json v2 setlog) · 1면 변형(줄이는 순서 ⑤) = 한 열 3조각",
+      "매일 알림 칸(기본 꺼짐)은 저장 칸이 없어 이번 단계에 없음 - notification_settings 칸 추가는 허가 범위(M1~M7) 밖 → ⑨ 보고",
+      "틀 결함: setlog.html 두 열(.cl)에 payload.columns 반복 · 묶음이 없다 → 렌더러는 원문이 출력에 없으면 멈춘다(묶음 6 · ⑨ PM)"
     ]
   }
 }

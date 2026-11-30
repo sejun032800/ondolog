@@ -34,6 +34,9 @@ import type { NativeBridge } from '../platform/bridge'
 import { ChatTab } from '../tabs/ChatTab'
 import { FeedTab } from '../tabs/FeedTab'
 import { MagazineTab } from '../tabs/MagazineTab'
+import { InterviewScreen } from '../features/magazine/InterviewScreen'
+import { ProductionScreen } from '../features/magazine/ProductionScreen'
+import { SetlogScreen } from '../features/magazine/SetlogScreen'
 import { MainTab } from '../tabs/MainTab'
 import { SettingsTab } from '../tabs/SettingsTab'
 import type { ScreenName } from './routes'
@@ -84,9 +87,12 @@ export const ROUTE_ELEMENTS: Record<ScreenName, (c: RouteCtx) => ReactElement | 
   'push-permission': (c) => <PushPermissionScreen nav={c.nav} />,
   'settings-notify': (c) => <NotifySettingsScreen nav={c.nav} />,
   'nickname-recheck': (c) => <NicknameNoticeScreen nav={c.nav} />,
+  'magazine-production': (c) => <ProductionScreen nav={c.nav} />,
+  interview: (c) => <InterviewScreen nav={c.nav} />,
+  setlog: (c) => <SetlogScreen nav={c.nav} />,
   main: (c) => <MainTab nav={c.nav} />,
   chat: (c) => <ChatTab bridge={c.bridge} />,
   feed: (c) => <FeedTab nav={c.nav} />,
-  magazine: () => <MagazineTab />,
+  magazine: (c) => <MagazineTab nav={c.nav} />,
   settings: (c) => <SettingsTab nav={c.nav} />,
 }

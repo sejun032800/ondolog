@@ -89,6 +89,7 @@ describe('m1 외래 키 표 그대로', () => {
       'couples.user_b_id': 'n',
       'data_entries.author_id': 'r!',
       'date_stops.author_id': 'n',
+      'interview_answers.user_id': 'c!', // 2.0-B(M7): 우리 사이 답 - 탈퇴(프로필 삭제) 때 함께 지움
       'messages.sender_id': 'r!',
       'notification_settings.user_id': 'c!', // 78-m1: 알림 설정 - 함께 지움
       'personality_assessments.user_id': 'c!',

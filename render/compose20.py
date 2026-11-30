@@ -23,6 +23,11 @@ sys.dont_write_bytecode = True
 from facts import as_dict, as_list  # noqa: E402
 
 CORNER20_ORDER = ('love_dna', 'rough_guess', 'appendix')
+# 2.0-B(위임 m20-b · R158-6): 각자의 하루 · 우리 사이 + 부속 제 행. **옛 호(2.0-B 전)는 부속이 `appendix` 행 안**이다 -
+# `Pages20`이 두 모양을 같은 보기(`self.appendix` - 칸 이름이 같다)로 합쳐 읽는다(데이터 이전 0 · 출력 바이트 같음).
+SUPPLEMENT20B_TYPES = ('photo_break', 'next_month', 'colophon', 'publication_note')
+PARTICIPATION20B_TYPES = ('offline_setlog', 'couple_interview')
+READY20_TYPES = CORNER20_ORDER + SUPPLEMENT20B_TYPES + PARTICIPATION20B_TYPES
 # 코너 이름 · 지면 제목 - `src/types/corners/cornerTitles.ts` `NEW_PAGE_TITLES`와 같다(시험이 대조)
 LABELS20 = {
     'love_dna': ('우리의 연애 DNA', '두 사람의 결'),
@@ -31,6 +36,9 @@ LABELS20 = {
     'photo_break': ('사진 한 장', '사진 한 장'),
     'next_month': ('다음 달', '다음 달'),
     'colophon': ('판권과 정오', '판권과 정오'),   # R158-3의 6 - 제목 표 · 러닝헤드 모두
+    # 2.0-B - `src/types/corners/cornerTitles.ts` `PARTICIPATION_PAGE_TITLES`(코너 이름 = 지면 제목 - "셋로그" · "인터뷰"는 내부 이름)
+    'offline_setlog': ('각자의 하루', '각자의 하루'),
+    'couple_interview': ('우리 사이', '우리 사이'),
 }
 # 빠진 코너 문장 - 기획서 2절 4. 그대로(두 사람의 결). 어림짐작의 채팅 부족 문장은 A1 메인 세션 안(R158-3 수락).
 SKIP20_NO_PERSONALITY = '성격 정보가 아직 없어 싣지 않았습니다'
@@ -54,7 +62,7 @@ COLOPHON_PUBLISHER = '온도록'
 
 def ready20(b: Any) -> dict:
     return {t: c['content'] for t, c in b.corner_rows.items()
-            if t in CORNER20_ORDER and c.get('status') == 'ready' and isinstance(c.get('content'), dict)}
+            if t in READY20_TYPES and c.get('status') == 'ready' and isinstance(c.get('content'), dict)}
 
 
 def is_issue20(b: Any) -> bool:
@@ -117,9 +125,15 @@ class Pages20:
         self.PageSpec = PageSpec
         self.b = b
         self.r = ready20(b)
-        self.appendix_content = self.r['appendix']
-        self.appendix = as_dict(self.appendix_content.get('payload'))
-        self.header = as_dict(self.appendix_content.get('header'))
+        row = self.r['appendix']
+        # R158-6 - 옛 모양(부속이 부록 행 안)과 새 모양(부속이 제 행)을 한 보기로. 제 행이 있으면 그 칸이 앞선다(새 호는 부록 행에 그 칸이 없다)
+        merged = dict(as_dict(row.get('payload')))
+        for t in SUPPLEMENT20B_TYPES:
+            if t in self.r:
+                merged.update(as_dict(self.r[t].get('payload')))
+        self.appendix_content = {**row, 'payload': merged}
+        self.appendix = merged
+        self.header = as_dict(row.get('header'))
         self.period_label = self.header.get('periodLabel')
         self.toc: list = []
         self.postcards_shown = 0

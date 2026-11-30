@@ -462,11 +462,13 @@ class InterviewSamplePool(unittest.TestCase):
         for path in (ROOT / 'render' / 'issue' / 'tools' / 'sample.py', ROOT / 'render' / 'tests' / 'fixtures.py'):
             text = path.read_text(encoding='utf-8')
             self.assertNotIn('혼자 있고 싶을 때', text, path.name)
-            # 인터뷰 코너 데이터(`couple_interview` · `rounds`)가 없다 - 데이트 아카이브 세 물음(closingQuestions)은 풀 대상이 아니다.
-            # 견본 PDF의 인터뷰 질문은 틀(interview.html)의 견본 글자 그대로라 위 시험이 본다
-            self.assertNotIn('couple_interview', text, path.name)
-            self.assertNotRegex(text, r"['\"]rounds['\"]", path.name)
-            self.assertTrue(pool)
+            # 2.0-B: fixture에 인터뷰 견본(`IV_QUESTIONS`)이 생겼다 - 고정 질문(q1 ~ q3)은 풀 문장이어야 한다(Q4는 AI 질문이라 풀 밖 · 근거 줄 있음).
+            # 데이트 아카이브 세 물음(closingQuestions)은 풀 대상이 아니다. 렌더 견본 데이터(sample.py)에는 여전히 인터뷰 데이터가 없다
+            if path.name == 'sample.py':
+                self.assertNotIn('couple_interview', text, path.name)
+                self.assertNotRegex(text, r"['\"]rounds['\"]", path.name)
+        self.assertEqual({t for t in fx.IV_QUESTIONS[:3] if t not in pool}, set())
+        self.assertTrue(pool)
 
 
 if __name__ == '__main__':

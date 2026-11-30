@@ -635,3 +635,94 @@ def league_content(kind: str) -> dict:
     import json
     data = json.loads((Path(__file__).resolve().parent / 'league_fixture.json').read_text(encoding='utf-8'))
     return data[kind]
+
+
+# ---------------------------------------------------------------------------
+# 2.0-B 각자의 하루 · 우리 사이(위임 m20-b ⑤ 견본) - 합성 값(엔진 `setlogDay.ts` · `interviewRounds.ts`가 만드는 모양 그대로)
+# ---------------------------------------------------------------------------
+
+SETLOG_TEXTS = ['지하철에서 책 읽는 중. 오늘은 앉아서 갔다', '점심은 회사 앞 국수', '퇴근길 하늘이 분홍색이었다', '출근 전 커피 한 잔',
+                '오후 회의 끝나고 창밖', '같은 하늘 보고 있었으려나', '저녁은 혼자 김밥', '산책하다 본 고양이']
+IV_QUESTIONS = ['가장 좋아하는 계절은 언제예요?', '요즘 가장 자주 가는 장소는 어디예요?', '우리 데이트 중 가장 다시 가고 싶은 곳은 어디예요?',
+                '그날 성수동에서 가장 기억에 남는 장면은 뭐예요?']
+
+
+def _sl_entry(i: int, hhmm: str, text: str) -> dict:
+    return {'time': hhmm, 'photo': {**photo(f's{i:02d}', 1200, 1600), 'capturedAt': f'2026-09-17T{hhmm}:00+09:00'}, 'text': text}
+
+
+def setlog_content(kind: str = 'both') -> dict:
+    """both = 두 사람 3 · 3 · 같은 시간대 / one = 한쪽만 2 / many = 7건 넘는 날(엔진이 한 열 6으로 줄인 뒤 - notShown 2) · 긴 문장."""
+    if kind == 'one':
+        cols = [{'name': B, 'entries': [_sl_entry(1, '09:15', SETLOG_TEXTS[3]), _sl_entry(2, '19:30', SETLOG_TEXTS[4])]}]
+        ov, line, not_shown = None, None, 0
+    elif kind == 'many':
+        long = '퇴근하고 한참 걸었다. 바람이 차가워져서 겉옷을 하나 더 챙길 걸 그랬다고 생각했다'[:60]
+        times = ['07:40', '09:10', '12:20', '15:00', '18:30', '22:10']
+        cols = [{'name': A, 'entries': [_sl_entry(10 + i, t, long if i % 2 else SETLOG_TEXTS[i]) for i, t in enumerate(times)]},
+                {'name': B, 'entries': [_sl_entry(20 + i, t, SETLOG_TEXTS[(i + 3) % 8]) for i, t in enumerate(['08:00', '12:30', '21:00'])]}]
+        ov, line, not_shown = {'a': 2, 'b': 1}, f'같은 시간대 · 12:20 {A} · 12:30 {B}', 2
+    else:
+        cols = [{'name': A, 'entries': [_sl_entry(1, '08:20', SETLOG_TEXTS[0]), _sl_entry(2, '12:40', SETLOG_TEXTS[1]), _sl_entry(3, '19:40', SETLOG_TEXTS[2])]},
+                {'name': B, 'entries': [_sl_entry(4, '08:20', SETLOG_TEXTS[3]), _sl_entry(5, '15:10', SETLOG_TEXTS[4]), _sl_entry(6, '19:55', SETLOG_TEXTS[5])]}]
+        ov, line, not_shown = {'a': 0, 'b': 0}, f'같은 시간대 · 08:20 {A} · 08:20 {B}', 0
+    return {'schemaVersion': '1.0', 'header': {'cornerName': '각자의 하루', 'title': '각자의 하루', 'periodLabel': '2026년 9월'},
+            'payload': {'day': '2026-09-17', 'dayText': '9월 17일 목요일', 'columns': cols, 'overlap': ov, 'overlapLine': line, 'notShown': not_shown}}
+
+
+def interview_content(rounds: int = 3, questions: int = 3, carried_first: bool = False) -> dict:
+    """공개된 회차 n개(한쪽만 답한 회차는 엔진이 이미 뺐다) · 문항마다 두 사람의 답 + 내가 짐작한 상대의 답(저장 뜻)."""
+    starts = ['2026-08-24', '2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', '2026-08-31'][:rounds]
+    labels = {'2026-08-24': '8월 4주차', '2026-08-31': '9월 1주차', '2026-09-07': '9월 2주차', '2026-09-14': '9월 3주차', '2026-09-21': '9월 4주차', '2026-09-28': '10월 1주차'}
+    out = []
+    for ri, s in enumerate(sorted(starts)):
+        qs = []
+        for qi in range(questions):
+            ref = f'q{qi + 1}'
+            qs.append({'ref': ref, 'text': IV_QUESTIONS[qi], 'basis': '9월 19일 성수동 기록' if ref == 'q4' else None,
+                       'answers': [{'name': A, 'own': f'가을. 아침 공기가 차가워지는 게 좋아({ri}{qi})', 'predicted': '여름' if qi != 1 else None},
+                                   {'name': B, 'own': f'여름({ri}{qi})', 'predicted': '가을'}]})
+        out.append({'label': labels[s], 'periodStart': s, 'carried': carried_first and ri == 0, 'questions': qs})
+    return {'schemaVersion': '1.0', 'header': {'cornerName': '우리 사이', 'title': '우리 사이', 'periodLabel': '2026년 9월'}, 'payload': {'rounds': out}}
+
+
+def m20b_scenario(theme: str = 'basic', setlog: Optional[str] = 'both', interview: Optional[int] = 3, questions: int = 3, base: str = 'photo',
+                  league: Optional[str] = None) -> dict:
+    """2.0-B 권 - m20 권을 **새 모양**(부속 제 행 · R158-6)으로 + 각자의 하루 · 우리 사이(없으면 skipped 행) · 발행 노트 2.0-B 재료."""
+    sc = m20_scenario(theme, league=league)
+    rows = sc['corners']
+    if base == 'many':   # 36쪽 넘기기 - 사진 많은 달의 3코너로 바꾼다
+        three = many_photos_scenario(theme)['corners']
+        rows = three + [r for r in rows if r['corner_type'] not in ('date_archive', 'sweet_words', 'this_month')]
+    app = next(r for r in rows if r['corner_type'] == 'appendix')
+    p = app['content']['payload']
+    sl = setlog_content(setlog) if setlog else None
+    iv = interview_content(interview, questions) if interview else None
+    p['noteMaterials']['setlog'] = {'entries': 9 if setlog == 'many' else (6 if setlog == 'both' else (2 if setlog else 0)), 'days': 3 if setlog else 0,
+                                    'shown': sum(len(c['entries']) for c in sl['payload']['columns']) if sl else 0}
+    p['noteMaterials']['interview'] = {'monthRounds': (interview or 0) + 1, 'openedInMonth': interview or 0, 'printed': interview or 0, 'carriedIn': 0}
+    for t, key in (('photo_break', 'photoBreaks'), ('next_month', 'nextMonth'), ('colophon', 'colophon'), ('publication_note', 'noteMaterials')):
+        rows.append(corner_row(t, {**app['content'], 'payload': {key: p.pop(key)}}, seq=10))
+    rows.append(corner_row('offline_setlog', sl, seq=8) if sl else corner_row('offline_setlog', None, 'skipped', 'insufficient_input', seq=8))
+    rows.append(corner_row('couple_interview', iv, seq=9) if iv else corner_row('couple_interview', None, 'skipped', 'insufficient_input', seq=9))
+    return {'theme': theme, 'corners': rows}
+
+
+def m20b_over36_scenario(theme: str = 'basic', extra_articles: int = 15) -> dict:
+    """줄이는 순서 ⑤ ⑥이 실제로 도는 36쪽 넘는 권 - 2.0-B 권(각자의 하루 2면 · 우리 사이 2면)에 데이트 기사(재소환 아님)를 더 붙인다.
+    더한 기사는 첫 이번 달 기사를 날짜만 바꿔 되풀이한 합성 값(사진 경로는 원래 그대로 - 사진 수는 늘지 않는다)."""
+    import copy
+    sc = m20b_scenario(theme, setlog='many', interview=6, questions=4)
+    da = next(r for r in sc['corners'] if r['corner_type'] == 'date_archive')
+    arts = da['content']['payload']['articles']
+    src = next(a for a in arts if not a.get('recalled') and not a.get('featured'))
+    for i in range(extra_articles):
+        a = copy.deepcopy(src)
+        day = 1 + i
+        a['dateId'] = f'd-2026-09-{day:02d}x'
+        a['dateOn'] = f'2026-09-{day:02d}'
+        a['title'] = f'{src["title"]} {i + 1}'[:20]
+        arts.append(a)
+    # 모은 양 - 더한 기사만큼(발행 노트 R50-2 정합: 모은 양 - 게재 = 싣지 않은 것)
+    sc['materials'] = {'messages': 120, 'photos': 60, 'dates': 3 + extra_articles, 'memos': 4 + 3 * extra_articles}
+    return sc

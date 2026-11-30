@@ -180,3 +180,37 @@ def league_change_height(explanation: Any, excerpts: list) -> int:
     for i, ex in enumerate(excerpts):
         h += LEAGUE_REPORT['excerpt']['perLine'] * (table_lines(LG_EXCERPT, ex) - (1 if i == 0 else 0))
     return ceil_px(h)
+
+
+# --- 2.0-B 각자의 하루 · 우리 사이 (README v2.0.0 §13-3 · 위임 m20-b ⑤ F4) ---------------------
+# 88- 판정 표(`LINE_COLUMN` 아홉 칸)와 따로 둔다 - 렌더 환경 여유 판정 전이라 여유 있는 열('lines' - 크게 잡는 쪽, 리그 해설 면과 같은 결)
+
+SETLOG = MEASURE['v2']['setlog']
+SETLOG_ROOM = SETLOG['room']
+P20B_LINE_COLUMN = 'lines'
+SL_TWO = {'chars': SETLOG['entryTwoLines']['chars'], 'lines': SETLOG['entryTwoLines'][P20B_LINE_COLUMN]}
+SL_ONE = {'chars': SETLOG['entryOneLines']['chars'], 'lines': SETLOG['entryOneLines'][P20B_LINE_COLUMN]}
+
+
+def setlog_entry_height(text: Any, one_column: bool) -> int:
+    """조각 하나(시각 + 사진 + 한 문장) = 상자(base + perLine x 문장 줄 수). 한쪽만이면 한 열 표(사진이 크다)."""
+    spec = SETLOG['entryOne'] if one_column else SETLOG['entryTwo']
+    return ceil_px(box(spec, table_lines(SL_ONE if one_column else SL_TWO, text)))
+
+
+INTERVIEW = MEASURE['v2']['interview']
+INTERVIEW_ROOM = INTERVIEW['room']
+IV_QUESTION = {'chars': INTERVIEW['questionLines']['chars'], 'lines': INTERVIEW['questionLines'][P20B_LINE_COLUMN]}
+IV_OWN = {'chars': INTERVIEW['ownLines']['chars'], 'lines': INTERVIEW['ownLines'][P20B_LINE_COLUMN]}
+IV_PREDICTED = {'chars': INTERVIEW['predictedLines']['chars'], 'lines': INTERVIEW['predictedLines'][P20B_LINE_COLUMN]}
+
+
+def interview_question_height(question: Any, answers: list) -> int:
+    """문항 하나 = blockBase + (질문 줄 − 1) x 19.5 + 두 사람 중 큰 쪽[(답 줄 − 1) x 23.2 + (짐작 줄 − 1) x 19.2](README §13-3).
+    `answers` = [(답, 짐작)] - 짐작이 없어도 한 줄로 센다(크게 잡는 쪽)."""
+    h = INTERVIEW['blockBase'] + INTERVIEW['question']['perLine'] * (table_lines(IV_QUESTION, question) - 1)
+    extra = 0.0
+    for own, predicted in answers:
+        extra = max(extra, INTERVIEW['own']['perLine'] * (table_lines(IV_OWN, own) - 1)
+                    + INTERVIEW['predicted']['perLine'] * (table_lines(IV_PREDICTED, predicted) - 1))
+    return ceil_px(h + extra)

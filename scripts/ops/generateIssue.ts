@@ -47,14 +47,31 @@ import { roughGuessModule, type RoughGuessInput } from '../../supabase/functions
 import { leagueModule, leagueResponseSpec, type LeagueInput } from '../../supabase/functions/_shared/corners/leagueMonthly.ts'
 import { assembleIssueExtras } from '../../supabase/functions/_shared/extrasAssembly.ts'
 import { periodLabelOf } from '../../supabase/functions/_shared/periodLabel.ts'
-import { NEW_PAGE_TITLES } from '../../src/types/corners/cornerTitles.ts'
+import { NEW_PAGE_TITLES, PARTICIPATION_PAGE_TITLES, type CornerTitles } from '../../src/types/corners/cornerTitles.ts'
 import {
   AppendixPayloadSchema,
   AppendixStoredSchema,
   CORNER_SCHEMA_VERSION,
+  ColophonPayloadSchema,
+  ColophonStoredSchema,
+  CoupleInterviewPayloadSchema,
+  CoupleInterviewStoredSchema,
+  NextMonthPayloadSchema,
+  NextMonthStoredSchema,
+  OfflineSetlogPayloadSchema,
+  OfflineSetlogStoredSchema,
+  PhotoBreakPayloadSchema,
+  PhotoBreakStoredSchema,
+  PublicationNotePayloadSchema,
+  PublicationNoteStoredSchema,
   type AppendixPayload,
   type AppendixStored,
 } from '../../src/types/corners/storedContent.ts'
+// 2.0-B 참여형(위임 `m20-b` ③ ⑥) - 각자의 하루 · 우리 사이(LLM 0) · 입력 조립 덧붙임
+import { assembleParticipation } from '../../supabase/functions/_shared/participationAssembly.ts'
+import { chooseSetlogDay } from '../../src/engine/setlogDay.ts'
+import { INTERVIEW_V0, interviewIssueFacts } from '../../src/engine/interviewRounds.ts'
+import type { ZodType } from 'zod'
 // 2.0-A1 엔진(`src/engine/` - 확장자 없는 import를 갖는 파일이라 Deno 실행은 `--unstable-sloppy-imports`가 필요하다. 명령은 `generateIssueCli.ts` 머리말)
 import { computeChatMetrics } from '../../src/engine/chatMetrics.ts'
 import { computeLoveDnaFacts } from '../../src/engine/loveDna.ts'
@@ -115,7 +132,9 @@ type CornerKind = 'date_archive' | 'sweet_words' | 'this_month'
 type Corner20Kind = 'love_dna' | 'rough_guess' | 'appendix'
 /** 2.0-A2(위임 `m20-a2`): 연애리그 별지(변동 해설 LLM 0~1회). 지면 순서 seq는 2.0-A1 코너 뒤(7). */
 type LeagueKind = 'league_monthly'
-type ReportCornerKind = CornerKind | Corner20Kind | LeagueKind
+/** 2.0-B(위임 `m20-b`): 각자의 하루 · 우리 사이(LLM 0) + 부속 제 행(R158-6 - 옛 호는 `appendix` 행 안). 행 seq는 리그 뒤(8 ~ 13). */
+type Corner20BKind = 'offline_setlog' | 'couple_interview' | 'photo_break' | 'next_month' | 'colophon' | 'publication_note'
+type ReportCornerKind = CornerKind | Corner20Kind | LeagueKind | Corner20BKind
 
 /** LLM 경로 코너 하나(3코너 표와 2.0 표가 같은 모양). */
 interface LlmCornerEntry {
@@ -157,6 +176,10 @@ export const SUPPLEMENTS_ENGINE_VERSION = 'm20-a1-supplements-v1'
 export const LEAGUE_ENTRY: LlmCornerEntry = { kind: 'league_monthly', module: leagueModule, sampleOf: sampleLeague }
 /** 리그 별지를 변동 해설 없이(변동 0개 - LLM 0) 저장한 행의 `engine_version`. */
 export const LEAGUE_ENGINE_VERSION = 'm20-a2-league-v1'
+/** 2.0-B 행 순서(seq 8 ~ 13 - 리그 7 뒤). 지면 순서는 렌더러가 정한다(기획서 3절). */
+export const CORNER_20B_ORDER: readonly Corner20BKind[] = ['offline_setlog', 'couple_interview', 'photo_break', 'next_month', 'colophon', 'publication_note']
+/** 각자의 하루 · 우리 사이(LLM 0) 행의 `engine_version`. */
+export const PARTICIPATION_ENGINE_VERSION = 'm20-b-participation-v1'
 
 export interface Magazine20Summary {
   readonly personality: { readonly a: boolean; readonly b: boolean }
@@ -166,6 +189,10 @@ export interface Magazine20Summary {
   readonly roughGuess: 'material' | 'no_personality' | 'little_chat'
   /** 2.0-A2 리그 별지 - 재료 · 빠짐 사유 · 주 수(절대량 0). 규준이 주입되지 않은 실행이면 null(리그 행을 만들지 않음). */
   readonly league: { readonly status: 'material' | 'no_personality' | 'little_chat'; readonly weekCount: number; readonly chatWeekCount: number; readonly chatApplied: boolean; readonly changes: number } | null
+  /** 2.0-B 각자의 하루 - 재료 있음/없음 · 그달 기록 수 · 기록이 있는 날 수(숫자만). */
+  readonly setlog: { readonly status: 'material' | 'no_records'; readonly entries: number; readonly days: number }
+  /** 2.0-B 우리 사이 - 재료 있음/없음 · 실은 회차 수(이월 포함) · 이월 회차 수. */
+  readonly interview: { readonly status: 'material' | 'no_revealed_round'; readonly printed: number; readonly carriedIn: number }
 }
 
 /** 지난 달 호의 두 사람의 결 일치율(저장된 코너 값). 없으면 null(첫 호). */
@@ -181,6 +208,20 @@ function APPENDIX_SPEC(context: CornerContext): CornerResponseSpec<AppendixPaylo
       value: { schemaVersion: CORNER_SCHEMA_VERSION, header: { cornerName: titles.cornerName, title: titles.pageTitle, periodLabel: periodLabelOf(context) }, payload: value },
     }),
     storedSchema: AppendixStoredSchema,
+  }
+}
+
+/** 결정론 값(LLM 0)의 검증 명세 - "LLM 응답" 자리에 엔진이 만든 JSON. ID 참조 0 · 머리는 그 코너의 이름 · 제목. 2.0-B 새 행이 함께 쓴다. */
+function deterministicSpec<P, S>(context: CornerContext, titles: CornerTitles, payloadSchema: ZodType<P>, storedSchema: ZodType<S>): CornerResponseSpec<P, S> {
+  return {
+    llmSchema: payloadSchema,
+    isExplicitEmpty: () => false,
+    references: NO_ID_REFERENCES,
+    derive: (value) => ({
+      ok: true,
+      value: { schemaVersion: CORNER_SCHEMA_VERSION, header: { cornerName: titles.cornerName, title: titles.pageTitle, periodLabel: periodLabelOf(context) }, payload: value },
+    }),
+    storedSchema,
   }
 }
 
@@ -674,12 +715,88 @@ export async function generateIssue(
         : { facts: null, dayMessages: [] }
     reports.push(await runLlmCorner(ROUGH_GUESS_ENTRY, rows.get('rough_guess') as CornerRow, guessInput, true))
 
+    // ── 2.0-B 각자의 하루 · 우리 사이(LLM 0 · 결정론) - seq 8 · 9. 부속 제 행(10 ~ 13)은 부록을 새로 만들 때만(아래) ──────────────
+    const ensureRow20B = async (kind: Corner20BKind): Promise<void> => {
+      if (!rows.has(kind)) {
+        rows.set(
+          kind,
+          await store.insertCorner({
+            couple_id: params.coupleId,
+            issue_id: issue.id,
+            corner_type: kind,
+            seq: CORNER_TABLE.length + CORNER_20_ORDER.length + 1 + CORNER_20B_ORDER.indexOf(kind) + 1,
+            period_start: params.periodStart,
+            period_end: periodEnd,
+          }),
+        )
+      }
+    }
+    await ensureRow20B('offline_setlog')
+    await ensureRow20B('couple_interview')
+    const participation = await assembleParticipation(store.assemblyClient, context, issue.id, INTERVIEW_V0.carryoverIssues)
+    const setlogFacts = chooseSetlogDay({ entries: participation.setlog, people: extras.people, names: extras.names })
+    const interviewFacts = interviewIssueFacts({ rounds: participation.rounds, issueMonth: params.periodStart.slice(0, 7), people: extras.people, names: extras.names })
+    /** 결정론 코너 하나 저장 - 이미 성공한 행은 그대로(17-0-6 멱등) · 재료가 없으면 빠짐(이미 같은 빠짐이면 다시 쓰지 않음). */
+    const saveDeterministic = async (kind: Corner20BKind, payload: unknown | null, spec: CornerResponseSpec<unknown, unknown>): Promise<void> => {
+      const row = rows.get(kind) as CornerRow
+      const now = (await store.listCorners(issue.id)).find((c) => c.id === row.id) ?? row
+      if (now.status === 'ready' || now.status === 'published') {
+        reports.push({ cornerType: kind, cornerId: row.id, outcome: 'kept_ready', status: now.status, skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+        return
+      }
+      if (payload === null) {
+        if (!(now.status === 'skipped' && now.skip_reason === 'insufficient_input')) {
+          await saveCornerFailure(store.cornersTable, { cornerId: row.id, reason: 'insufficient_input', detail: 'no_material', generationAttempts: 0, engineVersion: PARTICIPATION_ENGINE_VERSION })
+          regenerated = true
+        }
+        reports.push({ cornerType: kind, cornerId: row.id, outcome: 'skipped_insufficient_input', status: 'skipped', skipReason: 'insufficient_input', estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+        return
+      }
+      const validated = validateCornerResponse(JSON.stringify(payload), spec, context, [])
+      if (!validated.ok) throw new OpsStopError(`${kind} content가 검증을 통과하지 못했다 (${validated.reason}) - 엔진 결과를 확인`)
+      await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: 0, engineVersion: PARTICIPATION_ENGINE_VERSION })
+      regenerated = true
+      reports.push({ cornerType: kind, cornerId: row.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+    }
+    await saveDeterministic(
+      'offline_setlog',
+      setlogFacts === null
+        ? null
+        : {
+            day: setlogFacts.day,
+            dayText: setlogFacts.dayText,
+            columns: setlogFacts.columns.map((c) => ({
+              name: c.name,
+              entries: c.entries.map((e) => ({ time: e.time, photo: { path: e.path, width: e.width, height: e.height, capturedAt: e.at }, text: e.text })),
+            })),
+            overlap: setlogFacts.overlap,
+            overlapLine: setlogFacts.overlapLine,
+            notShown: setlogFacts.counts.notShown,
+          },
+      deterministicSpec(context, PARTICIPATION_PAGE_TITLES.offline_setlog, OfflineSetlogPayloadSchema as ZodType<unknown>, OfflineSetlogStoredSchema as ZodType<unknown>),
+    )
+    await saveDeterministic(
+      'couple_interview',
+      interviewFacts.rounds.length === 0
+        ? null
+        : { rounds: interviewFacts.rounds.map((r) => ({ label: r.label, periodStart: r.periodStart, carried: r.carried, questions: r.questions.map((q) => ({ ...q, answers: [...q.answers] })) })) },
+      deterministicSpec(context, PARTICIPATION_PAGE_TITLES.couple_interview, CoupleInterviewPayloadSchema as ZodType<unknown>, CoupleInterviewStoredSchema as ZodType<unknown>),
+    )
+
     // 부록(+ 부속 · 발행 노트 재료) - LLM 0 · 결정론. 다른 코너에 실린 사진은 3코너 저장 뒤에 읽는다.
     const appendixRow = rows.get('appendix') as CornerRow
     const current = new Map((await store.listCorners(issue.id)).map((c) => [c.id, c]))
     const appendixNow = current.get(appendixRow.id) ?? appendixRow
     if (appendixNow.status === 'ready' || appendixNow.status === 'published') {
+      // 이미 저장된 부록 - 그대로 둔다(17-0-6 멱등). 옛 모양(2.0-B 전 호)이면 부속이 이 행 안에 있다 - 옮기지 않고(R158-6) 부속 제 행도 만들지 않는다.
+      // 새 모양 호의 부속 제 행은 부록과 같은 차례에 이미 저장됐다 - 그 행도 그대로(보고에만)
       reports.push({ cornerType: 'appendix', cornerId: appendixRow.id, outcome: 'kept_ready', status: appendixNow.status, skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+      for (const kind of ['photo_break', 'next_month', 'colophon', 'publication_note'] as const) {
+        const existing = rows.get(kind)
+        if (existing === undefined) continue
+        const row = current.get(existing.id) ?? existing
+        reports.push({ cornerType: kind, cornerId: row.id, outcome: row.status === 'ready' || row.status === 'published' ? 'kept_ready' : 'halted_pending', status: row.status, skipReason: row.skip_reason, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+      }
     } else {
       const shownElsewhere = new Set<string>()
       for (const c of current.values()) {
@@ -702,9 +819,8 @@ export async function generateIssue(
         }
       }).filter((c) => c.width > 0 && c.height > 0)
       const postcards = choosePostcards(candidates)
-      const payload = {
-          calendar: monthCalendar(nextMonthOf(periodEnd), extras.relationshipStart),
-          postcards,
+      // R158-6 - 부속은 제 코너 값의 행에(칸 이름은 옛 부록 행과 같다). 부록 행에는 달력 · 엽서만
+      const subs = {
           photoBreaks: choosePhotoBreaks(candidates, postcards, shownElsewhere),
           nextMonth: nextMonthFacts(periodEnd, extras.relationshipStart),
           colophon: colophonFacts({
@@ -725,14 +841,37 @@ export async function generateIssue(
             ...(league === null
               ? {}
               : { league: { weekCount: league.ok ? league.facts.weekCount : weeksOfLeague(params), chatWeekCount: league.ok ? league.facts.chatWeekCount : league.chatWeekCount, chatApplied: league.ok && league.facts.chatApplied } }),
+            // 2.0-B 재료(숫자만 - 원문 0). 셋로그 = 그달 기록 수 · 날 수 · 실은 조각 / 인터뷰 = "n회 중 m회" 꼴의 회차 수
+            setlog: {
+              entries: participation.setlog.length,
+              days: setlogFacts === null ? 0 : setlogFacts.counts.monthDays,
+              shown: setlogFacts === null ? 0 : setlogFacts.columns.reduce((n, c) => n + c.entries.length, 0),
+            },
+            interview: { ...interviewFacts.counts },
           },
       }
+      const subSpecs: readonly [Corner20BKind, unknown, ZodType<unknown>, ZodType<unknown>, CornerTitles][] = [
+        ['photo_break', { photoBreaks: subs.photoBreaks }, PhotoBreakPayloadSchema, PhotoBreakStoredSchema, NEW_PAGE_TITLES.photo_break],
+        ['next_month', { nextMonth: subs.nextMonth }, NextMonthPayloadSchema, NextMonthStoredSchema, NEW_PAGE_TITLES.next_month],
+        ['colophon', { colophon: subs.colophon }, ColophonPayloadSchema, ColophonStoredSchema, NEW_PAGE_TITLES.colophon],
+        ['publication_note', { noteMaterials: subs.noteMaterials }, PublicationNotePayloadSchema, PublicationNoteStoredSchema, PARTICIPATION_PAGE_TITLES.publication_note],
+      ]
+      const subReports: CornerReport[] = []
+      for (const [kind, subPayload, payloadSchema, storedSchema, titles] of subSpecs) {
+        await ensureRow20B(kind)
+        const row = rows.get(kind) as CornerRow
+        const v = validateCornerResponse(JSON.stringify(subPayload), deterministicSpec(context, titles, payloadSchema, storedSchema), context, [])
+        if (!v.ok) throw new OpsStopError(`${kind} content가 검증을 통과하지 못했다 (${v.reason}) - 엔진 결과를 확인`)
+        await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: v.content as never, coeffBundle: undefined, generationAttempts: 0, engineVersion: SUPPLEMENTS_ENGINE_VERSION })
+        subReports.push({ cornerType: kind, cornerId: row.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+      }
+      const payload = { calendar: monthCalendar(nextMonthOf(periodEnd), extras.relationshipStart), postcards }
       // 결정론 값도 정식 검증 길(`validateCornerResponse` - 금지 키 · Zod · 파생 · 저장 스키마 · 브랜드)로만 저장한다(브랜드 캐스트 0).
       const validated = validateCornerResponse(JSON.stringify(payload), APPENDIX_SPEC(context), context, [])
       if (!validated.ok) throw new OpsStopError(`부록 content가 검증을 통과하지 못했다 (${validated.reason}) - 엔진 결과를 확인`)
       await saveCornerSuccess(store.cornersTable, { cornerId: appendixRow.id, content: validated.content, coeffBundle: undefined, generationAttempts: 0, engineVersion: SUPPLEMENTS_ENGINE_VERSION })
       regenerated = true
-      reports.push({ cornerType: 'appendix', cornerId: appendixRow.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+      reports.push({ cornerType: 'appendix', cornerId: appendixRow.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null }, ...subReports)
     }
 
     // ── 2.0-A2 연애리그 별지(seq 7) - 변동 0개면 LLM 0(같은 검증 길로 저장) · 있으면 변동 해설 LLM 1회(CostMeter · 시간 · 요청 4키는 같은 길) ──
@@ -779,6 +918,8 @@ export async function generateIssue(
       loveDna: dna.ok ? 'material' : dna.skip,
       roughGuess: guess.ok ? 'material' : guess.skip,
       league: leagueSummary,
+      setlog: { status: setlogFacts === null ? 'no_records' : 'material', entries: participation.setlog.length, days: setlogFacts === null ? 0 : setlogFacts.counts.monthDays },
+      interview: { status: interviewFacts.rounds.length === 0 ? 'no_revealed_round' : 'material', printed: interviewFacts.counts.printed, carriedIn: interviewFacts.counts.carriedIn },
     }
   }
 

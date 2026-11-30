@@ -84,5 +84,10 @@
     "photographers": "사진 · 두 사람의 기록 (@colophon.photographers - 사람별 사진가 줄 없음: 누가 어떤 사진을 찍었는지 알 수 없다)",
     "publisher": "펴낸 곳 · 온도록 (@colophon.maker - 틀 colophon.html 칸 이름은 \"만든 곳\": 칸 이름 문구는 디자인 묶음 몫)",
     "missing_material": "재료가 없는 줄(달력 noStartNote 등)은 지금처럼 줄째 빠짐"
+  },
+  "storage_r158_6": {
+    "basis": "ROADMAP R158-6 · 위임 m20-b M2 · 마이그레이션 20261130120000_m20b_enum_values.sql",
+    "now": "2.0-B부터 제 코너 행 corners.corner_type = 'colophon' · content.payload.colophon(칸 이름은 옛 부록 행과 같다 - src/types/corners/storedContent.ts)",
+    "old": "2.0-A1 · A2 호는 appendix 행 payload.colophon 안 - 옮기지 않는다(데이터 이전 0). 렌더러 render/compose20.py Pages20이 두 모양을 한 보기로 읽는다(출력 바이트 같음 - 시험 render/tests/test_m20b.py SupplementRows)"
   }
 }

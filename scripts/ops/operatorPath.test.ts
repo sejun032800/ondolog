@@ -71,7 +71,14 @@ describe('생성 - 샘플 출력 모드, 기존 검증기 그대로', () => {
       // 2.0-A1: 합성 데이터셋에 성격 데이터가 없다 -> 두 코너는 호출 전 빠짐 · 부록은 결정론으로 ready
       ['love_dna', 'skipped_insufficient_input'],
       ['rough_guess', 'skipped_insufficient_input'],
+      // 2.0-B: 합성 데이터셋에 셋로그 · 인터뷰가 없다 -> 두 코너 빠짐 · 부속은 제 행(R158-6)
+      ['offline_setlog', 'skipped_insufficient_input'],
+      ['couple_interview', 'skipped_insufficient_input'],
       ['appendix', 'ready'],
+      ['photo_break', 'ready'],
+      ['next_month', 'ready'],
+      ['colophon', 'ready'],
+      ['publication_note', 'ready'],
     ])
     // P0: 초안 행, 압축 모드, 번호 없음 / 기간의 끝은 포함 날짜
     expect(store.issues).toHaveLength(1)
@@ -105,7 +112,7 @@ describe('생성 - 샘플 출력 모드, 기존 검증기 그대로', () => {
     await generateSampleIssue({ store, media }, PARAMS)
     const second = await generateSampleIssue({ store, media }, PARAMS)
     expect(store.issues).toHaveLength(1)
-    expect(store.corners).toHaveLength(6) // 3코너 + 2.0-A1 3행
+    expect(store.corners).toHaveLength(12) // 3코너 + 2.0-A1 3행 + 2.0-B 6행(각자의 하루 · 우리 사이 · 부속 4)
     expect(second.issueCreated).toBe(false)
     expect(second.corners.filter(isThree).every((c) => c.outcome === 'kept_ready')).toBe(true)
     expect(second.media.copied).toBe(0)
@@ -138,10 +145,17 @@ describe('생성 - 샘플 출력 모드, 기존 검증기 그대로', () => {
       'skipped_insufficient_input',
       'skipped_insufficient_input',
       'skipped_insufficient_input',
+      'skipped_insufficient_input', // 2.0-B 각자의 하루
+      'skipped_insufficient_input', // 2.0-B 우리 사이
       'ready', // 부록은 매호(달력 · 판권 - 사진 0장이면 엽서만 빠짐)
+      'ready', // 2.0-B 부속 제 행: 사진 한 장(0장이어도 행은 있음) · 다음 달 · 판권과 정오 · 발행 노트 재료
+      'ready',
+      'ready',
+      'ready',
     ])
     expect(report.corners.every((c) => c.sampleResponses === 0)).toBe(true)
-    expect(store.corners.filter((c) => c.corner_type !== 'appendix').every((c) => c.status === 'skipped' && c.skip_reason === 'insufficient_input')).toBe(true)
+    const subs = new Set(['appendix', 'photo_break', 'next_month', 'colophon', 'publication_note'])
+    expect(store.corners.filter((c) => !subs.has(c.corner_type)).every((c) => c.status === 'skipped' && c.skip_reason === 'insufficient_input')).toBe(true)
   })
 
   it('샘플 출력은 입력이 바뀌어도(코너마다) 기존 검증기를 통과한다 - 입력 한 건짜리도', async () => {
