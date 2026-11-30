@@ -7,13 +7,13 @@
     "note": "회차(공개된 것만) × 문항 · 2면 상한(R160-5) · 1면 변형(⑥) = 앞 문항부터"
   },
   "publish_condition": "양쪽이 모두 답한 회차 1개 이상 (기획서 1절 #8)",
-  "skip_note": "우리 사이 — 두 사람이 함께 답한 회차가 없어 싣지 않았습니다 (PE_PROPOSAL · 위임 m20-b 0-4 · ⑨ PM 확정 대기)",
+  "skip_note": "우리 사이 — 두 사람이 함께 답한 회차가 없어 싣지 않았습니다 (R163-7 수락)",
   "llm_calls": "주 1회(Q4 · 회차마다) - 호 생성은 LLM 0(회차에 저장된 Q4를 읽기만). 가짜 응답 시험만 · 운영 켜기는 마지막 실측",
   "fields": [
     {
       "path": "payload.rounds[]",
       "type": "array",
-      "source": "DB interview_rounds status='revealed' - 실리는 호 = max(회차의 달, 공개된 달) · 이월 1호(PE_PROPOSAL · 메인 세션 안)",
+      "source": "DB interview_rounds status='revealed' - 실리는 호 = max(회차의 달, 공개된 달) · 이월 1호(R163-6)",
       "deterministic": true,
       "required": true,
       "count": {
@@ -142,7 +142,7 @@
   "design_request_pending_pm": {
     "note": "2.0-D(ROADMAP r158) - 디자인 v2.0.0 README §10 ③ 필드 요청 중 PM이 아직 정하지 않은 것. 엔진 · 저장은 바꾸지 않았다. PE가 PM에게 올림",
     "items": [
-      "answers[]{name, own, partnerName, predictedByPartner} - 렌더러가 짝을 바꿔 넣음(구현됨 · PE 정리안 \"인터뷰 지면 짝\" ⑨ 확정 대기)"
+      "answers[]{name, own, partnerName, predictedByPartner} - 렌더러가 짝을 바꿔 넣음(구현됨 · \"인터뷰 지면 짝\" R163-7 수락)"
     ]
   },
   "decided": {
@@ -159,7 +159,7 @@
     "items": [
       "공개 전 차단 = RLS: 상대 행은 회차 revealed일 때만 읽힘 · 제출 시각은 답 행에만(공개 전 본인만 읽음) · 회차 표에 사람별 완료 칸 0 · 공개 전환은 fn_interview_submit",
       "정오 · 개수 · 순위 0(mostDivergent 삭제 R158-9) - 렌더러 출력 검사(원문 밖) JUDGEMENT_OUTPUT_WORDS",
-      "넘치면 뒤 회차부터 회차째 빼고 발행 노트 '우리 사이 {회차} — 지면에 들어가지 않아 싣지 않았습니다'(PE_PROPOSAL · 메인 세션 안)",
+      "넘치면 뒤 회차부터 회차째 빼고 발행 노트 '우리 사이 {회차} — 지면에 들어가지 않아 싣지 않았습니다' · 발행 노트 재료 줄 'n회차 중 m회차 실음'(R163-6)",
       "틀 결함: interview.html Q4 근거 칸(.basis)이 견본 세 번째 문항에만 있다 → Q4가 있는 회차는 렌더 멈춤(Q4는 실측 전 - 지금 회차는 3문항) · 묶음 6"
     ]
   }

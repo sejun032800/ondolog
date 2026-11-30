@@ -7,8 +7,8 @@
     "note": "그달 대표 하루 1~2면 (기획서 2절 7.)"
   },
   "publish_condition": "그달 셋로그 1건 이상 (기획서 1절 #7) · 한쪽만 있으면 한쪽 열만 (MASTER 17-7)",
-  "skip_note": "각자의 하루 — 이번 달에는 기록이 없어 싣지 않았습니다 (PE_PROPOSAL · 위임 m20-b 0-4 · ⑨ PM 확정 대기)",
-  "llm_calls": "0 (PE_PROPOSAL 0-4 - 캡션 생성 길 없음 · 17-7 AI 금지 \"설명 다듬기\"와 겹침)",
+  "skip_note": "각자의 하루 — 이번 달에는 기록이 없어 싣지 않았습니다 (R163-7 수락)",
+  "llm_calls": "0 (R163-7 - 캡션 생성 길 없음 · 17-7 AI 금지 \"설명 다듬기\"와 겹침)",
   "fields": [
     {
       "path": "payload.day",
@@ -20,7 +20,7 @@
     {
       "path": "payload.dayText",
       "type": "string",
-      "source": "엔진 setlogDayText - '9월 17일 수요일'(KST · 연도 없음 · 요일 엔진 계산) PE_PROPOSAL",
+      "source": "엔진 setlogDayText - '9월 17일 수요일'(KST · 연도 없음 · 요일 엔진 계산) R163-7",
       "deterministic": true,
       "required": true
     },
@@ -45,7 +45,7 @@
     {
       "path": "payload.columns[].entries[]",
       "type": "array",
-      "source": "그 하루 그 사람의 셋로그 - 시각순 · 7건 이상이면 처음 · 마지막 + 시간 간격 고르게 6(evenPick) PE_PROPOSAL",
+      "source": "그 하루 그 사람의 셋로그 - 시각순 · 7건 이상이면 처음 · 마지막 + 시간 간격 고르게 6(evenPick) R163-7",
       "deterministic": true,
       "required": true,
       "count": {
@@ -80,7 +80,7 @@
     {
       "path": "payload.overlap",
       "type": "object|null",
-      "source": "엔진 - 두 열 조각이 30분 안이면 가장 가까운 한 쌍 {a, b}(조각 번호) PE_PROPOSAL",
+      "source": "엔진 - 두 열 조각이 30분 안이면 가장 가까운 한 쌍 {a, b}(조각 번호) R163-7",
       "deterministic": true,
       "required": true
     },
@@ -130,12 +130,12 @@
   "design_request_pending_pm": {
     "note": "2.0-D(ROADMAP r158) - 디자인 v2.0.0 README §10 ③ 필드 요청 중 PM이 아직 정하지 않은 것. 엔진 · 저장은 바꾸지 않았다. PE가 PM에게 올림",
     "items": [
-      "dayText('9월 17일 수요일') - PE_PROPOSAL로 구현 · ⑨ 확정 대기",
-      "한 열 최대 조각 6(2면 × 3) - PE_PROPOSAL로 구현 · ⑨ 확정 대기"
+      "dayText('9월 17일 수요일') - R163-7 수락",
+      "한 열 최대 조각 6(2면 × 3) - R163-7 수락"
     ]
   },
   "decided_2_0_b": {
-    "basis": "위임 m20-b (ROADMAP R162-7) - PE_PROPOSAL 값은 ⑨ PM 확정 대기 · 상수 src/engine/setlogDay.ts SETLOG_V0 · render/participation20.py",
+    "basis": "위임 m20-b (ROADMAP R162-7 · R163-4 · R163-7) - 셋로그 정리안 수락(LLM 0 · 위치 0) · 상수 src/engine/setlogDay.ts SETLOG_V0 · render/participation20.py",
     "items": [
       "enum entry_type 'setlog' · CHECK: 사진 + 한 문장 1~60자 · date_id / date_stop_id null(피드 · 데이트 경로와 분리 - 기존 질의는 entry_type으로 거른다)",
       "한쪽만 기록 = 한 열(변형 one · 빈 열 0) · 둘 다 없음 = 빠짐 + 발행 노트 한 줄",

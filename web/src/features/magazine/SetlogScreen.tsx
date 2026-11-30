@@ -4,7 +4,8 @@
  * - 사진 한 장 + 한 문장(60자) · 30초 안에 끝나는 화면(태그 · 컨디션 입력 0). 사진 고르기 · 읽기 · 위치 지우기는 피드와 같은 길(`pickFeedPhotos`).
  * - 시각 = EXIF 촬영 시각(없으면 남긴 시각) · 위치는 싣지 않는다(지금 앱은 GPS를 읽지 않는다). 지면은 시각만.
  * - 그날 데이트 기록이 있으면 "오늘은 함께한 하루에 담겨요" 안내만 - 막지 않는다(17-7 "조건을 걸지 않는다").
- * - N02 알림 칸(매일 한 번 · 기본 꺼짐)은 **이번 단계에 없다**: 켬/끔을 저장할 칸이 서버에 없다(`notification_settings`에 칸 추가 = 허가된 마이그레이션 M1~M7 밖 - ⑨ 보고).
+ * - N02 알림 칸(매일 한 번 · 기본 꺼짐 · R163-5): `notification_settings.setlog`(M8 · R163-3)에 **저장만** 한다. 발송은 2.0-C.
+ *   시각 고르기는 없다(저장 칸이 켬/끔 하나 - 디자인의 `{시각}`은 2.0-C 발송 묶음).
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useAuthStore } from '../../auth/stores'
@@ -14,9 +15,9 @@ import { useRouteParams } from '../../navigation'
 import { PrimaryButton } from '../../ui'
 import { pickFeedPhotos, readStagedBytes, releaseStaged, type StagedPhoto } from '../feed/feedPhotoStage'
 import { skyClock } from '../sky/skyMath'
-import { ListGroup, ListRow, SettingsFrame, SettingsSkeletonBlock } from '../settings/parts'
+import { ListGroup, ListRow, SettingsFrame, SettingsSkeletonBlock, Toggle } from '../settings/parts'
 import { kstMonthRange } from './ProductionScreen'
-import { SETLOG_TEXT_MAX, hasDateOn, loadMonthSetlogs, looseDb, saveSetlog, type SetlogItem } from './participationApi'
+import { SETLOG_TEXT_MAX, hasDateOn, loadMonthSetlogs, looseDb, readSetlogNotify, saveSetlog, saveSetlogNotify, type SetlogItem } from './participationApi'
 import { loadNames } from './participationNames'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const
@@ -36,6 +37,10 @@ export const SETLOG_COPY = {
   recordToday: '오늘 기록하기',
   saveFailed: '남기지 못했어요. 다시 시도해주세요.',
   loadFailed: '불러오지 못했어요. 다시 시도해주세요.',
+  notifyHead: '알림',
+  notifyLabel: '매일 한 번 알려 주기',
+  notifyDesc: '데이트가 없던 날에만 · 처음에는 꺼져 있어요. 켜면 하루 한 번만 보내요.',
+  notifyFailed: '알림 설정을 바꾸지 못했어요. 다시 시도해주세요.',
 } as const
 
 /** "10월 14일 화요일"(KST). */
@@ -68,6 +73,8 @@ export function SetlogScreen({ nav }: { nav: Nav }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [notify, setNotify] = useState<boolean | null>(null)
+  const [notifyBusy, setNotifyBusy] = useState(false)
   const now = new Date()
   const today = kstDayLabel(now)
   const range = kstMonthRange(now)
@@ -88,6 +95,7 @@ export function SetlogScreen({ nav }: { nav: Nav }) {
     loadNames(db, [me, partnerId]).then((n) => { if (!off) setNames(n) }).catch(() => {})
     hasDateOn(db, coupleId, kstDayLabel(new Date()).day).then((v) => { if (!off) setDateToday(v) }).catch(() => {})
     reload().catch(() => { if (!off) setError(SETLOG_COPY.loadFailed) })
+    readSetlogNotify(db, me).then((v) => { if (!off) setNotify(v) }).catch(() => { if (!off) setNotify(false) })
     return () => { off = true }
   }, [coupleId, me, partnerId, reload])
 
@@ -124,6 +132,23 @@ export function SetlogScreen({ nav }: { nav: Nav }) {
     }
   }
 
+  const toggleNotify = async (next: boolean) => {
+    const db = looseDb()
+    if (!db || !me || notifyBusy) return
+    setNotifyBusy(true)
+    setError(null)
+    const before = notify
+    setNotify(next)
+    try {
+      await saveSetlogNotify(db, me, next)
+    } catch {
+      setNotify(before)
+      setError(SETLOG_COPY.notifyFailed)
+    } finally {
+      setNotifyBusy(false)
+    }
+  }
+
   if (view === 'month') {
     return (
       <SettingsFrame title={SETLOG_COPY.title} onBack={nav.back} testId="setlog-month"
@@ -137,6 +162,11 @@ export function SetlogScreen({ nav }: { nav: Nav }) {
             ))}
           </ListGroup>
         )}
+        <p className="t-kicker c-mute">{SETLOG_COPY.notifyHead}</p>
+        <ListGroup testId="setlog-notify">
+          <ListRow label={SETLOG_COPY.notifyLabel} description={SETLOG_COPY.notifyDesc}
+            control={<Toggle value={notify ?? false} onChange={(v) => void toggleNotify(v)} disabled={notify === null || notifyBusy} label={SETLOG_COPY.notifyLabel} testId="setlog-notify-toggle" />} />
+        </ListGroup>
         {error ? <p className="t-sub c-sub" role="alert">{error}</p> : null}
       </SettingsFrame>
     )

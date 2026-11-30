@@ -3,6 +3,8 @@
  */
 import { INTERVIEW_QUESTION_POOL } from '@/constants/interviewQuestionPool'
 import {
+  INTERVIEW_NOTIFY_DEFAULTS,
+  INTERVIEW_NOTIFY_KINDS,
   INTERVIEW_V0,
   interviewAnswerOk,
   interviewIssueFacts,
@@ -185,5 +187,17 @@ describe('각자의 하루 - 대표 하루 · 조각 · 같은 시간대(MASTER 
     const xs = [e('a1', A, '2026-09-17T08:00:00+09:00'), e('b1', B, '2026-09-17T09:00:00+09:00'), e('a2', A, '2026-09-18T08:00:00+09:00')]
     expect(pick([...xs].reverse())).toEqual(pick(xs))
     expect(JSON.stringify(pick(xs))).not.toMatch(/적었|부족|없었|만남/)
+  })
+})
+
+describe('우리 사이 알림 종류(R163-5) - 정의만 · 발송 0', () => {
+  it('질문 도착 · 함께 열림 2종만 · 기본 켜짐 · "상대가 답했어요" · 마감 리마인드 종류 0', () => {
+    expect([...INTERVIEW_NOTIFY_KINDS]).toEqual(['interview_question', 'interview_revealed'])
+    expect(INTERVIEW_NOTIFY_DEFAULTS).toEqual({ interview_question: true, interview_revealed: true })
+    expect(INTERVIEW_NOTIFY_KINDS.join(' ')).not.toMatch(/answer|remind|deadline|partner/)
+  })
+  it('이월 1호 · 셋로그 상수(R163-6 · R163-7)', () => {
+    expect(INTERVIEW_V0.carryoverIssues).toBe(1)
+    expect(SETLOG_V0).toEqual({ maxEntriesPerColumn: 6, maxEntriesPerColumnOnePage: 3, overlapMinutes: 30, textMaxChars: 60 })
   })
 })

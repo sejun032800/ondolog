@@ -209,3 +209,22 @@ export async function saveSetlog(
   if (error) fail('기록을 남기지 못했다', error)
   return id
 }
+
+// ---------------------------------------------------------------------------
+// 알림 설정(2.0-B M8 · R163-3 · R163-5) - 저장만. 발송은 2.0-C.
+// ---------------------------------------------------------------------------
+
+/** 셋로그 매일 알림 - 행이 없으면 꺼짐(M8 `notification_settings.setlog default false`). */
+export const DEFAULT_SETLOG_NOTIFY = false
+
+export async function readSetlogNotify(db: Db, userId: string): Promise<boolean> {
+  const { data, error } = await db.from('notification_settings').select('setlog').eq('user_id', userId).maybeSingle()
+  if (error) fail('알림 설정을 읽지 못했다', error)
+  return data ? (data as { setlog?: unknown }).setlog === true : DEFAULT_SETLOG_NOTIFY
+}
+
+/** 이 칸만 고친다 - 다른 알림 칸(messages · changes)은 보내지 않는다(행이 없으면 그 칸들은 서버 기본값). */
+export async function saveSetlogNotify(db: Db, userId: string, on: boolean): Promise<void> {
+  const { error } = await db.from('notification_settings').upsert({ user_id: userId, setlog: on }, { onConflict: 'user_id' })
+  if (error) fail('알림 설정을 저장하지 못했다', error)
+}

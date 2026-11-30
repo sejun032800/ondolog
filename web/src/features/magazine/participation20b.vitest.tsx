@@ -12,7 +12,7 @@ import { makeFakeNav } from '../../testSupport'
 import { makeFakeClient, type Row } from '../../../smoke/fakeClient'
 import { ANSWER_MAX, answerValue, saveAnswer } from './participationApi'
 import { INTERVIEW_COPY, InterviewScreen, printedMonth } from './InterviewScreen'
-import { PRODUCTION_COPY, chatWeeksOf, productionRows, toFillCount, type ProductionInput } from './productionStatus'
+import { PRODUCTION_COPY, SHOW_GUEST_ROW, chatWeeksOf, productionRows, toFillCount, type ProductionInput } from './productionStatus'
 import { SETLOG_COPY, SetlogScreen } from './SetlogScreen'
 
 const ME = 'me'
@@ -66,6 +66,14 @@ describe('K02 제작 현황 - 상태 칩(결정론)', () => {
     const two = productionRows({ ...base, chatWeeks: 1 })
     expect(two.find((r) => r.key === 'league')).toMatchObject({ chip: 'waiting', line: PRODUCTION_COPY.leagueWait })
     for (const r of [...rows, ...two]) expect(`${r.line} ${r.chipLabel}`).not.toMatch(/빨리|아직 안 했|다음 호에서|맞혔/)
+  })
+
+  it('특별 게스트 줄 - 2.0-C 전까지 숨김(R163-8 · 코드는 표시 조건으로 남음)', () => {
+    expect(SHOW_GUEST_ROW).toBe(false)
+    expect(productionRows(base).some((r) => r.key === 'special_guest')).toBe(false)
+    const shown = productionRows(base, { showGuest: true })
+    expect(shown.map((r) => r.key).slice(0, 3)).toEqual(['couple_interview', 'offline_setlog', 'special_guest'])
+    expect(toFillCount(shown)).toBe(toFillCount(productionRows(base)))   // 대기 줄이라 채울 것 수는 그대로
   })
 
   it('대화가 오간 주 = KST 월요일 시작', () => {
@@ -176,7 +184,7 @@ describe('각자의 하루 화면', () => {
     expect(screen.getByTestId('setlog-photo')).toBeTruthy()
   })
 
-  it('N02 - 이번 달에 남긴 하루(두 사람) · 시각 "밤 9시 12분" 꼴 · 알림 칸 없음(저장할 칸 없음 - ⑨)', async () => {
+  it('N02 - 이번 달에 남긴 하루(두 사람) · 시각 "밤 9시 12분" 꼴 · 알림 칸 기본 꺼짐(행 없음)', async () => {
     const now = new Date()
     const at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 12, 12)).toISOString()   // KST 그달 1일 21:12
     world({
@@ -188,6 +196,18 @@ describe('각자의 하루 화면', () => {
     expect(screen.getByTestId('setlog-month')).toBeTruthy()
     expect(screen.getByTestId('setlog-list').textContent).toContain('필라테스 끝')
     expect(screen.getByTestId('setlog-list').textContent).toContain('밤 9시 12분 · 나래')
-    expect(document.body.textContent).not.toContain('매일 한 번 알려 주기')
+    expect(screen.getByTestId('setlog-notify').textContent).toContain(SETLOG_COPY.notifyLabel)
+    expect(screen.getByTestId('setlog-notify-toggle').getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('N02 알림 칸 - 켜면 내 행의 setlog 한 칸만 저장(다른 알림 칸 0 · 발송 0)', async () => {
+    const w = world({ data_entries: [], dates: [], profiles: [], notification_settings: [] })
+    render(<MemoryRouter initialEntries={['/setlog?view=month']}><SetlogScreen nav={makeFakeNav()} /></MemoryRouter>)
+    await settle()
+    fireEvent.click(screen.getByTestId('setlog-notify-toggle'))
+    await settle()
+    expect(w.tables.notification_settings).toEqual([{ user_id: ME, setlog: true }])
+    expect(screen.getByTestId('setlog-notify-toggle').getAttribute('aria-checked')).toBe('true')
+    expect(w.calls).toEqual([])   // rpc(발송 · 등록) 0
   })
 })

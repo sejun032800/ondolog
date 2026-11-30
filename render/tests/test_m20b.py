@@ -170,7 +170,17 @@ class InterviewPage(unittest.TestCase):
         self.assertNotIn('9월 3주차', printed)
         self.assertEqual(printed[0], '8월 4주차')   # 앞 회차부터(시작일 순)
         row = next(x for x in note['materials'] if x['label'] == '우리 사이 회차')
-        self.assertEqual(row, {'label': '우리 사이 회차', 'collected': '4회 중 3회 열림', 'used': '2회'})
+        self.assertEqual(row, {'label': '우리 사이 회차', 'collected': '4회 중 3회 열림', 'used': '3회차 중 2회차 실음'})   # R163-6
+
+    def test_note_used_names_rounds_printed_out_of_available(self):
+        # R163-6: 빠진 회차가 있을 때만 "n회차 중 m회차 실음" - 없으면 "m회차 실음" · 인터뷰 페이지가 없으면 0
+        class _Iv:
+            def __init__(self, printed, dropped):
+                self.printed, self.dropped_rounds = printed, dropped
+        self.assertEqual(p20b.interview_used(_Iv(2, ['9월 3주차'])), '3회차 중 2회차 실음')
+        self.assertEqual(p20b.interview_used(_Iv(1, ['9월 2주차', '9월 3주차'])), '3회차 중 1회차 실음')
+        self.assertEqual(p20b.interview_used(_Iv(3, [])), '3회차 실음')
+        self.assertEqual(p20b.interview_used(None), '0회차 실음')
 
     def test_output_check_ignores_originals_but_catches_template_or_ai_words(self):
         self.assertEqual(p20b.output_violations('interview', '우리 사이 정답은 없지 가을', ['정답은 없지']), [])

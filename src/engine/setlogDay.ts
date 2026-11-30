@@ -6,21 +6,21 @@
  *
  * 대표 하루(17-7 표 1~4순위 + 동점 규칙 · 상수 `SETLOG_V0`): ① 두 사람 모두 기록이 있는 날 ② 기록(사진) 수가 많은 날
  * ③ 두 사람 기록이 30분 안에 겹치는 순간이 있는 날 ④ 그날 기록의 시간 폭(첫 기록 ~ 마지막 기록)이 넓은 날 → 그래도 같으면 이른 날.
- * 한 열(한 사람) 최대 조각 6(PE_PROPOSAL · 2면 × 3). 7건 이상이면 **처음 · 마지막을 남기고 시간 간격이 고르게** 6건(`evenPick`).
+ * 한 열(한 사람) 최대 조각 6(R163-7 · 2면 × 3). 7건 이상이면 **처음 · 마지막을 남기고 시간 간격이 고르게** 6건(`evenPick`).
  * 한쪽만 기록이면 한쪽 열만(빈 열은 만들지 않는다 - 17-7 "빈 열은 조용히 비운다"). 둘 다 없으면 null(코너 빠짐).
  */
 
 import { dateOfDay, dayNumber } from './interviewRounds'
 
-/** 상수 한 곳(PM이 바꾸면 여기만). `PE_PROPOSAL` 값은 ⑨ PM 결정 대기(위임 0-4). */
+/** 상수 한 곳(PM이 바꾸면 여기만). 근거: R163-7(셋로그 정리안 수락 · LLM 0 · 위치 0). */
 export const SETLOG_V0 = {
-  /** PE_PROPOSAL - 한 열 최대 조각(2면 × 3). */
+  /** R163-7 - 한 열 최대 조각(2면 × 3). */
   maxEntriesPerColumn: 6,
-  /** PE_PROPOSAL - 1면 변형(R158-5 ⑤)의 한 열 최대 조각. */
+  /** R163-7 - 1면 변형(R158-5 ⑤)의 한 열 최대 조각. */
   maxEntriesPerColumnOnePage: 3,
-  /** PE_PROPOSAL - 두 사람 기록이 이 분 안이면 "같은 시간대". */
+  /** R163-7 - 두 사람 기록이 이 분 안이면 "같은 시간대"(가장 가까운 한 쌍). */
   overlapMinutes: 30,
-  /** 한 문장 상한(디자인 N01 · 계약 제안 60자 · DB CHECK와 같다). */
+  /** R163-4 - 한 문장 상한(디자인 N01 · 60자 · DB CHECK와 같다). */
   textMaxChars: 60,
 } as const
 
@@ -60,7 +60,7 @@ export interface SetlogColumn {
 export interface SetlogDayFacts {
   /** 'YYYY-MM-DD'(KST). */
   readonly day: string
-  /** PE_PROPOSAL "9월 17일 수요일"(KST · 연도 없음 · 요일은 엔진 계산). */
+  /** R163-7 "9월 17일 수요일"(KST · 연도 없음 · 요일은 엔진 계산). */
   readonly dayText: string
   /** 기록이 있는 사람만(a 먼저) - 1 또는 2. */
   readonly columns: readonly SetlogColumn[]

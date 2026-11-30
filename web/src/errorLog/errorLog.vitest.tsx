@@ -293,8 +293,15 @@ describe('80- 지우기 규칙', () => {
   })
 })
 
-describe('80- 허용 목록 = 서버(80-m1)', () => {
-  const sql = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../supabase/migrations/20261117120000_m1_app_error_log.sql'), 'utf8')
+describe('80- 허용 목록 = 서버(80-m1 · 마지막 정의 - 2.0-B M8)', () => {
+  // 허용 목록은 log_app_error 를 다시 정의한 마지막 마이그레이션이 정본이다(80-m1 → 2.0-B M8).
+  const migDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../supabase/migrations')
+  const latest = fs.readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort()
+    .filter((f) => fs.readFileSync(path.join(migDir, f), 'utf8').includes('function public.log_app_error(')).pop()!
+  const sql = fs.readFileSync(path.join(migDir, latest), 'utf8')
+  it('마지막 정의 = 2.0-B M8', () => {
+    expect(latest).toBe('20261130120200_m20b_m8_notify_errorlog.sql')
+  })
   const listIn = (marker: string) => {
     const at = sql.indexOf(marker)
     const block = sql.slice(at, sql.indexOf(')', sql.indexOf('in (', at) + 4))

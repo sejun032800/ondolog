@@ -9,7 +9,7 @@
  *    **DB 함수 `interview_pick_questions`(마이그레이션 `20261130120100_m20b_participation.sql`)와 같은 규칙** - 시험이 PGlite에서 여러 입력으로 대조한다.
  * ③ 월간 호에 실을 회차(`interviewIssueFacts`, R157-8 m · MASTER 17-6 "데이터 부족 시"):
  *    - 공개(revealed)된 회차만. 한쪽만 답한 회차는 공개되지 않으므로 싣지 않는다(= 이월 - 다음 호 때 공개돼 있으면 싣는다).
- *    - 실리는 호 = max(회차의 달, 공개된 달)(KST). 이월은 `INTERVIEW_V0.carryoverIssues`호까지(⑨ PM 결정 대기 - 메인 세션 안 1).
+ *    - 실리는 호 = max(회차의 달, 공개된 달)(KST). 이월은 `INTERVIEW_V0.carryoverIssues`호까지(R163-6 - 1호).
  *    - 문항은 **두 사람 모두 자기 답을 쓴 문항만**(일부 문항만 = 둘 다 답한 문항만). 짐작은 없으면 빈 칸(지면은 줄째 빠짐).
  *    - 정오 · 개수 · 순위 0(17-6 · R158-9 `mostDivergent` 삭제) - 이 파일은 답을 견주지 않는다.
  */
@@ -17,16 +17,28 @@
 import { fnv1a32 } from './roughGuess'
 import type { InterviewCategory, InterviewSeason, PoolQuestion } from '../constants/interviewQuestionPool'
 
-/** 상수 한 곳(PM이 바꾸면 여기만). `PE_PROPOSAL` 표시가 붙은 값은 ⑨ PM 결정 대기. */
+/** 상수 한 곳(PM이 바꾸면 여기만). 근거: R157-9 · R163-6. */
 export const INTERVIEW_V0 = {
   /** 같은 커플 같은 질문 반복 금지 기간(R157-9 "26주 안 반복 0") = 26 × 7일. */
   noRepeatDays: 182,
   categories: ['taste', 'observation', 'relation'] as readonly InterviewCategory[],
   /** 답 · 짐작 각 150자(R157-9). */
   answerMaxChars: 150,
-  /** PE_PROPOSAL(메인 세션 안) - 이월은 1호까지: 회차의 달 다음 달 호까지 실릴 수 있다. 그 뒤에 공개되면 앱에서만 보인다. */
+  /** R163-6 - 이월은 1호까지: 회차의 달 다음 달 호까지 실릴 수 있다. 그 뒤에 공개되면 앱에서만 보인다. */
   carryoverIssues: 1,
 } as const
+
+/**
+ * 우리 사이 알림 종류(R163-5) - **정의만 · 발송 0**(발송은 2.0-C 운영 묶음). 둘 다 주 1회 · 재촉 아님 · 사용자가 끌 수 있고 기본 켜짐.
+ * "상대가 답했어요" · 마감 전 리마인드는 **종류 자체가 없다**(R157-8 a · 제출 여부 차단 원칙). 저장 칸은 2.0-C에서 정한다(지금 DB 칸 0).
+ */
+export const INTERVIEW_NOTIFY_KINDS = ['interview_question', 'interview_revealed'] as const
+export type InterviewNotifyKind = (typeof INTERVIEW_NOTIFY_KINDS)[number]
+/** 설정 기본값 - 켜짐(R163-5). */
+export const INTERVIEW_NOTIFY_DEFAULTS: Readonly<Record<InterviewNotifyKind, boolean>> = {
+  interview_question: true,
+  interview_revealed: true,
+}
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 const MS_PER_DAY = 86_400_000

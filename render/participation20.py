@@ -39,13 +39,13 @@ import measured  # noqa: E402
 SETLOG_TYPE = 'offline_setlog'
 INTERVIEW_TYPE = 'couple_interview'
 MAX_PAGES = 2                       # 계약 pages.max(R160-5 · R158-5 ⑤ ⑥)
-ONE_PAGE_MAX_PER_COLUMN = 3         # PE_PROPOSAL 0-4 - 1면 변형 한 열 3조각
-MAX_PER_COLUMN = 6                  # PE_PROPOSAL 0-4 - 한 열 최대 조각(엔진 `SETLOG_V0.maxEntriesPerColumn`과 같다 - 시험이 대조)
+ONE_PAGE_MAX_PER_COLUMN = 3         # R163-7 - 1면 변형 한 열 3조각
+MAX_PER_COLUMN = 6                  # R163-7 - 한 열 최대 조각(엔진 `SETLOG_V0.maxEntriesPerColumn`과 같다 - 시험이 대조)
 # 틀 `interview.html` CSS: `.rl` 회차 이름 줄(10.1px 한 줄 + margin-bottom 4) · `.rd + .rd{margin-top:30px}` - 높이 표(`measure.json`)에 없는 칸이라 틀 값으로
 ROUND_LABEL_PX = 20
 ROUND_GAP_PX = 30
 
-# 빠진 코너 문장(위임 0-4 PE 정리안 - ⑨ PM 확정 대기 · `PE_PROPOSAL`)
+# 빠진 코너 문장(R163-7 수락)
 SKIP_SETLOG = '이번 달에는 기록이 없어 싣지 않았습니다'
 SKIP_INTERVIEW = '두 사람이 함께 답한 회차가 없어 싣지 않았습니다'
 # 지면 출력에 0이어야 하는 정오 · 개수 · 순위 낱말(17-6 · R158-9) - 원문(두 사람의 답 · 문장)은 검사 밖
@@ -297,7 +297,8 @@ class InterviewPages:
 
 
 def note_rows(materials: dict, setlog: Optional[SetlogPages], interview: Optional[InterviewPages]) -> list:
-    """발행 노트 재료 줄 - 2.0-B 재료가 있는 호(`noteMaterials.setlog` · `.interview`)만. 숫자만(원문 0) · 인터뷰는 "n회 중 m회" 꼴."""
+    """발행 노트 재료 줄 - 2.0-B 재료가 있는 호(`noteMaterials.setlog` · `.interview`)만. 숫자만(원문 0).
+    인터뷰: 빠진 회차가 있으면 "n회차 중 m회차 실음"(n = 실을 수 있던 회차 · m = 지면에 들어간 회차 - R163-6), 없으면 "m회차 실음"."""
     rows = []
     sl = as_dict(materials.get('setlog'))
     if sl:
@@ -306,8 +307,15 @@ def note_rows(materials: dict, setlog: Optional[SetlogPages], interview: Optiona
     iv = as_dict(materials.get('interview'))
     if iv:
         rows.append({'label': '우리 사이 회차', 'collected': f"{int(iv.get('monthRounds') or 0)}회 중 {int(iv.get('openedInMonth') or 0)}회 열림",
-                     'used': f'{interview.printed if interview else 0}회'})
+                     'used': interview_used(interview)})
     return rows
+
+
+def interview_used(interview: Optional[InterviewPages]) -> str:
+    """재료 줄의 "실음" 칸(R163-6). 빠진 회차(넘쳐서 통째로 뺀 회차)가 있으면 몇 회차 중 몇 회차인지 적는다."""
+    printed = interview.printed if interview else 0
+    dropped = len(interview.dropped_rounds) if interview else 0
+    return f'{printed + dropped}회차 중 {printed}회차 실음' if dropped else f'{printed}회차 실음'
 
 
 def empty_lines(b: Any) -> list:

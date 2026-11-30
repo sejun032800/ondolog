@@ -627,7 +627,7 @@ def build_pages(composition: Composition, templates: dict[str, str], work: Path,
                 raise StopError(f'2.0-B 지면 금지 낱말 - {spec.stem}: {found}')
             missing = participation20.missing_required(spec.stem, visible, list(spec.computed.get('_required') or []))
             if missing:   # 틀이 칸을 묶지 못해 원문 · Q4 근거가 빠졌다 - 조용히 내보내지 않는다(원문은 로그에 쓰지 않고 개수만)
-                raise StopError(f'2.0-B 지면에 실려야 할 원문 · 근거 {len(missing)}개가 출력에 없다 ({spec.stem}) - 틀 결함(디자인 묶음 6 · PM 결정 대기)')
+                raise StopError(f'2.0-B 지면에 실려야 할 원문 · 근거 {len(missing)}개가 출력에 없다 ({spec.stem}) - 틀 결함(디자인 묶음 5.1 · R163-2)')
         for src in re.findall(r'<img\b[^>]*\bsrc="([^"]*)"', html):
             if not src.startswith('../photos/') or not (work / 'pages' / src).resolve().exists():
                 raise StopError(f'채운 지면의 이미지 경로가 작업 폴더의 사진이 아니다 ({spec.stem}: {src})')
