@@ -22,6 +22,7 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - PE_PROPOSAL 표시 → R163-6 · R163-7 근거(엔진 · 렌더 · 계약 2). 발행 노트 재료 줄 "n회차 중 m회차 실음"(빠진 회차가 있을 때 · 없으면 "m회차 실음" - `participation20.interview_used` · 시험 2).
 - 제작 현황 특별 게스트 줄(R163-8): 코드는 두고 `SHOW_GUEST_ROW = false`(2.0-C에서 켬 · 시험 1).
 - 틀 결함 2곳은 디자인 묶음 5.1(R163-2) - 렌더러 임시 처리 0 · 지금 손대지 않음.
+- **원격(개발 DB) 2차 - push 뒤(M1~M8 · 확인 SQL 3 · 60 · 5 · 0 · 1 · 3)**: `scripts/ops/verifyInterview20b.ts`(사람 실행 · 시험 계정 4 · 커플 2 · 사용자 세션) RLS 1~7 + F1~F12 = 30줄 어긋남 0건(공개 전 상대 답 0 · 우회 0 · 상대 제출 전후 같음 · 공개 뒤 6/6 · 공개 뒤 수정 0 · 다른 커플 0 · 150 통과 151 거부 · fn_interview_* authenticated 실행 · anon/service_role 거부 · 내부 함수 거부 · open→revealed). 시험 계정 정리 = resetTestPattern 패턴 모드(PE "진행" 뒤 사람).
 - 검증(r163): 루트 tsc 0 · 함수 tsc 0 · jest 146 스위트 / 2588 통과(48초) · `npm run gate`(web) 1회 녹색 203.1초(web tsc · Vitest 77 파일 1300 통과 1 건너뜀 · 법무 8 · smoke 46/46) · 렌더 시험 513 통과(1320초).
 
 ### 마이그레이션 (허가 범위 M1 ~ M7 - 두 파일 · M8은 위)
