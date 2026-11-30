@@ -1,5 +1,5 @@
 import sys; sys.dont_write_bytecode = True  # tools/ 에 __pycache__ 를 남기지 않는다
-"""높이 실측 — README §12의 표(`measure.json`)를 만든다. v1.2.3 · v2.0.0(새 지면 원문 칸 `v2` · 판 이름 v2.0.0)
+"""높이 실측 — README §12의 표(`measure.json`)를 만든다. v1.2.3 · v2.0.0(새 지면 원문 칸 `v2`) · v2.0.1(판 이름 v2.0.1 · 인터뷰 근거 줄 `basis` 따로)
 
 지면을 **실제 틀 그대로** 채워(개발의 `render/slot_fill.py`) Chromium에서 잰다. 규칙 문장이 아니라 이 결과가 원본이다(#5).
 
@@ -280,6 +280,29 @@ GUEST_JS = """() => { const c = document.querySelector('.gb .gc'); const ga = [.
   const h3 = c.getBoundingClientRect().height; ga[2].remove(); const h2 = c.getBoundingClientRect().height; ga[1].remove();
   const h1 = c.getBoundingClientRect().height; return [h1, h2, h3]; }"""
 ROOM = {'setlog.html': '.sl .cols', 'interview.html': '.iv .rounds', 'guest.html': '.gb .gw', 'league-report.html': '.lg2 .sc'}
+# v2.0.1 · 인터뷰 Q4 근거 줄(`.basis[data-optional]`) - 틀 문항(첫 `.q`)에 있다. 값이 없으면 줄째 빠지므로(렌더러 optional)
+# `blockBase`는 **근거 없는** 문항으로 재고, 근거가 있을 때 더해지는 높이를 `basis`에 따로 적는다(README §10-v2.0.1 · §13-3).
+BASIS = ('.iv .q', '.basis', '.basis [data-slot=".basis"]', 60)
+BASIS_NOTE = ('v2.0.1 — Q4 근거 줄(.basis) 높이. 문항 블록 = blockBase(근거 없음) + 근거가 있으면 {h} + Σ(줄 수 − 1) × perLine. '
+              '근거는 AI 30자 상한이라 60자까지 늘 한 줄')
+
+
+def basis(page) -> dict:
+    """v2.0.1 · 인터뷰 근거 줄 - 문항(바닥 글자 '가') 높이를 근거 있음 · 없음으로 재서 차이를 적고, 근거 글자 수 → 줄 수(60자까지)를 본다."""
+    blk, cells_ = BLOCK['interview.html']
+    q, b, slot, mx = BASIS
+    page.goto((PAGES / 'interview.html').as_uri(), wait_until='networkidle')
+    page.evaluate('document.fonts.ready.then(() => true)')
+    with_b, without_b = page.evaluate("""([q, cs, b, slot]) => { const e = document.querySelector(q);
+        cs.forEach(c => e.querySelectorAll(c).forEach(x => x.textContent = '가'));
+        e.querySelector(slot).textContent = '가';
+        const w = e.getBoundingClientRect().height; e.querySelectorAll(b).forEach(x => x.remove());
+        return [w, e.getBoundingClientRect().height]; }""", [q, cells_, b, slot])
+    page.goto((PAGES / 'interview.html').as_uri(), wait_until='networkidle')
+    page.evaluate('document.fonts.ready.then(() => true)')
+    lines = line_table(page, f'{q} {slot}', max_chars=mx)
+    h = round(with_b - without_b, 1)
+    return {'withBasis': h, 'withoutBasis': 0, 'lines': {f'upTo{mx}chars': max(lines['sampledLines'])}, 'note': BASIS_NOTE.format(h=h)}
 
 
 def v2(page) -> dict:
@@ -296,8 +319,12 @@ def v2(page) -> dict:
         page.evaluate('document.fonts.ready.then(() => true)')
         if tpl in BLOCK:
             blk, cells_ = BLOCK[tpl]
-            o['blockBase'] = round(page.evaluate("""([b, cs]) => { const e = document.querySelector(b);
-                cs.forEach(c => e.querySelectorAll(c).forEach(x => x.textContent = '가')); return e.getBoundingClientRect().height; }""", [blk, cells_]), 1)
+            # 근거 줄이 있는 지면(인터뷰)은 근거 칸을 떼고 잰다 - 근거 없는 문항이 바닥(v2.0.1)
+            drop = BASIS[1] if tpl == 'interview.html' else None
+            o['blockBase'] = round(page.evaluate("""([b, cs, drop]) => { const e = document.querySelector(b);
+                cs.forEach(c => e.querySelectorAll(c).forEach(x => x.textContent = '가'));
+                if (drop) e.querySelectorAll(drop).forEach(x => x.remove());
+                return e.getBoundingClientRect().height; }""", [blk, cells_, drop]), 1)
         if tpl == 'guest.html':
             h1, h2, h3 = page.evaluate(GUEST_JS)
             o['card'] = {'oneAnswer': round(h1, 1), 'perAnswer': round(h2 - h1, 1), 'measured1to3': [round(h1, 1), round(h2, 1), round(h3, 1)]}
@@ -306,6 +333,8 @@ def v2(page) -> dict:
                 let lim = 1047; document.querySelectorAll('body > .ab').forEach(e => { const q = e.getBoundingClientRect();
                   if (getComputedStyle(e).bottom !== 'auto' && q.top > r.top && e.textContent.trim() && !e.classList.contains('folio')) lim = Math.min(lim, q.top - 16); });
                 return lim - r.top; }""", ROOM[tpl]), 1)
+        if tpl == 'interview.html':
+            o['basis'] = basis(page)
         out[tpl.replace('.html', '')] = o
     return out
 
@@ -387,14 +416,15 @@ def main() -> int:
         b = p.chromium.launch()
         page = b.new_context(viewport={'width': 794, 'height': 1123}).new_page()
         try:
-            m = {'version': 'v2.0.0', 'conditions': {
+            m = {'version': 'v2.0.1', 'conditions': {
                      'engine': 'Chromium (Playwright) · 794x1123 @96dpi · 글꼴 render/issue/fonts (Pretendard · MaruBuri otf)',
                      'timelineMemo': 'MaruBuri 16.7px / 29px · 폭 545px', 'timelineCaption': 'Pretendard 10.9px / 1.6 · 폭 545px',
                      'timelinePlace': 'Pretendard 11.5px · 폭 68px', 'quoteTurn': 'MaruBuri 12.5px / 1.75 · 폭 446px(홀수 턴) · 404px(짝수 턴)',
                      'quoteContext': 'Pretendard 9.5px / 1.6 · 폭 446px', 'articleStopMemo': 'MaruBuri 15px / 26px · 폭 545px',
                      'articlePhotoMemo': 'Pretendard 10.1px / 1.5 · 폭 = 사진 칸(1장 658 · 2장 320 · 3장 208px)',
                      'samples': '글자 수 칸마다 견본 문장 여러 개의 최대 줄 수(위 덮개). 줄바꿈은 줄 하나로 따로 센다',
-                     'v2': 'v2.0.0 새 지면 원문 칸 — 틀의 견본 항목 글자만 바꿔 잼(README §13-3)'},
+                     'v2': 'v2.0.0 새 지면 원문 칸 — 틀의 견본 항목 글자만 바꿔 잼(README §13-3)',
+                     'v2.0.1': 'v2.0.1 — setlog 열 반복 · one 변형 사진 168px(entryOne 다시 잼) · interview 근거 줄 칸(basis). 나머지 값은 v2.0.0과 같음'},
                  'timeline': timeline(page), 'quotes': quotes(page), 'article': article(page), 'v2': v2(page)}
             m['validation'] = validate(page, m)
         finally:

@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 import fixtures as fx  # noqa: E402
+import heights  # noqa: E402
 import local_volumes as lv  # noqa: E402
 import measured  # noqa: E402
 import participation20 as p20b  # noqa: E402
@@ -79,15 +80,34 @@ class SetlogPage(unittest.TestCase):
         self.assertIn('9월 17일 목요일', r.output_visible_text(html))
         self.assertNotIn('data-variant="one"', html)
 
-    def test_template_defect_columns_are_not_bound_so_render_stops(self):
-        # 틀 결함 ①: `setlog.html` 두 열(`.cl`)에 `payload.columns` 반복 · 묶음이 없다 - 원문이 출력에 실리지 않는다 → 렌더가 멈춘다(조용히 내보내지 않음)
+    def test_v201_columns_repeat_prints_each_persons_entries(self):
+        # v2.0.1(묶음 5.1 · R163-2): `two` · `one` 열 묶음에 `data-repeat="payload.columns"` - 열마다 그 사람의 이름 · 조각 원문이 실린다(누락 0)
         tpl = (ROOT / 'render' / 'issue' / 'pages' / 'setlog.html').read_text(encoding='utf-8')
-        self.assertNotIn('data-repeat="payload.columns"', tpl)
-        for kind in ('both', 'one'):
+        self.assertEqual(tpl.count('data-repeat="payload.columns"'), 2)
+        for kind in ('both', 'one', 'many'):
             comp = comp_of(fx.m20b_scenario('basic', setlog=kind, interview=None))
-            (spec,) = pages(comp, 'setlog')
-            visible = r.output_visible_text(r.fill_page(spec, comp.theme, TEMPLATES))
-            self.assertTrue(p20b.missing_required('setlog', visible, spec.computed['_required']), kind)
+            for spec in pages(comp, 'setlog'):
+                html = r.fill_page(spec, comp.theme, TEMPLATES)
+                visible = r.output_visible_text(html)
+                self.assertEqual(p20b.missing_required('setlog', visible, spec.computed['_required']), [], kind)
+                cols = spec.corner['payload']['columns']
+                self.assertEqual(html.count('class="cl"'), len(cols), kind)
+                self.assertEqual(html.count('class="en"'), sum(len(c['entries']) for c in cols), kind)   # 견본 조각 0
+                for c in cols:
+                    self.assertIn(c['name'], visible)
+
+    def test_v201_one_variant_holds_three_entries_per_page(self):
+        # v2.0.1 `one` 사진 168px - 한쪽만이어도 한 면 3조각 · 한 열 6조각 = 2면(두 변형 같은 규칙)
+        self.assertEqual(heights.setlog_entry_height('가', True), heights.setlog_entry_height('가', False))
+        self.assertLessEqual(3 * heights.setlog_entry_height('가', True), heights.SETLOG_ROOM)
+        self.assertGreater(4 * heights.setlog_entry_height('가', True), heights.SETLOG_ROOM)
+        sc = fx.m20b_scenario('basic', setlog='one', interview=None)
+        sl = next(c for c in sc['corners'] if c['corner_type'] == 'offline_setlog')
+        col = sl['content']['payload']['columns'][0]
+        col['entries'] = [fx._sl_entry(30 + i, t, fx.SETLOG_TEXTS[i]) for i, t in enumerate(['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'])]
+        comp = comp_of(sc)
+        got = [len(s.corner['payload']['columns'][0]['entries']) for s in pages(comp, 'setlog')]
+        self.assertEqual(got, [3, 3])
 
     def test_one_side_is_variant_one(self):
         comp = comp_of(fx.m20b_scenario('basic', setlog='one', interview=None))
@@ -154,12 +174,26 @@ class InterviewPage(unittest.TestCase):
             self.assertEqual(p20b.missing_required('interview', visible, spec.computed['_required']), [])
             self.assertNotIn('의 짐작 의 짐작', visible)
 
-    def test_template_defect_q4_basis_is_not_printed_so_render_stops(self):
-        # 틀 결함 ②: `interview.html` Q4 근거 칸이 견본 세 번째 문항에만 있다(반복은 첫 자식이 틀) → Q4 회차는 멈춘다
-        comp = comp_of(fx.m20b_scenario('basic', setlog=None, interview=1, questions=4))
-        spec = pages(comp, 'interview')[0]
-        visible = r.output_visible_text(r.fill_page(spec, comp.theme, TEMPLATES))
-        self.assertEqual(p20b.missing_required('interview', visible, spec.computed['_required']), ['9월 19일 성수동 기록'])
+    def test_v201_q4_basis_prints_in_any_position_and_fixed_questions_drop_the_line(self):
+        # v2.0.1: 근거 칸은 틀 문항(첫 `.q`)에 있다 - Q4가 몇째 문항이든 근거가 실리고, 고정 풀 문항은 값이 비어 줄째 빠진다
+        for refs in ([('q1', 'q2', 'q3', 'q4')], [('q4', 'q1')], [('q2', 'q4')]):
+            comp = comp_of(fx.m20b_scenario('basic', setlog=None, interview=1, refs_by_round=refs))
+            spec = pages(comp, 'interview')[0]
+            html = r.fill_page(spec, comp.theme, TEMPLATES)
+            visible = r.output_visible_text(html)
+            self.assertEqual(p20b.missing_required('interview', visible, spec.computed['_required']), [], refs)
+            self.assertEqual(visible.count('9월 19일 성수동 기록'), 1, refs)
+            self.assertEqual(visible.count('AI 질문 · 그 주의 일에서'), 1, refs)   # 근거 줄은 Q4 하나만 - 풀 문항은 줄째 빠짐
+            self.assertNotIn('9월 셋째 주 첫 캠핑', visible)                      # 틀 견본 근거 0
+
+    def test_v201_f4_height_adds_basis_only_when_present(self):
+        plain = heights.interview_question_height('가', [('가', '가')])
+        self.assertEqual(heights.interview_question_height('가', [('가', '가')], None), plain)
+        self.assertEqual(heights.interview_question_height('가', [('가', '가')], ''), plain)
+        with_b = heights.interview_question_height('가', [('가', '가')], '9월 19일 성수동 기록')
+        self.assertEqual(with_b, heights.ceil_px(heights.INTERVIEW['blockBase'] + heights.INTERVIEW['basis']['withBasis']))
+        self.assertGreater(with_b, plain)
+        self.assertEqual(heights.INTERVIEW['basis']['withoutBasis'], 0)
 
     def test_overflow_drops_later_rounds_whole_and_notes(self):
         comp = comp_of(fx.m20b_scenario('basic', setlog=None, interview=3))
@@ -188,13 +222,15 @@ class InterviewPage(unittest.TestCase):
         self.assertIn('다음 호에서', ' '.join(p20b.output_violations('setlog', '다음 호에서 만나요', [])))
 
     def test_build_pages_stops_on_missing_originals(self):
+        # 원문 누락 검사는 그대로 둔다 - 열 반복이 없는 틀(v2.0.0 결함 모양)을 주면 여전히 멈춘다
         import tempfile
         comp = comp_of(fx.m20b_scenario('basic', setlog='both', interview=None))
+        broken = {**TEMPLATES, 'setlog': TEMPLATES['setlog'].replace(' data-repeat="payload.columns"', '')}
         with tempfile.TemporaryDirectory() as d:
             work = Path(d)
             r.prepare_work(work)
             with self.assertRaises(r.StopError) as cm:
-                r.build_pages(comp, TEMPLATES, work, fx.ISSUE_ROW, lambda dest: fx.png(4, 4))
+                r.build_pages(comp, broken, work, fx.ISSUE_ROW, lambda dest: fx.png(4, 4))
         self.assertIn('원문 · 근거', str(cm.exception))
         self.assertNotIn(fx.SETLOG_TEXTS[0], str(cm.exception))   # 원문은 오류 문장에 쓰지 않는다
 

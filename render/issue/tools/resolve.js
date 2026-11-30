@@ -16,18 +16,30 @@ window.__resolve = (cfg) => {
     list.forEach(e => { if (e !== keep) e.remove(); });
   });
 
-  // 2. repeat — 첫 자식이 틀, 나머지 견본은 지우고 n개로 전개
-  document.querySelectorAll("[data-repeat]").forEach(box => {
+  // 2. repeat — 첫 자식이 틀, 나머지 견본은 지우고 n개로 전개.
+  //    v2.0.1 — **겹친 반복**(columns > entries · rounds > questions > answers)도 펼친다: 바깥부터 하나씩 처리하고,
+  //    복제로 새로 생긴 안쪽 반복을 다시 찾는다(처리한 상자는 표시했다가 끝에 지운다). 렌더러가 하는 순서와 같다
+  const doneMark = "data-rx";
+  let box;
+  while ((box = document.querySelector(`[data-repeat]:not([${doneMark}])`))) {
+    box.setAttribute(doneMark, "");
     const path = box.dataset.repeat;
-    if ((cfg.keep || []).includes(path)) return;   // 미리보기 — 견본 항목을 그대로 둔다(달력처럼 견본이 곧 정답인 칸)
+    if ((cfg.keep || []).includes(path)) continue;   // 미리보기 — 견본 항목을 그대로 둔다(달력처럼 견본이 곧 정답인 칸)
     const n = cfg.repeat?.[path] ?? cfg.repeat?.["*"] ?? 3;
     const tpl = box.firstElementChild;
-    if (!tpl) return;
+    if (!tpl) continue;
     while (box.children.length > 1) box.lastElementChild.remove();
     // v2.0.0 — 빈 배열(0개): 항목 틀까지 지운다 → 둘러싼 data-optional이 비어 상자째 빠진다
-    if (n === 0) { tpl.querySelectorAll("[data-slot]").forEach(e => e.textContent = ""); tpl.textContent = ""; return; }
+    if (n === 0) { tpl.querySelectorAll("[data-slot]").forEach(e => e.textContent = ""); tpl.textContent = ""; continue; }
     for (let i = 1; i < n; i++) box.appendChild(tpl.cloneNode(true));
-  });
+  }
+  document.querySelectorAll(`[${doneMark}]`).forEach(e => e.removeAttribute(doneMark));
+
+  // 2a. empty — v2.0.1 · 항목마다 값 유무가 다른 칸을 미리보기에서 흉내 낸다(선택자 안 슬롯 글자를 비움 → 아래 optional이 줄째 지운다).
+  //     예: 인터뷰 Q4 근거 ".q:nth-child(-n+2) .basis". 렌더러는 데이터대로 비운다
+  (cfg.empty || []).forEach(sel => document.querySelectorAll(sel).forEach(el => {
+    (el.hasAttribute("data-slot") ? [el] : [...el.querySelectorAll("[data-slot]")]).forEach(s => { s.textContent = ""; });
+  }));
 
   // 2b. if — 참인 가지만 남긴다. cfg.ifs 에 없으면 지운다
   document.querySelectorAll("[data-if]").forEach(el => {

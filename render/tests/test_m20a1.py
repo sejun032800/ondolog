@@ -425,18 +425,23 @@ class InterviewSamplePool(unittest.TestCase):
     def test_pool_has_60(self):
         self.assertEqual(len(interview_pool()), 60)
 
-    def test_sample_fixed_questions_come_from_the_pool(self):
+    def test_sample_questions_by_position_q1_q2_pool_q3_ai_haeyo_40_not_by_basis_cell(self):
+        # v2.0.1 규칙: 견본 문항은 **자리로** 가른다 - 첫째 · 둘째 = 고정 풀 문항(풀 문장 그대로), 셋째 = AI 질문 예시(해요체 · 40자 이내).
+        # 근거 칸(`.basis`) 유무로 가르지 않는다 - 틀 문항(첫 `.q`)에도 근거 칸 · 견본 값이 있다(값이 없으면 줄째 빠지는 칸 · 렌더러가 데이터대로 비움).
         from bs4 import BeautifulSoup
         soup = BeautifulSoup((ROOT / 'render' / 'issue' / 'pages' / 'interview.html').read_text(encoding='utf-8'), 'html.parser')
-        fixed = []
-        for q in soup.select('.q'):
-            if q.select_one('.basis'):   # Q4 = AI 질문(그 주의 일에서) - 풀 질문이 아니다
-                continue
-            fixed.append(q.select_one('.qt').get_text(strip=True))
-        self.assertIn('가장 좋아하는 계절은 언제예요?', fixed)        # interview.html:36 - 풀 T03(R158-8 ③ · PE 확인)
-        self.assertIn('요즘 가장 자주 가는 장소는 어디예요?', fixed)   # interview.html:43 - 풀 O17(R159)
-        self.assertNotIn('혼자 있고 싶을 때 주로 어디로 가요?', fixed)
+        qs = soup.select('.q')
+        self.assertEqual(len(qs), 3)
+        texts = [q.select_one('.qt').get_text(strip=True) for q in qs]
+        fixed, ai = texts[:2], texts[2]
+        self.assertEqual(fixed, ['가장 좋아하는 계절은 언제예요?', '요즘 가장 자주 가는 장소는 어디예요?'])   # 풀 T03 · O17(R158-8 ③ · R159)
         self.assertEqual({t for t in fixed if t not in interview_pool()}, set())   # 풀 밖 견본 0 - 예외 없음
+        self.assertNotIn(ai, interview_pool())
+        self.assertRegex(ai, r'(요|까)\?$')                    # 해요체 물음
+        self.assertLessEqual(len(ai), 40)                       # Q4 질문 40자(R157-9)
+        self.assertTrue(qs[2].select_one('.basis [data-slot=".basis"]').get_text(strip=True))   # AI 예시는 근거 값이 있다
+        self.assertIsNotNone(qs[0].select_one('.basis[data-optional]'))                       # 틀 문항의 근거 칸은 선택 칸
+        self.assertNotIn('혼자 있고 싶을 때 주로 어디로 가요?', texts)
 
     def test_contract_sample_questions_come_from_the_pool(self):
         import json

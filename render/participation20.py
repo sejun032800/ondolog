@@ -19,9 +19,9 @@
 - F4: 문항 열쇠 `iv:{회차}:{문항}`. 회차 이름 줄 · 회차 사이 간격은 틀 CSS 값(`ROUND_LABEL_PX` · `ROUND_GAP_PX`).
 
 **실린 것 확인(`missing_required`)**: 채운 출력에 실려야 할 원문(조각 문장 · 답 · 짐작)과 Q4 근거 줄이 모두 보이는지 본다. 하나라도 없으면 렌더가 멈춘다
-(`render_issue.build_pages`) - 틀이 칸을 묶지 못해 원문이 조용히 빠진 지면이 나가지 않게. 2.0-B에서 찾은 틀 결함 둘(디자인 묶음 6 · ⑨ PM):
-  ① `setlog.html` 두 열(`.cl`)에 `payload.columns` 반복 · 묶음이 없다 - 열마다 다른 사람을 넣을 길이 없다 → 각자의 하루는 지금 멈춘다.
-  ② `interview.html` Q4 근거 칸(`.basis`)이 견본 세 번째 문항에만 있다(반복은 첫 자식이 틀) → Q4가 있는 회차는 지금 멈춘다(Q4는 실측 전이라 회차는 3문항).
+(`render_issue.build_pages`) - 틀이 칸을 묶지 못해 원문이 조용히 빠진 지면이 나가지 않게. 2.0-B에서 찾은 틀 결함 둘은 디자인 v2.0.1(묶음 5.1 · R163-2)이 고쳤다:
+  ① `setlog.html` `two` · `one` 열 묶음에 `data-repeat="payload.columns"`(첫 `.cl`이 틀) - 열마다 그 사람의 조각.
+  ② `interview.html` 틀 문항(첫 `.q`)에 Q4 근거 칸(`.basis[data-optional]`) - 값이 없으면 줄째 빠진다. F4 높이에 근거 줄(`measure.json` `v2.interview.basis`)을 문항마다(있을 때만) 더한다.
 """
 
 from __future__ import annotations
@@ -190,7 +190,7 @@ class InterviewPages:
             for qi, q in enumerate(as_list(r.get('questions'))):
                 q = as_dict(q)
                 ans = [as_dict(a) for a in as_list(q.get('answers'))][:2]
-                h = measured.bump(f'iv:{ri}:{qi}', heights.interview_question_height(q.get('text'), [(a.get('own'), a.get('predicted')) for a in ans]))
+                h = measured.bump(f'iv:{ri}:{qi}', heights.interview_question_height(q.get('text'), [(a.get('own'), a.get('predicted')) for a in ans], q.get('basis')))
                 qs.append({'ri': ri, 'qi': qi, 'q': q, 'answers': ans, 'h': h})
             out.append({'ri': ri, 'label': r.get('label'), 'qs': qs})
         return out

@@ -11,6 +11,35 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
+## `2.0-B 5.1` 디자인 v2.0.1 반입 - 각자의 하루 열 반복 · 우리 사이 Q4 근거 · `measure.py` 근거 줄 분리 (메인 세션, 2026-11-30, 위임 `phase-7/m20-b51-dispatch-design-v2_0_1-import.md` · ROADMAP r163 R163-2 · R163-9 · R151-3) (미커밋)
+
+시작 확인: ROADMAP `DOC_REVISION: 2026-11-30-r163` · 2.0-B 2차 커밋 `2f01db3`("test(2.0-B): remote interview RLS check script") - 통과. LLM 0 · 원격 0 · 마이그레이션 0 · 앱 0 · 새 패키지 0 · 커밋 0.
+
+### 반입(R151-3)
+- 풀기 전 ` D` 0 · 압축은 저장소 밖(scratchpad)에 풂 · 목록 5 = 위임과 같음(`pages/setlog.html` · `pages/interview.html` · `measure.json` · `tools/resolve.js` · `README.md`).
+- 저장소 쪽 변경(v2.0.0 압축 ↔ HEAD): `interview.html` 견본 질문 2줄(r159 T03 · O17 - 압축본에 같은 문장) · `measure.json` 렌더 PC 재측정판(2.0-D) 둘뿐 → 사라지는 것 0. 틀 4파일은 압축본 바이트 그대로 덮음(cmp 같음). 다른 26지면 틀 0 · 지운 파일 0 · zip 커밋 0(`.gitignore:61`).
+- `measure.json`은 압축본(디자인 환경)을 쓰지 않고 고친 `measure.py`로 렌더 PC에서 다시 잼(아래).
+
+### `measure.py`(이 위임에서 허가)
+- 판 이름 `v2.0.1` · `conditions['v2.0.1']` 줄 · 인터뷰 `blockBase`는 근거 칸을 떼고 잼 · `basis`(근거 있음 − 없음 · 60자 줄 수) 새 칸 - `render/issue/tools/measure.py:285` `BASIS` · `:290` `basis()` · `:323` · `:337` · `:419`.
+- 렌더 PC 두 번 바이트 같음(73초/회) · 직전 렌더 PC판 대비 바뀐 값 = 판 이름 · `conditions.v2.0.1` · `setlog.entryOne`(base 293.0 → 221.0) · `interview.basis` 넷(그 밖 0).
+- 디자인판 대비: `entryOne.base` 218.0 ↔ 221.0(+3) · `basis.withBasis` 23.8 ↔ 24.8(+1) · `blockBase` 135.9 ↔ 133.9(렌더 PC판 그대로). v1 표 · v2 다른 칸의 환경 차이는 2.0-D 때부터 있던 것(렌더 PC 값이 원본 - 이번에 바뀐 것 0).
+
+### 렌더러
+- 각자의 하루: 렌더러는 이미 `payload.columns[]{name, entries[]}`를 넘김 - 틀의 열 반복으로 누락 0(코드 변경 0).
+- 우리 사이: 근거 칸 값은 이미 `basis`로 넘김 · **F4 높이에 근거 줄을 문항마다(있을 때만) 더함** `render/heights.py:208` · `render/participation20.py:193`. 머리말 틀 결함 설명을 v2.0.1로.
+- 시험: `test_m20b` v201 4(열 반복 원문 누락 0 · one 한 면 3조각 = 2면 · Q4 근거 어느 자리든 · F4 근거 높이) + 누락 검사 시험은 결함 틀(반복 뺀 사본)로 그대로 · `test_m20a1.InterviewSamplePool` 견본 문항 자리 규칙(1 · 2 = 풀 · 3 = AI 해요체 40자 · 근거 칸 유무로 가르지 않음). fixture `refs_by_round` · 견본 권 `vol9f-m20b-q4`.
+
+### 견본 렌더 (로컬 · 합성 · 저장소 밖)
+- 통과 4: vol9a(양쪽 3+3 · 인터뷰 3회차 중 2회차) · vol9b(한쪽만 one · Q4 4문항) · vol9d(둘 다 없음) · vol9f(Q4 첫째 · 둘째) - 넘침 · 잘림 · 사실 어긋남 · 판면 밖 0 · 디자인 감사 같음.
+- **멈춤 2: vol9c(7건 넘는 날) · vol9e(36쪽 넘음) - 발행 노트(3쪽) 겹침**. 셋로그 · 인터뷰 면은 문제 0. 노트 목록 줄이 많아(9c: 싣지 않은 것 7 + 빠진 코너 1 · 9e: 13 + 1) 재료 표 9줄(grid)과 한 면에 못 들어감 - 1차 때는 셋로그 결함에서 먼저 멈춰 가려져 있었다. 노트 문구 합치기 · 노트 틀 = 범위 밖 → PM.
+
+### 검증
+- 렌더 시험 515(1611초) - 513 통과 · 2 실패(`test_d2_env_unnamed.MeasureEnv` 둘 - 표를 다시 잰 뒤 환경 기록을 다시 쓰지 않음) → `measure_env.write_env`로 `render/issue/measure.env.json` 다시 씀(OS · Chromium · 글꼴 같음 - 표 해시 · note만) → 그 파일 7 통과. 전체 재실행은 하지 않음.
+- jest 146 / 2588 · `npm run gate` 1회 녹색 237.1초(Vitest 1300 · 1 건너뜀 · 법무 8 · smoke 통과).
+- 회귀: 로컬 권 16(시드 · 2.0 견본) 채운 HTML = HEAD와 바이트 같음, 다른 곳은 셋로그 · 인터뷰 면과 판권 `조판` 칸("틀 v2.0.0" → "틀 v2.0.1" - 판 이름에서 옴)뿐.
+- `measure.json` 두 번 같음 · 환경 경고 0 · 남은 임시 폴더 · `__pycache__` · `_preview` · `_measure.html` · worktree 0.
+
 ## `2.0-B` 참여형 - 각자의 하루(셋로그) · 우리 사이(인터뷰) · 앱 입력 화면 · 새 표 + RLS · 부속 enum 정리 (메인 세션, 2026-11-30, 위임문 `phase-7/m20-b-dispatch-participation.md` · ROADMAP r162 R162-5 · R162-7 · MASTER r87) - ⓪ ~ ⑥ 완료 · 1차 커밋 `87f6490` · **r163 승인분(M8 등) 반영 · db push 전 멈춤** (M8 이후 미커밋)
 
 시작 확인: ROADMAP `DOC_REVISION: 2026-11-29-r162` · MASTER `2026-11-29-r87` · A2 2차 커밋 `75f4497`("2.0-A2 league v0") - 통과. LLM 실제 호출 0 · 원격 읽기 · 쓰기 0 · db push · 함수 배포 0 · 새 패키지 0 · 설정 파일 0 · `demo_responses` 0 · R34-3 함수 호출 0 · 디자인 틀(`render/issue/`) 0 · 커밋 0.

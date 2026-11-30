@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="../themes/ondol.css">
 </head>
 <!-- v2.0.0 · 각자의 하루(offline_setlog) 1~2면 — 데이트가 없던 날, 두 사람 각자의 하루를 나란히. MASTER 17-7 · 기획서 2절 7 · 계약 contracts/offline_setlog.json
-     한 사람 = 한 열(columns[0] 왼쪽 · [1] 오른쪽). 한 조각 = 시각 + 사진 + 한 문장(**원문 · 자르지 않음** R29-3 · 마루부리 진묵).
+     v2.0.1 — 열 묶음(.cols)에 반복 payload.columns — 첫 .cl이 틀, 나머지는 견본(README §2 반복 규칙). 열 안 슬롯은 계약 그대로 columns[]{name, entries[]{time, photo.path, text}}.
+     한 사람 = 한 열(columns[0] 왼쪽 · [1] 오른쪽). 한 열 최대 조각 6(2면 × 3). 한 조각 = 시각 + 사진 + 한 문장(**원문 · 자르지 않음** R29-3 · 마루부리 진묵).
      변형: 두 사람 다 있으면 two · 한쪽만 있으면 one(한 열을 가운데 넓게 — 비어 있는 쪽 열은 그리지 않는다 · 17-7).
      넘치면 조각(entries · repeat 블록)째 다음 면으로 되받기(R152-2) → 최대 2면. AI는 배치만(사진 설명 0 · 17-7) -->
 <body class="sl">
@@ -32,7 +33,7 @@
   </div>
 
   <div class="ab col" style="top:262px">
-    <div data-variant="two" class="cols">
+    <div data-variant="two" class="cols" data-repeat="payload.columns">
       <div class="cl">
         <span class="who" data-slot=".name">세준</span>
         <div class="es" data-repeat=".entries">
@@ -50,7 +51,7 @@
         </div>
       </div>
     </div>
-    <div data-variant="one" class="cols one">
+    <div data-variant="one" class="cols one" data-repeat="payload.columns">
       <div class="cl">
         <span class="who" data-slot=".name">세준</span>
         <div class="es" data-repeat=".entries">
@@ -72,7 +73,8 @@
     .sl .en{padding:16px 0 4px}
     .sl .tm{display:block;font-size:10.7px;letter-spacing:.12em;color:var(--acc);font-feature-settings:"tnum" 1}
     .sl .sp{margin-top:8px;height:168px}
-    .sl .one .sp{height:240px}
+    /* v2.0.1 — 한 열(one)도 사진 높이를 두 열과 같게(168px): 한 면 3조각 · 한 열 6조각 = 2면 규칙을 두 변형이 같이 지킨다(전에는 240px로 한 면 2조각) */
+    .sl .one .sp{height:168px}
     .sl .tx{margin:10px 0 0;font-family:MaruBuri,serif;font-weight:300;font-size:14px;line-height:1.6;color:var(--ink)}
   </style>
   <div class="ab folio" style="left:var(--mX)" data-slot="@page">1 2</div>

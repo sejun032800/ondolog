@@ -66,6 +66,7 @@ VOLUMES = [
     ('vol9c-m20b-many', lambda: fx.m20b_scenario('night', setlog='many', interview=None)),        # 7건 넘는 날(엔진 6 + 지면 되받기) · 인터뷰 빠짐
     ('vol9d-m20b-none', lambda: fx.m20b_scenario('ondol', setlog=None, interview=None)),          # 둘 다 없음 → 두 코너 빠짐 + 발행 노트 두 줄
     ('vol9e-m20b-over36', lambda: fx.m20b_over36_scenario('basic')),                               # 36쪽 넘음 → 줄이는 순서 ③ ④ ⑤ ⑥
+    ('vol9f-m20b-q4', lambda: fx.m20b_scenario('lovely', setlog='both', interview=2, refs_by_round=[('q4', 'q1'), ('q2', 'q4')])),  # v2.0.1 Q4 근거 - 첫째 · 둘째 문항
 ]
 FAIL_VOLUME = ('vol3-fail', lambda: fx.long_original_scenario('ondol', with_overlong=True))
 MATERIALS = {'messages': 120, 'photos': 20, 'dates': 3, 'memos': 4}

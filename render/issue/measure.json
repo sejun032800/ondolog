@@ -1,5 +1,5 @@
 {
- "version": "v2.0.0",
+ "version": "v2.0.1",
  "conditions": {
   "engine": "Chromium (Playwright) · 794x1123 @96dpi · 글꼴 render/issue/fonts (Pretendard · MaruBuri otf)",
   "timelineMemo": "MaruBuri 16.7px / 29px · 폭 545px",
@@ -10,7 +10,8 @@
   "articleStopMemo": "MaruBuri 15px / 26px · 폭 545px",
   "articlePhotoMemo": "Pretendard 10.1px / 1.5 · 폭 = 사진 칸(1장 658 · 2장 320 · 3장 208px)",
   "samples": "글자 수 칸마다 견본 문장 여러 개의 최대 줄 수(위 덮개). 줄바꿈은 줄 하나로 따로 센다",
-  "v2": "v2.0.0 새 지면 원문 칸 — 틀의 견본 항목 글자만 바꿔 잼(README §13-3)"
+  "v2": "v2.0.0 새 지면 원문 칸 — 틀의 견본 항목 글자만 바꿔 잼(README §13-3)",
+  "v2.0.1": "v2.0.1 — setlog 열 반복 · one 변형 사진 168px(entryOne 다시 잼) · interview 근거 줄 칸(basis). 나머지 값은 v2.0.0과 같음"
  },
  "timeline": {
   "capacity": 953,
@@ -2438,14 +2439,14 @@
     ]
    },
    "entryOne": {
-    "base": 293.0,
+    "base": 221.0,
     "perLine": 22.4,
     "straight": true,
     "measured1to4": [
-     315.4,
-     337.8,
-     360.2,
-     382.6
+     243.4,
+     265.8,
+     288.2,
+     310.6
     ]
    },
    "blockBase": 243.4,
@@ -2786,7 +2787,15 @@
     ]
    },
    "blockBase": 133.9,
-   "room": 815
+   "room": 815,
+   "basis": {
+    "withBasis": 24.8,
+    "withoutBasis": 0,
+    "lines": {
+     "upTo60chars": 1
+    },
+    "note": "v2.0.1 — Q4 근거 줄(.basis) 높이. 문항 블록 = blockBase(근거 없음) + 근거가 있으면 24.8 + Σ(줄 수 − 1) × perLine. 근거는 AI 30자 상한이라 60자까지 늘 한 줄"
+   }
   },
   "guest": {
    "answerLines": {

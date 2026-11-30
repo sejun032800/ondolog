@@ -670,15 +670,17 @@ def setlog_content(kind: str = 'both') -> dict:
             'payload': {'day': '2026-09-17', 'dayText': '9월 17일 목요일', 'columns': cols, 'overlap': ov, 'overlapLine': line, 'notShown': not_shown}}
 
 
-def interview_content(rounds: int = 3, questions: int = 3, carried_first: bool = False) -> dict:
-    """공개된 회차 n개(한쪽만 답한 회차는 엔진이 이미 뺐다) · 문항마다 두 사람의 답 + 내가 짐작한 상대의 답(저장 뜻)."""
+def interview_content(rounds: int = 3, questions: int = 3, carried_first: bool = False, refs_by_round: Optional[list] = None) -> dict:
+    """공개된 회차 n개(한쪽만 답한 회차는 엔진이 이미 뺐다) · 문항마다 두 사람의 답 + 내가 짐작한 상대의 답(저장 뜻).
+    `refs_by_round` - 회차마다 실을 문항(예: [('q4', 'q1'), ('q2', 'q4')]) - 둘 다 답한 문항만 남아 Q4가 첫째 · 둘째 자리에 오는 경우(v2.0.1 근거 칸 견본)."""
     starts = ['2026-08-24', '2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', '2026-08-31'][:rounds]
     labels = {'2026-08-24': '8월 4주차', '2026-08-31': '9월 1주차', '2026-09-07': '9월 2주차', '2026-09-14': '9월 3주차', '2026-09-21': '9월 4주차', '2026-09-28': '10월 1주차'}
     out = []
     for ri, s in enumerate(sorted(starts)):
         qs = []
-        for qi in range(questions):
-            ref = f'q{qi + 1}'
+        refs = refs_by_round[ri] if refs_by_round else [f'q{k + 1}' for k in range(questions)]
+        for ref in refs:
+            qi = int(ref[1]) - 1
             qs.append({'ref': ref, 'text': IV_QUESTIONS[qi], 'basis': '9월 19일 성수동 기록' if ref == 'q4' else None,
                        'answers': [{'name': A, 'own': f'가을. 아침 공기가 차가워지는 게 좋아({ri}{qi})', 'predicted': '여름' if qi != 1 else None},
                                    {'name': B, 'own': f'여름({ri}{qi})', 'predicted': '가을'}]})
@@ -687,7 +689,7 @@ def interview_content(rounds: int = 3, questions: int = 3, carried_first: bool =
 
 
 def m20b_scenario(theme: str = 'basic', setlog: Optional[str] = 'both', interview: Optional[int] = 3, questions: int = 3, base: str = 'photo',
-                  league: Optional[str] = None) -> dict:
+                  league: Optional[str] = None, refs_by_round: Optional[list] = None) -> dict:
     """2.0-B 권 - m20 권을 **새 모양**(부속 제 행 · R158-6)으로 + 각자의 하루 · 우리 사이(없으면 skipped 행) · 발행 노트 2.0-B 재료."""
     sc = m20_scenario(theme, league=league)
     rows = sc['corners']
@@ -697,7 +699,7 @@ def m20b_scenario(theme: str = 'basic', setlog: Optional[str] = 'both', intervie
     app = next(r for r in rows if r['corner_type'] == 'appendix')
     p = app['content']['payload']
     sl = setlog_content(setlog) if setlog else None
-    iv = interview_content(interview, questions) if interview else None
+    iv = interview_content(interview, questions, refs_by_round=refs_by_round) if interview else None
     p['noteMaterials']['setlog'] = {'entries': 9 if setlog == 'many' else (6 if setlog == 'both' else (2 if setlog else 0)), 'days': 3 if setlog else 0,
                                     'shown': sum(len(c['entries']) for c in sl['payload']['columns']) if sl else 0}
     p['noteMaterials']['interview'] = {'monthRounds': (interview or 0) + 1, 'openedInMonth': interview or 0, 'printed': interview or 0, 'carriedIn': 0}

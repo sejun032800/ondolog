@@ -205,10 +205,13 @@ IV_OWN = {'chars': INTERVIEW['ownLines']['chars'], 'lines': INTERVIEW['ownLines'
 IV_PREDICTED = {'chars': INTERVIEW['predictedLines']['chars'], 'lines': INTERVIEW['predictedLines'][P20B_LINE_COLUMN]}
 
 
-def interview_question_height(question: Any, answers: list) -> int:
-    """문항 하나 = blockBase + (질문 줄 − 1) x 19.5 + 두 사람 중 큰 쪽[(답 줄 − 1) x 23.2 + (짐작 줄 − 1) x 19.2](README §13-3).
+def interview_question_height(question: Any, answers: list, basis: Any = None) -> int:
+    """문항 하나 = blockBase(근거 없음) + (질문 줄 − 1) x 19.5 + 두 사람 중 큰 쪽[(답 줄 − 1) x 23.2 + (짐작 줄 − 1) x 19.2]
+    + 근거 줄(Q4 근거가 있을 때만 `basis.withBasis` · 60자까지 늘 한 줄 - README §10-v2.0.1 · §13-3).
     `answers` = [(답, 짐작)] - 짐작이 없어도 한 줄로 센다(크게 잡는 쪽)."""
     h = INTERVIEW['blockBase'] + INTERVIEW['question']['perLine'] * (table_lines(IV_QUESTION, question) - 1)
+    if isinstance(basis, str) and basis.strip():
+        h += INTERVIEW['basis']['withBasis']
     extra = 0.0
     for own, predicted in answers:
         extra = max(extra, INTERVIEW['own']['perLine'] * (table_lines(IV_OWN, own) - 1)
