@@ -104,6 +104,7 @@ class LeaguePages:
         self.c = league_content(b)
         self.p = as_dict(self.c.get('payload'))
         self.dropped: list = []
+        self.changes = 0        # 변동 해설 항목 수(content의 statChanges)
 
     def ready(self) -> bool:
         return bool(self.p)
@@ -134,6 +135,7 @@ class LeaguePages:
                      for r in as_list(p.get('statBreakdown')) if isinstance(r, dict)]
         views = [change_view(c, i) for i, c in enumerate(as_list(p.get('statChanges'))) if isinstance(c, dict)]
         kept, self.dropped = fit_changes(views)
+        self.changes = len(views)
         for v in kept:
             b.say('ondolog', 'league', 'league_monthly.statChanges.explanation', v.get('explanation'))
         report = {'header': header, 'payload': {'season': {'label': season.get('label')},
@@ -142,9 +144,12 @@ class LeaguePages:
         return [self.PageSpec('league-board', board, {'page': '별지 1', 'templateText': board_fix}, {}, LEAGUE_TYPE),
                 self.PageSpec('league-report', report, {'page': '별지 2'}, {}, LEAGUE_TYPE)]
 
-    def not_used_lines(self) -> list:
-        """F4 - 해설 면에 들어가지 않아 뺀 변동 항목(뒤에서부터)."""
-        return [f"연애리그 변동 해설 {v.get('statLabel')} — 별지 해설 면에 들어가지 않아 뺐습니다" for v in self.dropped]
+    def not_used_line(self) -> list:
+        """R165-1 - 코너마다 한 줄: "연애리그 — 변동 해설 6개 중 4개 실음"(F4 - 해설 면에 들어가지 않아 뒤에서부터 뺀 항목이 있을 때만).
+        항목마다 한 줄씩 쓰던 줄은 지웠다."""
+        if not self.dropped:
+            return []
+        return [f'{LEAGUE_LABELS[0]} — 변동 해설 {self.changes}개 중 {self.changes - len(self.dropped)}개 실음']
 
 
 def note_row(appendix_payload: dict, league_ready: bool) -> list:

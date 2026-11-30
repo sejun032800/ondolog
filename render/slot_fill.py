@@ -312,6 +312,11 @@ class SlotFiller:
             empty += e
         if not items:
             empty += template_slots  # 항목이 없는 반복은 그 안의 슬롯이 전부 빈 것으로 센다(optional 판정용)
+            if template_slots == 0:
+                # R165-2 - 값이 글자 하나인 배열(`@note.notUsed` · `@note.emptyCorners`)은 틀 요소 글자가 곧 슬롯이다 - 항목이 없으면
+                # 빈 슬롯 하나로 센다. 그래야 바깥 `data-optional`(목록 제목 포함)이 줄째 빠진다(빈 자리 문구 0). 디자인 `resolve.js`는
+                # 이 경우를 판정하지 않는다(미리 보기 차이 - HANDOFF 묶음 6 모음)
+                empty += 1
         return filled, empty
 
     # -- variant ------------------------------------------------------------------

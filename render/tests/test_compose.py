@@ -17,7 +17,7 @@ import fixtures as fx  # noqa: E402
 import heights  # noqa: E402
 import render_issue as r  # noqa: E402
 from compose import (  # noqa: E402
-    ComposeError, PageSpec, _Builder, choose_variant, compose_issue, count_sentences, split_headline, split_timeline, stop_height,
+    CORNER_LABELS, ComposeError, PageSpec, _Builder, choose_variant, compose_issue, count_sentences, split_headline, split_timeline, stop_height,
 )
 
 NAMES = [fx.A, fx.B]
@@ -371,7 +371,7 @@ class Lead(unittest.TestCase):
         comp = compose({'theme': 'basic', 'corners': [fx.corner_row('date_archive', fx.date_archive([art]))]})
         self.assertEqual(len(page(comp, 'da-places').computed['da']['places']), 8)
         notes = page(comp, 'note').computed['note']['notUsed']
-        self.assertTrue(any(n.startswith('장소 4곳') for n in notes), notes)
+        self.assertIn('장소 4곳', next(x for x in notes if x.startswith('데이트 아카이브 — 싣지 않은 ')))   # R165-1 - 데이트 아카이브 줄의 한 종류
 
 
 class Sentences(unittest.TestCase):
@@ -441,15 +441,18 @@ class Note(unittest.TestCase):
 
     def test_not_used_lists_what_the_layout_left_out(self):
         notes = page(compose(fx.photo_scenario(), {'messages': 120, 'photos': 20, 'dates': 3, 'memos': 4}), 'note').computed['note']['notUsed']
-        self.assertIn('사진 1장 — 한 구간에 3장까지 싣습니다', notes)         # 연남동 카페 4장 중 1장
-        self.assertNotIn('메모 1개 — 대표가 아닌 기사에는 개수만 적습니다', notes)   # R48-3 ② - 그 메모는 사진 아래에 실렸다
+        line = next(x for x in notes if x.startswith('데이트 아카이브 — 싣지 않은 '))
+        self.assertRegex(line, r' · 사진 \d+장')                         # 연남동 카페 4장 중 1장 등 - 숫자만(R165-1)
+        self.assertIn(' · 메모 1개', line)                                 # 숫자만 남는다(전 "메모 1개 — 대표가 아닌 기사에는 …" 줄의 그 1개)
+        self.assertFalse([x for x in notes if '까지' in x])                # 정책 설명 줄 0(R165-1)
         self.assertFalse([x for x in notes if '근거 사진' in x])                      # R51-3 - 덜 실은 것이 아니다
 
     def test_nothing_left_out_says_so(self):
         art = fx.article('2026-09-12', '제목', '연남동', [fx.stop(0, '10:00', 'A', [fx.photo('a')], [fx.memo('메모')], None)], featured=True)
         comp = compose({'theme': 'basic', 'corners': [fx.corner_row('date_archive', fx.date_archive([art]))]})
-        self.assertEqual(page(comp, 'note').computed['note']['notUsed'], ['모두 실었습니다'])
-        self.assertEqual(page(comp, 'note').computed['note']['emptyCorners'], ['이번 호에는 없습니다'])
+        # R165-2 - 목록이 비면 제목째 빠진다 - 빈 자리 문구("모두 실었습니다" · "이번 호에는 없습니다") 0
+        self.assertEqual(page(comp, 'note').computed['note']['notUsed'], [])
+        self.assertEqual(page(comp, 'note').computed['note']['emptyCorners'], [])
 
     def test_empty_corners_say_why_in_plain_words(self):
         empty = page(compose(fx.skipped_scenario()), 'note').computed['note']['emptyCorners']
@@ -462,6 +465,8 @@ class Note(unittest.TestCase):
         # 평가어가 들어가지 않는다(CORNER_LAYOUT §3-0) - 노트가 만드는 모든 글을 훑는다
         note = page(compose(fx.photo_scenario(), {'messages': 120, 'photos': 20, 'dates': 3, 'memos': 4}), 'note').computed['note']
         text = ' '.join(note['notUsed'] + note['emptyCorners'])
+        for label in CORNER_LABELS.values():   # R165-1 - 코너 이름("다정한 말들")은 이름이지 평가어가 아니다
+            text = text.replace(label, '')
         for word in ('풍성', '아쉽', '훌륭', '많은', '적은', '다정', '좋은'):
             self.assertNotIn(word, text)
 

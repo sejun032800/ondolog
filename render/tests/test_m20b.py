@@ -125,7 +125,9 @@ class SetlogPage(unittest.TestCase):
         self.assertTrue(sl[0].computed['setlog']['overlapLine'].startswith('같은 시간대'))
         self.assertEqual(sl[1].computed['setlog']['overlapLine'], '')   # 같은 시간대 줄은 첫 면에만
         note = pages(comp, 'note')[0].computed['note']
-        self.assertIn(f'각자의 하루 조각 2개 — 한 사람 {p20b.MAX_PER_COLUMN}개까지 싣습니다', note['notUsed'])
+        shown = comp.report['participation']['setlogShown']
+        self.assertIn(f'각자의 하루 — 기록 9건 중 {shown}건 실음', note['notUsed'])   # R164-4 코너마다 한 줄(n = 엔진 집계 · m = 지면)
+        self.assertFalse([x for x in note['notUsed'] if x.startswith('각자의 하루 조각')])
         row = next(x for x in note['materials'] if x['label'] == '각자의 하루')
         self.assertEqual(row, {'label': '각자의 하루', 'collected': '9개 · 3일', 'used': f"조각 {comp.report['participation']['setlogShown']}개"})
         # 지면에서 줄일 때도 처음 · 마지막은 남는다(엔진 evenPick과 같은 규칙)
@@ -199,7 +201,8 @@ class InterviewPage(unittest.TestCase):
         comp = comp_of(fx.m20b_scenario('basic', setlog=None, interview=3))
         self.assertEqual(len(pages(comp, 'interview')), 2)
         note = pages(comp, 'note')[0].computed['note']
-        self.assertIn('우리 사이 9월 3주차 — 지면에 들어가지 않아 싣지 않았습니다', note['notUsed'])
+        self.assertIn('우리 사이 — 3회차 중 2회차 실음', note['notUsed'])   # R164-4 · R163-6
+        self.assertFalse([x for x in note['notUsed'] if x.startswith('우리 사이 ') and '주차' in x])   # 회차마다 한 줄 0
         printed = [rd['label'] for s in pages(comp, 'interview') for rd in s.corner['payload']['rounds']]
         self.assertNotIn('9월 3주차', printed)
         self.assertEqual(printed[0], '8월 4주차')   # 앞 회차부터(시작일 순)
@@ -294,7 +297,10 @@ class PagePlan56(unittest.TestCase):
         # ⑥ 앞 문항부터 - 첫 회차 첫 문항이 실린다
         first = pages(comp, 'interview')[0].corner['payload']['rounds'][0]
         self.assertEqual((first['label'], first['questions'][0]['text']), ('8월 4주차', fx.IV_QUESTIONS[0]))
-        self.assertTrue(any('문항' in x and '한 면에 들어가지 않아' in x for x in pages(comp, 'note')[0].computed['note']['notUsed']))
+        not_used = pages(comp, 'note')[0].computed['note']['notUsed']
+        self.assertIn('쪽 수에 맞추어 줄인 것 — 다음 달 · 엽서 · 각자의 하루 1면 · 우리 사이 1면', not_used)   # R164-4 실제로 줄인 것만 · R158-5 순서
+        self.assertIn('우리 사이 — 6회차 중 1회차 실음', not_used)
+        self.assertFalse([x for x in not_used if '문항' in x])
 
     def test_one_more_page_fails(self):
         with self.assertRaises(ComposeError):

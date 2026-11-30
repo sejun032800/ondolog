@@ -231,7 +231,8 @@ class LeagueFeedback(unittest.TestCase):
         self.assertLess(len(shown), len(content))
         self.assertEqual([c['explanation'] for c in shown], [c['explanation'] for c in content[:len(shown)]])   # 앞(큰 변동)부터 남는다
         note = page(lg, 'note').computed['note']
-        self.assertEqual(sum(1 for x in note['notUsed'] if x.startswith('연애리그 변동 해설')), len(content) - len(shown))
+        self.assertIn(f'연애리그 — 변동 해설 {len(content)}개 중 {len(shown)}개 실음', note['notUsed'])   # R165-1 코너마다 한 줄
+        self.assertFalse([x for x in note['notUsed'] if x.startswith('연애리그 변동 해설')])
         self.assertEqual(lg.report['leagueSheet']['statChangesDropped'], len(content) - len(shown))
 
     def test_measured_heights_drop_more(self):

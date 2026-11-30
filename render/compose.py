@@ -912,16 +912,14 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         # 2.0-B - 재료 줄(셋로그 기록 · 인터뷰 회차 "n회 중 m회") · 빠진 코너 한 줄 · 지면에 들어가지 않은 조각 · 회차
         note['materials'] = list(note['materials']) + participation20.note_rows(as_dict(p20.appendix.get('noteMaterials')), setlog, interview)
         lines = participation20.empty_lines(b) + lines
-        if lines:
-            note['emptyCorners'] = [x for x in note['emptyCorners'] if x != '이번 호에는 없습니다'] + lines
+        note['emptyCorners'] = list(note['emptyCorners']) + lines
         # R164-4 - 싣지 않은 것은 코너마다 한 줄("기록 n건 중 m건 실음" · "n회차 중 m회차 실음") + 쪽 수에 맞추어 줄인 것 한 줄
         nm = as_dict(p20.appendix.get('noteMaterials'))
         dropped = (setlog.not_used_line(int(as_dict(nm.get('setlog')).get('entries') or 0)) if setlog is not None else [])
         dropped += interview.not_used_line() if interview is not None else []
-        dropped += league.not_used_lines() if league is not None else []
+        dropped += league.not_used_line() if league is not None else []
         dropped += reduction_note_line(plan.reductions if plan else ())
-        if dropped:
-            note['notUsed'] = [x for x in note['notUsed'] if x != '모두 실었습니다'] + dropped
+        note['notUsed'] = list(note['notUsed']) + dropped
         note['emptyCorners'] = fit_note_lists(note)
     # R157-7 약속 문장 금지 - 뒤표지 · 발행 노트 · 다음 달(사실은 허용, 약속 문장은 0). 걸리면 렌더를 멈춘다
     for page_ in [pages[-1], *[p_ for p_ in pages if p_.stem in ('next', 'colophon')]]:
@@ -1077,40 +1075,32 @@ def timeline_totals(lead_f: Any) -> str:
     return ' · '.join(pieces)
 
 
-def not_used_text(row_key: str, item: dict, timeline_max_pages: int) -> str:
-    """발행 노트 '싣지 않은 것' 한 줄 - 호의 사실의 항목(`kind` · `n`)을 문장으로. 숫자는 항목의 것이고 여기서 세지 않는다."""
-    n, kind = item['n'], item['kind']
-    texts = {
-        ('dates', 'unpicked'): f'기사로 고르지 않은 날 {n}번',
-        ('photos', 'over_cap'): f'사진 {n}장 — 한 구간에 {PHOTOS_PER_STOP}장까지 싣습니다',
-        # 84-h · v1.2.4 §11 ⑬ 확정: 사진이 0이면 `(사진 0장)` 조각을 뺀다 - 메모 쪽(`article_dropped_stops`)과 같은 모양
-        ('photos', 'dropped_stops'): (f"구간 {item.get('stops', 0)}곳(사진 {n}장) — 타임라인 {timeline_max_pages}면에 들어가지 않았습니다" if n
-                                      else f"구간 {item.get('stops', 0)}곳 — 타임라인 {timeline_max_pages}면에 들어가지 않았습니다"),
-        ('photos', 'other_cap'): f'사진 {n}장 — 대표가 아닌 기사에는 {ARTICLE_PHOTOS}장까지 싣습니다',
-        ('photos', 'unpicked'): f'사진 {n}장 — 기사에 담기지 않았습니다',
-        ('memos', 'extra_in_stop'): f'메모 {n}개 — 한 구간에 하나만 싣습니다',
-        ('memos', 'dropped_stops'): f'메모 {n}개 — 타임라인 {timeline_max_pages}면에 들어가지 않은 구간의 것입니다',
-        ('memos', 'other_cap'): f'메모 {n}개 — 대표가 아닌 기사에는 실린 사진 · 구간마다 메모 하나만 싣습니다',
-        ('memos', 'caption_overflow'): f'메모 {n}개 — 사진 아래 칸에 들어가지 않아 줄이지 않고 뺐습니다',
-        ('memos', 'article_dropped_stops'): (f"구간 {item.get('stops', 0)}곳(메모 {n}개) — 글만 있는 기사 한 면에 들어가지 않았습니다" if n
-                                             else f"구간 {item.get('stops', 0)}곳 — 글만 있는 기사 한 면에 들어가지 않았습니다"),
-        ('memos', 'unpicked'): f'메모 {n}개 — 기사에 담기지 않았습니다',
-        ('messages', 'unpicked'): f'대화 {n}개 — 인용으로 고르지 않았습니다',
-    }
-    return texts[(row_key, kind)]
+def legacy_not_used_lines(facts: IssueFacts) -> list:
+    """R165-1 - 옛 3코너의 '싣지 않은 것'을 코너마다 한 줄. 숫자는 호의 사실(`facts.rows` · `facts.info`)의 합 그대로 - 그달 실제로 남은 종류만(0인 종류 0) ·
+    정책 설명("한 구간에 3장까지" 등) 0. 종류 이름은 옛 줄의 종류 그대로(날 → 데이트 · 사진 · 메모 · 구간 · 장소 · 그림 · 대화).
+      - 데이트 아카이브 — 싣지 않은 데이트 2 · 사진 49장 · 메모 31개 · 장소 27곳 (· 구간 n곳 · 그림 n개)
+      - 다정한 말들 — 싣지 않은 대화 114개
+      - 이달의 우리 — 옛 줄에 이 코너의 종류가 없다(사진은 호 전체 줄 · 데이트 아카이브 쪽) → 줄 0
+    구간 = 사진 · 메모 항목의 `stops`(대표 기사 타임라인 밖 · 글만 있는 기사 한 면 밖) + 메모 줄이 없는 호의 안내(`article_dropped_stops`)."""
+    by = {r['key']: r for r in facts.rows}
+    info = {i['kind']: i['n'] for i in facts.info}
+    n = lambda key: sum(i['n'] for i in by[key]['items']) if key in by else 0   # noqa: E731
+    stops = sum(int(i.get('stops') or 0) for key in ('photos', 'memos') if key in by for i in by[key]['items']) + int(info.get('article_dropped_stops') or 0)
+    parts = [(n('dates'), '데이트 {}'), (n('photos'), '사진 {}장'), (n('memos'), '메모 {}개'), (int(info.get('omitted_places') or 0), '장소 {}곳'),
+             (stops, '구간 {}곳'), (int(info.get('drawings') or 0), '그림 {}개')]
+    out = []
+    kinds = [fmt.format(v) for v, fmt in parts if v > 0]
+    if kinds:
+        out.append(f"{CORNER_LABELS['date_archive']} — 싣지 않은 {' · '.join(kinds)}")
+    if n('messages') > 0:
+        out.append(f"{CORNER_LABELS['sweet_words']} — 싣지 않은 대화 {n('messages')}개")
+    return out
 
 
 # 84-c2(ROADMAP R134-5 ②) - 발행 노트 끝 AI 안내 한 줄(합니다체). **이 상수 한 곳에서만** 받는다 - 법무 검토(M4-7)에서 문장이 바뀌면 여기만 고친다.
 # 자리 · 크기는 디자인 v1.2.3 #19(`note.html` 슬롯 `@note.aiNotice`)가 정했다 - 렌더러가 줄을 끼우던 84-c2 임시 처리는 없앴다(D7).
 # 틀 문구처럼 '온도록이 쓴 문장' 수에는 넣지 않는다(결정 기록).
 NOTE_AI_NOTICE = '온도록이 쓴 문장은 두 분의 기록을 바탕으로 AI가 만들었습니다. 두 분이 남긴 말과 사진은 고치지 않았습니다.'
-
-INFO_TEXTS = {
-    'drawings': lambda n: f'그림 {n}개 — 이 호의 지면에는 그림 자리가 없습니다',
-    'omitted_places': lambda n: f'장소 {n}곳 — 목록에 {PLACES_CAP}곳까지 싣습니다',
-    'article_dropped_stops': lambda n: f'구간 {n}곳 — 글만 있는 기사 한 면에 들어가지 않았습니다',
-}
-
 
 def reduction_note_line(reductions) -> list:
     """R164-4 - "쪽 수에 맞추어 줄인 것 — 다음 달 · 엽서 · 각자의 하루 1면 · 우리 사이 1면". 실제로 줄인 것만 · R158-5 순서대로 · 없으면 줄 0."""
@@ -1175,10 +1165,7 @@ def _note_values(b: _Builder, pages: list) -> dict:
     for r in facts.rows:
         label, unit, used_label = NOTE_ROW_LABELS[r['key']]
         rows.append({'label': label, 'collected': f"{r['collected']}{unit}", 'used': used_label.format(n=r['used'])})
-        not_used.extend(not_used_text(r['key'], i, TIMELINE_MAX_PAGES) for i in r['items'])
-    not_used.extend(INFO_TEXTS[i['kind']](i['n']) for i in facts.info)
-    if not not_used:
-        not_used = ['모두 실었습니다']
+    not_used.extend(legacy_not_used_lines(facts))   # R165-1 코너마다 한 줄 · 비면 목록째 빠진다(R165-2 - 빈 자리 문구 0)
 
     empty = []
     for t in CORNER_ORDER:
@@ -1187,8 +1174,6 @@ def _note_values(b: _Builder, pages: list) -> dict:
             continue
         reason = SKIP_REASON_KO.get((t, row.get('skip_reason'))) if row.get('status') == 'skipped' else None
         empty.append(f'{CORNER_LABELS[t]} — {reason or SKIP_REASON_OTHER}')
-    if not empty:
-        empty = ['이번 호에는 없습니다']
 
     return {
         'materials': rows,

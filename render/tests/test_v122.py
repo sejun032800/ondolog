@@ -569,7 +569,7 @@ class R48Temporary(unittest.TestCase):
         self.assertEqual(comp.report['leadCounts']['memos'], 1)                      # 비대표 기사 사진 아래의 첫 메모 하나
         rows = {m['label']: m['used'] for m in pages(comp, 'note')[0].computed['note']['materials']}
         self.assertEqual(rows['메모'], '1개')
-        self.assertIn('메모 1개 — 대표가 아닌 기사에는 실린 사진 · 구간마다 메모 하나만 싣습니다', pages(comp, 'note')[0].computed['note']['notUsed'])   # 싣지 못한 둘째 메모
+        self.assertRegex(next(x for x in pages(comp, 'note')[0].computed['note']['notUsed'] if x.startswith('데이트 아카이브 — 싣지 않은 ')), r' · 메모 \d+개')   # 싣지 못한 둘째 메모도 메모 종류 숫자에 든다(R165-1 - 숫자만 · 정합은 test_facts)
 
     def test_safe_findings_never_fail_the_render(self):
         # ③ bottom:62px 계열 safe 위반은 기록만 한다 - 렌더를 멈추는 건 잘린 원문(clipped)뿐이다

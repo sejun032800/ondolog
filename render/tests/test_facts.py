@@ -65,13 +65,14 @@ SCENARIOS = {
 def note_equation(note):
     """발행 노트를 지면에 찍힌 글자만으로 읽어 줄마다 (모은 양, 게재, 싣지 않은 것의 합)을 돌려준다."""
     sums = {'데이트': 0, '사진': 0, '메모': 0, '대화': 0}
-    patterns = (('데이트', r'^기사로 고르지 않은 날 (\d+)번$'), ('사진', r'^구간 \d+곳\(사진 (\d+)장\)'), ('사진', r'^사진 (\d+)장 — '),
-                ('메모', r'^메모 (\d+)개 — '), ('메모', r'^구간 \d+곳\(메모 (\d+)개\)'), ('대화', r'^대화 (\d+)개 — '))   # v1.2.3 D2 - 글만 있는 기사에서 싣지 못한 구간
+    # R165-1 - 코너마다 한 줄: "데이트 아카이브 — 싣지 않은 데이트 1 · 사진 50장 · 메모 31개 · 장소 27곳" · "다정한 말들 — 싣지 않은 대화 114개"
     for line in note['notUsed']:
-        for label, pat in patterns:
-            m = re.match(pat, line)
-            if m:
-                sums[label] += int(m.group(1))
+        for head in ('데이트 아카이브 — 싣지 않은 ', '다정한 말들 — 싣지 않은 '):
+            if line.startswith(head):
+                for part in line[len(head):].split(' · '):
+                    m = re.match(r'^(데이트|사진|메모|대화) (\d+)(?:장|개)?$', part)
+                    if m:
+                        sums[m.group(1)] += int(m.group(2))
     out = {}
     for row in note['materials']:
         if row['label'] not in sums:   # 2.0-D - 2.0 새 재료 줄(성격 정보 · 대화 묶음 · 부록 사진)은 R50-2 정합 대상이 아니다(싣지 않은 것 줄이 없다)
@@ -118,16 +119,16 @@ class NoteEquation(unittest.TestCase):
         note = pages(comp, 'note')[0].computed['note']
         period = [a for a in date_archive_articles(fx.many_photos_scenario()) if a.get('recalled') is not True]
         self.assertEqual(note['materials'][0], {'label': '데이트', 'collected': f"{LOCAL['dates']}번", 'used': f'{len(period)}번'})
-        self.assertIn(f"기사로 고르지 않은 날 {LOCAL['dates'] - len(period)}번", note['notUsed'])
+        self.assertIn(f"싣지 않은 데이트 {LOCAL['dates'] - len(period)} · ", next(x for x in note['notUsed'] if x.startswith('데이트 아카이브 — 싣지 않은 ')))
 
-    def test_memo_gap_has_its_reason(self):
+    def test_memo_gap_is_one_kind_in_the_corner_line_without_policy_text(self):
+        # R165-1 - 메모는 데이트 아카이브 줄의 한 종류(숫자만) · 정책 설명 줄("한 구간에 하나만" 등) 0 · 항목마다 한 줄 0
         sc = fx.many_photos_scenario()
         comp = compose(sc, LOCAL)
         note = pages(comp, 'note')[0].computed['note']
-        memo_lines = [x for x in note['notUsed'] if x.startswith('메모 ')]
-        self.assertTrue(memo_lines)
-        for line in memo_lines:
-            self.assertRegex(line, r'^메모 \d+개 — .+')     # 숫자만이 아니라 사유가 따라붙는다
+        line = next(x for x in note['notUsed'] if x.startswith('데이트 아카이브 — 싣지 않은 '))
+        self.assertRegex(line, r' · 메모 \d+개')
+        self.assertFalse([x for x in note['notUsed'] if x.startswith('메모 ') or '까지' in x or '들어가지 않' in x])
 
     def test_dropped_timeline_stops_are_accounted_for(self):
         # 타임라인 2면에 들어가지 않은 구간의 사진 · 메모도 싣지 않은 것에 든다 - 줄이 맞는다
@@ -139,8 +140,9 @@ class NoteEquation(unittest.TestCase):
         self.assertGreater(comp.report['timelineDroppedStops'], 0)
         eq = self.check(comp, 'dropped')
         note = pages(comp, 'note')[0].computed['note']
-        self.assertTrue(any(x.startswith('구간 ') and '들어가지 않았습니다' in x for x in note['notUsed']))
-        self.assertTrue(any(x.startswith('메모 ') and '들어가지 않은 구간' in x for x in note['notUsed']))
+        line = next(x for x in note['notUsed'] if x.startswith('데이트 아카이브 — 싣지 않은 '))
+        self.assertRegex(line, r'구간 \d+곳')
+        self.assertRegex(line, r'메모 \d+개')
         self.assertIn('메모', eq)
 
     def test_a_collected_amount_smaller_than_what_is_printed_stops_the_render(self):

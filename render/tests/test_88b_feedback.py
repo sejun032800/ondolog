@@ -56,6 +56,11 @@ def note_lines(comp):
     return next(p for p in comp.pages if p.stem == 'note').computed['note']['notUsed']
 
 
+def da_line(comp):
+    """R165-1 - 데이트 아카이브의 '싣지 않은 것' 한 줄."""
+    return next(x for x in note_lines(comp) if x.startswith('데이트 아카이브 — 싣지 않은 '))
+
+
 def chunk_scenario(stops_n=4, memo=None):
     """타임라인 구간마다 덩어리가 섞인 긴 메모(사진 1장)."""
     w, h = 1200, 1600
@@ -150,7 +155,7 @@ class Overrides(unittest.TestCase):
         sc = fx.batch2_scenario()
         comp = compose(sc, {'tl:0': 900.0, 'tl:1': 900.0, 'tl:2': 900.0})
         self.assertNotIn('tl:2', fb.placements(comp))
-        self.assertIn('구간 1곳 — 타임라인 2면에 들어가지 않았습니다', note_lines(comp))
+        self.assertIn(' · 구간 1곳', da_line(comp))   # R165-1 - 데이트 아카이브 줄의 한 종류
         self.assertEqual(fb.summarize(fb.placements(compose(sc)), fb.placements(comp), 1)['dropped'], {'timeline': 1})
 
     def test_quote_moves_to_a_new_page(self):
@@ -167,7 +172,7 @@ class Overrides(unittest.TestCase):
         self.assertTrue(keys)
         comp = compose(sc, {keys[0]: 600.0})
         self.assertFalse([k for k in fb.placements(comp) if k.startswith('as:')])   # 순서를 건너뛰지 않는다 - 뒤 구간도
-        self.assertTrue(any('글만 있는 기사 한 면에 들어가지 않았습니다' in x for x in note_lines(comp)))
+        self.assertRegex(da_line(comp), r'구간 \d+곳')
 
     def test_photo_memo_is_not_moved_but_left_out_by_the_existing_rule(self):
         sc = fx.batch2_scenario()
@@ -176,7 +181,7 @@ class Overrides(unittest.TestCase):
         self.assertTrue(keys)
         comp = compose(sc, {keys[0]: measured.UNFIT})
         self.assertNotIn(keys[0], fb.placements(comp))
-        self.assertTrue(any('사진 아래 칸에 들어가지 않아 줄이지 않고 뺐습니다' in x for x in note_lines(comp)))
+        self.assertRegex(da_line(comp), r'메모 \d+개')
 
 
 # ---------------------------------------------------------------------------
@@ -239,7 +244,7 @@ class Rendered(unittest.TestCase):
         comp, audit, summary, _ = render_once(chunk_scenario(6, long_memo), LOW_TIMELINE)
         self.assertEqual(audit['originalOverset'], [])
         self.assertGreater(summary['dropped'].get('timeline', 0), 0)
-        self.assertTrue(any('타임라인 2면에 들어가지 않았습니다' in x for x in note_lines(comp)))
+        self.assertRegex(da_line(comp), r'구간 \d+곳')
 
     def test_quotes_lowered_prediction_moves_conversations(self):
         comp, audit, summary, _ = render_once(fx.long_original_scenario('ondol'), [('compose.conversation_height', lambda m: 120)])

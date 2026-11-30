@@ -168,7 +168,7 @@ class Edge(unittest.TestCase):
         used = sum(heights.article_stop_height(v['userNotes'][0]['text'] if v['userNotes'] else None, v['aiCaption'], v['placeName']) for v in shown)
         self.assertLessEqual(used, heights.ARTICLE_STOPS_CAPACITY)
         memos = sum(1 for s in dropped for n in s['userNotes'] if n.get('type') == 'memo')
-        self.assertIn(f'구간 {len(dropped)}곳(메모 {memos}개) — 글만 있는 기사 한 면에 들어가지 않았습니다', self.note['notUsed'])
+        self.assertIn(f' · 구간 {len(dropped)}곳', next(x for x in self.note['notUsed'] if x.startswith('데이트 아카이브 — 싣지 않은 ')))   # R165-1 - 메모 수는 메모 종류에 합쳐 센다
         page_text = text(spec, self.comp)
         for s in dropped:
             for n in s['userNotes']:
@@ -181,7 +181,7 @@ class Edge(unittest.TestCase):
         self.assertFalse(heights.photo_caption_fits(fx.EDGE_LONG_PHOTO_MEMO, 3))
         page_text = text(pages(self.comp, 'da-article')[0], self.comp)
         self.assertNotIn(fx.EDGE_LONG_PHOTO_MEMO[:20], page_text)                 # 잘라 싣지 않는다
-        self.assertIn('메모 1개 — 사진 아래 칸에 들어가지 않아 줄이지 않고 뺐습니다', self.note['notUsed'])
+        self.assertRegex(next(x for x in self.note['notUsed'] if x.startswith('데이트 아카이브 — 싣지 않은 ')), r' · 메모 \d+개')   # R165-1 - 그 메모도 메모 종류 숫자에 든다
 
     def test_note_still_balances(self):
         rows = {r_['key']: r_ for r_ in self.comp.report['facts']['noteRows']}

@@ -17,7 +17,8 @@ sys.path.insert(0, os.path.join(HERE, '..'))
 sys.path.insert(0, HERE)
 
 import fixtures as fx  # noqa: E402
-from compose import compose_issue, lead_text, not_used_text, records_line, route_summary  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+from compose import compose_issue, lead_text, legacy_not_used_lines, records_line, route_summary  # noqa: E402
 
 FIRST = '11월에 두 사람이 함께 보낸 날은 2번이었습니다.'
 
@@ -71,10 +72,11 @@ class SameKind(unittest.TestCase):
         self.assertEqual(records_line(0, 0), '')
 
     def test_not_used_dropped_stops_without_photos(self):
-        self.assertEqual(not_used_text('photos', {'kind': 'dropped_stops', 'n': 3, 'stops': 2}, 2),
-                         '구간 2곳(사진 3장) — 타임라인 2면에 들어가지 않았습니다')
-        self.assertEqual(not_used_text('photos', {'kind': 'dropped_stops', 'n': 0, 'stops': 2}, 2),
-                         '구간 2곳 — 타임라인 2면에 들어가지 않았습니다')   # 전 "구간 2곳(사진 0장) — …"
+        # R165-1 - 0인 종류는 뺀다(전 "구간 2곳(사진 0장)" 조각 0 규칙과 같은 뜻)
+        f = lambda n: SimpleNamespace(rows=[{'key': 'photos', 'items': [{'kind': 'dropped_stops', 'n': n, 'stops': 2}]}], info=[])   # noqa: E731
+        self.assertEqual(legacy_not_used_lines(f(3)), ['데이트 아카이브 — 싣지 않은 사진 3장 · 구간 2곳'])
+        self.assertEqual(legacy_not_used_lines(f(0)), ['데이트 아카이브 — 싣지 않은 구간 2곳'])
+        self.assertEqual(legacy_not_used_lines(SimpleNamespace(rows=[], info=[])), [])
 
 
 class WholeIssue(unittest.TestCase):

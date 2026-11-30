@@ -49,7 +49,7 @@ class NoticeLine(unittest.TestCase):
         html = r.fill_page(note_spec(comp), comp.theme, TEMPLATES)
         self.assertEqual(html.count(NOTICE), 1)
         self.assertLess(html.index(NOTICE), html.index('정정 요청 —'))                    # v1.2.3 #19 - 정정 요청 문단 위(괘선 위). 틀 주석에도 '정정 요청' 글자가 있어 문단 머리로 찾는다
-        self.assertGreater(html.index(NOTICE), html.index('data-repeat="@note.notUsed"'))  # 본문(싣지 않은 것) 뒤 - 발행 노트 끝 묶음
+        self.assertGreater(html.index(NOTICE), html.index('data-slot="@note.sentencesOndolog"'))  # 본문(문장의 출처) 뒤 - 발행 노트 끝 묶음. R165-2: 이 견본은 싣지 않은 것이 비어 그 목록이 제목째 빠진다
         self.assertGreater(html.index('data-slot="@page"'), html.index(NOTICE))           # 쪽 번호 · 워드마크보다 앞
 
     def test_no_other_page_and_template_unchanged(self):

@@ -98,7 +98,7 @@ class RecalledPhotosLine(unittest.TestCase):
             note = pages(comp, 'note')[0].computed['note']
             row = next(x for x in note['materials'] if x['label'] == '사진')
             collected, used = (int(re.search(r'\d+', row[k]).group()) for k in ('collected', 'used'))
-            not_used = sum(int(m.group(1)) for line in note['notUsed'] for m in [re.match(r'^(?:구간 \d+곳\()?사진 (\d+)장', line)] if m)
+            not_used = sum(int(m.group(1)) for line in note['notUsed'] if line.startswith('데이트 아카이브 — ') for m in [re.search(r'사진 (\d+)장', line)] if m)
             self.assertEqual(collected - used, not_used, name)
 
     def test_the_recalled_line_sits_under_the_table_and_reads_the_same_number(self):
