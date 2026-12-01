@@ -31,6 +31,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 import { guestExpiresAt } from '../../src/engine/guest20c.ts'
 import { printer } from './opsCli.ts'
+import { redactSecrets } from './opsGuards.ts'
 import { connectOps } from './supabaseOps.ts'
 
 // deno-lint-ignore no-explicit-any
@@ -63,6 +64,24 @@ async function main(): Promise<void> {
     say(s)
   }
   const code = (e: Err) => (e ? (e.code ?? '?') : '오류 없음')
+  /**
+   * 준비 단계 멈춤 줄용: 코드 · HTTP 상태 · 메시지(한 줄 · 200자). 값 가림 = 키 · 세션 토큰(secrets) · id · 이메일 · 64자 토큰 · JWT · sb_ 키 · 프로젝트 주소.
+   * (`code`는 시험 비교값이라 그대로 둔다. 응답 본문이 JSON이 아니면 supabase-js 오류에 code 칸이 없다 - 그래서 '?'만 찍혔다.)
+   */
+  const why = (e: (Err & { status?: number }) | undefined, status?: number) => {
+    if (!e) return '오류 없음'
+    const msg = redactSecrets(String(e.message ?? ''), secrets)
+      .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, '<id>')
+      .replace(/[0-9a-f]{64}/gi, '<token>')
+      .replace(/[^\s@<>"']+@[^\s@<>"']+/g, '<email>')
+      .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]*/g, '<jwt>')
+      .replace(/sb_(secret|publishable)_[\w-]+/gi, '<key>')
+      .replace(/[a-z0-9-]+\.supabase\.(co|in)/gi, '<host>')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200)
+    return `code=${e.code === undefined || e.code === '' ? '없음' : e.code} status=${status ?? e.status ?? '?'} message=${msg === '' ? '(빈 문장)' : msg}`
+  }
   const check = (no: string, what: string, got: unknown, want: unknown) => {
     const ok = JSON.stringify(got) === JSON.stringify(want)
     if (!ok) failures += 1
@@ -77,13 +96,13 @@ async function main(): Promise<void> {
   async function makeUser(label: string): Promise<void> {
     const email = `test-20c-${run}-${label}@example.com`
     const created = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { test: true } })
-    if (created.error) throw new Error(`계정 생성 실패(${label}): ${code(created.error)}`)
+    if (created.error) throw new Error(`계정 생성 실패(${label}): ${why(created.error)}`)
     ids[label] = created.data.user.id
     const link = await admin.auth.admin.generateLink({ type: 'magiclink', email })
-    if (link.error) throw new Error(`링크 생성 실패(${label}): ${code(link.error)}`)
+    if (link.error) throw new Error(`링크 생성 실패(${label}): ${why(link.error)}`)
     const c: Db = createClient(url, anonKey as string, { auth: { persistSession: false, autoRefreshToken: false } })
     const v = await c.auth.verifyOtp({ email, token: link.data.properties.email_otp, type: 'email' })
-    if (v.error) throw new Error(`로그인 실패(${label}): ${code(v.error)}`)
+    if (v.error) throw new Error(`로그인 실패(${label}): ${why(v.error)}`)
     secrets.push(v.data.session?.access_token ?? '', v.data.session?.refresh_token ?? '')
     dbs[label] = c
   }
@@ -91,11 +110,11 @@ async function main(): Promise<void> {
   const randomCode = () => Array.from({ length: 8 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('')
   async function connectPair(a: string, b: string, start: string): Promise<string> {
     const i = await dbs[a].from('couples').insert({ user_a_id: ids[a], invite_code: randomCode() }).select().single()
-    if (i.error) throw new Error(`초대 발급 실패: ${code(i.error)}`)
+    if (i.error) throw new Error(`초대 발급 실패: ${why(i.error, i.status)}`)
     const r = await dbs[b].rpc('fn_connect_couple', { p_invite_code: i.data.invite_code })
-    if (r.error) throw new Error(`연결 실패: ${code(r.error)}`)
+    if (r.error) throw new Error(`연결 실패: ${why(r.error, r.status)}`)
     const s = await dbs[a].from('couples').update({ relationship_start_date: start, start_date_set_by: ids[a] }).eq('id', r.data).is('relationship_start_date', null)
-    if (s.error) throw new Error(`사귄 날 정하기 실패: ${code(s.error)}`)
+    if (s.error) throw new Error(`사귄 날 정하기 실패: ${why(s.error, s.status)}`)
     return r.data as string
   }
   for (const l of ['a', 'b', 'c', 'd']) await makeUser(l)
@@ -105,7 +124,7 @@ async function main(): Promise<void> {
       id: ids[l], display_name: `test-20c-${l}`, gender: 'other', birth_date: '1995-01-01', mbti: 'INFJ',
       onboarding_step: 3, terms_agreed_at: now, privacy_agreed_at: now, ai_usage_agreed_at: now,
     })
-    if (r.error) throw new Error(`프로필 생성 실패(${l}): ${code(r.error)}`)
+    if (r.error) throw new Error(`프로필 생성 실패(${l}): ${why(r.error, r.status)}`)
   }
   const starts = startDates(Date.now())
   const coupleAB = await connectPair('a', 'b', starts.milestone)
@@ -215,7 +234,7 @@ async function main(): Promise<void> {
 
 if (import.meta.main) {
   main().catch((e) => {
-    console.error(`멈춤: ${e instanceof Error ? e.message.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, '<id>').replace(/[0-9a-f]{64}/gi, '<token>') : 'unknown'}`)
+    console.error(`멈춤: ${e instanceof Error ? e.message.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, '<id>').replace(/[0-9a-f]{64}/gi, '<token>').replace(/[^\s@<>"']+@[^\s@<>"']+/g, '<email>') : 'unknown'}`)
     Deno.exit(1)
   })
 }
