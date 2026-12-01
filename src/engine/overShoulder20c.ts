@@ -5,7 +5,7 @@
  * - 문: 활성 커플 100쌍 미만이면 코너가 열리지 않는다(행 0 · 노트 줄 0 - R166-2). 칸마다 20쌍 미만이면 그 칸을 지운다.
  *   열렸는데 남은 칸이 0이면 null(열린 달 재료 없음 → "어깨너머 — 20쌍 이상이 모인 칸이 없어 싣지 않았습니다").
  * - 비율 · 분포만 · 절대량 0 · 판정 0 · 우리 커플 값 · 순위 · 평균선 0. 규준 · 합성 통계를 다른 커플인 것처럼 싣는 일 0(입력은 집계 표뿐).
- * 지표 목록(OVER_SHOULDER_METRICS)은 ⑨ PM 결정 대상 - 메인 세션 안.
+ * 지표 목록(OVER_SHOULDER_METRICS) 5는 ⑨ PM 결정 대상 - 메인 세션 안. 저장된 결정론 칸 · 시각 · 종류만(R167-2 - "처음 가 본 동네"는 쓰는 곳 없는 칸이라 뺌).
  */
 
 import { OVER_SHOULDER_GATE } from './outsideSchedule20c'
@@ -28,11 +28,10 @@ interface MetricDef {
   readonly cells?: readonly (readonly [string, string])[]
 }
 
-/** 지면 순서 = 이 표 순서(틀 2열 × 3줄). */
+/** 지면 순서 = 이 표 순서(틀 2열 반복 · 5칸). */
 export const OVER_SHOULDER_METRICS: readonly MetricDef[] = [
   { key: 'date_photo', label: '사진을 한 장 이상 남긴 데이트', kind: 'ratio' },
   { key: 'date_memo', label: '메모를 남긴 데이트', kind: 'ratio' },
-  { key: 'date_new_region', label: '처음 가 본 동네가 있던 데이트', kind: 'ratio' },
   {
     key: 'chat_weekday', label: '대화가 가장 많이 오간 요일', kind: 'mode',
     cells: [['1', '월요일'], ['2', '화요일'], ['3', '수요일'], ['4', '목요일'], ['5', '금요일'], ['6', '토요일'], ['7', '일요일']],

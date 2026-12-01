@@ -404,10 +404,10 @@ revoke all on public.over_shoulder_cells from public, anon, authenticated, servi
 grant select on public.over_shoulder_cells to service_role;
 
 -- 활성 커플(⑨ PM 결정 대상 · 메인 세션 안): 그달 끝에 연결 상태(active)이고 두 사람이 모두 있고, 그달(KST) 안에 데이트 · 기록 · 메시지가 하나라도 있는 커플.
--- 지표 6(⑨ PM 결정 대상 · 비율 · 분포만 · 절대량 0 · 판정 0 · 우리 커플과 견주기 0):
+-- 지표 5(⑨ PM 결정 대상 · 비율 · 분포만 · 절대량 0 · 판정 0 · 우리 커플과 견주기 0). 이미 저장된 결정론 칸 · 시각 · 종류만 쓴다(R167-2).
+--   "처음 가 본 동네"(dates.is_new_region)는 뺐다 - 그 칸을 쓰는 곳이 없어 늘 false(006 기본값)이고, 채우려면 장소 · 주소를 새로 해석해야 한다.
 --   date_photo        사진을 한 장 이상 남긴 데이트 (데이트 중 비율)
 --   date_memo         메모를 남긴 데이트 (데이트 중 비율)
---   date_new_region   처음 가 본 동네가 있던 데이트 (데이트 중 비율 - dates.is_new_region)
 --   chat_weekday      대화가 가장 많이 오간 요일 (메시지 요일 분포 · 칸 = 월 ~ 일)
 --   photo_timeband    사진을 가장 많이 남긴 시간대 (촬영 시각 3시간 띠 분포 · 칸 = 0 ~ 7)
 --   setlog_couples    각자의 하루를 남긴 커플 (활성 커플 중 비율)
@@ -441,9 +441,9 @@ begin
   insert into public.over_shoulder_cells (period_month, metric, cell, couples, value)
   select v_month, 'active', 'all', count(*), null from os_active;
 
-  -- 데이트 비율 셋
+  -- 데이트 비율 둘
   create temporary table os_dates on commit drop as
-  select d.id, d.couple_id, d.is_new_region,
+  select d.id, d.couple_id,
          exists (select 1 from public.data_entries e where e.date_id = d.id and e.deleted_at is null and e.entry_type = 'photo') as has_photo,
          exists (select 1 from public.data_entries e where e.date_id = d.id and e.deleted_at is null and e.entry_type = 'memo') as has_memo
     from public.dates d
@@ -453,8 +453,7 @@ begin
   insert into public.over_shoulder_cells (period_month, metric, cell, couples, value)
   select v_month, x.metric, 'ratio', (select count(distinct couple_id) from os_dates), x.v
     from (select 'date_photo' as metric, round(avg(case when has_photo then 1 else 0 end)::numeric, 4) as v from os_dates
-          union all select 'date_memo', round(avg(case when has_memo then 1 else 0 end)::numeric, 4) from os_dates
-          union all select 'date_new_region', round(avg(case when is_new_region then 1 else 0 end)::numeric, 4) from os_dates) x
+          union all select 'date_memo', round(avg(case when has_memo then 1 else 0 end)::numeric, 4) from os_dates) x
    where exists (select 1 from os_dates);
 
   -- 메시지 요일 분포(KST · 1 = 월 ~ 7 = 일)

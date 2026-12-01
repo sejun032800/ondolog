@@ -752,12 +752,11 @@ def guest_content(n: int = 4, long: bool = False) -> dict:
                                                'responses': resp, 'responderCount': n}}
 
 
-def over_shoulder_content(cells: int = 6, redacted: int = 0) -> dict:
+def over_shoulder_content(cells: int = 5, redacted: int = 0) -> dict:
     """시험용 합성 집계(계약 sample_synthetic_aggregate와 같은 결 - 실제 커플 데이터 0)."""
     all_cells = [
         {'key': 'date_photo', 'label': '사진을 한 장 이상 남긴 데이트', 'valueText': '82%', 'n': 180, 'nText': '180쌍'},
         {'key': 'date_memo', 'label': '메모를 남긴 데이트', 'valueText': '41%', 'n': 180, 'nText': '180쌍'},
-        {'key': 'date_new_region', 'label': '처음 가 본 동네가 있던 데이트', 'valueText': '37%', 'n': 180, 'nText': '180쌍'},
         {'key': 'chat_weekday', 'label': '대화가 가장 많이 오간 요일', 'valueText': '토요일', 'n': 212, 'nText': '212쌍'},
         {'key': 'photo_timeband', 'label': '사진을 가장 많이 남긴 시간대', 'valueText': '저녁 6시 ~ 9시', 'n': 175, 'nText': '175쌍'},
         {'key': 'setlog_couples', 'label': '각자의 하루를 남긴 커플', 'valueText': '23%', 'n': 240, 'nText': '240쌍'},
@@ -778,7 +777,7 @@ def m20c_scenario(theme: str = 'basic', guest: Optional[str] = 'four', over_shou
                   setlog: Optional[str] = None, interview: Optional[int] = None) -> dict:
     """2.0-C 권 - 2.0-B 새 모양 권 + 바깥 코너.
     guest: 'four'(4개) · 'long'(100자 꽉 찬 10개 - 2면 넘침 → 뒤 글 빼고 노트) · 'none'(기념일 달 승인 0 → skipped) · None(기념일 없는 달 → 행 0)
-    over_shoulder: 'open'(6칸) · 'redacted'(4칸 + 지운 2칸) · 'empty'(기준선 뒤 칸 0 → skipped) · None(기준선 전 → 행 0)"""
+    over_shoulder: 'open'(5칸) · 'redacted'(3칸 + 지운 2칸) · 'empty'(기준선 뒤 칸 0 → skipped) · None(기준선 전 → 행 0)"""
     sc = m20b_scenario(theme, setlog=setlog, interview=interview)
     rows = sc['corners']
     if guest == 'none':
@@ -788,7 +787,7 @@ def m20c_scenario(theme: str = 'basic', guest: Optional[str] = 'four', over_shou
     if over_shoulder == 'empty':
         rows.append(corner_row('over_shoulder', None, 'skipped', 'insufficient_input', seq=15))
     elif over_shoulder:
-        rows.append(corner_row('over_shoulder', over_shoulder_content(4, 2) if over_shoulder == 'redacted' else over_shoulder_content(), seq=15))
+        rows.append(corner_row('over_shoulder', over_shoulder_content(3, 2) if over_shoulder == 'redacted' else over_shoulder_content(), seq=15))
     if sponsored:
         rows.append(corner_row('sponsored', sponsored_content(), seq=16))
     return {'theme': theme, 'corners': rows}

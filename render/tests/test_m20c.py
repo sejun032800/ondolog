@@ -76,7 +76,9 @@ class OverShoulder(unittest.TestCase):
         text = r.output_visible_text(r.fill_page(p, comp.theme, TEMPLATES))
         self.assertIn('1,240쌍', text)
         self.assertIn('이번달2칸은커플수가적어지웠습니다', text.replace(' ', ''))
-        self.assertNotIn('212쌍에서 셈', text.replace('180쌍에서 셈', ''))   # 4칸만(지운 칸 · 틀 견본 0)
+        self.assertIn('212쌍에서 셈', text.replace(' ', '').replace('212쌍에서셈', '212쌍에서 셈'))   # 3칸째(요일)
+        self.assertNotIn('175쌍', text)   # 3칸만(4칸째 시간대 · 틀 견본 0)
+        self.assertNotIn('처음 가 본', text)   # R167-2 - 뺀 지표
         self.assertEqual(outside20.output_violations('over-shoulder', text, []), [])
 
     def test_no_redacted_line_when_nothing_dropped(self):

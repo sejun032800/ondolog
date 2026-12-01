@@ -108,7 +108,7 @@
       },
       {
         "request": "집계 표 이름 · 칸",
-        "decision": "over_shoulder_cells(period_month · metric · cell · couples · value - 커플 id 0 · 앱 권한 0) · over_shoulder_aggregate(service_role 전용). 지표 6 · 활성 커플 정의 · 집계 시점은 ⑨ PM 결정 대상(메인 세션 안)"
+        "decision": "over_shoulder_cells(period_month · metric · cell · couples · value - 커플 id 0 · 앱 권한 0) · over_shoulder_aggregate(service_role 전용). 지표 5(R167-2 - 저장된 결정론 칸만 · \"처음 가 본 동네\" 뺌) · 활성 커플 정의 · 집계 시점은 ⑨ PM 결정 대상(메인 세션 안)"
       },
       {
         "request": "payload 모양",

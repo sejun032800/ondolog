@@ -219,10 +219,13 @@ test.describe('79- 화면 스모크', () => {
     await check(page, w, 'sky-star-sheet')
     await page.keyboard.press('Escape')
     await page.mouse.click(10, 10)
-    // C02: 위로 끌면(스크롤을 위로) 지난달이 보인다.
-    const prev = (() => { const d = new Date(`${thisMonth}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7) })()
+    // C02: 위로 끌면(스크롤을 위로) 지난 달이 보인다. 맨 위 = 시드의 가장 이른 달 - 시드 날짜가 오늘 기준(2 ~ 33일 전)이라
+    // 월초에는 두 달 전까지 그려진다. "바로 지난달"로 고정하면 매달 1 ~ 3일에 실패했다(2.0-C PE 승인 · 시험만 고침).
     await page.getByTestId('sky-scroll').evaluate((el) => { el.scrollTop = 0 })
-    await expect(page.getByTestId(`sky-month-${prev}`)).toBeInViewport()
+    const top = page.locator('section[data-testid^="sky-month-"]').first()   // 달 칸(달 이름 줄 sky-month-label-* 제외)
+    await expect(top).toBeInViewport()
+    const topMonth = ((await top.getAttribute('data-testid')) ?? '').replace('sky-month-', '')
+    expect(topMonth < thisMonth).toBe(true)
     await check(page, w, 'sky-c02')
   })
 

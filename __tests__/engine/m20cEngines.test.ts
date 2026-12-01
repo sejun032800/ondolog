@@ -104,8 +104,8 @@ describe('어깨너머 엔진(기준선 · 칸 20쌍)', () => {
   it('기준선 뒤 칸이 모두 20쌍 미만 = empty(열린 달 재료 없음)', () => {
     expect(overShoulderPayload(rows(300, 10))).toBe('empty')
   })
-  it('지표 6 - 비율 · 분포만(절대량 · 순위 낱말 0)', () => {
-    expect(OVER_SHOULDER_METRICS).toHaveLength(6)
+  it('지표 5 - 비율 · 분포만(절대량 · 순위 낱말 0) · 쓰는 곳 없는 칸(처음 가 본 동네) 0(R167-2)', () => {
+    expect(OVER_SHOULDER_METRICS.map((m) => m.key)).toEqual(['date_photo', 'date_memo', 'chat_weekday', 'photo_timeband', 'setlog_couples'])
     for (const m of OVER_SHOULDER_METRICS) expect(m.label).not.toMatch(/평균|몇 번|횟수|순위/)
   })
 })

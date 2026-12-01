@@ -24,13 +24,13 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 ### ① 마이그레이션 `supabase/migrations/20261201120000_m20c_outside.sql` (파일 하나 · C1 ~ C10 · 밖 SQL 0)
 - C1 `guest_invites`(토큰 = gen_random_uuid 2개 16진수 64자 · milestone_type days/years만 · 만료 `guest_expires_at` = min(+7일, 다음 달 1일 0시 KST) · max_responses 10 CHECK · revoked_at · created_by set null) · C2 `guest_responses`(한 행 = 게스트 한 사람 · 닉네임 20 · 답 g1 · g2 · custom 각 100 CHECK · filtered · approved_by_a/b false) - MASTER 17-8 `question_ref` 행마다 → 사람마다 한 행(10개 한도 · 승인 단위가 사람이라서 - 보고).
 - C3 `fn_guest_receive(token, submission)`(anon 유일 · submission null = 보기 · 상태 invalid/closed/full/open/sent · 22023 · 결정론 금칙어 `guest_text_filtered` 34낱말 - 보통 글 낱말(시바 · 새끼 · 꺼져 등) 뺌) · C4 `fn_guest_create_invite`(이번 달 기념일 있을 때만 · 열린 링크 있으면 그 행) · `fn_guest_approve`(내 칸만) · `fn_guest_revoke`.
-- C5 `over_shoulder_cells` + `over_shoulder_aggregate(month)`(service_role만 · 지표 6 · 활성 커플 정의 메인 세션 안) · C6 `sponsor_slots`(label CHECK '협찬' · 앱 권한 0) · C7 `notification_settings` + interview_question · interview_revealed(기본 true) · setlog_time(21:00 · 30분 단위) · C8 push_daily · push_net_pending kind CHECK + 3 · `push_daily_add` · `push_recipient`(새 종류 = 받는 사람 본인 · setlog는 켬일 때만) · 트리거 `tg_interview_rounds_push`(open → revealed 순간 두 사람) · `push_interview_weekly`(cron `0 1 * * 1`) · `push_setlog_due`(cron `0,30 * * * *` · 그날 셋로그 · 데이트 있으면 건너뜀) · C9 `execute_dissolution` 한 줄(guest_invites) · `guest_purge_unpublished`(정의만 · 권한 0) · C10 RLS 4표 · realtime 0 · Storage 정책 0.
+- C5 `over_shoulder_cells` + `over_shoulder_aggregate(month)`(service_role만 · 지표 5(r167 R167-2 - 처음 가 본 동네 뺌) · 활성 커플 정의 메인 세션 안) · C6 `sponsor_slots`(label CHECK '협찬' · 앱 권한 0) · C7 `notification_settings` + interview_question · interview_revealed(기본 true) · setlog_time(21:00 · 30분 단위) · C8 push_daily · push_net_pending kind CHECK + 3 · `push_daily_add` · `push_recipient`(새 종류 = 받는 사람 본인 · setlog는 켬일 때만) · 트리거 `tg_interview_rounds_push`(open → revealed 순간 두 사람) · `push_interview_weekly`(cron `0 1 * * 1`) · `push_setlog_due`(cron `0,30 * * * *` · 그날 셋로그 · 데이트 있으면 건너뜀) · C9 `execute_dissolution` 한 줄(guest_invites) · `guest_purge_unpublished`(정의만 · 권한 0) · C10 RLS 4표 · realtime 0 · Storage 정책 0.
 - 2.0-B 상수 `INTERVIEW_NOTIFY_KINDS`의 이름(`interview_revealed`)에 맞춰 칸 · 종류 이름을 정함.
 - 시험(로컬 PGlite) `__tests__/db/guestOutside20c.test.ts` 18(위임 ① 1 ~ 11 + 집계 · 협찬 · 알림 · 해제 정의). 바뀐 기대값: pushDaily87m1 · retentionUnschedule76m2(cron 2) · m8Notify20b(칸 3) · withdrawalPurge76g(FK 1) · m20a1Engines(openingCorners).
 - 원격 시험 스크립트 `scripts/ops/verifyGuest20c.ts`(사람 실행 · push 뒤 · 개발 프로젝트 확인 · 시험 계정 4 · anon 경로 실제 publishable 키 · 숫자만 · `ONDOLOG_M20C_APPLIED=1`).
 
 ### ② ③ ⑤ ⑧ 엔진 · 파이프라인 · 렌더
-- 엔진 `src/engine/guest20c.ts`(만료 · 닫히는 날 · 금칙어 = DB 대조 · `guestPagePayload` 두 사람 모두 고른 글만) · `src/engine/overShoulder20c.ts`(기준선 100 · 칸 20 · 지표 6 · 비율 · 분포만) · 시험 `__tests__/engine/m20cEngines.test.ts`.
+- 엔진 `src/engine/guest20c.ts`(만료 · 닫히는 날 · 금칙어 = DB 대조 · `guestPagePayload` 두 사람 모두 고른 글만) · `src/engine/overShoulder20c.ts`(기준선 100 · 칸 20 · 지표 5 · 비율 · 분포만) · 시험 `__tests__/engine/m20cEngines.test.ts`.
 - 저장 스키마 `storedContent.ts` SpecialGuest · OverShoulder · Sponsored · 제목 `cornerTitles.ts` `OUTSIDE_PAGE_TITLES`(코너 이름 = 지면 제목).
 - 조립 `supabase/functions/_shared/outsideAssembly.ts`(service_role 읽기 · 커플 조건 · 섞이면 던짐) · `generateIssue.ts` seq 14 ~ 16(열리지 않은 달 행 0 · 열린 달 재료 없음 skipped) · 시험 `scripts/ops/m20cPipeline.test.ts` 3.
 - 렌더 `render/outside20.py` GuestPages(두 단 · F4 `gs:` · 2면 넘으면 뒤 글째 빼고 노트) · over_shoulder_pages · sponsored_pages(표기 상수 · 견본 표시 빈 값) · `heights.guest_card_height` · `render_feedback` `guestCard`(box 측정) · `choose_variant` with-image/type-only · `render_issue` 2.0-C 출력 검사 · 시험 `render/tests/test_m20c.py` 13 · 견본 vol10a ~ d.
@@ -41,6 +41,12 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - 설정 알림 `NotifySettingsScreen` 매거진 칸 3 + 시각(`web/src/push/notify20c.ts`). push-send 종류 3(`_shared/pushSend.ts` - 고정 문장 · 경로 main).
 - 게스트 웹 `guest-web/`(index · app.js · style.css · privacy.html 자리 · config.sample.js) · CSP connect-src *.supabase.co · smoke `guest-web/smoke/smoke.mjs`(WebKit 16) - `web/smoke/gate.mjs` 5단계로 더함.
 - 법무 초안 `docs/legal-drafts/guest-notice.md` · `anonymous-stats.md` · `sponsor-label.md`(앱 · 웹 문장 0 · 법무 시험 그대로).
+
+### r167 후속(PE 확인 · 1차 커밋 `0f6bf20` 뒤 · 미커밋)
+- R167-2: 어깨너머 "처음 가 본 동네"(`dates.is_new_region`) 지표 뺌 → 지표 5. 그 칸을 쓰는 곳이 없어 늘 false(`006_archive.sql:16` · `src/services/dateRecordApi.ts:8`). 마이그레이션(push 전이라 같은 파일) · 엔진 · 계약 · 시험 · 견본 같이.
+- R167-7: push-send 호출자 확인은 그대로 - 비밀 헤더 `_shared/pushSend.ts:293-294` → DB 대조 `:306-307`(`push_context` → `push_secret_ok` 78-m1 `:247`) · `push-send/index.ts` 변경 0. 이번 변경(`isPushKind` `:302-303` 입력 검사 · `pushBody` · `pushTag` `:311` 뒤)은 모두 헤더 확인 뒤.
+- 「하늘: B02」 날짜 의존(매달 1 ~ 3일 실패 · HEAD에서도 같음) - PE 승인으로 시험만 고침 `web/smoke/screens.smoke.ts:221-228`(맨 위 달 = 이번 달보다 이른 달). 확인: 임시 `page.clock.setSystemTime`으로 12/1 · 1/2 · 1/3 · 1/15 · 1/31 · 3/1 × webkit · chromium 12 통과 뒤 임시 줄 지움.
+- `npm run gate` 단독 녹색 283.8초(5단계 게스트 웹 smoke 포함) · jest 단독 149 / 2659 통과.
 
 ### 알려진 한계(보고)
 - 게스트 글 하나(질문 3 × 100자 · 띄어쓰기 적은 글)가 한 단(682px)을 넘을 수 있다 → 렌더 실패(자르기 0). 보통 글 300자 = 520px(어림 568). 100자 3답 글은 한 면에 2개 → 2면에 4개까지.
