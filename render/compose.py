@@ -30,6 +30,7 @@ from romanize import romanize_place  # noqa: E402
 from compose20 import LABELS20, SKIP20_NO_PERSONALITY, Pages20, is_issue20  # noqa: E402  (2.0-A1 새 지면 - appendix가 있는 호만)
 import league20  # noqa: E402  (2.0-A2 연애리그 별지 - 2.0 호에서 league_monthly가 ready일 때만)
 import participation20  # noqa: E402  (2.0-B 각자의 하루 · 우리 사이 - 2.0 호에서 그 행이 ready일 때만)
+import outside20  # noqa: E402  (2.0-C 특별 게스트 · 어깨너머 · 협찬 - 빠짐 줄 판정 R166-2)
 from page_plan import BODY_PAGE_CAP, REDUCE_ORDER, plan_pages  # noqa: E402  (2.0-A1 쪽 수 규칙)
 from promise_check import promise_violations, visible_strings  # noqa: E402  (R157-7 약속 문장 금지)
 import measured  # noqa: E402  (88-b 렌더 되받기 - 그린 결과로 잰 높이)
@@ -825,12 +826,18 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         interview = participation20.InterviewPages(b, PageSpec, p20.r['couple_interview']) if 'couple_interview' in p20.r else None
         sl_pages = setlog.pages() if setlog else []
         iv_pages = interview.pages() if interview else []
+        # 2.0-C - 그달에 열린 바깥 코너(행이 ready일 때만 - 열리지 않은 달은 행 0 · 노트 줄 0 R166-2)
+        guest = outside20.GuestPages(b, PageSpec, p20.r['special_guest']) if 'special_guest' in p20.r else None
+        gs_pages = guest.pages() if guest else []
+        os_pages = outside20.over_shoulder_pages(b, PageSpec, p20.r['over_shoulder']) if 'over_shoulder' in p20.r else []
+        sp_pages = outside20.sponsored_pages(b, PageSpec, p20.r['sponsored']) if 'sponsored' in p20.r else []
         dna, rough = p20.dna_pages(), p20.rough_pages()
         n_postcards = 1 if p20.postcard_cards() else 0
         n_next = 1 if p20.has_next_month() else 0
         # 2.0-D: 새 재료 줄은 발행 노트 `@note.materials`에 그대로 든다(틀 `grid` 변형 - 「발행 노트 · 이어서」 임시 면은 없앴다)
         # + 부록 달력 1 · 엽서 + 다음 달 + 판권과 정오 1 + 뒤표지 1
-        base_count = 3 + sum(len(ps) for _, ps in sections) + len(sl_pages) + len(iv_pages) + len(dna) + len(rough) + 1 + n_postcards + n_next + 1 + 1
+        base_count = (3 + sum(len(ps) for _, ps in sections) + len(sl_pages) + len(iv_pages) + len(gs_pages) + len(dna) + len(rough)
+                      + len(os_pages) + len(sp_pages) + 1 + n_postcards + n_next + 1 + 1)
         # 판권과 정오는 v2.0.0 틀이 한 면뿐이라(정오를 다음 면으로 나누는 변형 없음) 판권 여백으로 채우지 않는다 - PM 확인 대상
         plan = plan_pages(base_count, len(p20.photo_break_candidates()), n_next, n_postcards, colophon_split_ok=False,
                           each_day_pages=len(sl_pages), between_us_pages=len(iv_pages))
@@ -843,6 +850,12 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
             iv_pages = interview.pages(max_pages=plan.between_us_pages)
         # 목차 차례 = 지면 차례 - 각자의 하루 · 우리 사이는 두 사람의 결보다 앞(기획서 3절)
         p20.toc[0:0] = [x.toc for x in (setlog, interview) if x is not None and x.toc and (sl_pages if x is setlog else iv_pages)]
+        if guest is not None and gs_pages and guest.toc:   # 특별 게스트 = 우리 사이 뒤 · 두 사람의 결 앞(기획서 3절)
+            p20.toc.insert(len([x for x in (setlog, interview) if x is not None and x.toc and (sl_pages if x is setlog else iv_pages)]), guest.toc)
+        if os_pages:   # 어깨너머 · 협찬 = 어림짐작 뒤 · 부록 앞(부록 목차 줄은 아래에서 붙는다)
+            p20.toc.append(('over_shoulder', f"숫자 · {len(as_list(as_dict(p20.r['over_shoulder'].get('payload')).get('cells')))}칸"))
+        if sp_pages:
+            p20.toc.append(('sponsored', '협찬 지면'))
         # 목차 차례 = 부르는 차례(두 사람의 결 → 어림짐작 → 부록 → 다음 달 → 판권과 정오)라 쪽 수가 정해진 뒤에 부른다
         appx = p20.appendix_pages(postcards=not plan.drop_postcards)
         nxt = [] if plan.drop_next_month else p20.next_month_pages()
@@ -850,8 +863,10 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         colophon = p20.colophon_pages(b.theme, p20.coeff_versions(), TEMPLATE_VERSION)
         # 지면 순서(기획서 3절): … 이달의 우리 → [사진 한 장] → 두 사람의 결 → 어림짐작 → [사진 한 장] → 부록 → 다음 달 → 판권과 정오 → 뒤표지
         # 2.0-B: 이달의 우리 → 각자의 하루 → 우리 사이 → [사진 한 장] → 두 사람의 결 … (두 코너가 없는 호는 지금과 같다)
-        tail = [('offline_setlog', sl_pages), ('couple_interview', iv_pages),
-                ('photo_break', breaks[:1]), ('love_dna', dna), ('rough_guess', rough), ('photo_break', breaks[1:2]),
+        # 2.0-C: 우리 사이 → 특별 게스트 → [사진 한 장] → 두 사람의 결 → 어림짐작 → 어깨너머 → 협찬 → [사진 한 장] → 부록 …
+        tail = [('offline_setlog', sl_pages), ('couple_interview', iv_pages), ('special_guest', gs_pages),
+                ('photo_break', breaks[:1]), ('love_dna', dna), ('rough_guess', rough),
+                ('over_shoulder', os_pages), ('sponsored', sp_pages), ('photo_break', breaks[1:2]),
                 ('appendix', appx), ('next_month', nxt), ('colophon', colophon)]
         sections += [(k, ps) for k, ps in tail if ps]
 
@@ -908,6 +923,10 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         lines = p20.empty_lines()
         # 2.0-A2 리그 - 재료 줄(주 수만) · 빠진 코너 한 줄 · 해설 면에서 뺀 변동 항목(F4)
         note['materials'] = list(note['materials']) + league20.note_row(p20.appendix, bool(league_pages))
+        # 2.0-C(R166-2) - 그달에 열리지 않은 바깥 코너는 줄 0 · 열린 달 재료 없음만 한 줄. 기획서 3절 순서
+        # (우리 사이 → 특별 게스트 → 두 사람의 결 → 어림짐작 → 어깨너머 → 협찬 · 별지 리그는 끝)
+        lines = (outside20.empty_lines(b, (outside20.GUEST_TYPE,)) + lines
+                 + outside20.empty_lines(b, (outside20.OVER_SHOULDER_TYPE, outside20.SPONSORED_TYPE)))
         lines = lines + league20.empty_line(b, p20.appendix, SKIP20_NO_PERSONALITY, SKIP_REASON_OTHER)
         # 2.0-B - 재료 줄(셋로그 기록 · 인터뷰 회차 "n회 중 m회") · 빠진 코너 한 줄 · 지면에 들어가지 않은 조각 · 회차
         note['materials'] = list(note['materials']) + participation20.note_rows(as_dict(p20.appendix.get('noteMaterials')), setlog, interview)
@@ -917,6 +936,7 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         nm = as_dict(p20.appendix.get('noteMaterials'))
         dropped = (setlog.not_used_line(int(as_dict(nm.get('setlog')).get('entries') or 0)) if setlog is not None else [])
         dropped += interview.not_used_line() if interview is not None else []
+        dropped += guest.not_used_line() if guest is not None else []
         dropped += league.not_used_line() if league is not None else []
         dropped += reduction_note_line(plan.reductions if plan else ())
         note['notUsed'] = list(note['notUsed']) + dropped
@@ -1225,6 +1245,8 @@ def choose_variant(page: PageSpec, names: frozenset, scope: Any) -> Optional[str
         ph = as_dict(as_dict(as_dict(page.corner).get('payload')).get('photo'))
         w, h = ph.get('width'), ph.get('height')
         return 'land' if isinstance(w, (int, float)) and isinstance(h, (int, float)) and w >= h else 'port'
+    if names == frozenset({'with-image', 'type-only'}):   # 2.0-C 협찬 - 운영자가 넣은 이미지가 있으면 with-image
+        return 'with-image' if as_dict(as_dict(as_dict(page.corner).get('payload')).get('image')).get('path') else 'type-only'
     if names == frozenset({'with-photo', 'type-only'}):
         # 오프너 사진은 지면마다 원천이 다르다 - 데이트 아카이브는 대표 기사 전체 stop의 첫 사진, 다정한 말들은 쓰지 않은 첫 사진(README §3)
         group = 'da' if page.stem == 'da-opener' else 'sw'

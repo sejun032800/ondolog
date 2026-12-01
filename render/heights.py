@@ -217,3 +217,20 @@ def interview_question_height(question: Any, answers: list, basis: Any = None) -
         extra = max(extra, INTERVIEW['own']['perLine'] * (table_lines(IV_OWN, own) - 1)
                     + INTERVIEW['predicted']['perLine'] * (table_lines(IV_PREDICTED, predicted) - 1))
     return ceil_px(h + extra)
+
+
+# --- 2.0-C 특별 게스트 (README v2.0.0 §13-3 "글 = 바닥 + (답 수 − 1) × perAnswer + 줄" · 위임 m20-c ② F4) ---------------------
+# 두 단(`column-count:2`) - 한 단 높이 = `room`. 줄 수 표는 2.0-B와 같은 여유 열('lines').
+GUEST = MEASURE['v2']['guest']
+GUEST_ROOM = GUEST['room']
+GS_ANSWER = {'chars': GUEST['answerLines']['chars'], 'lines': GUEST['answerLines'][P20B_LINE_COLUMN]}
+
+
+def guest_card_height(answers: list) -> int:
+    """글 하나(답 1 ~ 3 + 서명) = card.oneAnswer + (답 수 − 1) × card.perAnswer + Σ (답 줄 − 1) × answer.perLine. 빈 답은 줄째 빠진다."""
+    texts = [a for a in answers if isinstance(a, str) and a]
+    if not texts:
+        return 0
+    h = GUEST['card']['oneAnswer'] + GUEST['card']['perAnswer'] * (len(texts) - 1)
+    h += sum(GUEST['answer']['perLine'] * (table_lines(GS_ANSWER, t) - 1) for t in texts)
+    return ceil_px(h)

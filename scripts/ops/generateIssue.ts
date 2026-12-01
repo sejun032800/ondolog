@@ -47,7 +47,7 @@ import { roughGuessModule, type RoughGuessInput } from '../../supabase/functions
 import { leagueModule, leagueResponseSpec, type LeagueInput } from '../../supabase/functions/_shared/corners/leagueMonthly.ts'
 import { assembleIssueExtras } from '../../supabase/functions/_shared/extrasAssembly.ts'
 import { periodLabelOf } from '../../supabase/functions/_shared/periodLabel.ts'
-import { NEW_PAGE_TITLES, PARTICIPATION_PAGE_TITLES, type CornerTitles } from '../../src/types/corners/cornerTitles.ts'
+import { NEW_PAGE_TITLES, OUTSIDE_PAGE_TITLES, PARTICIPATION_PAGE_TITLES, type CornerTitles } from '../../src/types/corners/cornerTitles.ts'
 import {
   AppendixPayloadSchema,
   AppendixStoredSchema,
@@ -69,6 +69,18 @@ import {
 } from '../../src/types/corners/storedContent.ts'
 // 2.0-B 참여형(위임 `m20-b` ③ ⑥) - 각자의 하루 · 우리 사이(LLM 0) · 입력 조립 덧붙임
 import { assembleParticipation } from '../../supabase/functions/_shared/participationAssembly.ts'
+import { assembleOutside } from '../../supabase/functions/_shared/outsideAssembly.ts'
+import { outsideCornerOpen, outsideRowDecision, type OutsideCorner } from '../../src/engine/outsideSchedule20c.ts'
+import { guestPagePayload } from '../../src/engine/guest20c.ts'
+import { overShoulderActive, overShoulderPayload } from '../../src/engine/overShoulder20c.ts'
+import {
+  OverShoulderPayloadSchema,
+  OverShoulderStoredSchema,
+  SpecialGuestPayloadSchema,
+  SpecialGuestStoredSchema,
+  SponsoredPayloadSchema,
+  SponsoredStoredSchema,
+} from '../../src/types/corners/storedContent.ts'
 import { chooseSetlogDay } from '../../src/engine/setlogDay.ts'
 import { INTERVIEW_V0, interviewIssueFacts } from '../../src/engine/interviewRounds.ts'
 import type { ZodType } from 'zod'
@@ -134,7 +146,9 @@ type Corner20Kind = 'love_dna' | 'rough_guess' | 'appendix'
 type LeagueKind = 'league_monthly'
 /** 2.0-B(위임 `m20-b`): 각자의 하루 · 우리 사이(LLM 0) + 부속 제 행(R158-6 - 옛 호는 `appendix` 행 안). 행 seq는 리그 뒤(8 ~ 13). */
 type Corner20BKind = 'offline_setlog' | 'couple_interview' | 'photo_break' | 'next_month' | 'colophon' | 'publication_note'
-type ReportCornerKind = CornerKind | Corner20Kind | LeagueKind | Corner20BKind
+/** 2.0-C(위임 `m20-c`): 특별 게스트 · 어깨너머 · 협찬(LLM 0). 그달에 열린 코너만 행(seq 14 ~ 16 - R166-2). */
+type Corner20CKind = OutsideCorner
+type ReportCornerKind = CornerKind | Corner20Kind | LeagueKind | Corner20BKind | Corner20CKind
 
 /** LLM 경로 코너 하나(3코너 표와 2.0 표가 같은 모양). */
 interface LlmCornerEntry {
@@ -178,6 +192,10 @@ export const LEAGUE_ENTRY: LlmCornerEntry = { kind: 'league_monthly', module: le
 export const LEAGUE_ENGINE_VERSION = 'm20-a2-league-v1'
 /** 2.0-B 행 순서(seq 8 ~ 13 - 리그 7 뒤). 지면 순서는 렌더러가 정한다(기획서 3절). */
 export const CORNER_20B_ORDER: readonly Corner20BKind[] = ['offline_setlog', 'couple_interview', 'photo_break', 'next_month', 'colophon', 'publication_note']
+/** 2.0-C 행 순서(seq 14 ~ 16 - 2.0-B 부속 13 뒤). 지면 순서는 렌더러가 정한다(기획서 3절). */
+export const CORNER_20C_ORDER: readonly Corner20CKind[] = ['special_guest', 'over_shoulder', 'sponsored']
+/** 2.0-C 행의 `engine_version`. */
+export const OUTSIDE_ENGINE_VERSION = 'm20-c-outside-v1'
 /** 각자의 하루 · 우리 사이(LLM 0) 행의 `engine_version`. */
 export const PARTICIPATION_ENGINE_VERSION = 'm20-b-participation-v1'
 
@@ -244,6 +262,8 @@ export interface GenerateParams {
   readonly cadence: 'monthly' | 'daily'
   /** 84-a: 없으면 샘플. `live`는 `deps.live`가 있어야 한다. */
   readonly mode?: 'sample' | 'live'
+  /** 2.0-C ⓪-b(R165-7): 지난 호 정정 - 운영자만(CLI `--errata` 파일). 비면 판권에 칸째 없음. 부록을 새로 만들 때만 실린다(이미 ready면 그대로). */
+  readonly errata?: readonly { readonly where: string; readonly text: string }[]
 }
 
 /** 84-a: 실제 모드 코너 클라이언트에 넘기는 것(키는 호출부가 더한다 - 이 파일은 키를 모른다). */
@@ -783,6 +803,66 @@ export async function generateIssue(
       deterministicSpec(context, PARTICIPATION_PAGE_TITLES.couple_interview, CoupleInterviewPayloadSchema as ZodType<unknown>, CoupleInterviewStoredSchema as ZodType<unknown>),
     )
 
+    // ── 2.0-C 특별 게스트 · 어깨너머 · 협찬(LLM 0 · 결정론) - seq 14 ~ 16. **그달에 열리지 않은 코너는 행을 만들지 않는다**(R166-2 - 노트 줄 0).
+    //    열린 달인데 재료가 없으면 skipped(insufficient_input) - 노트 한 줄. 게스트 글 · 협찬 칸은 여기서 읽어 content에 스냅샷으로 남는다.
+    const outside = await assembleOutside(store.assemblyClient, params.coupleId, params.periodStart, params.periodEndExclusive, `${params.periodStart.slice(0, 7)}-01`)
+    const outsideFacts = {
+      month: params.periodStart.slice(0, 7),
+      relationshipStart: extras.relationshipStart,
+      activeCouples: overShoulderActive(outside.overShoulder),
+      sponsorSlot: outside.sponsor !== null,
+    }
+    const guestPayload = guestPagePayload(outside.invites, outside.invites.map((i) => outside.responses.filter((r) => r.invite_id === i.id)))
+    const osPayload = overShoulderPayload(outside.overShoulder)
+    const sponsorPayload = outside.sponsor === null
+      ? null
+      : { label: '협찬' as const, brand: outside.sponsor.brand, headline: outside.sponsor.headline, body: outside.sponsor.body, image: outside.sponsor.image_path === null ? null : { path: outside.sponsor.image_path } }
+    const outsideMaterial: Record<Corner20CKind, unknown | null> = {
+      special_guest: guestPayload,
+      over_shoulder: osPayload === null || osPayload === 'empty' ? null : osPayload,
+      sponsored: sponsorPayload,
+    }
+    const outsideSpecs: Record<Corner20CKind, readonly [ZodType<unknown>, ZodType<unknown>]> = {
+      special_guest: [SpecialGuestPayloadSchema as ZodType<unknown>, SpecialGuestStoredSchema as ZodType<unknown>],
+      over_shoulder: [OverShoulderPayloadSchema as ZodType<unknown>, OverShoulderStoredSchema as ZodType<unknown>],
+      sponsored: [SponsoredPayloadSchema as ZodType<unknown>, SponsoredStoredSchema as ZodType<unknown>],
+    }
+    for (const kind of CORNER_20C_ORDER) {
+      const decision = outsideRowDecision(kind, outsideCornerOpen(kind, outsideFacts), outsideMaterial[kind] !== null)
+      if (decision === 'none' && !rows.has(kind)) continue   // 그달에 열리지 않음 - 행 0 · 노트 줄 0
+      if (!rows.has(kind)) {
+        rows.set(kind, await store.insertCorner({
+          couple_id: params.coupleId,
+          issue_id: issue.id,
+          corner_type: kind,
+          seq: CORNER_TABLE.length + CORNER_20_ORDER.length + 1 + CORNER_20B_ORDER.length + CORNER_20C_ORDER.indexOf(kind) + 1,
+          period_start: params.periodStart,
+          period_end: periodEnd,
+        }))
+      }
+      const row = rows.get(kind) as CornerRow
+      const now = (await store.listCorners(issue.id)).find((c) => c.id === row.id) ?? row
+      if (now.status === 'ready' || now.status === 'published') {
+        reports.push({ cornerType: kind, cornerId: row.id, outcome: 'kept_ready', status: now.status, skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+        continue
+      }
+      const material = decision === 'ready' ? outsideMaterial[kind] : null
+      if (material === null) {
+        if (!(now.status === 'skipped' && now.skip_reason === 'insufficient_input')) {
+          await saveCornerFailure(store.cornersTable, { cornerId: row.id, reason: 'insufficient_input', detail: decision === 'none' ? 'not_open' : 'no_material', generationAttempts: 0, engineVersion: OUTSIDE_ENGINE_VERSION })
+          regenerated = true
+        }
+        reports.push({ cornerType: kind, cornerId: row.id, outcome: 'skipped_insufficient_input', status: 'skipped', skipReason: 'insufficient_input', estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+        continue
+      }
+      const [payloadSchema, storedSchema] = outsideSpecs[kind]
+      const v = validateCornerResponse(JSON.stringify(material), deterministicSpec(context, OUTSIDE_PAGE_TITLES[kind], payloadSchema, storedSchema), context, [])
+      if (!v.ok) throw new OpsStopError(`${kind} content가 검증을 통과하지 못했다 (${v.reason}) - 엔진 결과를 확인`)
+      await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: v.content as never, coeffBundle: undefined, generationAttempts: 0, engineVersion: OUTSIDE_ENGINE_VERSION })
+      regenerated = true
+      reports.push({ cornerType: kind, cornerId: row.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+    }
+
     // 부록(+ 부속 · 발행 노트 재료) - LLM 0 · 결정론. 다른 코너에 실린 사진은 3코너 저장 뒤에 읽는다.
     const appendixRow = rows.get('appendix') as CornerRow
     const current = new Map((await store.listCorners(issue.id)).map((c) => [c.id, c]))
@@ -830,6 +910,7 @@ export async function generateIssue(
             names: extras.names,
             nickname: extras.nickname,
             contactEmail: LEGAL_CONTACT_EMAIL,
+            errata: params.errata,
           }),
           noteMaterials: {
             personality: { a: profiles.a !== null, b: profiles.b !== null },

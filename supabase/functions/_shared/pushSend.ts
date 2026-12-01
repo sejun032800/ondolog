@@ -12,7 +12,12 @@
  * 이 파일은 LLM을 부르지 않는다(규칙 C 경계 밖) - HTTP는 주입된 `transport`로만 나간다(Google OAuth · FCM).
  */
 
-export type PushKind = 'message' | 'date' | 'nickname'
+export type PushKind = 'message' | 'date' | 'nickname' | 'interview_question' | 'interview_revealed' | 'setlog'
+/**
+ * 2.0-C(R163-5 · R164-7 · R165-7) 알림 3종 - 받는 사람 = 본인(DB `push_recipient` - 상대에게 "상대가 답했어요"를 보내지 않는다).
+ * 문장은 고정(질문 원문 · 답 · 대화 내용 · 이름 0) · 재촉 · 리마인드 종류 0.
+ */
+export const SELF_PUSH_KINDS = ['interview_question', 'interview_revealed', 'setlog'] as const
 
 export interface PushToken {
   id: string
@@ -39,6 +44,12 @@ export const PUSH_COPY = {
   photo: (name: string) => `${name}님이 사진을 보냈어요`,
   date: (name: string) => `${name}님이 사귄 날짜를 바꿨어요`,
   nickname: (name: string) => `${name}님이 커플 닉네임을 바꿨어요`,
+  /** 2.0-C - 월요일 10:00 KST · 회차는 앱 진입 때 만들어진다(질문 원문 0). */
+  interview_question: () => '이번 주 질문이 도착했어요',
+  /** 2.0-C - 두 사람이 모두 제출해 공개된 순간(답 원문 0). */
+  interview_revealed: () => '두 사람의 답이 함께 열렸어요',
+  /** 2.0-C - 켠 사람에게만 · 고른 시각 하루 한 번(디자인 N02 알림 본문 제안). */
+  setlog: () => '오늘 하루는 어땠어요? 사진 한 장으로 남겨 보세요',
 } as const
 
 /** 앱이 만드는 Android 알림 채널(같은 이름 - web/src/push). */
@@ -46,20 +57,28 @@ export const PUSH_CHANNEL = { message: 'ondolog_messages', change: 'ondolog_chan
 /** 흰 실루엣 알림 아이콘(web/android/app/src/main/res/drawable). */
 export const PUSH_ANDROID_ICON = 'ic_stat_ondolog'
 /** 앱 쪽 데이터 키 - 누르면 어디로(메시지 = 채팅 탭, 변경 안내 = 메인). */
-export const PUSH_ROUTE: Record<PushKind, 'chat' | 'main'> = { message: 'chat', date: 'main', nickname: 'main' }
+export const PUSH_ROUTE: Record<PushKind, 'chat' | 'main'> = {
+  message: 'chat', date: 'main', nickname: 'main',
+  // 2.0-C - 앱 쪽 경로 값은 지금 둘뿐(`web/src/push/pushPort.ts` `PushRoute`) - 새 경로를 열지 않고 메인으로(바로 가기는 다음)
+  interview_question: 'main', interview_revealed: 'main', setlog: 'main',
+}
 
 export function isPushKind(k: unknown): k is PushKind {
-  return k === 'message' || k === 'date' || k === 'nickname'
+  return k === 'message' || k === 'date' || k === 'nickname' || (SELF_PUSH_KINDS as readonly unknown[]).includes(k)
 }
 
 export function pushBody(kind: PushKind, senderName: string | null | undefined, photo: boolean): string {
   const name = (senderName ?? '').trim() || '상대'
   if (kind === 'message') return photo ? PUSH_COPY.photo(name) : PUSH_COPY.message(name)
+  if (kind === 'interview_question' || kind === 'interview_revealed' || kind === 'setlog') return PUSH_COPY[kind]()
   return kind === 'date' ? PUSH_COPY.date(name) : PUSH_COPY.nickname(name)
 }
 
 /** 커플 기준 고정 태그(묶음 이름). 메시지는 하나로 갈아 끼우고(R109-2), 변경 안내는 종류별로 따로. 64바이트 안(APNs collapse id 한도). */
 export function pushTag(kind: PushKind, coupleId: string): string {
+  if (kind === 'interview_question' || kind === 'interview_revealed' || kind === 'setlog') {
+    return `ondolog-s-${kind === 'interview_question' ? 'q' : kind === 'interview_revealed' ? 'r' : 'l'}-${coupleId}`
+  }
   return kind === 'message' ? `ondolog-m-${coupleId}` : `ondolog-c-${kind === 'date' ? 'd' : 'n'}-${coupleId}`
 }
 

@@ -1,6 +1,7 @@
 /**
  * `npm run gate`(80- · 79-덧붙임 2 · R115-4): web 상시 게이트를 **순서대로** 돈다 - 스모크는 다른 시험과 동시에 돌지 않는다.
  *   1. web tsc  2. Vitest  3. 법무 관문(LEGAL_CHECK=1, 법무 시험 파일)  4. `smoke:webkit`(스모크 실행기 - 자체 잠금으로 겹쳐 돌지 않음)
+ *   5. 게스트 웹 smoke(`guest-web/smoke/smoke.mjs` - 2.0-C)
  * 하나라도 실패하면 거기서 멈춘다. 단계별 소요 시간을 찍는다(값 · 주소 0).
  */
 import { spawnSync } from 'node:child_process'
@@ -14,6 +15,8 @@ const steps = [
   ['Vitest', 'npx', ['vitest', 'run'], {}],
   ['법무 관문', 'npx', ['vitest', 'run', 'src/legal'], { LEGAL_CHECK: '1' }],
   ['smoke:webkit', 'node', ['smoke/run.mjs'], {}],
+  // 2.0-C(위임 m20-c ④) - 게스트 웹 정적 페이지 WebKit smoke(가짜 받기 함수 · 원격 0)
+  ['guest-web smoke', 'node', ['../guest-web/smoke/smoke.mjs'], {}],
 ]
 for (const [label, cmd, args, env] of steps) {
   const t = Date.now()

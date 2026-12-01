@@ -313,7 +313,7 @@ describe('④ 부록 · ⑤ 부속', () => {
   })
 
   it('「다음 달」: 기념일이 있으면 사실만 · 없으면 면이 빠진다(null) · 열릴 코너 0', () => {
-    expect(nextMonthFacts('2025-09-30', '2024-06-01')).toEqual({ month: '2025-10', monthNumber: 10, milestones: [{ date: '2025-10-13', label: '500일' }], openingCorners: [] })
+    expect(nextMonthFacts('2025-09-30', '2024-06-01')).toEqual({ month: '2025-10', monthNumber: 10, milestones: [{ date: '2025-10-13', label: '500일' }], openingCorners: ['기념일이 있는 달이라 특별 게스트 링크를 만들 수 있습니다'] })   // 2.0-C ⓪-b(R165-7) 사실 문장
     expect(nextMonthFacts('2025-10-31', '2024-06-01')).toBeNull()
     expect(nextMonthFacts('2025-09-30', null)).toBeNull()
   })

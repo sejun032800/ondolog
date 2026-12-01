@@ -728,3 +728,67 @@ def m20b_over36_scenario(theme: str = 'basic', extra_articles: int = 15) -> dict
     # 모은 양 - 더한 기사만큼(발행 노트 R50-2 정합: 모은 양 - 게재 = 싣지 않은 것)
     sc['materials'] = {'messages': 120, 'photos': 60, 'dates': 3 + extra_articles, 'memos': 4 + 3 * extra_articles}
     return sc
+
+
+# --- 2.0-C 바깥 코너(위임 m20-c ⑨ 견본) - 합성 값만(실제 사람 · 실제 협찬 0). 협찬 문구는 "견본"이 아니라 시험 이름 - 지면 견본 표시 검사와 섞이지 않게 ---
+GUEST_HEADER = {'cornerName': '특별 게스트', 'pageTitle': '특별 게스트', 'periodLabel': '2026년 9월'}
+
+
+def guest_content(n: int = 4, long: bool = False) -> dict:
+    """두 사람이 모두 고른 글 n개(파이프라인 `guestPagePayload` 모양). long = 질문마다 100자 꽉 찬 글(2면 · 넘침 시험)."""
+    qs = [{'ref': 'g1', 'text': '두 사람을 처음 함께 봤을 때 어땠어요?'}, {'ref': 'g2', 'text': '두 사람 하면 떠오르는 장면이 있나요?'},
+          {'ref': 'custom', 'text': '우리한테 해 주고 싶은 말이 있다면요?'}]
+    base = ['처음부터 편해 보였어요. 둘이 같이 있으면 말을 안 해도 대화하는 것 같았어요.', '비 오는 날 우산 하나로 걷던 거요.', '500일 축하해요!']
+    resp = []
+    for i in range(n):
+        if long:
+            ans = [('처음 만난 날 둘이 나란히 앉아 웃던 얼굴이 아직도 생생해요. 서로를 보는 눈빛이 참 따뜻했고, 옆에 있는 사람까지 편안해지는 그런 사이였어요. ' * 2)[:100] for _ in range(3)]
+        else:
+            ans = [base[0] if i % 2 == 0 else '', base[1] if i % 3 != 2 else '', base[2] if i % 2 == 1 else '']
+            if not any(ans):
+                ans[0] = base[0]
+        resp.append({'nickname': f'시험 친구 {i + 1}', 'answers': [{'text': t} for t in ans]})
+    return {'header': GUEST_HEADER, 'payload': {'milestone': {'label': '500일', 'date': '2026-09-27'}, 'questions': qs,
+                                               'responses': resp, 'responderCount': n}}
+
+
+def over_shoulder_content(cells: int = 6, redacted: int = 0) -> dict:
+    """시험용 합성 집계(계약 sample_synthetic_aggregate와 같은 결 - 실제 커플 데이터 0)."""
+    all_cells = [
+        {'key': 'date_photo', 'label': '사진을 한 장 이상 남긴 데이트', 'valueText': '82%', 'n': 180, 'nText': '180쌍'},
+        {'key': 'date_memo', 'label': '메모를 남긴 데이트', 'valueText': '41%', 'n': 180, 'nText': '180쌍'},
+        {'key': 'date_new_region', 'label': '처음 가 본 동네가 있던 데이트', 'valueText': '37%', 'n': 180, 'nText': '180쌍'},
+        {'key': 'chat_weekday', 'label': '대화가 가장 많이 오간 요일', 'valueText': '토요일', 'n': 212, 'nText': '212쌍'},
+        {'key': 'photo_timeband', 'label': '사진을 가장 많이 남긴 시간대', 'valueText': '저녁 6시 ~ 9시', 'n': 175, 'nText': '175쌍'},
+        {'key': 'setlog_couples', 'label': '각자의 하루를 남긴 커플', 'valueText': '23%', 'n': 240, 'nText': '240쌍'},
+    ][:cells]
+    return {'header': {'cornerName': '어깨너머', 'pageTitle': '어깨너머', 'periodLabel': '2026년 9월'},
+            'payload': {'activeCouples': 1240, 'activeCouplesText': '1,240쌍', 'cells': all_cells, 'redacted': redacted,
+                        'redactedText': f'{redacted}칸' if redacted else ''}}
+
+
+def sponsored_content(image: bool = False) -> dict:
+    return {'header': {'cornerName': '협찬', 'pageTitle': '협찬', 'periodLabel': '2026년 9월'},
+            'payload': {'label': '협찬', 'brand': '시험상점', 'headline': '시험상점이 이 지면을 함께합니다',
+                        'body': '시험 데이터로 만든 협찬 문구입니다. 실제 호에는 운영자가 넣은 문구만 실립니다.',
+                        'image': {'path': 'sponsor/2026-09/test.jpg'} if image else None}}
+
+
+def m20c_scenario(theme: str = 'basic', guest: Optional[str] = 'four', over_shoulder: Optional[str] = None, sponsored: bool = False,
+                  setlog: Optional[str] = None, interview: Optional[int] = None) -> dict:
+    """2.0-C 권 - 2.0-B 새 모양 권 + 바깥 코너.
+    guest: 'four'(4개) · 'long'(100자 꽉 찬 10개 - 2면 넘침 → 뒤 글 빼고 노트) · 'none'(기념일 달 승인 0 → skipped) · None(기념일 없는 달 → 행 0)
+    over_shoulder: 'open'(6칸) · 'redacted'(4칸 + 지운 2칸) · 'empty'(기준선 뒤 칸 0 → skipped) · None(기준선 전 → 행 0)"""
+    sc = m20b_scenario(theme, setlog=setlog, interview=interview)
+    rows = sc['corners']
+    if guest == 'none':
+        rows.append(corner_row('special_guest', None, 'skipped', 'insufficient_input', seq=14))
+    elif guest:
+        rows.append(corner_row('special_guest', guest_content(10, long=True) if guest == 'long' else guest_content(4), seq=14))
+    if over_shoulder == 'empty':
+        rows.append(corner_row('over_shoulder', None, 'skipped', 'insufficient_input', seq=15))
+    elif over_shoulder:
+        rows.append(corner_row('over_shoulder', over_shoulder_content(4, 2) if over_shoulder == 'redacted' else over_shoulder_content(), seq=15))
+    if sponsored:
+        rows.append(corner_row('sponsored', sponsored_content(), seq=16))
+    return {'theme': theme, 'corners': rows}

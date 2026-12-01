@@ -76,5 +76,18 @@
         "decision": "협찬 빠짐 문장 없음 - 발행 노트 skippedCorners에도 협찬은 적지 않는다(광고 부재는 독자에게 알릴 일이 아님)"
       }
     ]
+  },
+  "decided_m20c": {
+    "basis": "ROADMAP r166 R166-2 · R165-5 ~ R165-7 · R164-7 (위임 m20-c)",
+    "items": [
+      {
+        "request": "sponsor_slots 열",
+        "decision": "period_month(그달 한 줄 · 모든 커플 같은 지면) · label CHECK \"협찬\" · brand 20 · headline 30 · body 200 · image_path(매거진 버킷 sponsor/YYYY-MM/…) - 앱 권한 0 · 운영 스크립트 scripts/ops/sponsorSlot.ts(미리 보기 · --apply 사람)"
+      },
+      {
+        "request": "image",
+        "decision": "image{path}|null - 크기 칸 없음(표 승인 범위) · 변형 with-image / type-only는 경로 유무로"
+      }
+    ]
   }
 }

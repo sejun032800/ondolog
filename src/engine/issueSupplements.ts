@@ -220,16 +220,23 @@ export interface NextMonthFacts {
   readonly month: string
   readonly monthNumber: number
   readonly milestones: readonly CalendarMark[]
-  /** 다음 달에 발행 조건이 생길 수 있는 코너(지금 0 - 특별 게스트는 2.0-C). */
+  /** 다음 달에 발행 조건이 생기는 코너의 사실 문장(2.0-C - 기념일이 있는 달 = 특별 게스트 줄). */
   readonly openingCorners: readonly string[]
 }
+
+/**
+ * ⓪-b(R165-7 수락) 「다음 달에 할 수 있는 것」 사실 문장 상수 - 달력 사실로만 정해지는 코너(지금은 특별 게스트 하나).
+ * 약속 문장("다음 호에 실립니다") 0. `outsideSchedule20c.ts`가 다시 내보낸다.
+ */
+export const OPENING_CORNER_GUEST = '기념일이 있는 달이라 특별 게스트 링크를 만들 수 있습니다'
 
 /** 기념일이 하나도 없으면 null(면이 빠진다). */
 export function nextMonthFacts(periodEndInclusive: string, relationshipStart: string | null): NextMonthFacts | null {
   const month = nextMonthOf(periodEndInclusive)
   const milestones = relationshipMilestonesInMonth(relationshipStart, month)
   if (milestones.length === 0) return null
-  return { month, monthNumber: Number(month.slice(5, 7)), milestones, openingCorners: [] }
+  // ⓪-b(R165-7) - 다음 달에 기념일이 있으면 특별 게스트 링크 사실 문장(이 함수가 null이 아닌 달 = 기념일 있는 달)
+  return { month, monthNumber: Number(month.slice(5, 7)), milestones, openingCorners: [OPENING_CORNER_GUEST] }
 }
 
 export interface ColophonFacts {
@@ -244,6 +251,8 @@ export interface ColophonFacts {
   readonly names: string
   readonly nickname: string | null
   readonly correction: { readonly path: string; readonly email: string }
+  /** ⓪-b(R165-7) 지난 호 정정(운영 스크립트 길로만 - 앱 쓰기 0). 없으면 칸째 없음. */
+  readonly errata?: readonly { readonly where: string; readonly text: string }[]
 }
 
 export const COLOPHON_MAKER = '온도록'
@@ -258,6 +267,8 @@ export function colophonFacts(params: {
   readonly nickname: string | null
   /** 운영 문의 상수(`web/src/legal/consent.ts` `LEGAL_CONTACT_EMAIL`)를 호출부가 넘긴다 - 값을 이 파일에 쓰지 않는다. */
   readonly contactEmail: string
+  /** ⓪-b - 운영자가 넣은 지난 호 정정(`scripts/ops/generateIssueCli.ts` `--errata`). 비면 칸째 빼고 넣지 않는다. */
+  readonly errata?: readonly { readonly where: string; readonly text: string }[]
 }): ColophonFacts {
   const [y, m] = civilFromDays(parseDay(params.periodStart))
   return {
@@ -269,5 +280,6 @@ export function colophonFacts(params: {
     names: `${params.names[0]} · ${params.names[1]}`,
     nickname: params.nickname,
     correction: { path: COLOPHON_CORRECTION_PATH, email: params.contactEmail },
+    ...(params.errata && params.errata.length > 0 ? { errata: params.errata.map((e) => ({ where: e.where, text: e.text })) } : {}),
   }
 }

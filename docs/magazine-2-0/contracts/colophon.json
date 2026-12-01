@@ -89,5 +89,14 @@
     "basis": "ROADMAP R158-6 · 위임 m20-b M2 · 마이그레이션 20261130120000_m20b_enum_values.sql",
     "now": "2.0-B부터 제 코너 행 corners.corner_type = 'colophon' · content.payload.colophon(칸 이름은 옛 부록 행과 같다 - src/types/corners/storedContent.ts)",
     "old": "2.0-A1 · A2 호는 appendix 행 payload.colophon 안 - 옮기지 않는다(데이터 이전 0). 렌더러 render/compose20.py Pages20이 두 모양을 한 보기로 읽는다(출력 바이트 같음 - 시험 render/tests/test_m20b.py SupplementRows)"
+  },
+  "decided_m20c": {
+    "basis": "ROADMAP r166 R166-2 · R165-5 ~ R165-7 · R164-7 (위임 m20-c)",
+    "items": [
+      {
+        "request": "errata[]",
+        "decision": "R165-7 수락 - 운영 길로만(colophonFacts errata 인자 · 앱 쓰기 0) · 있을 때만 칸 · 없으면 정오 상자째 빠짐 · 2면 변형(묶음 6) 전에는 한 면 안 - 넘치면 지면 검사 실패. CLI `scripts/ops/generateIssueCli.ts --errata <JSON 파일>`(5줄 · 40/200자)"
+      }
+    ]
   }
 }

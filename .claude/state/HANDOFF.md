@@ -11,6 +11,41 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
+## `2.0-C` 바깥 · 운영 - 특별 게스트(웹 페이지) · 어깨너머 집계 · 협찬 칸 · 알림 3종 · 법무 초안 3 + ⓪ 묶음 6 모음 · ⓪-c 빠짐 줄 규칙 (메인 세션, 2026-12-01, 위임 `phase-7/m20-c-dispatch-outside.md` · ROADMAP r166 R164-7 · R165-5 ~ R165-7 · R166-2 ~ R166-4) - **⑨ 멈춤(db push · 함수 배포 · 웹 올리기 전)** (미커밋)
+
+시작 확인: ROADMAP `DOC_REVISION: 2026-11-30-r166` · 기획서 2절 10 r166 줄(`docs/ONDOLOG_magazine_2_0_plan.md:123`) · 2.0-B 마무리 커밋 `4aa9b1b` - 통과. LLM 0 · 원격 0 · db push · 함수 배포 · 웹 올리기 0 · 새 패키지 0 · 설정 파일 0(package.json · vite · capacitor · deno.json · tsconfig · .gitignore 0) · 커밋 0.
+
+### ⓪ · ⓪-b · ⓪-c
+- 묶음 6 모음 `docs/design/batch6-collection.md` - PE 13항 + HANDOFF에만 있던 3(resolve.js 빈 목록 · 리그 OVR 바닥 안내 · K02 리그 대기 문구) + r166으로 생긴 1(note.html 견본 어깨너머 줄) = 필수 12 · 선택 2 · 실측 뒤 1.
+- ⓪-b `openingCorners` 사실 문장 상수 `src/engine/issueSupplements.ts` `OPENING_CORNER_GUEST`(틀 견본 문장 그대로 - 다음 달에 기념일이 있을 때만) · `errata[]` = `colophonFacts` 인자 · CLI `generateIssueCli.ts --errata <JSON>` · 렌더러 `compose20.py` 판권 payload.errata(없으면 상자째 빠짐).
+- ⓪-c 판정 `src/engine/outsideSchedule20c.ts`(열림 / 행 결정 none · skipped · ready) · 렌더러 짝 `render/outside20.py` `note_line`(행 없음 = 줄 0 · 협찬 늘 0). `render/compose.py` 빠짐 줄 차례 = 우리 사이 → 특별 게스트 → 두 사람의 결 · 어림짐작 → 어깨너머 → 협찬 → 리그. 시험 `render/tests/test_note165.py` 현실 최악 10 → 8(재소환 줄 없는 호 통과 · 있는 호 렌더 실패 고정 · 이론상 9 · 10줄 실패 고정) + `OutsideJudgement` 4. 견본 vol9a ~ f 6권 통과.
+- 게스트 빠짐 문장은 디자인 README v2.0.0 §421 "실을 글이 없어 싣지 않았습니다"를 그대로 씀.
+
+### ① 마이그레이션 `supabase/migrations/20261201120000_m20c_outside.sql` (파일 하나 · C1 ~ C10 · 밖 SQL 0)
+- C1 `guest_invites`(토큰 = gen_random_uuid 2개 16진수 64자 · milestone_type days/years만 · 만료 `guest_expires_at` = min(+7일, 다음 달 1일 0시 KST) · max_responses 10 CHECK · revoked_at · created_by set null) · C2 `guest_responses`(한 행 = 게스트 한 사람 · 닉네임 20 · 답 g1 · g2 · custom 각 100 CHECK · filtered · approved_by_a/b false) - MASTER 17-8 `question_ref` 행마다 → 사람마다 한 행(10개 한도 · 승인 단위가 사람이라서 - 보고).
+- C3 `fn_guest_receive(token, submission)`(anon 유일 · submission null = 보기 · 상태 invalid/closed/full/open/sent · 22023 · 결정론 금칙어 `guest_text_filtered` 34낱말 - 보통 글 낱말(시바 · 새끼 · 꺼져 등) 뺌) · C4 `fn_guest_create_invite`(이번 달 기념일 있을 때만 · 열린 링크 있으면 그 행) · `fn_guest_approve`(내 칸만) · `fn_guest_revoke`.
+- C5 `over_shoulder_cells` + `over_shoulder_aggregate(month)`(service_role만 · 지표 6 · 활성 커플 정의 메인 세션 안) · C6 `sponsor_slots`(label CHECK '협찬' · 앱 권한 0) · C7 `notification_settings` + interview_question · interview_revealed(기본 true) · setlog_time(21:00 · 30분 단위) · C8 push_daily · push_net_pending kind CHECK + 3 · `push_daily_add` · `push_recipient`(새 종류 = 받는 사람 본인 · setlog는 켬일 때만) · 트리거 `tg_interview_rounds_push`(open → revealed 순간 두 사람) · `push_interview_weekly`(cron `0 1 * * 1`) · `push_setlog_due`(cron `0,30 * * * *` · 그날 셋로그 · 데이트 있으면 건너뜀) · C9 `execute_dissolution` 한 줄(guest_invites) · `guest_purge_unpublished`(정의만 · 권한 0) · C10 RLS 4표 · realtime 0 · Storage 정책 0.
+- 2.0-B 상수 `INTERVIEW_NOTIFY_KINDS`의 이름(`interview_revealed`)에 맞춰 칸 · 종류 이름을 정함.
+- 시험(로컬 PGlite) `__tests__/db/guestOutside20c.test.ts` 18(위임 ① 1 ~ 11 + 집계 · 협찬 · 알림 · 해제 정의). 바뀐 기대값: pushDaily87m1 · retentionUnschedule76m2(cron 2) · m8Notify20b(칸 3) · withdrawalPurge76g(FK 1) · m20a1Engines(openingCorners).
+- 원격 시험 스크립트 `scripts/ops/verifyGuest20c.ts`(사람 실행 · push 뒤 · 개발 프로젝트 확인 · 시험 계정 4 · anon 경로 실제 publishable 키 · 숫자만 · `ONDOLOG_M20C_APPLIED=1`).
+
+### ② ③ ⑤ ⑧ 엔진 · 파이프라인 · 렌더
+- 엔진 `src/engine/guest20c.ts`(만료 · 닫히는 날 · 금칙어 = DB 대조 · `guestPagePayload` 두 사람 모두 고른 글만) · `src/engine/overShoulder20c.ts`(기준선 100 · 칸 20 · 지표 6 · 비율 · 분포만) · 시험 `__tests__/engine/m20cEngines.test.ts`.
+- 저장 스키마 `storedContent.ts` SpecialGuest · OverShoulder · Sponsored · 제목 `cornerTitles.ts` `OUTSIDE_PAGE_TITLES`(코너 이름 = 지면 제목).
+- 조립 `supabase/functions/_shared/outsideAssembly.ts`(service_role 읽기 · 커플 조건 · 섞이면 던짐) · `generateIssue.ts` seq 14 ~ 16(열리지 않은 달 행 0 · 열린 달 재료 없음 skipped) · 시험 `scripts/ops/m20cPipeline.test.ts` 3.
+- 렌더 `render/outside20.py` GuestPages(두 단 · F4 `gs:` · 2면 넘으면 뒤 글째 빼고 노트) · over_shoulder_pages · sponsored_pages(표기 상수 · 견본 표시 빈 값) · `heights.guest_card_height` · `render_feedback` `guestCard`(box 측정) · `choose_variant` with-image/type-only · `render_issue` 2.0-C 출력 검사 · 시험 `render/tests/test_m20c.py` 13 · 견본 vol10a ~ d.
+- 운영 `scripts/ops/sponsorSlot.ts`(미리 보기 · --apply · --remove) · `scripts/ops/overShoulderAggregate.ts`.
+
+### ② ⑥ 앱(web) · ④ 게스트 웹 · ⑦ 법무
+- P01 ~ P03 `web/src/features/magazine/GuestScreen.tsx` · `guestApi.ts` - **새 라우트 0**(제작 현황 안 하위 보기 - 라우트를 더하면 서버 `log_app_error` 허용 목록이 바뀌어야 함 · 범위 밖). 링크 주소 `VITE_GUEST_WEB_URL`(web/.env · git 밖) + `#` 토큰. 제작 현황 `SHOW_GUEST_ROW = true` · 줄 4갈래.
+- 설정 알림 `NotifySettingsScreen` 매거진 칸 3 + 시각(`web/src/push/notify20c.ts`). push-send 종류 3(`_shared/pushSend.ts` - 고정 문장 · 경로 main).
+- 게스트 웹 `guest-web/`(index · app.js · style.css · privacy.html 자리 · config.sample.js) · CSP connect-src *.supabase.co · smoke `guest-web/smoke/smoke.mjs`(WebKit 16) - `web/smoke/gate.mjs` 5단계로 더함.
+- 법무 초안 `docs/legal-drafts/guest-notice.md` · `anonymous-stats.md` · `sponsor-label.md`(앱 · 웹 문장 0 · 법무 시험 그대로).
+
+### 알려진 한계(보고)
+- 게스트 글 하나(질문 3 × 100자 · 띄어쓰기 적은 글)가 한 단(682px)을 넘을 수 있다 → 렌더 실패(자르기 0). 보통 글 300자 = 520px(어림 568). 100자 3답 글은 한 면에 2개 → 2면에 4개까지.
+- 열린 달에 재료가 없을 때 노트 줄은 현실 최악 8에 더해진다(이론상 9 · 10줄 → 렌더 실패 - R166-3).
+
 ## `2.0-B` 마무리 - 발행 노트 '싣지 않은 것' 코너마다 한 줄(옛 3코너 · 연애리그 포함) · 빈 목록 제목째 빠짐 · 노트 수용량 (메인 세션, 2026-11-30, PM r164 R164-4 · R164-5 · r165 R165-1 ~ R165-4 지시문 · 저장소 ROADMAP은 r163 - 지시문을 따름) (미커밋)
 
 - 싣지 않은 것 = 코너마다 한 줄(숫자만 · 정책 설명 줄 0 · 0인 종류 0 · 항목마다 한 줄 쓰던 `not_used_text` · `INFO_TEXTS` 지움):

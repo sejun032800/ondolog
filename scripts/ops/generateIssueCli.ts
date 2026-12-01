@@ -42,7 +42,17 @@ import { resolveAllowlistPath } from './resetAllowlist.ts'
 import { connectOps } from './supabaseOps.ts'
 
 const switches = splitSwitches(Deno.args, [PHONE_TEST_COUPLE_FLAG, DRY_RUN_FLAG])
-const flags = parseFlags(switches.rest, ['couple-id', 'period-start', 'period-end', 'cadence', 'mode'])
+const flags = parseFlags(switches.rest, ['couple-id', 'period-start', 'period-end', 'cadence', 'mode', 'errata'])
+/** 2.0-C ⓪-b(R165-7) 지난 호 정정 - 운영자가 만든 JSON 파일([{ where, text }] · 5줄 · 40/200자). 이 인자를 줄 때만 읽는다(`--allow-read`에 그 파일을 더함). */
+async function readErrata(path: string | undefined): Promise<{ where: string; text: string }[] | undefined> {
+  if (path === undefined) return undefined
+  const list = JSON.parse(await Deno.readTextFile(path)) as unknown
+  if (!Array.isArray(list) || list.length > 5 || !list.every((e) => typeof e?.where === 'string' && typeof e?.text === 'string'
+    && Array.from(e.where as string).length <= 40 && Array.from(e.text as string).length <= 200 && (e.text as string).trim() !== '')) {
+    throw new Error('--errata 파일은 [{ where, text }] 5줄까지(where 40자 · text 200자)')
+  }
+  return list.map((e) => ({ where: String(e.where), text: String(e.text) }))
+}
 const cadence = flags.get('cadence') ?? 'monthly'
 if (cadence !== 'monthly' && cadence !== 'daily') throw new OpsStopError(`--cadence는 monthly 또는 daily다 (${cadence})`)
 // 51- ③: 플래그 조합 - 접속 전(네트워크 0).
@@ -143,6 +153,7 @@ const report = await generateIssue(
     periodEndExclusive: requireFlag(flags, 'period-end'),
     cadence,
     mode,
+    errata: await readErrata(flags.get('errata')),
   },
 )
 

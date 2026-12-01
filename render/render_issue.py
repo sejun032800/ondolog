@@ -394,7 +394,7 @@ def load_templates(pages_dir: Path = PAGES_DIR) -> dict[str, str]:
 
 
 # 2.0-D F5(README v2.0.0 §10 ④) - 약속 문장 금지(R157-7)를 채운 출력에 거는 지면. 뒤표지는 A1부터 같은 규칙
-PROMISE_CHECKED_STEMS = frozenset({'next', 'colophon', 'note', 'back', 'league-board', 'league-report'})   # 2.0-A2 - 리그 별지 출력에도(위임 m20-a2 ⑦)
+PROMISE_CHECKED_STEMS = frozenset({'next', 'colophon', 'note', 'back', 'league-board', 'league-report', 'over-shoulder', 'sponsored'})   # 2.0-A2 - 리그 별지 출력에도(위임 m20-a2 ⑦)
 # 2.0-A2(R158-10 · R160-5 · R158-8 ①) - 리그 별지 채운 출력에 0이어야 하는 낱말(질투 · 집착 · 신경성 · 애착 유형 이름)
 LEAGUE_STEMS = frozenset({'league-board', 'league-report'})
 
@@ -628,6 +628,15 @@ def build_pages(composition: Composition, templates: dict[str, str], work: Path,
             missing = participation20.missing_required(spec.stem, visible, list(spec.computed.get('_required') or []))
             if missing:   # 틀이 칸을 묶지 못해 원문 · Q4 근거가 빠졌다 - 조용히 내보내지 않는다(원문은 로그에 쓰지 않고 개수만)
                 raise StopError(f'2.0-B 지면에 실려야 할 원문 · 근거 {len(missing)}개가 출력에 없다 ({spec.stem}) - 틀 결함(디자인 묶음 5.1 · R163-2)')
+        if spec.stem in ('guest', 'over-shoulder', 'sponsored'):   # 2.0-C - 견주기 · 순위 낱말 · 협찬 표기 · 게스트 원문 빠짐이면 멈춘다
+            import outside20  # noqa: E402
+            visible = output_visible_text(html)
+            found = outside20.output_violations(spec.stem, visible, [])
+            if found:
+                raise StopError(f'2.0-C 지면 검사 - {spec.stem}: {found}')
+            missing = outside20.missing_required(spec.stem, visible, list(spec.computed.get('_required') or []))
+            if missing:
+                raise StopError(f'2.0-C 지면에 실려야 할 게스트 원문 {len(missing)}개가 출력에 없다 ({spec.stem})')
         for src in re.findall(r'<img\b[^>]*\bsrc="([^"]*)"', html):
             if not src.startswith('../photos/') or not (work / 'pages' / src).resolve().exists():
                 raise StopError(f'채운 지면의 이미지 경로가 작업 폴더의 사진이 아니다 ({spec.stem}: {src})')

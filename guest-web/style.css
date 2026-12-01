@@ -1,0 +1,45 @@
+/* 2.0-C 게스트 웹(디자인 W01 ~ W04) - 시스템 글꼴만(외부 글꼴 CDN 0). 색은 앱 nocturne 결(어두운 바탕 · 연보라 테). */
+:root {
+  --bg: #0d0c14;
+  --raise: #17161f;
+  --line: #2b2938;
+  --lilac: #7d74b8;
+  --text: #f2f0f7;
+  --sub: #b9b5c9;
+  --mute: #7c7890;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  font-size: 16px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere;
+}
+main { max-width: 440px; margin: 0 auto; padding: 24px 20px 40px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+h1 { font-size: 26px; line-height: 1.35; margin: 22px 0 18px; font-weight: 700; }
+label { display: block; margin: 18px 0 8px; color: var(--sub); font-size: 14px; }
+.notice { border: 1px solid var(--lilac); background: var(--raise); border-radius: 18px; padding: 14px 16px; font-size: 14.5px; }
+.notice p { margin: 0; }
+.notice p + p { margin-top: 6px; }
+.notice a { color: var(--sub); }
+.field { position: relative; }
+input, textarea {
+  width: 100%; background: var(--raise); color: var(--text); border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px 16px 30px; font: inherit; resize: vertical;
+}
+input:focus, textarea:focus { outline: none; border-color: var(--lilac); }
+.count { position: absolute; right: 14px; bottom: 8px; font-size: 12.5px; color: var(--mute); }
+button {
+  margin-top: 28px; width: 100%; border: 0; border-radius: 999px; padding: 16px; font: inherit; font-weight: 700;
+  background: var(--text); color: var(--bg);
+}
+button:disabled { opacity: .5; }
+.error { color: #f0a8b8; font-size: 14px; margin: 14px 0 0; }
+.foot { margin-top: auto; padding-top: 28px; text-align: center; font-size: 12.5px; color: var(--mute); }
+.brand { letter-spacing: .35em; font-family: Georgia, 'Times New Roman', serif; }
+.center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.center h1 { margin: 12px 0 10px; }
+.sub { color: var(--sub); margin: 2px 0; }
+.mute { color: var(--mute); font-size: 14px; margin-top: 18px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text); box-shadow: 0 0 28px 10px rgba(201, 194, 240, .22); }

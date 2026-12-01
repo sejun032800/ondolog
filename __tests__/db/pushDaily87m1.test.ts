@@ -179,6 +179,6 @@ describe('87-m1 (b) DB 쪽 pg_net 응답 세기', () => {
     expect(await rows(`select jobname, schedule, command from cron.job where jobname = 'push-net-count'`)).toEqual([
       { jobname: 'push-net-count', schedule: '7 * * * *', command: ' select public.push_net_collect(); ' },
     ])
-    expect((await rows(`select jobname from cron.job order by jobname`)).map((r) => r.jobname)).toEqual(['execute-dissolutions', 'expire-stories', 'push-net-count'])
+    expect((await rows(`select jobname from cron.job order by jobname`)).map((r) => r.jobname)).toEqual(['execute-dissolutions', 'expire-stories', 'push-interview-weekly', 'push-net-count', 'push-setlog-daily'])   // 2.0-C 알림 예약 2(20261201120000_m20c_outside.sql)
   })
 })

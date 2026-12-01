@@ -27,7 +27,9 @@ CORNER20_ORDER = ('love_dna', 'rough_guess', 'appendix')
 # `Pages20`이 두 모양을 같은 보기(`self.appendix` - 칸 이름이 같다)로 합쳐 읽는다(데이터 이전 0 · 출력 바이트 같음).
 SUPPLEMENT20B_TYPES = ('photo_break', 'next_month', 'colophon', 'publication_note')
 PARTICIPATION20B_TYPES = ('offline_setlog', 'couple_interview')
-READY20_TYPES = CORNER20_ORDER + SUPPLEMENT20B_TYPES + PARTICIPATION20B_TYPES
+# 2.0-C(위임 m20-c): 특별 게스트 · 어깨너머 · 협찬 - 그달에 열린 코너만 행이 있다(`render/outside20.py` · R166-2)
+OUTSIDE20C_TYPES = ('special_guest', 'over_shoulder', 'sponsored')
+READY20_TYPES = CORNER20_ORDER + SUPPLEMENT20B_TYPES + PARTICIPATION20B_TYPES + OUTSIDE20C_TYPES
 # 코너 이름 · 지면 제목 - `src/types/corners/cornerTitles.ts` `NEW_PAGE_TITLES`와 같다(시험이 대조)
 LABELS20 = {
     'love_dna': ('우리의 연애 DNA', '두 사람의 결'),
@@ -39,6 +41,10 @@ LABELS20 = {
     # 2.0-B - `src/types/corners/cornerTitles.ts` `PARTICIPATION_PAGE_TITLES`(코너 이름 = 지면 제목 - "셋로그" · "인터뷰"는 내부 이름)
     'offline_setlog': ('각자의 하루', '각자의 하루'),
     'couple_interview': ('우리 사이', '우리 사이'),
+    # 2.0-C - `src/types/corners/cornerTitles.ts` `OUTSIDE_PAGE_TITLES`
+    'special_guest': ('특별 게스트', '특별 게스트'),
+    'over_shoulder': ('어깨너머', '어깨너머'),
+    'sponsored': ('협찬', '협찬'),
 }
 # 빠진 코너 문장 - 기획서 2절 4. 그대로(두 사람의 결). 어림짐작의 채팅 부족 문장은 A1 메인 세션 안(R158-3 수락).
 SKIP20_NO_PERSONALITY = '성격 정보가 아직 없어 싣지 않았습니다'
@@ -303,7 +309,8 @@ class Pages20:
             'themeLabel': theme or '',
             'versions': ' · '.join(v for v in versions if v),
         }}
-        payload = {'correction': f"바로잡을 내용은 {corr.get('path')}로 알려 주세요. {corr.get('email')}", 'errata': []}
+        payload = {'correction': f"바로잡을 내용은 {corr.get('path')}로 알려 주세요. {corr.get('email')}", 'errata': [  # ⓪-b(R165-7) 지난 호 정정 - 운영 스크립트 길로만 · 없으면 정오 상자째 빠짐 · 2면 변형 전에는 한 면 안(넘치면 지면 검사 실패)
+            {'where': as_dict(e).get('where'), 'text': as_dict(e).get('text')} for e in as_list(c.get('errata')) if as_dict(e).get('text')]}
         self.toc.append(('colophon', '발행 정보 · 정정 창구'))
         return [self.PageSpec('colophon', self._corner(payload), computed, {}, 'colophon')]
 

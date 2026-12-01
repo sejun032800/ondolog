@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- 2.0-C 게스트 웹(위임 m20-c ④ · 디자인 W01 ~ W04 · R165-6). 정적 파일만 · 빌드 0 · 외부 스크립트 · 분석 · 쿠키 · 외부 글꼴 0.
+       밖으로 나가는 요청은 Supabase 받기 함수(fn_guest_receive) 하나뿐(connect-src). 토큰은 주소의 # 뒤 - 서버 · 호스팅 로그에 남지 않는다. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ONDOLOG</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <section id="loading" class="center"><p class="sub">불러오는 중이에요</p></section>
+
+    <!-- W01 답변 -->
+    <form id="form" hidden novalidate>
+      <div class="notice" id="notice">
+        <p>이 글은 <b id="names"></b> 두 사람의 잡지에 실릴 수 있어요. 두 사람이 함께 고른 글만 실려요.</p>
+        <!-- 개인정보 고지 자리 - 문구는 법무 검토(M4) 뒤. 초안: docs/legal-drafts/guest-notice.md -->
+        <p><a id="privacy" href="privacy.html">개인정보는 이렇게 다뤄요 ›</a></p>
+      </div>
+      <h1 id="title"></h1>
+      <label for="nickname">이름 대신 불릴 닉네임</label>
+      <div class="field">
+        <input id="nickname" name="nickname" type="text" maxlength="20" autocomplete="off" placeholder="예: 회사 동기 민수">
+        <span class="count" data-for="nickname">0 / 20</span>
+      </div>
+      <div id="questions"></div>
+      <p class="error" id="error" role="alert" hidden></p>
+      <button type="submit" id="send">보내기</button>
+      <p class="foot">이메일 · 전화번호는 받지 않아요 · <span class="brand">ONDOLOG</span></p>
+    </form>
+
+    <!-- W02 보냄 -->
+    <section id="sent" class="center" hidden>
+      <span class="dot" aria-hidden="true"></span>
+      <h1>보냈어요</h1>
+      <p class="sub"><span id="sentNames"></span> 두 사람이 함께 읽고 골라요.</p>
+      <p class="sub" id="sentMonth"></p>
+      <p class="mute">보낸 글은 고칠 수 없어요. 싣지 않은 글은 호가 나온 뒤 지워져요.</p>
+      <p class="foot"><span class="brand">ONDOLOG</span> · 두 사람의 기록이 한 권의 잡지가 돼요</p>
+    </section>
+
+    <!-- W03 닫힌 링크 -->
+    <section id="closed" class="center" hidden>
+      <h1>이 링크는 닫혔어요</h1>
+      <p class="sub" id="closedOn"></p>
+      <p class="sub">남겨 주신 마음은 두 사람에게 잘 전해졌어요.</p>
+      <p class="foot"><span class="brand">ONDOLOG</span></p>
+    </section>
+
+    <!-- W04 가득 참 -->
+    <section id="full" class="center" hidden>
+      <h1>글이 모두 모였어요</h1>
+      <p class="sub">이 링크는 글을 10개까지 받아요.</p>
+      <p class="sub">지금은 더 남길 수 없어요.</p>
+      <p class="foot"><span class="brand">ONDOLOG</span></p>
+    </section>
+
+    <!-- 없는 링크 -->
+    <section id="invalid" class="center" hidden>
+      <h1>열 수 없는 링크예요</h1>
+      <p class="sub">받은 주소를 다시 확인해 주세요.</p>
+      <p class="foot"><span class="brand">ONDOLOG</span></p>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

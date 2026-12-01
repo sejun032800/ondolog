@@ -419,6 +419,8 @@ const ColophonSchema = z.object({
   names: z.string().min(1),
   nickname: z.string().min(1).nullable(),
   correction: z.object({ path: z.string().min(1), email: z.string().min(1) }),
+  /** ⓪-b(R165-7) 지난 호 정정 - 운영 스크립트 길로만(앱 쓰기 0). 없으면 칸째 없음(지면 정오 상자째 빠짐). */
+  errata: z.array(z.object({ where: z.string().min(1).max(40), text: z.string().min(1).max(200) })).max(5).optional(),
 })
 /** 발행 노트 새 재료 줄(숫자만 - 원문 · 메시지 id 0). */
 const NoteMaterialsSchema = z.object({
@@ -642,3 +644,45 @@ export const LeagueMonthlyPayloadSchema = z.object({
 export const LeagueMonthlyStoredSchema = cornerEnvelopeSchema(LeagueMonthlyPayloadSchema)
 export type LeagueMonthlyPayload = z.infer<typeof LeagueMonthlyPayloadSchema>
 export type LeagueMonthlyStored = z.infer<typeof LeagueMonthlyStoredSchema>
+
+// ---------------------------------------------------------------------------
+// 2.0-C 바깥 코너(위임 `m20-c`) - LLM 0 · 결정론. 그달에 열린 코너만 행이 있다(R166-2 · `src/engine/outsideSchedule20c.ts`)
+// ---------------------------------------------------------------------------
+
+/** 특별 게스트 - 계약 `special_guest.json` · 엔진 `src/engine/guest20c.ts` `guestPagePayload`. 원문(닉네임 · 답)은 그대로(자르지 않음). */
+export const SpecialGuestPayloadSchema = z.object({
+  milestone: z.object({ label: z.string().regex(/^(\d+일|\d+주년)$/), date: IsoDate }),
+  questions: z.array(z.object({ ref: z.enum(['g1', 'g2', 'custom']), text: z.string().min(1).max(60) })).min(1).max(3),
+  responses: z
+    .array(z.object({ nickname: z.string().min(1).max(20), answers: z.array(z.object({ text: z.string().max(100) })).min(1).max(3) }))
+    .min(1)
+    .max(10),
+  responderCount: z.number().int().min(1).max(10),
+})
+export const SpecialGuestStoredSchema = cornerEnvelopeSchema(SpecialGuestPayloadSchema)
+export type SpecialGuestPayload = z.infer<typeof SpecialGuestPayloadSchema>
+
+/** 어깨너머 - 계약 `over_shoulder.json`(ourValue 0 · R158-9) · 엔진 `src/engine/overShoulder20c.ts`. 칸마다 20쌍 이상만. */
+export const OverShoulderPayloadSchema = z.object({
+  activeCouples: z.number().int().min(100),
+  activeCouplesText: z.string().min(1),
+  cells: z
+    .array(z.object({ key: z.string().regex(/^[a-z_]+$/), label: z.string().min(1), valueText: z.string().min(1), n: z.number().int().min(20), nText: z.string().min(1) }))
+    .min(1)
+    .max(6),
+  redacted: z.number().int().min(0),
+  redactedText: z.string(),
+})
+export const OverShoulderStoredSchema = cornerEnvelopeSchema(OverShoulderPayloadSchema)
+export type OverShoulderPayload = z.infer<typeof OverShoulderPayloadSchema>
+
+/** 협찬 - 계약 `sponsored.json`. 표기 "협찬" 고정(빠질 수 없음) · 운영 표 `sponsor_slots`에서만 · 커플 데이터 0. */
+export const SponsoredPayloadSchema = z.object({
+  label: z.literal('협찬'),
+  brand: z.string().min(1).max(20),
+  headline: z.string().min(1).max(30),
+  body: z.string().min(1).max(200).nullable(),
+  image: z.object({ path: z.string().regex(/^sponsor\/\d{4}-\d{2}\/[A-Za-z0-9._-]{1,80}$/) }).nullable(),
+})
+export const SponsoredStoredSchema = cornerEnvelopeSchema(SponsoredPayloadSchema)
+export type SponsoredPayload = z.infer<typeof SponsoredPayloadSchema>

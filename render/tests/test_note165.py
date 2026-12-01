@@ -21,7 +21,9 @@ import compose as c  # noqa: E402
 import fixtures as fx  # noqa: E402
 import local_volumes as lv  # noqa: E402
 import render_issue as r  # noqa: E402
+import outside20  # noqa: E402
 from compose import ComposeError, compose_issue  # noqa: E402
+from compose20 import SKIP20_LITTLE_CHAT  # noqa: E402
 
 TEMPLATES = r.load_templates()
 
@@ -34,15 +36,18 @@ def note_of(comp):
     return next(p for p in comp.pages if p.stem == 'note')
 
 
-# 현실 최악(R165-4): 코너마다 최대 한 줄 · 같은 이유 빠진 코너는 묶음 · 쪽 수 줄 1 · 2.0-C 빠짐 줄(특별 게스트 1 · 어깨너머 1 · 협찬 0).
+# 현실 최악(R165-4 → r166 R166-2): 코너마다 최대 한 줄 · 같은 이유 빠진 코너는 묶음 · 쪽 수 줄 1.
+# 2.0-C 바깥 코너는 그달에 원래 열리지 않으면 줄 0(특별 게스트 = 기념일 없는 달 · 어깨너머 = 기준선 100쌍 전 · 협찬 = 없는 달) → 현실 최악에서 0.
 # 두 사람의 결 · 어림짐작 · 연애리그 셋은 성격 정보가 없으면 같은 이유로 한 줄, 있으면 어림짐작(대화가 적음) 빠짐 + 연애리그 변동 해설 줄 = 2줄이 최대.
 REALISTIC_WORST = {
     '데이트 아카이브': 1, '다정한 말들': 1, '이달의 우리': 1,
     '두 사람의 결 · 어림짐작 · 연애리그': 2,
     '각자의 하루': 1, '우리 사이': 1,
-    '특별 게스트(2.0-C)': 1, '어깨너머(2.0-C · 기준선 전까지 매호)': 1, '협찬(2.0-C)': 0,
+    '특별 게스트(기념일 없는 달 · R166-2)': 0, '어깨너머(기준선 전 · R166-2)': 0, '협찬(없는 달)': 0,
     '쪽 수에 맞추어 줄인 것': 1,
 }
+# 열린 달인데 재료가 없을 때 더해지는 줄(기념일 달 승인 0 · 기준선 뒤 칸 모두 20쌍 미만) - 현실 최악 밖(이론상 최악 · 렌더 실패로 고정)
+OPEN_BUT_EMPTY_EXTRA = {'특별 게스트': 1, '어깨너머': 1}
 
 
 class CapacityMeasured(unittest.TestCase):
@@ -92,9 +97,34 @@ class CapacityMeasured(unittest.TestCase):
 
 class WorstCase(unittest.TestCase):
     def test_realistic_worst_line_count(self):
-        # R165-4 - 현실 최악 줄 수(계산). 수용량보다 크면 이 호는 렌더 실패로 멈춘다(아래 시험) - PM 보고 대상
-        self.assertEqual(sum(REALISTIC_WORST.values()), 10)
-        self.assertGreater(sum(REALISTIC_WORST.values()), c.NOTE_LIST_MAX_LINES_NO_RECALLED)
+        # R166-2 - 현실 최악 10 → 8줄(2.0-C 바깥 코너는 열리지 않는 달에 줄 0). 재소환 사진 줄이 없는 호(수용량 8)는 통과,
+        # 있는 호(수용량 7)는 8줄이면 렌더 실패(자르기 0 · R166-3 알려진 한계 - 노트 수용량 ≥ 10줄은 묶음 6 · 첫 실제 2.0 호 조건)
+        self.assertEqual(sum(REALISTIC_WORST.values()), 8)
+        self.assertLessEqual(sum(REALISTIC_WORST.values()), c.NOTE_LIST_MAX_LINES_NO_RECALLED)
+        self.assertGreater(sum(REALISTIC_WORST.values()), c.NOTE_LIST_MAX_LINES)
+
+    def _worst_note(self, recalled: bool, extra: dict = None) -> dict:
+        # 서로 다른 이유 8줄(같은 이유 묶음으로 줄지 않게) - 싣지 않은 것 4(옛 2 · 각자의 하루 · 우리 사이 회차) + 쪽 수 줄은 notUsed · 빠진 코너 3
+        not_used = ['데이트 아카이브 — 싣지 않은 데이트 1', '다정한 말들 — 싣지 않은 대화 3개',
+                    '각자의 하루 — 기록 9건 중 6건 실음', '쪽 수에 맞추어 줄인 것 — 다음 달']
+        empty = ['이달의 우리 — 실을 만한 기록을 찾지 못했습니다', f'얼렁뚱땅 어림짐작 — {SKIP20_LITTLE_CHAT}',
+                 '우리 사이 — 두 사람이 함께 답한 회차가 없어 싣지 않았습니다', '연애리그 — 이번 호에 싣지 못했습니다']
+        for name in (extra or {}):
+            empty.append({'특별 게스트': '특별 게스트 — ' + outside20.SKIP_GUEST, '어깨너머': '어깨너머 — ' + outside20.SKIP_OVER_SHOULDER}[name])
+        return {'recalledPhotosLine': 'x' if recalled else '', 'notUsed': not_used, 'emptyCorners': empty}
+
+    def test_realistic_worst_passes_without_recalled_line_and_fails_with_it(self):
+        note = self._worst_note(False)
+        self.assertEqual(len(note['notUsed']) + len(note['emptyCorners']), sum(REALISTIC_WORST.values()))
+        self.assertEqual(c.fit_note_lists(note), note['emptyCorners'])          # 8 ≤ 8 - 묶지 않고 그대로
+        with self.assertRaises(ComposeError):                                   # 8 > 7 - 렌더 실패(자르기 0 · R166-3)
+            c.fit_note_lists(self._worst_note(True))
+
+    def test_open_but_empty_outside_corners_over_capacity_fail(self):
+        # 이론상 최악 - 기념일 달 승인 0 + 기준선 뒤 칸 모두 20쌍 미만이 현실 최악에 더해지면 9 · 10줄 → 실패(자르기 0)
+        for extra in ({'특별 게스트': 1}, OPEN_BUT_EMPTY_EXTRA):
+            with self.assertRaises(ComposeError):
+                c.fit_note_lists(self._worst_note(False, extra))
 
     def test_over_capacity_groups_same_reason_only_then_fails_without_cutting(self):
         same = c.SKIP20_NO_PERSONALITY
@@ -148,6 +178,30 @@ class CornerLines(unittest.TestCase):
         text = r.output_visible_text(r.fill_page(spec, comp.theme, TEMPLATES))
         for gone in ('싣지 않은 것', '빠진 코너', '모두 실었습니다', '이번 호에는 없습니다'):
             self.assertNotIn(gone, text)
+
+
+class OutsideJudgement(unittest.TestCase):
+    """R166-2 - "원래 열리지 않음"(행 없음 → 줄 0)과 "열린 달 재료 없음"(skipped → 한 줄)을 가르는 판정. 협찬은 늘 줄 0."""
+
+    def test_not_open_month_has_no_line(self):
+        for t in (outside20.GUEST_TYPE, outside20.OVER_SHOULDER_TYPE, outside20.SPONSORED_TYPE):
+            self.assertIsNone(outside20.note_line(t, None), t)
+
+    def test_open_month_without_material_has_one_line(self):
+        row = {'status': 'skipped', 'skip_reason': 'insufficient_input'}
+        self.assertEqual(outside20.note_line(outside20.GUEST_TYPE, row), '특별 게스트 — 실을 글이 없어 싣지 않았습니다')
+        self.assertEqual(outside20.note_line(outside20.OVER_SHOULDER_TYPE, row), '어깨너머 — 20쌍 이상이 모인 칸이 없어 싣지 않았습니다')
+        self.assertIsNone(outside20.note_line(outside20.SPONSORED_TYPE, row))
+
+    def test_ready_has_no_line_and_failure_is_generic(self):
+        self.assertIsNone(outside20.note_line(outside20.GUEST_TYPE, {'status': 'ready'}))
+        self.assertEqual(outside20.note_line(outside20.GUEST_TYPE, {'status': 'failed', 'skip_reason': 'generation_failed'}),
+                         '특별 게스트 — ' + c.SKIP_REASON_OTHER)
+
+    def test_engine_and_renderer_use_the_same_sentences(self):
+        src = (HERE.parent.parent / 'src' / 'engine' / 'outsideSchedule20c.ts').read_text(encoding='utf-8')
+        for s_ in (outside20.SKIP_GUEST, outside20.SKIP_OVER_SHOULDER):
+            self.assertIn(f"'{s_}'", src)
 
 
 if __name__ == '__main__':

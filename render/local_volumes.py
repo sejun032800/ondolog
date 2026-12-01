@@ -67,6 +67,11 @@ VOLUMES = [
     ('vol9d-m20b-none', lambda: fx.m20b_scenario('ondol', setlog=None, interview=None)),          # 둘 다 없음 → 두 코너 빠짐 + 발행 노트 두 줄
     ('vol9e-m20b-over36', lambda: fx.m20b_over36_scenario('basic')),                               # 36쪽 넘음 → 줄이는 순서 ③ ④ ⑤ ⑥
     ('vol9f-m20b-q4', lambda: fx.m20b_scenario('lovely', setlog='both', interview=2, refs_by_round=[('q4', 'q1'), ('q2', 'q4')])),  # v2.0.1 Q4 근거 - 첫째 · 둘째 문항
+    # 2.0-C(위임 m20-c ⑨) - 합성 값만. 게스트 있음 · 승인 0 · 기념일 없는 달 · 어깨너머 기준선 전/후 · 협찬 있음/없음
+    ('vol10a-m20c-guest', lambda: fx.m20c_scenario('basic', guest='four', sponsored=True)),                       # 게스트 4 · 협찬 있음 · 어깨너머 기준선 전(행 0)
+    ('vol10b-m20c-guest-none', lambda: fx.m20c_scenario('night', guest='none', over_shoulder='empty')),            # 기념일 달 승인 0 · 기준선 뒤 칸 0 → 노트 두 줄 · 협찬 없음(줄 0)
+    ('vol10c-m20c-no-milestone', lambda: fx.m20c_scenario('lovely', guest=None, over_shoulder='open')),           # 기념일 없는 달(행 0 · 줄 0) · 어깨너머 열림(시험 집계)
+    ('vol10d-m20c-long', lambda: fx.m20c_scenario('ondol', guest='long', over_shoulder='redacted', sponsored=True)),  # 100자 꽉 찬 글 10 → 2면 · 뒤 글 빼고 노트 · 지운 칸 2
 ]
 FAIL_VOLUME = ('vol3-fail', lambda: fx.long_original_scenario('ondol', with_overlong=True))
 MATERIALS = {'messages': 120, 'photos': 20, 'dates': 3, 'memos': 4}

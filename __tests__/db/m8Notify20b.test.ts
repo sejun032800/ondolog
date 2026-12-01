@@ -61,7 +61,7 @@ describe('M8 - notification_settings.setlog', () => {
     )
     expect(c).toEqual({ data_type: 'boolean', is_nullable: 'NO', column_default: 'false' })
     const cols = (await rows(`select column_name from information_schema.columns where table_schema='public' and table_name='notification_settings' order by ordinal_position`)).map((r) => r.column_name)
-    expect(cols).toEqual(['user_id', 'messages', 'changes', 'updated_at', 'setlog'])
+    expect(cols).toEqual(['user_id', 'messages', 'changes', 'updated_at', 'setlog', 'interview_question', 'interview_revealed', 'setlog_time'])   // 2.0-C C7 칸 3
   })
 
   it('본인 행만 넣기 · 고치기 · 읽기(78-m1 RLS 그대로) - 다른 칸은 서버 기본값', async () => {

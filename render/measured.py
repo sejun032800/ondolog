@@ -9,6 +9,7 @@
   lg:{n}        연애리그 해설 면 변동 항목(변동이 큰 순서) - 2.0-A2 F4. 넘치면 뒤에서부터 빼고 발행 노트에(`league20.fit_changes`)
   sl:{열}:{n}    각자의 하루 조각(열 0 · 1 - 그 열 안 순서) - 2.0-B F4. 상한 2면을 넘으면 시간 간격이 고르게 줄이고 발행 노트에(`participation20.SetlogPages`)
   iv:{회차}:{n}  우리 사이 문항 - 2.0-B F4. 2면을 넘으면 뒤 회차부터 회차째 빼고 발행 노트에(`participation20.InterviewPages`)
+  gs:{n}        특별 게스트 글(실을 차례) - 2.0-C F4. 두 단 · 2면을 넘으면 뒤 글부터 글째 빼고 발행 노트에(`outside20.GuestPages`)
   ph:{기사}:{n}  사진 아래 메모 칸 - 틀에서 자리가 정해진 칸이라 다음 면으로 넘길 수 없다. 넘치면 기존 길(D5 - 싣지 않고 발행 노트
                 "메모 n개 — 사진 아래 칸에 들어가지 않아 줄이지 않고 뺐습니다", `facts.article_photo_view`)로 간다. 값 = `math.inf`(들어가지 않음)
 
@@ -25,7 +26,8 @@ from typing import Iterator, Mapping, Optional
 
 sys.dont_write_bytecode = True
 
-KINDS = {'tl': 'timeline', 'qt': 'quote', 'as': 'articleStop', 'ph': 'photoMemo', 'lg': 'leagueChange', 'sl': 'setlogEntry', 'iv': 'interviewQuestion'}
+KINDS = {'tl': 'timeline', 'qt': 'quote', 'as': 'articleStop', 'ph': 'photoMemo', 'lg': 'leagueChange', 'sl': 'setlogEntry', 'iv': 'interviewQuestion',
+         'gs': 'guestCard'}
 UNFIT = math.inf
 
 _current: Mapping[str, float] = {}

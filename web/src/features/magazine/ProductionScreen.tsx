@@ -13,6 +13,8 @@ import { useCoupleStore } from '../../stores/coupleStore'
 import type { Nav } from '../../navigation'
 import { ListGroup, ListRow, SettingsFrame, SettingsSkeletonBlock } from '../settings/parts'
 import { loadMonthSetlogs, looseDb } from './participationApi'
+import { GuestScreen } from './GuestScreen'
+import { inviteOpen, loadMonthInvite, monthMilestone } from './guestApi'
 import { PRODUCTION_COPY, chatWeeksOf, productionRows, type ProductionInput, type ProductionRow } from './productionStatus'
 
 /** KST 이번 달 [시작, 끝) - ISO 시각과 'YYYY-MM-DD' 둘 다. */
@@ -38,7 +40,7 @@ export async function weekInterviewState(coupleId: string, me: string, now: Date
   return { submittedByMe: !a.error && (a.data ?? []).length > 0, revealed: row.status === 'revealed', questionCount: 3 + (row.generated_question ? 1 : 0) }
 }
 
-async function loadInput(coupleId: string, me: string, partner: string | null, now: Date): Promise<ProductionInput> {
+async function loadInput(coupleId: string, me: string, partner: string | null, now: Date, start: string | null): Promise<ProductionInput> {
   const db = getSupabase()
   if (!db) throw new Error('no_client')
   const range = kstMonthRange(now)
@@ -49,6 +51,10 @@ async function loadInput(coupleId: string, me: string, partner: string | null, n
     db.from('personality_profiles').select('user_id').in('user_id', partner ? [me, partner] : [me]),
     db.from('messages').select('sent_at').eq('couple_id', coupleId).is('deleted_at', null).gte('sent_at', range.startIso).lt('sent_at', range.endIso).limit(5000),
   ])
+  // 2.0-C 특별 게스트 - 이번 달 링크 · 받은 글 수(금칙어 글은 RLS가 뺌 - 여기 수와 웹의 10개 한도 수는 다를 수 있다)
+  const ldb = looseDb()
+  const inv = ldb ? await loadMonthInvite(ldb, coupleId, range.startDate, range.endDate).catch(() => null) : null
+  const received = inv && ldb ? await ldb.from('guest_responses').select('id').eq('invite_id', inv.id).then((r: { data: unknown[] | null }) => (r.data ?? []).length, () => 0) : 0
   const have = new Set(((pp.data ?? []) as { user_id: string }[]).map((x) => x.user_id))
   return {
     interview,
@@ -56,6 +62,7 @@ async function loadInput(coupleId: string, me: string, partner: string | null, n
     counts,
     personality: { me: have.has(me), partner: partner !== null && have.has(partner) },
     chatWeeks: msgs.error ? null : chatWeeksOf(((msgs.data ?? []) as { sent_at: string }[]).map((x) => x.sent_at)),
+    guest: { milestone: monthMilestone(start, now.getTime()), invite: inv ? { open: inviteOpen(inv, now.getTime()), received } : null },
   }
 }
 
@@ -80,22 +87,27 @@ export function ProductionScreen({ nav }: { nav: Nav }) {
   const me = useAuthStore((s) => s.userId)
   const coupleId = useCoupleStore((s) => s.coupleId)
   const partner = useCoupleStore((s) => s.partnerId)
+  const start = useCoupleStore((s) => s.relationshipStartDate)
   const [rows, setRows] = useState<ProductionRow[] | null>(null)
+  const [guest, setGuest] = useState(false)
+  const [tick, setTick] = useState(0)
   const [error, setError] = useState(false)
 
   useEffect(() => {
     if (!me || !coupleId) return
     let off = false
-    loadInput(coupleId, me, partner, new Date())
+    loadInput(coupleId, me, partner, new Date(), start)
       .then((input) => { if (!off) setRows(productionRows(input)) })
       .catch(() => { if (!off) setError(true) })
     return () => { off = true }
-  }, [me, coupleId, partner])
+  }, [me, coupleId, partner, start, tick])
 
   const open = (row: ProductionRow) => {
     if (row.key === 'couple_interview') nav.push('interview')
     else if (row.key === 'offline_setlog') nav.push('setlog')
+    else if (row.key === 'special_guest' && row.chip !== 'waiting') setGuest(true)   // 2.0-C P01 ~ P03 - 이 화면 안 하위 보기(새 라우트 0)
   }
+  if (guest) return <GuestScreen onBack={() => { setGuest(false); setTick((t) => t + 1) }} />
   const group = (g: ProductionRow['group']) => (rows ?? []).filter((r) => r.group === g)
   return (
     <SettingsFrame title={PRODUCTION_COPY.title} onBack={nav.back} testId="magazine-production">

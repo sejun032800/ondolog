@@ -98,5 +98,22 @@
   "common_rules": "contracts/README.md",
   "r158_removed": [
     "payload.ourValue - 다른 커플과 견주지 않음(R158-9 · 17-2 절대평가)"
-  ]
+  ],
+  "decided_m20c": {
+    "basis": "ROADMAP r166 R166-2 · R165-5 ~ R165-7 · R164-7 (위임 m20-c)",
+    "items": [
+      {
+        "request": "skip_note",
+        "decision": "기준선(활성 100쌍) 전 = 행 0 · 노트 줄 0(R166-2 - 옛 skip_note 문장 대체) · 기준선 뒤 칸이 모두 20쌍 미만 = \"어깨너머 — 20쌍 이상이 모인 칸이 없어 싣지 않았습니다\""
+      },
+      {
+        "request": "집계 표 이름 · 칸",
+        "decision": "over_shoulder_cells(period_month · metric · cell · couples · value - 커플 id 0 · 앱 권한 0) · over_shoulder_aggregate(service_role 전용). 지표 6 · 활성 커플 정의 · 집계 시점은 ⑨ PM 결정 대상(메인 세션 안)"
+      },
+      {
+        "request": "payload 모양",
+        "decision": "activeCouples · activeCouplesText · cells[]{key,label,valueText,n,nText} · redacted · redactedText. ourValue 0(R158-9)"
+      }
+    ]
+  }
 }

@@ -39,10 +39,10 @@ afterEach(() => {
 const base: ProductionInput = { interview: null, setlogMonthCount: 2, counts: { messages: 412, photos: 18, dates: 3 }, personality: { me: true, partner: true }, chatWeeks: 3 }
 
 describe('K02 제작 현황 - 상태 칩(결정론)', () => {
-  it('두 사람이 채우는 것 2줄 + 자동으로 모이는 것 6줄 · 칩 4가지', () => {
+  it('두 사람이 채우는 것 3줄(2.0-C 특별 게스트 - 기념일 없는 달은 대기) + 자동으로 모이는 것 6줄 · 칩 4가지', () => {
     const rows = productionRows(base)
     expect(rows.map((r) => [r.key, r.chip])).toEqual([
-      ['couple_interview', 'action'], ['offline_setlog', 'action'], ['date_archive', 'ready'], ['sweet_words', 'ready'],
+      ['couple_interview', 'action'], ['offline_setlog', 'action'], ['special_guest', 'waiting'], ['date_archive', 'ready'], ['sweet_words', 'ready'],
       ['love_dna', 'ready'], ['rough_guess', 'ready'], ['league', 'ready'], ['over_shoulder', 'waiting'],
     ])
     expect(rows[0]).toMatchObject({ line: '이번 주 질문 3개 · 내 차례예요', chipLabel: PRODUCTION_COPY.answer })
@@ -68,9 +68,9 @@ describe('K02 제작 현황 - 상태 칩(결정론)', () => {
     for (const r of [...rows, ...two]) expect(`${r.line} ${r.chipLabel}`).not.toMatch(/빨리|아직 안 했|다음 호에서|맞혔/)
   })
 
-  it('특별 게스트 줄 - 2.0-C 전까지 숨김(R163-8 · 코드는 표시 조건으로 남음)', () => {
-    expect(SHOW_GUEST_ROW).toBe(false)
-    expect(productionRows(base).some((r) => r.key === 'special_guest')).toBe(false)
+  it('특별 게스트 줄 - 2.0-C에서 켬(R164-7) · 기념일 없는 달은 대기 줄', () => {
+    expect(SHOW_GUEST_ROW).toBe(true)
+    expect(productionRows(base, { showGuest: false }).some((r) => r.key === 'special_guest')).toBe(false)
     const shown = productionRows(base, { showGuest: true })
     expect(shown.map((r) => r.key).slice(0, 3)).toEqual(['couple_interview', 'offline_setlog', 'special_guest'])
     expect(toFillCount(shown)).toBe(toFillCount(productionRows(base)))   // 대기 줄이라 채울 것 수는 그대로

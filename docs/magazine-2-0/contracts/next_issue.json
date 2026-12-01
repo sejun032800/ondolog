@@ -75,5 +75,14 @@
     "basis": "ROADMAP R158-6 · 위임 m20-b M2 · 마이그레이션 20261130120000_m20b_enum_values.sql",
     "now": "2.0-B부터 제 코너 행 corners.corner_type = 'next_month' · content.payload.nextMonth(칸 이름은 옛 부록 행과 같다 - src/types/corners/storedContent.ts)",
     "old": "2.0-A1 · A2 호는 appendix 행 payload.nextMonth 안 - 옮기지 않는다(데이터 이전 0). 렌더러 render/compose20.py Pages20이 두 모양을 한 보기로 읽는다(출력 바이트 같음 - 시험 render/tests/test_m20b.py SupplementRows)"
+  },
+  "decided_m20c": {
+    "basis": "ROADMAP r166 R166-2 · R165-5 ~ R165-7 · R164-7 (위임 m20-c)",
+    "items": [
+      {
+        "request": "openingCorners[] 상수표",
+        "decision": "R165-7 수락 - 다음 달에 관계 기념일이 있을 때만 \"기념일이 있는 달이라 특별 게스트 링크를 만들 수 있습니다\"(틀 견본 문장 그대로 · 약속 문장 검사 통과). 상수 src/engine/issueSupplements.ts OPENING_CORNER_GUEST"
+      }
+    ]
   }
 }

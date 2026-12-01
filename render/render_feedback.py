@@ -46,10 +46,13 @@ SEL = {
     'setlogA': '.cols > .cl:nth-child(1) [data-repeat=".entries"] > *',
     'setlogB': '.cols > .cl:nth-child(2) [data-repeat=".entries"] > *',
     'interviewQuestion': '[data-repeat=".questions"] > *',
+    # 2.0-C F4 - 특별 게스트 글(두 단 `column-count` - 다음 항목 윗변이 다른 단일 수 있어 상자 높이 + 아래 여백으로 잰다)
+    'guestCard': '[data-repeat="payload.responses"] > *',
 }
 MEASURE_JS = r"""
 ([sel, mode]) => {
   const els = [...document.querySelectorAll(sel)];
+  if (mode === 'box') return els.map((el) => el.getBoundingClientRect().height + parseFloat(getComputedStyle(el).marginBottom || '0'));
   if (mode === 'caption') return els.map((el) => { const m = el.querySelector('.cap.memo'); return m ? m.getBoundingClientRect().bottom : null; });
   const rects = els.map((el) => el.getBoundingClientRect());
   // 항목이 차지한 자리 = 다음 항목 윗변까지(항목 사이 간격 포함) · 마지막은 아랫변 + 아래 여백
@@ -82,6 +85,10 @@ def _items(spec: Any) -> list[tuple[str, str, list]]:
         keys = [q.get('_fbKey') for r in spec.corner['payload']['rounds'] for q in r['questions']]
         if keys:
             out.append(('interviewQuestion', 'height', keys))
+    elif spec.stem == 'guest':
+        keys = [r.get('_fbKey') for r in spec.corner['payload']['responses']]
+        if keys:
+            out.append(('guestCard', 'box', keys))
     elif spec.stem == 'da-article':
         da = spec.computed.get('da', {})
         if da.get('articleStops'):
@@ -113,6 +120,8 @@ def capacity(spec: Any, kind: str) -> float:
         return heights.SETLOG_ROOM
     if kind == 'interviewQuestion':
         return heights.INTERVIEW_ROOM
+    if kind == 'guestCard':   # 2.0-C - 두 단
+        return heights.GUEST_ROOM * 2
     return heights.ARTICLE_STOPS_CAPACITY
 
 

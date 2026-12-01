@@ -403,3 +403,17 @@ describe('87- 날짜별 숫자(R148-3) - 먼저 보내고, 기록은 실패해�
     expect(h.logs.some((l) => l.includes('push-count'))).toBe(false)
   })
 })
+
+describe('2.0-C 알림 3종(R163-5 · R165-7) - 고정 문장 · 원문 0 · 재촉 0', () => {
+  it('문장 고정 · 이름을 싣지 않는다 · 종류마다 따로 묶음', () => {
+    expect(pushBody('interview_question', '세준', false)).toBe('이번 주 질문이 도착했어요')
+    expect(pushBody('interview_revealed', '세준', false)).toBe('두 사람의 답이 함께 열렸어요')
+    expect(pushBody('setlog', null, false)).toBe('오늘 하루는 어땠어요? 사진 한 장으로 남겨 보세요')
+    const kinds: PushKind[] = ['interview_question', 'interview_revealed', 'setlog']
+    for (const k of kinds) {
+      expect(pushBody(k, '세준', false)).not.toContain('세준')
+      expect(pushTag(k, COUPLE).length).toBeLessThanOrEqual(64)
+    }
+    expect(new Set(kinds.map((k) => pushTag(k, COUPLE))).size).toBe(3)
+  })
+})

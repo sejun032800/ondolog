@@ -1026,3 +1026,11 @@ input { font: inherit; }
 .slPhoto { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 22px; border: 1px dashed var(--hairline); background: var(--inkRaise); overflow: hidden; }
 .slPhoto img { width: 100%; height: 100%; object-fit: cover; }
 .slSentence { min-height: 0; margin-top: 14px; }
+
+/* 2.0-C 특별 게스트 P01 ~ P03(위임 m20-c ② - 토큰만) */
+.guestCard { padding: 16px 20px; margin-top: 12px; gap: 8px; }
+.guestPickRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.guestPickRow .chip { padding: 7px 14px; font-size: 13px; color: var(--textSub); background: transparent; }
+.guestPickRow .chip.on { border-color: var(--lilac); color: var(--text); }
+.guestPickRow .btn { flex: 1; }
+.setSelect { background: transparent; color: var(--text); border: 1px solid var(--hairline); border-radius: 12px; padding: 6px 10px; font: inherit; }

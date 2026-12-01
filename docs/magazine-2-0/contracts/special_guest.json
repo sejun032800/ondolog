@@ -116,5 +116,30 @@
         "decision": "게스트 질문별 답 100자(한 사람 최대 300자)"
       }
     ]
+  },
+  "decided_m20c": {
+    "basis": "ROADMAP r166 R166-2 · R165-5 ~ R165-7 · R164-7 (위임 m20-c)",
+    "items": [
+      {
+        "request": "publish_condition 생일",
+        "decision": "관계 기념일(100일 단위 · 연 단위)만 · 생일 0(R157-6) - 기념일 판정은 부록 달력과 같은 함수(relationshipMilestonesInMonth)"
+      },
+      {
+        "request": "skip_note",
+        "decision": "기념일 없는 달 = 행 0 · 노트 줄 0(R166-2) · 기념일 달인데 두 사람 모두 고른 글 0 = \"특별 게스트 — 실을 글이 없어 싣지 않았습니다\"(README v2.0.0 §421 문장)"
+      },
+      {
+        "request": "payload 모양",
+        "decision": "milestone{label,date} · questions[]{ref,text}(G1 · G2 · 커플 질문) · responses[]{nickname, answers[]{text}}(answers[i] = questions[i]의 답 · 빈 답은 빈 글자) · responderCount(실린 글 수). 저장 스키마 SpecialGuestStoredSchema"
+      },
+      {
+        "request": "표 · 함수",
+        "decision": "guest_invites · guest_responses(한 행 = 게스트 한 사람 · 답 3칸 각 100자 · 닉네임 20자) · fn_guest_receive(anon 유일) · fn_guest_create_invite · fn_guest_approve(내 칸만) · fn_guest_revoke · 만료 min(+7일, 그달 말 KST) · 10개(금칙어 글 포함) - 마이그레이션 20261201120000_m20c_outside.sql"
+      },
+      {
+        "request": "넘침",
+        "decision": "두 단 · 최대 2면 · 글째 다음 면(F4 gs:{n}) · 2면을 넘으면 뒤 글부터 글째 빼고 발행 노트 \"특별 게스트 — 두 사람이 고른 글 n개 중 m개 실음\" · 글 하나가 한 단보다 크면 렌더 실패(자르기 0)"
+      }
+    ]
   }
 }

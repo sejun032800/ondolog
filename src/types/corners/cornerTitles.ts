@@ -69,3 +69,15 @@ export const PARTICIPATION_PAGE_TITLES: Readonly<Record<ParticipationPageId, Cor
   couple_interview: { cornerName: '우리 사이', pageTitle: '우리 사이' },
   publication_note: { cornerName: '발행 노트', pageTitle: '발행 노트' },
 }
+
+/**
+ * 2.0-C 바깥 코너(위임 `m20-c`). 위 표들과 따로 둔다(그 표를 고정하는 시험을 바꾸지 않기 위해). 코너 이름 = 지면 제목
+ * (MASTER r85 "열람실 = 어깨너머 · 협찬면 = 협찬" - 옛 이름은 지면에 쓰지 않는다). 렌더러 `render/compose20.py` `LABELS20`와 같다.
+ */
+export type OutsidePageId = 'special_guest' | 'over_shoulder' | 'sponsored'
+
+export const OUTSIDE_PAGE_TITLES: Readonly<Record<OutsidePageId, CornerTitles>> = {
+  special_guest: { cornerName: '특별 게스트', pageTitle: '특별 게스트' },
+  over_shoulder: { cornerName: '어깨너머', pageTitle: '어깨너머' },
+  sponsored: { cornerName: '협찬', pageTitle: '협찬' },
+}
