@@ -11,6 +11,7 @@ import type {
   AlertRow,
   CornerRow,
   CoupleInfo,
+  GuestPurgeCounts,
   IssueRow,
   MediaStore,
   NewAlert,
@@ -24,6 +25,8 @@ export interface MemoryStore extends OpsStore {
   readonly corners: CornerRow[]
   readonly alerts: AlertRow[]
   publishCalls: number
+  /** 2.0-C R169: 게스트 글 정리 세기 호출 수(지우기는 DB 함수 안 - 메모리 저장소는 세기만 흉내). */
+  guestPurgeCalls: number
   /** 시험용: 그 호를 렌더된 것으로 만든다(렌더 명령이 채우는 세 필드). */
   markRendered(issueId: string): void
 }
@@ -55,6 +58,8 @@ export function memoryStore(options: {
   readonly couple: CoupleInfo | null
   /** 84-a: `app_config.llm_provider` 값(없으면 null = 행 없음). 함수면 부를 때마다 계산(던지면 조회 오류). */
   readonly llmProvider?: unknown
+  /** 2.0-C R169: `guest_purge_unpublished(그 호, false)`가 돌려줄 건수(없으면 0 · 0 · 0). */
+  readonly guestPurge?: GuestPurgeCounts
 }): MemoryStore {
   let seq = 0
   const nextId = (prefix: string) => `${prefix}-${(seq += 1)}`
@@ -68,6 +73,7 @@ export function memoryStore(options: {
     corners,
     alerts,
     publishCalls: 0,
+    guestPurgeCalls: 0,
     markRendered(issueId) {
       const i = issues.findIndex((x) => x.id === issueId)
       issues[i] = { ...issues[i], pdf_digital_path: `render/${issueId}.pdf`, page_count: 1, cover_path: `render/${issueId}-1.jpg` }
@@ -166,6 +172,10 @@ export function memoryStore(options: {
     },
     async callPublish() {
       store.publishCalls += 1
+    },
+    async guestPurgeCount() {
+      store.guestPurgeCalls += 1
+      return options.guestPurge ?? { invites: 0, purge: 0, keep: 0 }
     },
     async llmProviderConfig() {
       const v = options.llmProvider

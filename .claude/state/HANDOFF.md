@@ -64,6 +64,13 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 5. 앱 `web/.env` 한 줄: `VITE_GUEST_WEB_URL=https://ondolog-guest.pages.dev`(이름 한 번 · 끝 `/` 0 · `#` · `?` 0) → 다시 빌드.
 6. 올린 뒤: 휴대폰 크롬 Console에 frame-ancestors 경고 0 · 앱 링크로 W01.
 
+### 싣지 않은 게스트 글 정리를 발행에 묶기(위임 `m20-cl-dispatch-guest-purge-on-publish.md` · ROADMAP r169 R169-1 ~ R169-4 · 미커밋)
+- 마이그레이션 `supabase/migrations/20261202120000_m20cl_guest_purge_on_publish.sql`(db push 전): 옛 `guest_purge_unpublished()` DROP · 새 `guest_purge_unpublished(p_issue_id uuid, p_apply boolean)` → jsonb `{invites, purge, keep}`(그 호의 커플 · 그 호 기간 기념일 초대 · 대상 `not (approved_by_a and approved_by_b)` · security definer · search_path 고정 · service_role만) · `fn_publish_issue` = 022 본문 + 끝 한 줄 `perform public.guest_purge_unpublished(p_issue_id, true)`(같은 트랜잭션 · 반환 · 권한 그대로). 표 · RLS · 다른 함수 0.
+- PE 정정(R169 뒤): p_apply=false(세기)는 발행 여부와 상관없이 "이 호가 발행되면" 건수 · p_apply=true는 발행 전이면 0(삭제 0) - "발행 전에는 지우지 않음"은 true 쪽에서 지킴.
+- 발행 명령: `scripts/ops/publishIssueCli.ts` `--preview`(발행 0 · `previewGuestPurge`) · 기본 실행은 `publishIssue.ts`가 `callPublish` 직전에 센 값(`guestPurgeCount` - 발행 함수 반환 void 그대로라 발행 뒤에는 지운 수를 셀 수 없음) · 줄 만들기 `scripts/ops/guestPurge.ts`. 한계: 센 뒤 발행 사이에 새 글이 들어오면 줄이 실제와 어긋날 수 있다(문구에 "발행 직전 기준").
+- 시험: `__tests__/db/guestPurgeOnPublish20cl.test.ts` 11(발행 전 true 0 · false 건수 · 실패 발행 → 정리 0 · 정리 실패 → 발행 되돌림 · 기간 밖 · 다른 커플 0 · 두 번째 0 · 역할 · 022 본문 + 한 줄 · 파일 범위) · `guestOutside20c.test.ts` 정리 시험 새 함수 기준 · `scripts/ops/guestPurgeOps.test.ts` 7. 변이: 한 줄을 지우면 5 실패(되돌림).
+- 검증: 루트 tsc 0 · jest 151 / 2677 · deno check(`publishIssueCli.ts` · `guestPurge.ts` · `supabaseOps.ts`) · `npm run gate` 생략(web · guest-web 변경 0).
+
 ### 알려진 한계(보고)
 - 게스트 글 하나(질문 3 × 100자 · 띄어쓰기 적은 글)가 한 단(682px)을 넘을 수 있다 → 렌더 실패(자르기 0). 보통 글 300자 = 520px(어림 568). 100자 3답 글은 한 면에 2개 → 2면에 4개까지.
 - 열린 달에 재료가 없을 때 노트 줄은 현실 최악 8에 더해진다(이론상 9 · 10줄 → 렌더 실패 - R166-3).
@@ -1212,6 +1219,7 @@ $env:ONDOLOG_SUPABASE_SERVICE_ROLE_KEY = [Net.NetworkCredential]::new('', (Read-
 $env:ONDOLOG_SUPABASE_SERVICE_ROLE_KEY.StartsWith('sb_secret_')
 deno run --no-lock --config supabase/functions/deno.json --allow-env=ONDOLOG_SUPABASE_URL,ONDOLOG_SUPABASE_SERVICE_ROLE_KEY --allow-net=$h --allow-read=supabase/.temp/linked-project.json --allow-write=scripts/ops/out scripts/ops/publishIssueCli.ts --issue-id $iid 2>&1 | m
 ```
+(2.0-C R169) 발행 전 게스트 글 정리 건수만 보기 - 위 줄 끝에 `--preview`(발행 0 · 삭제 0): `게스트 글 정리(미리 보기): 초대 n · 지울 예정 n · 남김 n`. 발행하면 출력에 `게스트 글 정리(발행 직전 기준): …` 한 줄(숫자만)을 확인.
 끝: 창을 닫고 새 창에서 `[bool]$env:ONDOLOG_LLM_API_KEY` · `[bool]$env:ONDOLOG_SUPABASE_SERVICE_ROLE_KEY` → 둘 다 `False`.
 
 ### 5) 각 명령이 원격에 쓰는 것 · 비용 상한

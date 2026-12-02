@@ -129,12 +129,21 @@ export interface OpsStore {
   resetCornerPending(cornerId: string, lastError: string): Promise<void>
   /** 사진 항목 ID -> 원본 `storage_path`. 소속 커플의 지워지지 않은 항목만 돌려준다. */
   entrySourcePaths(coupleId: string, entryIds: readonly string[]): Promise<ReadonlyMap<string, string>>
-  /** `fn_publish_issue` 한 번(17-0-10-E). 예외는 그대로 던진다. */
+  /** `fn_publish_issue` 한 번(17-0-10-E). 예외는 그대로 던진다. 2.0-C R169-1: 같은 트랜잭션 끝에 싣지 않은 게스트 글 정리. */
   callPublish(issueId: string): Promise<void>
+  /** 2.0-C R169-3: `guest_purge_unpublished(그 호, false)` - 세기만(발행 여부와 상관없이 "이 호가 발행되면"). 숫자 세 칸뿐. */
+  guestPurgeCount(issueId: string): Promise<GuestPurgeCounts>
   /** 84-a: `app_config.llm_provider` 값 그대로(행 없으면 null). 판정은 `resolveLlmModel`. 조회 오류는 던진다. */
   llmProviderConfig(): Promise<unknown>
   /** 84-a: 실제 모드 코너의 `corners.llm_usage`. */
   setCornerUsage(cornerId: string, usage: CornerLlmUsage): Promise<void>
+}
+
+/** 게스트 글 정리 건수(R169-1 반환과 같은 칸) - 닉네임 · 글 · 토큰 · id 0. */
+export interface GuestPurgeCounts {
+  readonly invites: number
+  readonly purge: number
+  readonly keep: number
 }
 
 export interface MediaStore {

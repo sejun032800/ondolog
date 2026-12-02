@@ -19,6 +19,7 @@ import type { InputAssemblyClient } from '../../supabase/functions/_shared/input
 import type { CornersTableClient } from '../../supabase/functions/_shared/saveCornerResult.ts'
 import { lookupLlmProviderValue, type AppConfigQueryClient } from '../../supabase/functions/_shared/coeffLookup.ts'
 import { assertDevelopmentProject, parseLinkedProject, type LinkedProject } from './opsGuards.ts'
+import { parseGuestPurgeCounts } from './guestPurge.ts'
 import type {
   AlertRow,
   CornerRow,
@@ -194,6 +195,12 @@ export async function connectOps(): Promise<OpsConnection> {
     async callPublish(issueId) {
       const { error } = await client.rpc('fn_publish_issue', { p_issue_id: issueId })
       if (error) fail('fn_publish_issue', error)
+    },
+
+    async guestPurgeCount(issueId) {
+      const { data, error } = await client.rpc('guest_purge_unpublished', { p_issue_id: issueId, p_apply: false })
+      if (error) fail('guest_purge_unpublished', error)
+      return parseGuestPurgeCounts(data)
     },
   }
 

@@ -13,16 +13,21 @@
  *      4번이 코너를 `pending`으로 되돌리면 같은 순간 세 필드가 비워지므로(가드 ②, `mediaCopy.ts`), 5번은 4번 뒤의 값을 읽는다.
  * 위 확인은 함수의 검사를 **대신하지 않는다** - 함수도 같은 이유로 스스로 거부한다(예외 5종은 `verifyPublishPath.ts`가 함수를
  * 직접 불러 보인다).
+ *
+ * 2.0-C R169: 싣지 않은 게스트 글 정리는 `fn_publish_issue` 안(같은 트랜잭션)에서 일어난다. 여기서는 함수를 부르기 **직전에** 건수만 센다
+ * (`guestPurgeCount` - 발행 함수 반환은 void 그대로라 발행 뒤에는 지운 수를 셀 수 없다). `previewGuestPurge` = `--preview`(발행 0).
  */
 
 import { copyIssueMedia, findMissingDestinations } from './mediaCopy.ts'
 import { OpsStopError, assertTestCouple } from './opsGuards.ts'
-import type { IssueRow, MediaStore, OpsStore } from './opsStore.ts'
+import type { GuestPurgeCounts, IssueRow, MediaStore, OpsStore } from './opsStore.ts'
 
 export interface PublishReport {
   readonly issueId: string
   readonly issue: IssueRow
   readonly media: { readonly copied: number; readonly alreadyPresent: number }
+  /** 게스트 글 정리 - 발행 직전에 센 값(숫자만). */
+  readonly guestPurge: GuestPurgeCounts
 }
 
 /** 렌더 세 필드가 모두 채워졌는가(R23-3). */
@@ -79,9 +84,17 @@ export async function publishIssue(
     throw new OpsStopError(`렌더되지 않은 호다 - pdf_digital_path·page_count·cover_path가 모두 있어야 발행한다 (${issueId})`)
   }
 
+  const guestPurge = await store.guestPurgeCount(issueId)
   await store.callPublish(issueId)
 
   const after = await store.getIssue(issueId)
   if (after === null) throw new Error(`발행 뒤 호를 읽을 수 없다 (${issueId})`)
-  return { issueId, issue: after, media: { copied: copy.copied, alreadyPresent: copy.alreadyPresent } }
+  return { issueId, issue: after, media: { copied: copy.copied, alreadyPresent: copy.alreadyPresent }, guestPurge }
+}
+
+/** `--preview`(R169-3): 발행 0 · 삭제 0 - 그 호가 발행되면 지울 · 남길 게스트 글 건수만. */
+export async function previewGuestPurge(store: OpsStore, issueId: string): Promise<GuestPurgeCounts> {
+  const issue = await store.getIssue(issueId)
+  if (issue === null) throw new OpsStopError(`없는 호다 (${issueId})`)
+  return await store.guestPurgeCount(issueId)
 }

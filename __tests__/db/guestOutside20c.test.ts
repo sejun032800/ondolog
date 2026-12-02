@@ -410,13 +410,13 @@ describe('C9 해제 · 탈퇴 · 정리 경로(정의만 - 호출 0)', () => {
     ])
   })
 
-  it('싣지 않은 글 정리: 기념일이 든 호가 발행된 초대의 글 중 두 사람이 모두 고르지 않은 것(금칙어 글 포함) - 정의 · service_role 0', async () => {
-    const d = await def('public.guest_purge_unpublished()')
+  it('싣지 않은 글 정리(R169 - 20261202120000_m20cl): 옛 인자 없는 함수 없음 · 새 함수(그 호 하나) = service_role만 실행', async () => {
+    expect((await one(`select to_regprocedure('public.guest_purge_unpublished()') is null as gone`)).gone).toBe(true)
+    const d = await def('public.guest_purge_unpublished(uuid, boolean)')
     expect(d).toContain('not (r.approved_by_a and r.approved_by_b)')
-    expect(d).toContain('s.published_at is not null')
-    expect(d).toContain('i.milestone_date between s.period_start and s.period_end')
-    for (const role of ['anon', 'authenticated', 'service_role']) {
-      expect((await one(`select has_function_privilege($1, 'public.guest_purge_unpublished()', 'execute') as ok`, [role])).ok).toBe(false)
+    expect(d).toContain('i.milestone_date between v_issue.period_start and v_issue.period_end')
+    for (const [role, ok] of [['anon', false], ['authenticated', false], ['service_role', true]] as const) {
+      expect((await one(`select has_function_privilege($1, 'public.guest_purge_unpublished(uuid, boolean)', 'execute') as ok`, [role])).ok).toBe(ok)
     }
   })
 })
