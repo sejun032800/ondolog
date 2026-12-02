@@ -11,6 +11,48 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
+## `2.0-X` 마지막 실측 - 전 코너 LLM 1회 (메인 세션, 2026-12-02, 위임 `phase-7/m20-x-dispatch-final-measurement.md` · ROADMAP r170 R170-7) - **⑨-1 멈춤(실행 전)** (미커밋)
+
+시작 확인: ROADMAP `DOC_REVISION: 2026-12-02-r170` · 묶음 6 반입은 커밋 `a387386`("1202 2137" - 메시지만 다름 · 파일 들어 있음). 이 세션 LLM 실제 호출 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 0 · 커밋 0.
+
+### ① 실측 묶음(합성 · 실제 사람 0 · 폰 커플 0)
+- 길: **메모리 저장소(원격 DB 0)** - `generateIssue` · `interviewQ4` 실제 모드 길 그대로를 합성 표 위에서 돈다. 근거: 이 실측은 생성 · 검사 · 렌더 문장 규칙을 보는 것이라 DB가 필요 없고, 원격이면 시험 계정 만들기 · 정리 · 키 3종이 더해진다.
+- 합성 world `scripts/ops/fixtures/m20x-final/worlds.ts` - 커플 3 · 호 4 · Q4 회차 3(그 주 데이트가 있는 회차만):
+
+| 호 | 지나는 경우 |
+|---|---|
+| A-2025-09 | 리그 4주 · 첫 호(▲▼ 없음) · 인터뷰 공개 4(양쪽 · 한쪽만 · 섞임) + 열림 1 · Q4 실제 2 · 셋로그 양쪽 + 8건 날 · 다시 실은 사진 · 애착 secure · avoidant |
+| A-2025-10 | 리그 5주 · 2번째 달 statDeltas ▲▼ · 뒤 주 답장 느림(하락 해설 ▼) · 특별 게스트(500일 · 두 사람 고른 글 2) · Q4 실제 1 |
+| B-2025-09 | 성격 없음(두 사람의 결 · 어림짐작 · 리그 빠짐 - LLM 0) · 데이트 22개 → 36쪽 넘음(엽서 · 우리 사이 2→1) · 노트 목록 10줄 · 인터뷰 5회차 공개 · 셋로그 한쪽 12건 · 특별 게스트 고른 글 0 · 어깨너머 칸 부족 |
+| C-2025-09 | 애착 anxious · fearful · 데이트 8개 · 판권 여백(정오 none) · 어림짐작 다른 성격 |
+
+- 샘플 응답(LLM 0)으로 네 호 렌더 확인: A-09 26쪽 · A-10 26쪽 · B 36쪽(줄인 것 엽서 · 우리 사이 · 노트 10줄) · C 34쪽 - 넘침 · 잘림 · 사실 어긋남 · 판면 밖 0 · 디자인 감사 같음.
+- 한계: "다시 실은 사진 줄"은 데이트 아카이브가 재소환 데이트를 실을 때만 생긴다(LLM 선택) - 샘플에서는 A 두 호에 있고 B(10줄 호)에는 없다. 실측에서 B에 생기는지는 결과로 본다. 노트 10줄 + 재소환 줄 수용은 `test_note165`가 Chromium으로 고정(남는 106px).
+
+### ② 실행 재료
+- 몸통 `scripts/ops/finalMeasureCore.ts`(world마다 저장소 하나 · Q4 → 호 생성 · 명령 상한 $10 - 다음 단계 최악까지 더해 넘으면 멈춤 · 재료 수 = 렌더러 `collect_materials`와 같은 셈) · 명령 `scripts/ops/finalMeasureCli.ts`(plan · run · report) · 분석 `scripts/ops/finalMeasureReport.ts`(③ 표 · ⑤ PM 원문 파일) · 렌더 `render/final_measure_render.py`(plan · run - `local_volumes.render_volume` 길) · 시험 `scripts/ops/finalMeasure.test.ts` 7.
+- 실측 모델 `claude-sonnet-5-5`(메모리 저장소 설정 행 - 허용 목록 밖이면 생성 멈춤). 상한: 호 $2(generateIssue CostMeter) · Q4 회차 $2 · 명령 $10.
+- 최악 비용 표(입력 추정 · 출력 16,000 · 다시 받기 1회 포함 · 상한 적용): A-09 Q4 $0.330 × 2 + 호 $2.000 · A-10 Q4 $0.330 + 호 $2.000 · B 호 $1.186 · C 호 $2.000 = **$8.176** ≤ $10.
+- 산출: `scripts/ops/out/m20x/`(git 무시) - plan/ · run/(원문 포함) · render/ · report.md · pm-originals.md. 커밋 0.
+
+### Proteur 실행 안내(PC · PowerShell · 저장소 루트 · 무거운 프로그램 닫고)
+```
+# 0) 사전 - LLM 0 · 키 0. 마지막 표 합계가 $10 이하인지
+deno run --no-lock --unstable-sloppy-imports --config supabase/functions/deno.json --allow-read=src/engine/data/norm-synthetic-v3.json,scripts/ops/out/m20x --allow-write=scripts/ops/out/m20x scripts/ops/finalMeasureCli.ts plan
+# 1) 키 - 화면에 보이지 않게. 접두 확인은 True/False만
+$env:ONDOLOG_LLM_API_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString)).Password
+$env:ONDOLOG_LLM_API_KEY.StartsWith('sk-ant-')
+# 2) 실측 한 번(네트워크는 api.anthropic.com만 · 쓰기는 out/m20x만)
+deno run --no-lock --unstable-sloppy-imports --config supabase/functions/deno.json --allow-env=ONDOLOG_LLM_API_KEY --allow-net=api.anthropic.com --allow-read=src/engine/data/norm-synthetic-v3.json,scripts/ops/out/m20x --allow-write=scripts/ops/out/m20x scripts/ops/finalMeasureCli.ts run
+# 3) 키 지우기 · 확인(False)
+Remove-Item Env:ONDOLOG_LLM_API_KEY; [bool]$env:ONDOLOG_LLM_API_KEY
+# 4) 렌더(LLM 0) · 5) 분석(LLM 0)
+render/.venv/Scripts/python.exe -B render/final_measure_render.py run
+deno run --no-lock --unstable-sloppy-imports --config supabase/functions/deno.json --allow-read=scripts/ops/out/m20x --allow-write=scripts/ops/out/m20x scripts/ops/finalMeasureCli.ts report
+```
+- 확인: 2)의 마지막 줄 "실측 끝: 호 4 · 합계 $… / $10" · `scripts/ops/out/m20x/run/summary.json`(숫자만). 창을 닫는다. 원격 0이라 시험 계정 정리 0.
+- 다 되면 메인 세션에 "실측 끝" → ⑨-2 분석 보고(③ 표 · PM 원문 파일 · 위반 목록).
+
 ## `2.0-D6` 디자인 묶음 6 반입(v2.1.0) · 임시 처리 걷어 내기 · statDeltas · 제작 현황 줄 규칙 (메인 세션, 2026-12-02, 위임 `phase-7/m20-d6-dispatch-design-batch6-import.md` · ROADMAP r170 R170-3 ~ R170-6) (미커밋)
 
 시작 확인: ROADMAP `DOC_REVISION: 2026-12-02-r170` · 게스트 글 정리 커밋 `ef39d91` - 통과. LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0 · 커밋 0.
