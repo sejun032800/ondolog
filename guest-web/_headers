@@ -1,0 +1,5 @@
+# 2.0-C 게스트 웹 응답 헤더(Cloudflare Pages _headers 형식 - 올리는 폴더 맨 위에 둔다).
+# frame-ancestors는 <meta>로 걸면 무시되므로 여기서 건다. 나머지 지시는 index.html <meta> CSP와 같은 뜻.
+# 규칙은 /* 하나만(규칙이 겹치면 Pages가 같은 헤더를 이어 붙인다). privacy.html은 제 <meta>가 더 좁게 함께 걸린다.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

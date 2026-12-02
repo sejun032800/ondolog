@@ -48,6 +48,22 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - 「하늘: B02」 날짜 의존(매달 1 ~ 3일 실패 · HEAD에서도 같음) - PE 승인으로 시험만 고침 `web/smoke/screens.smoke.ts:221-228`(맨 위 달 = 이번 달보다 이른 달). 확인: 임시 `page.clock.setSystemTime`으로 12/1 · 1/2 · 1/3 · 1/15 · 1/31 · 3/1 × webkit · chromium 12 통과 뒤 임시 줄 지움.
 - `npm run gate` 단독 녹색 283.8초(5단계 게스트 웹 smoke 포함) · jest 단독 149 / 2659 통과.
 
+### 실기기 7 ~ 11부 뒤(PE 승인 · guest-web/만 · 앱 다시 빌드 0 · 원격 0 · 마이그레이션 0)
+- 실기기 결과(Proteur): 원격 `verifyGuest20c` 27줄 ok(멈춤 원인 = ANON 자리에 Legacy anon 키 · 프로젝트는 Legacy 꺼짐 → publishable로 통과) · S21 P02 · W01 · W02 · W03 정상 · W04는 G3b + smoke. 도중 "열 수 없는 링크예요" = 올린 config.js 주소 값 따옴표 빠짐(SyntaxError → 서버 호출 0) - 그때 app.js는 부르지 못함도 invalid로 보였다.
+- 부르지 못함 ≠ 없는 링크: `guest-web/index.html:72` `#error`("지금은 열 수 없어요" · "잠시 뒤 다시 열어 주세요.") · 양식 안 오류 줄은 `#sendError`(:33)로 이름 바꿈 · `app.js:19`(show 목록) · `:133`(첫 보기 실패 → error) · config 문법 · 모양 오류도 같은 길(`:35` 거부 → `:133`). 원인 낱말은 화면 · 콘솔 0.
+- 첫 보기 400 → invalid(`app.js:47` · 보내기 중 400은 그대로 bad) · 모르는 상태 → error(`:57` - 빈 양식 0).
+- frame-ancestors: `<meta>`에서 무시 → `guest-web/_headers`(규칙 `/*` 하나 · CSP = index `<meta>` + `frame-ancestors 'none'`) · `<meta>`에서 frame-ancestors만 뺌(index :9 · privacy :6).
+- smoke 16 → 34(`guest-web/smoke/smoke.mjs`): 첫 보기 400(:166) · 부르지 못함 5갈래(:173 - config 문법 · 끝 / · 빈 키 · 401 · 네트워크 끊김) · app.js console 0 · **앱 `guestLink` 원본을 esbuild로 묶어 만든 링크로 열어 토큰 대조**(:89 · :191) · config.sample.js 채운 꼴 node --check 통과 / 따옴표 빠짐 거부(:101 · :206) · `_headers` ↔ `<meta>` 대조. 변이 확인: `:133`을 invalid로 · `:47`을 bad로 되돌리면 smoke 실패(되돌림).
+- 검증: `npm run gate` 단독 1회 녹색 167.5초(web tsc · Vitest 1307 · 1 건너뜀 · 법무 8 · smoke:webkit 46 · 게스트 웹 smoke 34). jest 바뀐 시험 0 → 돌리지 않음.
+
+### 게스트 웹 올리기 절차(Proteur · Cloudflare)
+1. 만들기: Workers & Pages → **Create application → Pages → Drag and drop**(Upload assets). Workers 길 0(workers.dev 주소는 계정 하위 도메인이 드러남). 프로젝트 이름 `ondolog-guest` → `ondolog-guest.pages.dev`.
+2. 올릴 폴더(저장소 밖)에 6파일: `index.html` · `app.js` · `style.css` · `privacy.html` · `_headers` · `config.js`. **`_headers`가 빠지면 frame-ancestors가 걸리지 않는다**(Pages는 `_headers`를 내보내지 않고 헤더로만 씀). `smoke/` · `config.sample.js`는 올리지 않음.
+3. `config.js`: `config.sample.js`를 복사해 두 값을 **따옴표 안에** 채움 - `supabaseUrl: 'https://<ref>.supabase.co'`(끝 `/` 0) · `publishableKey: 'sb_publishable_…'`(publishable만 · Legacy anon · secret · service_role 0). 저장소에 넣지 않음.
+4. 올리기 전 한 줄: `node --check <올릴 폴더>/config.js` → 아무것도 안 찍히고 끝나면 통과(문법 오류면 줄 번호와 SyntaxError).
+5. 앱 `web/.env` 한 줄: `VITE_GUEST_WEB_URL=https://ondolog-guest.pages.dev`(이름 한 번 · 끝 `/` 0 · `#` · `?` 0) → 다시 빌드.
+6. 올린 뒤: 휴대폰 크롬 Console에 frame-ancestors 경고 0 · 앱 링크로 W01.
+
 ### 알려진 한계(보고)
 - 게스트 글 하나(질문 3 × 100자 · 띄어쓰기 적은 글)가 한 단(682px)을 넘을 수 있다 → 렌더 실패(자르기 0). 보통 글 300자 = 520px(어림 568). 100자 3답 글은 한 면에 2개 → 2면에 4개까지.
 - 열린 달에 재료가 없을 때 노트 줄은 현실 최악 8에 더해진다(이론상 9 · 10줄 → 렌더 실패 - R166-3).

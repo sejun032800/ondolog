@@ -2,7 +2,8 @@
  * 2.0-C 게스트 웹 - 받기 함수(fn_guest_receive) 하나만 부른다(publishable 키 · 표 직접 접근 0 · service_role 0 · 절대 규칙 7).
  * 토큰은 주소의 # 뒤에서 읽어 함수로만 보낸다 - 화면 · 콘솔 · 오류 문장에 찍지 않는다.
  * 설정은 같은 폴더 config.js 한 개(window.ONDOLOG_GUEST = { supabaseUrl, publishableKey }) - 저장소에는 빈 견본(config.sample.js)만.
- * 결과 상태: open(W01) · sent(W02) · closed(W03) · full(W04) · invalid. 닉네임 20자 · 질문마다 100자(서버도 같은 CHECK).
+ * 결과 상태: open(W01) · sent(W02) · closed(W03) · full(W04) · invalid(토큰 모양 · 서버 invalid · 첫 보기 400) ·
+ *   error(부르지 못함 = 설정 문법 · 모양 오류 · 네트워크 · HTTP 오류 - 원인은 화면 · 콘솔에 0). 닉네임 20자 · 질문마다 100자(서버도 같은 CHECK).
  */
 (function () {
   'use strict'
@@ -15,7 +16,7 @@
   var refs = []
 
   function show(id) {
-    ;['loading', 'form', 'sent', 'closed', 'full', 'invalid'].forEach(function (x) { $(x).hidden = x !== id })
+    ;['loading', 'form', 'sent', 'closed', 'full', 'invalid', 'error'].forEach(function (x) { $(x).hidden = x !== id })
   }
   function md(date) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date || '')
@@ -42,7 +43,8 @@
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
     }).then(function (res) {
-      if (res.status === 400) return { state: 'bad' }
+      // 400(22023) - 보내기 중이면 글자 수 거부(다시 쓸 수 있음) · 첫 보기면 쓸 수 없는 토큰(빈 양식 0)
+      if (res.status === 400) return submission ? { state: 'bad' } : { state: 'invalid' }
       if (!res.ok) throw new Error('http')
       return res.json()
     })
@@ -52,6 +54,7 @@
     if (!r || r.state === 'invalid') return show('invalid')
     if (r.state === 'closed') { $('closedOn').textContent = r.closesOn ? md(r.closesOn) + '까지 열려 있었어요.' : ''; return show('closed') }
     if (r.state === 'full') return show('full')
+    if (r.state !== 'sent' && r.state !== 'open') return show('error')
     if (r.state === 'sent') {
       $('sentNames').textContent = names(r.names)
       $('sentMonth').textContent = r.issueMonth ? '고른 글은 ' + r.issueMonth + '월호 잡지에 실려요.' : ''
@@ -97,13 +100,13 @@
   document.addEventListener('input', function (e) { if (e.target && e.target.id) counter(e.target) })
 
   function fail(msg) {
-    $('error').textContent = msg
-    $('error').hidden = false
+    $('sendError').textContent = msg
+    $('sendError').hidden = false
   }
 
   $('form').addEventListener('submit', function (e) {
     e.preventDefault()
-    $('error').hidden = true
+    $('sendError').hidden = true
     var nick = $('nickname').value
     var answers = {}
     var any = false
@@ -127,6 +130,6 @@
   if (!/^[0-9a-f]{64}$/.test(token)) {
     show('invalid')
   } else {
-    call(null).then(render).catch(function () { show('invalid') })
+    call(null).then(render).catch(function () { show('error') })
   }
 })()

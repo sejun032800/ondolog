@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- 2.0-C 게스트 웹(위임 m20-c ④ · 디자인 W01 ~ W04 · R165-6). 정적 파일만 · 빌드 0 · 외부 스크립트 · 분석 · 쿠키 · 외부 글꼴 0.
        밖으로 나가는 요청은 Supabase 받기 함수(fn_guest_receive) 하나뿐(connect-src). 토큰은 주소의 # 뒤 - 서버 · 호스팅 로그에 남지 않는다. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <!-- frame-ancestors는 <meta>에서 무시된다 - 응답 헤더(_headers · Cloudflare Pages)로 건다. 나머지는 _headers와 같은 뜻. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <title>ONDOLOG</title>
@@ -29,7 +30,7 @@
         <span class="count" data-for="nickname">0 / 20</span>
       </div>
       <div id="questions"></div>
-      <p class="error" id="error" role="alert" hidden></p>
+      <p class="error" id="sendError" role="alert" hidden></p>
       <button type="submit" id="send">보내기</button>
       <p class="foot">이메일 · 전화번호는 받지 않아요 · <span class="brand">ONDOLOG</span></p>
     </form>
@@ -64,6 +65,13 @@
     <section id="invalid" class="center" hidden>
       <h1>열 수 없는 링크예요</h1>
       <p class="sub">받은 주소를 다시 확인해 주세요.</p>
+      <p class="foot"><span class="brand">ONDOLOG</span></p>
+    </section>
+
+    <!-- 부르지 못함(설정 · 네트워크 · HTTP 오류) - 링크 탓이 아니다. 원인은 화면 · 콘솔에 싣지 않는다. -->
+    <section id="error" class="center" hidden>
+      <h1>지금은 열 수 없어요</h1>
+      <p class="sub">잠시 뒤 다시 열어 주세요.</p>
       <p class="foot"><span class="brand">ONDOLOG</span></p>
     </section>
   </main>
