@@ -148,13 +148,16 @@ class ReduceOrder(unittest.TestCase):
                 compose20()
         self.assertNotIn('reductions', base.report['pagePlan'])
 
-    def test_colophon_never_splits_with_v2_template(self):
-        # 2.0-D - 판권과 정오 틀은 한 면(정오를 다음 면으로 나누는 변형 없음) -> 판권 여백으로 채우지 않고 short로 남긴다(PM 확인 대상)
+    def test_colophon_margin_page_with_v210_template(self):
+        # v2.1.0(R170-5) - 판권과 정오 2면 변형이 생겨 판권 여백이 실제로 돈다(사진 한 장 다음). 정오가 있는 호만 채움 면 없이 고정 2면
         p = plan_pages(23, 0, colophon_split_ok=False)
         self.assertEqual((p.colophon_split, p.total, p.short), (False, 23, 1))
+        p = plan_pages(23, 0)
+        self.assertEqual((p.colophon_split, p.total, p.short), (True, 24, 0))
         comp = compose20()
-        self.assertEqual([x.stem for x in comp.pages].count('colophon'), 1)
-        self.assertFalse(comp.report['pagePlan']['colophonSplit'])
+        stems = [x.stem for x in comp.pages]
+        self.assertTrue(comp.report['pagePlan']['colophonSplit'])
+        self.assertEqual((stems.count('colophon'), stems.count('colophon-errata')), (1, 1))
         self.assertEqual((comp.report['pagePlan']['total'] + comp.report['pagePlan']['short']) % 4, 0)
 
 
@@ -175,8 +178,8 @@ class Promise(unittest.TestCase):
                 html = r.fill_page(p, 'basic', templates)
                 self.assertEqual(r.output_promise_violations(p.stem, html), [], p.stem)
                 seen.add(p.stem)
-        self.assertEqual(seen, {'next', 'colophon', 'note', 'back'})
-        for stem in ('next', 'colophon', 'note', 'back'):   # 틀 그대로(견본 글자 포함)도 통과
+        self.assertEqual(seen, {'next', 'colophon', 'colophon-errata', 'note', 'back'})   # v2.1.0 - 판권 여백이면 정오 면(none)도
+        for stem in ('next', 'colophon', 'colophon-errata', 'note', 'back'):   # 틀 그대로(견본 글자 포함)도 통과
             self.assertEqual(promise_violations(r.output_visible_text(templates[stem])), [], stem)
 
     def test_promise_in_filled_output_stops_the_build(self):
@@ -198,7 +201,7 @@ class Compose20(unittest.TestCase):
         stems = [p.stem for p in compose20().pages]
         self.assertEqual(stems[:4], ['cover-photo', 'contents', 'note', 'da-opener'])
         order = ['tm-articles', 'photo-break', 'dna-figure', 'dna-axes', 'rough-guess', 'photo-break',
-                 'appendix-calendar', 'appendix-postcard', 'next', 'colophon', 'back']
+                 'appendix-calendar', 'appendix-postcard', 'next', 'colophon', 'colophon-errata', 'back']   # v2.1.0 판권 여백(정오 none)
         self.assertEqual(stems[-len(order):], order)
 
     def test_skipped_corners_drop_with_plan_sentence(self):

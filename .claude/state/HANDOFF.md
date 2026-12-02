@@ -11,6 +11,60 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
+## `2.0-D6` 디자인 묶음 6 반입(v2.1.0) · 임시 처리 걷어 내기 · statDeltas · 제작 현황 줄 규칙 (메인 세션, 2026-12-02, 위임 `phase-7/m20-d6-dispatch-design-batch6-import.md` · ROADMAP r170 R170-3 ~ R170-6) (미커밋)
+
+시작 확인: ROADMAP `DOC_REVISION: 2026-12-02-r170` · 게스트 글 정리 커밋 `ef39d91` - 통과. LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0 · 커밋 0.
+
+### 반입(R151-3)
+- 풀기 전 ` D` 0 · 두 압축을 저장소 밖(scratchpad)에서 풂 · 목록 = 위임과 같음(render 10 · canvas 보드 1 + 화면 14 + csv + CHANGES + CURRENT rows).
+- 저장소 쪽 변경 보존: `tools/measure.py`(개발 v2.0.1 인터뷰 근거 줄 `BASIS` · `basis()` · 판 이름) · `pages/colophon.html` 러닝헤드 「판권과 정오」 - 압축본에 남아 있음. `measure.json`은 렌더 PC에서 다시 잼.
+- 덮음 9 + 새 `pages/colophon-errata.html` · 지면 28 → 29 · 다른 지면 틀 바이트 변화 0. `CHANGES_batch6.md` → `docs/design/nocturne/` · `CURRENT.md` §8 · `screens_index.csv` W01b · W05(중복 0) · rows 파일 2개는 저장소에 두지 않음.
+
+### ② 렌더 PC 재측정(R138)
+- `measure.py` 2회 바이트 같음(73 · 69초) · 판 `v2.1.0` · `measure_env.py --write`(표 해시만).
+- 디자인 판 대비 다른 칸 21 / 3352: `v2.colophon-errata` 19(렌더 PC가 정오 줄을 한 단계 일찍 꺾음 · `where.perLine` 15 → 13 · `blockBase` 61.6 → 59.6) · `v2.league-report.room` 549 → **571** · 조건 줄 1. HEAD 대비: `v2.colophon` 지움 · `v2.colophon-errata` 새 · room 519 → 571.
+- 렌더 PC 실제 여유: 리그 1면 흐름 끝 ~ 바닥 안내 **112.5px**(디자인 111) · 발행 노트 10줄 + 재소환 줄 **106.3px**(디자인 124 · 줄 없음 130.7) · 정오 최악 - 지면 검사 0(`test_d6_batch6`).
+
+### ③ 임시 처리 걷어 내기
+- 지움: `DEV_TEMP_CSS_A2_LEAGUE`(두 줄) · `ATT_LABEL_FIX` · `DEF_LABEL_FIX` · `OVR_NOTE_FIX` · `OVR_BASIS_LINE`(OVR 증감 칸 `ovrDeltaText` 삭제). 금지 낱말 시험(질투 · 집착 · 멘탈 회복력) 그대로 통과.
+- 남김(사람 확인 · R170-3 정정): `render_issue.DEV_TEMP_CSS_V210_LEAGUE_OVR` 한 줄 `body.lg.sheet .ol{margin-top:7px}` - v2.1.0 틀 그대로면 렌더 PC에서 OVR 숫자(64px · line-height 1.12) 글자 상자 아래 끝 327px이 줄 상자 320.7px 밖으로 6.3px 나와 "OVR" 글자(위 끝 324.7px)와 **2.3px 겹침(카드마다 1건)**. 다음 디자인 기회에 틀에서 고치고 제거. 시험 `TempCssA2`(이 줄 없으면 겹침 2 · 있으면 리그 1면 지면 검사 0 · 다른 지면 PNG 바이트 같음).
+- 틀 고정 문구 대체 장치(`templateText` · 자리 없으면 멈춤)는 "채팅 반영 전" 두 줄(`BOARD_NOTE_PENDING` · 계수 null 시험 경로)에만 남음 - v2.1.0 틀에도 그 자리가 있다.
+
+### ④ 발행 노트 수용량 10(R165-3 · R166-3)
+- `compose.py` `NOTE_LIST_MAX_LINES` · `_NO_RECALLED` = 10. `test_note165`: Chromium 실측(남는 px · 8 ~ 12줄) · 현실 최악 8줄 재소환 줄 있음/없음 모두 통과 · 9 · 10줄 통과 · 11줄 실패(자르기 0).
+- **R166-3 알려진 한계("다시 실은 사진 줄 있는 호는 7줄")는 풀렸다.**
+
+### ⑤ 판권과 정오 2면(R170-5)
+- `compose20.colophon_pages(..., margin_page)`: 정오 있음 = `colophon`(two) + `colophon-errata`(list) 고정 2면 · 없음 = `colophon`(one) · 쪽 수 맞춤 판권 여백 = two + none("이번 호에서 바로잡을 내용은 없습니다" + 창구). `compose.choose_variant`(stem으로 가름 - 각자의 하루 one/two와 섞이지 않게). `compose.py` 본지 면 수에 정오 면 · `colophon_split_ok = not has_errata`. 약속 문장 검사에 `colophon-errata`.
+- 계약 `colophon.json` `pages.max` 2(+ r170 줄). 정오 최악(5줄 · 40/200자) 지면 검사 0 · 8줄은 지면 검사가 잡음(자르기 0).
+- 시험 `render/tests/test_d6_batch6.py` 8(one · two+list · two+none · 채움 · 줄이는 순서 ② · 정오 최악/넘침 · ▲▼ 글자 셋).
+
+### ⑥ 리그 ▲▼ statDeltas(R170-4)
+- 정의: 이번 호 1면 스탯 − 지난 호 1면 스탯 · 관측 스탯(v0 PUS · EMP)만 · 나머지 넷 늘 0 · 지난 호 없음 null. 엔진 `src/engine/leagueSeason.ts` `issueStatDeltas` · 지면 칸 `scripts/ops/leagueInput.ts` `leagueFactsPayload(f, previous)`(1면 카드만 · 주마다 카드는 지난주 대비 그대로).
+- 지난 호 값 읽기: `scripts/ops/generateIssue.ts` `previousLeagueStats` - 지난달 월간 호의 `league_monthly`(ready/published) content `payload.current.cards[0..1].stats`(다시 계산 0). `LEAGUE_ENGINE_VERSION` `m20-d6-league-v2`.
+- 렌더러 `render/league20.py` `delta_text` · `deltas_view`: "▲3" · "▼2" · 0 · 값 없음 = 빈 값(칸째 빠짐).
+- 계약 `league_monthly.json` `current.cards` r170 줄(statChanges와 다른 값). 렌더 견본 `render/tests/league_fixture.json` 다시 만듦(+ `deltas` 견본 · 엔진 대조 jest 그대로).
+- 시험: `scripts/ops/leagueIssueDeltas.test.ts`(증가 · 감소 · 0 · 첫 호 · 관측 없는 스탯 · 계수 null · 지난 호 리그 빠짐/모양 다름 → null · 1월 → 지난해 12월).
+- 한계: 이 변경 전에 만든 ready 초안을 그대로 두면(kept_ready) 1면 statDeltas가 옛 뜻(지난주 대비)이다 - 발행된 호는 다시 렌더하지 않음.
+
+### ⑦ 앱 제작 현황(R170-6)
+- `web/src/features/magazine/productionStatus.ts`: 어깨너머 줄 지움(협찬 줄은 원래 없음) · 특별 게스트 줄은 기념일이 있는 달에만(`guestApi.monthMilestone` = 부록 달력 엔진 함수). Vitest `participation20b` · `guest20c` · smoke `screens.smoke.ts:507`(어깨너머 칩 0). K02 그림 정정은 다음 디자인 기회.
+
+### ⑧ 견본 · 회귀
+- `render/local_volumes.py` 권 6 더함(vol11a ~ f: ▲▼ · 첫 호 · 판권 one · two+list · two+none · 정오 최악).
+- 회귀: 로컬 권 19(HEAD worktree에서 짜진 권) 채운 HTML을 HEAD(worktree)와 비교 - 바뀐 지면(판권 · 정오 · 리그 1 · 2면 · 노트) 밖 349면 바이트 같음.
+
+### 검증
+- 렌더 시험 전체 556 통과(1461초 · 고친 시험: test_m20a1 판권 여백 · 차례 · 약속 검사 / test_m20c 정오 2면 / test_r51 보이는 글자 / test_92 노트 막대 글자 숨김 0 / test_slot_fill 29지면 / test_88_v124 / test_m20a2 / test_note165 + 새 test_d6_batch6 8).
+- jest 152 / 2686 통과(렌더 시험과 같은 때에 돌림) · 루트 tsc 0 · deno check(`generateIssueCli.ts` · `leagueInput.ts` · `publishIssueCli.ts` · `--unstable-sloppy-imports`) 통과 · Vitest 매거진 73.
+- 로컬 견본 27권(+ vol3-fail 기대 실패) 넘침 · 잘림 · 판면 밖 · 사실 어긋남 0 · 디자인 감사 같음 - 리그 사실 확인(`local_volumes.league_facts`)을 v2.1.0(▲▼ = statDeltas 글자 · OVR 기준 한 줄)으로 고친 뒤 리그 3권 다시 렌더 0.
+- `npm run gate` 단독 1회 녹색 216.3초(web tsc · Vitest 1307 · 1 건너뜀 · 법무 8 · smoke:webkit 46 · 게스트 웹 smoke). 첫 시도는 smoke:webkit 중 메모리 부족으로 도구가 멈춤(명령 실패 아님 · 무거운 프로그램 닫은 뒤 다시).
+- jest 단독: 1차(gate 직후) 150 / 152 · 5 실패(`guestOutside20c` · `seed2025_84f` - 두 파일만 다시 돌리면 26 통과) · 2차 단독 152 / 2686 통과 58초 - 부하 흔들림 전례와 같은 꼴.
+- 남은 임시: 저장소 밖 scratchpad만 · worktree 지움 · `render/tests/__pycache__`는 12/1 것(이번 작업 전 · git 무시).
+
+### 다음 디자인 요청에 넣을 정정 문장
+- 리그 1면 "OVR" 글자(`.ol`)가 OVR 숫자(64px)의 글자 상자와 렌더 PC(Windows Chromium)에서 2.3px 겹친다 - 숫자 줄 높이(line-height 1.12)보다 글꼴 글자 상자가 6.3px 더 크다. +3 · +4px 흉내는 글자 줄의 세로 높이를 늘리는 것이라 한 줄짜리 큰 숫자의 글자 상자가 줄 상자 밖으로 나오는 양(글꼴 ascent · descent 차이)은 흉내 내지 못한 것으로 보인다. `.ol` 위 간격을 7px 이상으로(또는 숫자 줄 높이를 글자 상자 이상으로) 틀에서 잡아 주면 렌더러 임시 한 줄을 지운다.
+
 ## `2.0-C` 바깥 · 운영 - 특별 게스트(웹 페이지) · 어깨너머 집계 · 협찬 칸 · 알림 3종 · 법무 초안 3 + ⓪ 묶음 6 모음 · ⓪-c 빠짐 줄 규칙 (메인 세션, 2026-12-01, 위임 `phase-7/m20-c-dispatch-outside.md` · ROADMAP r166 R164-7 · R165-5 ~ R165-7 · R166-2 ~ R166-4) - **⑨ 멈춤(db push · 함수 배포 · 웹 올리기 전)** (미커밋)
 
 시작 확인: ROADMAP `DOC_REVISION: 2026-11-30-r166` · 기획서 2절 10 r166 줄(`docs/ONDOLOG_magazine_2_0_plan.md:123`) · 2.0-B 마무리 커밋 `4aa9b1b` - 통과. LLM 0 · 원격 0 · db push · 함수 배포 · 웹 올리기 0 · 새 패키지 0 · 설정 파일 0(package.json · vite · capacitor · deno.json · tsconfig · .gitignore 0) · 커밋 0.

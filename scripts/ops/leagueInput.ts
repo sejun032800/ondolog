@@ -16,19 +16,34 @@ import {
 } from '../../supabase/functions/_shared/corners/leagueMonthly.ts'
 import { codePointLength } from '../../src/types/corners/storedContent.ts'
 import type { ChatEvent } from '../../src/engine/chatMetrics.ts'
-import type { LeagueCard, LeagueSeasonFacts, LeagueSeasonResult } from '../../src/engine/leagueSeason.ts'
+import { issueStatDeltas, type LeagueCard, type LeagueCoefficients, type LeagueSeasonFacts, type LeagueSeasonResult } from '../../src/engine/leagueSeason.ts'
+import type { SixStats } from '../../src/engine/leagueStats.ts'
 import { kstDayKey } from '../../src/engine/temperature.ts'
 
 function cardOf(c: LeagueCard) {
   return { name: c.name, ovr: c.ovr, stats: { ...c.stats }, statDeltas: c.statDeltas === null ? null : { ...c.statDeltas }, shrunk: c.shrunk }
 }
 
-/** 엔진 결과 → 지면 숫자 칸(해설 · 인용 빼고). */
-export function leagueFactsPayload(f: LeagueSeasonFacts): LeagueFactsPayload {
+/**
+ * R170-4 - 지난 호 1면 스탯(두 사람 · 카드 차례 a · b). 생성 파이프라인이 **저장된 지난 호 리그 콘텐츠**의 `current.cards[].stats`에서 읽어
+ * 넘긴다(`generateIssue.ts` `previousLeagueStats` - 다시 계산 0). 없으면 null(첫 호 · 지난 호 리그 빠짐).
+ */
+export interface LeaguePrevious {
+  readonly stats: readonly [SixStats, SixStats]
+  /** 이번 호에 켜진 계수(관측 스탯 = `k`가 있는 것만 ▲▼). */
+  readonly coefficients: LeagueCoefficients | null
+}
+
+/** 엔진 결과 → 지면 숫자 칸(해설 · 인용 빼고). 1면 카드 `statDeltas` = 지난 호 대비(R170-4 · 첫 호 null) · 주마다 카드는 엔진 값(지난주 대비) 그대로. */
+export function leagueFactsPayload(f: LeagueSeasonFacts, previous: LeaguePrevious | null = null): LeagueFactsPayload {
   const last = f.weeklyCards[f.weeklyCards.length - 1]
+  const current = last.cards.map((c, i) => ({
+    ...cardOf(c),
+    statDeltas: previous === null ? null : issueStatDeltas(c.stats, previous.stats[i], previous.coefficients),
+  }))
   return {
     season: { label: f.seasonLabel, weekCount: f.weekCount, chatWeekCount: f.chatWeekCount },
-    current: { weekLabel: last.weekLabel, cards: last.cards.map(cardOf) },
+    current: { weekLabel: last.weekLabel, cards: current },
     weeklyCards: f.weeklyCards.map((w) => ({ weekLabel: w.weekLabel, chatWeek: w.chatWeek, cards: w.cards.map(cardOf) })),
     matchReport: {
       weekLabel: f.matchReport.weekLabel,
@@ -63,6 +78,7 @@ export function leagueInputOf(
   people: readonly [string, string],
   events: readonly ChatEvent[],
   messages: readonly ChatMessageRecord[],
+  previous: LeaguePrevious | null = null,
 ): LeagueInput {
   if (!result.ok) return { facts: null, changes: [] }
   const f = result.facts
@@ -90,5 +106,5 @@ export function leagueInputOf(
       quoteCandidates: spread(pool, LEAGUE_QUOTE_CANDIDATES_MAX),
     }
   })
-  return { facts: leagueFactsPayload(f), changes }
+  return { facts: leagueFactsPayload(f, previous), changes }
 }

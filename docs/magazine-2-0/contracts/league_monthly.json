@@ -21,7 +21,8 @@
       "shape": "{name, ovr, stats, statDeltas, shrunk}",
       "source": "src/engine/leagueSeason.ts computeLeagueSeason - 그달 마지막 주 카드. OVR = 사전값(5문항) 고정(R161-5) · OVR 증감 칸 없음(▲0 금지 - ovrDeltaText 삭제). 렌더러가 카드 오른쪽 위 칸에 \"OVR은 성격 검사 기준입니다\"",
       "r158": "R158-9 추가 수락",
-      "r161": "R161-5"
+      "r161": "R161-5",
+      "r170": "R170-4 statDeltas 정의: 이번 호 1면 스탯(이번 달 마지막 주 · 수축 뒤) − 지난 호 1면 스탯(지난달 마지막 주 = 저장된 지난 호 league_monthly content의 current.cards[].stats · 다시 계산 0). 정수 · 관측하지 않는 스탯(v0 PUS · EMP 밖 넷)은 늘 0 · 지난 호 없음(첫 호 · 지난 호 리그 빠짐)은 null. 렌더러가 \"▲3\" · \"▼2\"로 쓰고 0 · null은 빈 값(칸째 빠짐 · ▲0 0). statChanges[](시즌 시작 대비 · 2면 해설)와 다른 값. weeklyCards[].cards[].statDeltas는 지난주 대비 그대로(지면에 쓰지 않음). 계산 src/engine/leagueSeason.ts issueStatDeltas · 읽기 scripts/ops/generateIssue.ts previousLeagueStats"
     },
     {
       "path": "payload.matchReport",

@@ -39,12 +39,13 @@ afterEach(() => {
 const base: ProductionInput = { interview: null, setlogMonthCount: 2, counts: { messages: 412, photos: 18, dates: 3 }, personality: { me: true, partner: true }, chatWeeks: 3 }
 
 describe('K02 제작 현황 - 상태 칩(결정론)', () => {
-  it('두 사람이 채우는 것 3줄(2.0-C 특별 게스트 - 기념일 없는 달은 대기) + 자동으로 모이는 것 6줄 · 칩 4가지', () => {
+  it('두 사람이 채우는 것 2줄(기념일 없는 달 - 특별 게스트 줄 0 · R170-6) + 자동으로 모이는 것 5줄(어깨너머 · 협찬 줄 0) · 칩 4가지', () => {
     const rows = productionRows(base)
     expect(rows.map((r) => [r.key, r.chip])).toEqual([
-      ['couple_interview', 'action'], ['offline_setlog', 'action'], ['special_guest', 'waiting'], ['date_archive', 'ready'], ['sweet_words', 'ready'],
-      ['love_dna', 'ready'], ['rough_guess', 'ready'], ['league', 'ready'], ['over_shoulder', 'waiting'],
+      ['couple_interview', 'action'], ['offline_setlog', 'action'], ['date_archive', 'ready'], ['sweet_words', 'ready'],
+      ['love_dna', 'ready'], ['rough_guess', 'ready'], ['league', 'ready'],
     ])
+    expect(rows.some((r) => /어깨너머|협찬/.test(r.title))).toBe(false)
     expect(rows[0]).toMatchObject({ line: '이번 주 질문 3개 · 내 차례예요', chipLabel: PRODUCTION_COPY.answer })
     expect(toFillCount(rows)).toBe(2)
     expect(productionRows(base)).toEqual(rows)   // 같은 입력 같은 출력
@@ -58,7 +59,7 @@ describe('K02 제작 현황 - 상태 칩(결정론)', () => {
     expect(toFillCount(productionRows({ ...base, interview: { submittedByMe: true, revealed: false, questionCount: 3 } }))).toBe(1)
   })
 
-  it('대기 이유 - 성격 정보 · 대화가 오간 주 · 함께하는 커플 · 재촉 · 약속 말 0', () => {
+  it('대기 이유 - 성격 정보 · 대화가 오간 주 · 재촉 · 약속 말 0', () => {
     const rows = productionRows({ ...base, personality: { me: true, partner: false }, chatWeeks: 1, counts: { messages: 10, photos: 0, dates: 0 } })
     const by = Object.fromEntries(rows.map((r) => [r.key, r]))
     expect(by.love_dna).toMatchObject({ chip: 'waiting', line: '성격 정보가 아직 없어요' })
@@ -68,12 +69,14 @@ describe('K02 제작 현황 - 상태 칩(결정론)', () => {
     for (const r of [...rows, ...two]) expect(`${r.line} ${r.chipLabel}`).not.toMatch(/빨리|아직 안 했|다음 호에서|맞혔/)
   })
 
-  it('특별 게스트 줄 - 2.0-C에서 켬(R164-7) · 기념일 없는 달은 대기 줄', () => {
+  it('특별 게스트 줄 - 2.0-C에서 켬(R164-7) · 기념일이 있는 달에만(R170-6)', () => {
     expect(SHOW_GUEST_ROW).toBe(true)
-    expect(productionRows(base, { showGuest: false }).some((r) => r.key === 'special_guest')).toBe(false)
-    const shown = productionRows(base, { showGuest: true })
+    const month = { ...base, guest: { milestone: { date: '2026-10-27', label: '500일' }, invite: null } }
+    expect(productionRows(month, { showGuest: false }).some((r) => r.key === 'special_guest')).toBe(false)
+    const shown = productionRows(month, { showGuest: true })
     expect(shown.map((r) => r.key).slice(0, 3)).toEqual(['couple_interview', 'offline_setlog', 'special_guest'])
-    expect(toFillCount(shown)).toBe(toFillCount(productionRows(base)))   // 대기 줄이라 채울 것 수는 그대로
+    expect(productionRows({ ...base, guest: { milestone: null, invite: null } }).some((r) => r.key === 'special_guest')).toBe(false)
+    expect(toFillCount(productionRows(base))).toBe(2)   // 기념일 없는 달 - 줄 0이라 채울 것 수 그대로
   })
 
   it('대화가 오간 주 = KST 월요일 시작', () => {

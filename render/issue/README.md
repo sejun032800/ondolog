@@ -1,9 +1,10 @@
-# `render/issue/` v2.0.1 — 발행물 조판 템플릿
+# `render/issue/` v2.1.0 — 발행물 조판 템플릿
 
 ONDOLOG 발행물의 지면 틀이다. **이 HTML이 곧 렌더 템플릿**이고, 렌더 코드는
 구조를 고치지 않고 `data-*` 표시만 채운다. 지면을 고치면 이 묶음을 다시 넘겨 덮어쓰면 된다.
 
 - 기준: `ONDOLOG_MASTER.md` 9-5, `ONDOLOG_CORNER_LAYOUT.md`, **`ONDOLOG_CORNER_CONTENT.md`**, ROADMAP r25(R25-1~8), P1 보드(patch2), 남은 6테마 × 19면 PDF
+- **v2.1.0에서 바뀐 것:** §10-v2.1.0 · §13-3. 묶음 6 — 판권과 정오 2면(`colophon-errata.html` 새로) · 발행 노트 목록 10줄 · 리그 1면 한 흐름(렌더러 `DEV_TEMP_CSS_A2_LEAGUE` 삭제) · ▲▼(지난 호 대비) · OVR 기준 한 줄 · ATT/DEF 이름 · "펴낸 곳" · 미리보기 빈 글자 목록
 - **v2.0.1에서 바뀐 것:** §10-v2.0.1 · §13-3. 각자의 하루 · 우리 사이 틀의 반복 구조 결함 2곳(묶음 5.1 · R163-2) — 바뀐 파일 4개(`pages/setlog.html` · `pages/interview.html` · `measure.json` · `tools/resolve.js`) + 이 README
 - **v2.0.0에서 바뀐 것:** §10 맨 위 · §13 전부. 핵심 — **매거진 2.0 새 지면 15틀**(두 사람의 결 2 · 어림짐작 · 연애리그 별지 2 · 각자의 하루 · 우리 사이 · 특별 게스트 · 어깨너머 · 협찬 · 부록 2 · 사진 한 장 · 다음 달 · 판권 · 정오) · 목차 17항목(`long` 변형) · 발행 노트 재료 두 단(`grid` 변형) · 빠진 코너 줄 · **덩어리 꺾기를 틀이 스스로**(`overflow-wrap:anywhere` → 렌더러 `DEV_TEMP_CSS_92` 삭제) · 뒤표지 바닥 상자 판면 폭 · 높이 표에 새 원문 칸(`measure.json` `v2`) · 견본 호 PDF(`samples/`)
 - **v1.2.4에서 바뀐 것:** §10 맨 위 표. 핵심 — **모든 글 칸 낱말 단위 줄바꿈**(`base.css`) · 높이 표에 여유 한 줄 · 0인 조각 규칙 · 근거 날짜는 발췌마다 · 이달의 우리 없는 호의 표지
@@ -18,7 +19,7 @@ ONDOLOG 발행물의 지면 틀이다. **이 HTML이 곧 렌더 템플릿**이�
 
 ---
 
-## 1. 지면 종류 — 28개 (v1.2.4의 13 + v2.0.0 새 15 · 아래 두 번째 표)
+## 1. 지면 종류 — 29개 (v1.2.4의 13 + v2.0.0 새 15 + v2.1.0 `colophon-errata` · 아래 두 번째 표)
 
 | 파일 | 지면 | 기존 PDF | 비고 |
 |---|---|---|---|
@@ -55,7 +56,8 @@ ONDOLOG 발행물의 지면 틀이다. **이 HTML이 곧 렌더 템플릿**이�
 | `appendix-postcard.html` | 부록 ② 사진 엽서 | `appendix` | 1 | A6 엽서 1~2장 + 재단선 · 0장이면 면째 빠짐 |
 | `photo-break.html` | 사진 한 장 | `photo_break` | 1 | 변형 `land`/`port`(사진 비율) · 쪽 수 맞춤 |
 | `next.html` | 다음 달 | `next_issue` | 1 | 사실만 · 약속 문장 0 |
-| `colophon.html` | 판권 · 정오 | `colophon` | 1 | 정오(errata · 있을 때만) + 창구 |
+| `colophon.html` | 판권과 정오 ① 판권 | `colophon` | 1 | v2.1.0 변형 `one`(정오 면 없음 · 창구 이 면) / `two`(정오 면이 뒤에) · 칸 이름 "펴낸 곳" |
+| `colophon-errata.html` | 판권과 정오 ② 정오 | `colophon` | 1 | **v2.1.0 새로.** 변형 `list`(errata 1~5) / `none`(판권 여백 · "이번 호에서 바로잡을 내용은 없습니다") + 창구 |
 
 ---
 
@@ -155,6 +157,8 @@ ONDOLOG 발행물의 지면 틀이다. **이 HTML이 곧 렌더 템플릿**이�
 | `photo-break.html` | `land` `port` | 사진 `width ≥ height` → `land` |
 | `contents.html` | `short` `long` | `@toc.length` 8 이하 `short`(v1.2.4 모양 그대로) · 9~18 `long` |
 | `note.html` | `rows` `grid` | `@note.materials.length` 5 이하 `rows`(v1.2.4 표 그대로) · 6~10 `grid` |
+| `colophon.html` | `one` `two` | v2.1.0 — `payload.errata`가 1개 이상이거나 쪽 수 맞춤이 "판권 여백" 한 면을 더 쓰면 `two`(+ `colophon-errata.html`) · 아니면 `one` |
+| `colophon-errata.html` | `list` `none` | v2.1.0 — `payload.errata` 1개 이상 `list` · 0개(판권 여백으로 쓸 때) `none` |
 
 **AI가 고르는 게 아니라 개수가 결정한다**(§3-1). `grid-4`는 2×2,
 `grid-2`·`grid-3`은 한 줄이다.
@@ -255,7 +259,7 @@ v1.2.2까지 판면 밖에 있던 `bottom:62px` 줄(타임라인 경로 · 합�
 3. **`.evidence`(tm-articles) 한 줄 조립**은 `CORNER_LAYOUT` §3-4 규칙을 렌더러가 수행한다.
    지면은 완성된 한 줄을 받는다.
 
-## 8. 파일 — 68개 (v2.0.0)
+## 8. 파일 — 69개 (v2.1.0)
 
 반입 뒤 **개수와 이름을 이 표로 대조**한다. 글롭이 아니라 전부 적었다.
 
@@ -264,13 +268,13 @@ v1.2.2까지 판면 밖에 있던 `bottom:62px` 줄(타임라인 경로 · 합�
 | 자리 | 개수 | 파일 |
 |---|---|---|
 | `(루트)` | 4 | `.gitignore` · `README.md` · `base.css` · `measure.json` |
-| `pages` | 28 | `appendix-calendar.html` · `appendix-postcard.html` · `back.html` · `colophon.html` · `contents.html` · `cover-photo.html` · `cover-type.html` · `da-article.html` · `da-opener.html` · `da-places.html` · `da-timeline.html` · `dna-axes.html` · `dna-figure.html` · `guest.html` · `interview.html` · `league-board.html` · `league-report.html` · `next.html` · `note.html` · `over-shoulder.html` · `photo-break.html` · `rough-guess.html` · `setlog.html` · `sponsored.html` · `sw-opener.html` · `sw-quotes.html` · `tm-articles.html` · `tm-lead.html` |
+| `pages` | 29 | `appendix-calendar.html` · `appendix-postcard.html` · `back.html` · `colophon-errata.html` · `colophon.html` · `contents.html` · `cover-photo.html` · `cover-type.html` · `da-article.html` · `da-opener.html` · `da-places.html` · `da-timeline.html` · `dna-axes.html` · `dna-figure.html` · `guest.html` · `interview.html` · `league-board.html` · `league-report.html` · `next.html` · `note.html` · `over-shoulder.html` · `photo-break.html` · `rough-guess.html` · `setlog.html` · `sponsored.html` · `sw-opener.html` · `sw-quotes.html` · `tm-articles.html` · `tm-lead.html` |
 | `themes` | 6 | `basic.css` · `hip.css` · `lovely.css` · `neon.css` · `night.css` · `ondol.css` |
 | `tools` | 7 | `README.md` · `audit.py` · `measure.py` · `preview.py` · `resolve.js` · `sample.py` · `sweep.py` |
 | `fonts` | 8 | `LICENSES.md` · `MaruBuri-ExtraLight.otf` · `MaruBuri-Light.otf` · `MaruBuri-Regular.otf` · `MaruBuri-SemiBold.otf` · `Pretendard-Bold.otf` · `Pretendard-Medium.otf` · `Pretendard-Regular.otf` |
 | `images/sample` | 13 | `back.jpg` · `contents.jpg` · `cover.jpg` · `da_01.jpg` · `da_02.jpg` · `da_03.jpg` · `da_04.jpg` · `da_05.jpg` · `da_06.jpg` · `da_open.jpg` · `p_park0.jpg` · `sw_open.jpg` · `tm_01.jpg` |
 | `samples` | 2 | `sample_issue_basic.pdf` · `sample_issue_night.pdf` — 견본 호(본지 24쪽 + 별지 2). **렌더 결과가 아니라 틀의 견본 글자 그대로** |
-| **합계** | **68** | v1.2.4 50 → +15 지면 · +1 `tools/sample.py` · +2 견본 PDF. 지울 파일 0 |
+| **합계** | **69** | v1.2.4 50 → +15 지면 · +1 `tools/sample.py` · +2 견본 PDF(v2.0.0) → +1 `colophon-errata.html`(v2.1.0). 지울 파일 0 |
 
 장식 이미지는 쓰지 않는다. `images/`에 있는 것은 전부 미리보기용 견본이다.
 `images/sample/`은 렌더 결과에 들어가면 안 된다.
@@ -368,6 +372,37 @@ v1.2.2까지 판면 밖에 있던 `bottom:62px` 줄(타임라인 경로 · 합�
 `의`는 받침과 무관해서 이름을 그대로 끼우면 됩니다. 뜻은 같습니다.
 
 ---
+
+## 10-v2.1.0. v2.0.1 → v2.1.0 바뀐 것 (묶음 6 · 2026-12-02 · R168-3)
+
+> 근거: `design-6-request.md` · `batch6-collection.md` · 계약 `contracts_repo`(12/2) · 기준 = 저장소 판(개발이 고친 `measure.py` · `colophon.html` 러닝헤드 「판권과 정오」 포함).
+> 바뀐 파일: `pages/colophon.html` · `pages/colophon-errata.html`(새로) · `pages/league-board.html` · `pages/league-report.html` · `pages/note.html` · `tools/resolve.js` · `tools/preview.py` · `tools/measure.py` · `measure.json` · 이 README. 나머지는 바이트 그대로.
+
+| # | 파일 | 무엇 |
+|---|---|---|
+| 1 | `colophon.html` · **`colophon-errata.html`** | **2면 변형.** 1면 = 판권(변형 `one`: 정오 면 없음 · 창구 이 면 / `two`: "정오와 정정 창구는 다음 쪽에 있습니다"). 2면 = 정오(변형 `list`: `errata[]{where, text}` 1~5 / `none`: 판권 여백 — "이번 호에서 바로잡을 내용은 없습니다") + 창구. 정오가 없고 쪽 맞춤도 필요 없으면 1면(`one`)만 |
+| 2 | `note.html` | **목록 수용량 10줄 이상**(싣지 않은 것 + 빠진 코너 합 · grid 재료 9줄 · "다시 실은 사진" 줄 있음). 흐름 시작 280 → 236 · 블록 사이 32 → 22 · 재료 줄 · 목록 줄 간격 좁힘 · 아래 상자 bottom 118 → 92. 렌더러 `fit_note_lists` 수용량(7 · 8)을 **10**으로 |
+| 3 | `note.html` | 옛 견본 줄 "어깨너머 — …더 모이면 열립니다" 지움(R166-2) · 견본 줄을 코너 한 줄 꼴로 |
+| 4 | `league-board.html` | 카드 · 여섯 스탯 · 주마다를 **한 흐름**으로(고정 top 250 · 440 · 770 삭제). OVR 숫자와 "OVR" 글자는 위아래로 흐름 배치(겹칠 수 없음) · 주마다 숫자 줄 line-height 1 → 1.25 · 막대 줄 고정 높이 12px → 최소 16px. **렌더러 `DEV_TEMP_CSS_A2_LEAGUE` 삭제** |
+| 5 | `league-board.html` | 값 옆 **▲▼ 칸** — `payload.current.cards[].statDeltas.{pus…rea}`(계약 `current.cards` 모양의 `statDeltas`). 렌더러가 "▲3" · "▼2"로 · **0이면 빈 값 · 첫 호(값 없음)면 빈 값 → 칸째 빠짐**(▲0 0). 바닥 안내에 "▲▼는 지난 호와 견준 값입니다(첫 호에는 없습니다)" |
+| 6 | `league-board.html` | OVR 증감 칸(`ovrDeltaText`) 삭제(R161-5) · 카드 오른쪽 위 고정 문구 "OVR은 성격 검사 기준입니다" · 바닥 안내 "OVR은 성격 검사 기준 6각 스탯을…". 렌더러 `OVR_NOTE_FIX` 삭제 |
+| 7 | `league-board.html` | ATT "질투 · 집착력" → **"애정 확인"** · DEF "멘탈 회복력" → **"마음의 탄력"**. 렌더러 `ATT_LABEL_FIX` · `DEF_LABEL_FIX` 삭제 |
+| 8 | `colophon.html` | 판권 칸 이름 "만든 곳" → **"펴낸 곳"** |
+| 9 | `tools/resolve.js` | **빈 글자 목록이면 묶음이 제목째 빠진다** — 반복 상자(`data-repeat`)도 optional 판정의 슬롯으로 센다(항목 0 = 빈 칸 · 렌더러 `slot_fill` 항목 없는 반복과 같음) · optional을 안쪽부터 판정 · 설정 `lists`(글자 목록을 그대로 넣기) · 반복 0개면 항목 틀째 지움 |
+| 선택 | `note.html` | 막대 퍼센트를 막대 **밖** 아래 줄 양 끝으로(R160-7) — 문장 수 줄과 합쳐 줄 수 그대로 · 막대 30 → 14px · 한쪽이 아무리 좁아도 글자가 숨지 않음 |
+| 선택 | `league-report.html` | 매치 리포트 7항목(R161-6) 견본 · 세 상자를 한 흐름으로 — 7줄 아래 빈 자리가 "왜 움직였나"의 자리가 됨(`room` 514 → 549 · 디자인 환경) · 견본의 별지 금지 낱말("신경성") 지움 |
+| — | `tools/preview.py` | 설정 `note-10`(목록 10줄 최악) · `colophon-two` · `colophon-errata` · `colophon-errata-none` · 리그 2면 7항목 |
+| — | `tools/measure.py` · `measure.json` | 판 이름 **v2.1.0** · `v2.colophon` → **`v2.colophon-errata`**(정오 줄 · 어디 줄 · 블록 바닥 · room) · `v2.league-report.room`. **`measure.json`은 저장소 환경판 위에 이 세 칸만 디자인 환경 값으로 바꿨다** — 다른 칸은 저장소 값 그대로. 렌더 PC에서 `measure.py`를 다시 돌린다 |
+
+**확인**
+- 바뀐 지면 상태별 6테마 감사 **0**: 발행 노트(기본 · grid · **10줄 + 다시 실은 사진 줄** · 목록 0) · 판권 `one` · `two` · 정오 `list` · `none` · **정오 최악(5줄 · 40/200자)** · 리그 1면(▲▼ 있음 · **첫 호 ▲▼ 없음** · 4주 · 5주) · 리그 2면(7항목).
+- **렌더 PC 여유** — 글 줄마다 +3px · +4px를 더한(글자가 든 요소마다 줄 수 × N px) 흉내로 다시 감사: 리그 1면 · 리그 2면 · 발행 노트 10줄 · 판권 · 정오 모두 **0**. 디자인 환경에서 남는 자리: 리그 1면 흐름 끝 ~ 바닥 안내 **111px**(+3px 흉내 62px) · 발행 노트 10줄 ~ 아래 상자 **124px**(+3px 흉내 46px — 두 줄 더 들어감) · 정오 최악 ~ 창구 **162px**(+3px 흉내 84px · +4px 58px).
+- **다른 25지면** — 틀 바이트 같음 · 미리보기 픽셀 같음(basic · night · 새 `resolve.js`로) · 높이 표: 디자인 환경에서 다시 재서 바뀐 칸은 위 셋뿐.
+
+### 필드 · 확인 요청 (그리지 않은 것 없음 · 하나만 확인)
+
+- **`statDeltas`의 기준** — 계약 `current.cards` 모양에 `statDeltas` 이름만 있고 정의가 없다. 틀은 **지난 호(지난달) 마지막 주 카드 대비 증감**(R162-3 · R168-3)으로 읽고, 첫 호는 값 없음 · 0은 빈 값으로 그렸다. `statChanges[]`(시즌 시작 사전값 → 마지막 주)와 기준이 다르니 계약에 정의 한 줄이 필요하다.
+- **판권 `pages.max`** — 계약 `colophon.pages`는 최대 1이다. 2면 변형에 맞춰 2로(계약 `margin_page` 설명 "정오를 다음 면으로 나눔"과 같은 뜻).
 
 ## 10-v2.0.1. v2.0.0 → v2.0.1 바뀐 것 (묶음 5.1 · 2026-11-30 · R163-2)
 
@@ -879,6 +914,6 @@ AI 캡션(10.9/1.6 · 545px) · 인용 정황(9.5/1.6 · 446px)은 20~150자에�
 | 각자의 하루 | `entryTwoLines` · 22.4 (한 열 `entryOneLines`) | 조각 240.4(두 변형 같음 · v2.0.1) | 785 — 한 열 1줄 조각 3개 |
 | 우리 사이 | `questionLines` 19.5 · `ownLines` 23.2 · `predictedLines` 19.2 — 두 사람 중 큰 쪽 · **`basis` 근거 줄 +23.8(있을 때) / 0(없을 때)** · v2.0.1 | 문항 135.9(근거 없음) | 815 |
 | 특별 게스트 | `answerLines` · 23.0 | 글 = 91.9 + (답 수 − 1) × 32.9 + 줄 | 두 단 × 684.2 |
-| 연애리그 ② | `explanationLines` 17.9 · `excerptLines` 21.5 | 해설 142.2 | 514 |
+| 연애리그 ② | `explanationLines` 17.9 · `excerptLines` 21.5 | 해설 142.2 | **549**(v2.1.0 · 한 흐름 · 매치 리포트 7항목 기준) |
 | 발행 노트 | `emptyCornerLines` · 16.4 | — | 지면 검사(overset)로 |
-| 판권 · 정오 | `errataLines` · 19.2 | — | 지면 검사로 |
+| 판권과 정오 ② 정오 | v2.1.0 `colophon-errata`: `errataLines` · 18.6 · `whereLines` · 15 | 정오 한 줄 61.6 | 734.4 — 5줄(최악 40/200자)까지 |

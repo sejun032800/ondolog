@@ -60,7 +60,7 @@ ATTACHMENT_TYPE_NAMES = ('안정형', '불안형', '회피형', '혼란형', '�
 # 판권 고정 줄(틀 · 렌더러가 아는 사실만)
 COLOPHON_FONTS = 'Pretendard · 마루부리'   # `render/issue/fonts/` 그대로
 # R160-4 판권 줄 상수 - 지어내지 않고 구조상 늘 참인 것만. 사람별 사진가 줄 · content의 writers/photographers 칸은 두지 않는다
-#   글 = "{두 사람 이름} · 정리 온도록" · 사진 = "두 사람의 기록" · 펴낸 곳 = "온도록"(틀 `colophon.html`의 칸 이름은 "만든 곳" - 틀 문구는 디자인 몫)
+#   글 = "{두 사람 이름} · 정리 온도록" · 사진 = "두 사람의 기록" · 펴낸 곳 = "온도록"(틀 `colophon.html` v2.1.0 칸 이름도 "펴낸 곳")
 COLOPHON_WRITERS = '{names} · 정리 온도록'
 COLOPHON_PHOTOGRAPHERS = '두 사람의 기록'
 COLOPHON_PUBLISHER = '온도록'
@@ -290,8 +290,18 @@ class Pages20:
         self.toc.append(('next_month', f'기념일 {len(miles)}'))
         return [self.PageSpec('next', self._corner({'milestones': miles, 'openingCorners': opening}), computed, {}, 'next_month')]
 
-    def colophon_pages(self, theme: str, versions: list, template_version: str) -> list:
-        """판권과 정오 1면(디자인 v2.0.0 틀은 한 면 - 정오를 다음 면으로 나누는 변형이 없다)."""
+    def errata(self) -> list:
+        """⓪-b(R165-7) 지난 호 정정 - 운영 스크립트 길로만. 글이 있는 줄만."""
+        c = as_dict(self.appendix.get('colophon'))
+        return [{'where': as_dict(e).get('where'), 'text': as_dict(e).get('text')} for e in as_list(c.get('errata')) if as_dict(e).get('text')]
+
+    def has_errata(self) -> bool:
+        return bool(self.errata())
+
+    def colophon_pages(self, theme: str, versions: list, template_version: str, margin_page: bool = False) -> list:
+        """판권과 정오(디자인 v2.1.0 · R170-5). 정오가 있으면 2면(판권 `two` + 정오 `list`) · 없으면 1면(`one`) ·
+        쪽 수 맞춤의 "판권 여백"(`margin_page`)이면 2면(판권 `two` + 정오 `none` - "이번 호에서 바로잡을 내용은 없습니다" + 창구).
+        정정 창구는 1면이면 판권 면 · 2면이면 정오 면 아래(틀이 정함). 정오 목록이 넘치면 지면 검사 실패(자르기 0 · R152-2)."""
         c = as_dict(self.appendix.get('colophon'))
         corr = as_dict(c.get('correction'))
         number = c.get('editionNumber')
@@ -309,10 +319,16 @@ class Pages20:
             'themeLabel': theme or '',
             'versions': ' · '.join(v for v in versions if v),
         }}
-        payload = {'correction': f"바로잡을 내용은 {corr.get('path')}로 알려 주세요. {corr.get('email')}", 'errata': [  # ⓪-b(R165-7) 지난 호 정정 - 운영 스크립트 길로만 · 없으면 정오 상자째 빠짐 · 2면 변형 전에는 한 면 안(넘치면 지면 검사 실패)
-            {'where': as_dict(e).get('where'), 'text': as_dict(e).get('text')} for e in as_list(c.get('errata')) if as_dict(e).get('text')]}
+        errata = self.errata()
+        two = bool(errata) or margin_page
+        computed['colophon']['pages'] = 2 if two else 1   # 변형 고르기(`compose.choose_variant` - one / two)만 읽는다(슬롯 0)
+        payload = {'correction': f"바로잡을 내용은 {corr.get('path')}로 알려 주세요. {corr.get('email')}", 'errata': errata}
         self.toc.append(('colophon', '발행 정보 · 정정 창구'))
-        return [self.PageSpec('colophon', self._corner(payload), computed, {}, 'colophon')]
+        first = self.PageSpec('colophon', self._corner(payload), computed, {}, 'colophon')
+        if not two:
+            return [first]
+        second = self.PageSpec('colophon-errata', self._corner(payload), {'colophon': dict(computed['colophon'])}, {}, 'colophon')
+        return [first, second]
 
     # -- 사진 한 장 --------------------------------------------------------
 

@@ -5,7 +5,8 @@
   "page_title_note": "ROADMAP r158 R158-3의 6 - 코너 이름 · 지면 제목 · 러닝헤드 모두 「판권과 정오」(지면 제목 형식 ^[가-힣 ]{1,7}$ 통과). 디자인 제안 \"판권 정오\" · \"판권 · 정오\"는 쓰지 않음",
   "pages": {
     "min": 1,
-    "max": 1
+    "max": 2,
+    "r170": "R170-5(디자인 v2.1.0 묶음 6 #1): 2면 변형 - 1면 colophon.html(판권 · 변형 one = 정오 면 없음 · 창구 이 면 / two = 정오 면이 뒤에) + 2면 colophon-errata.html(정오 · 변형 list = errata 1~5 / none = 판권 여백 \"이번 호에서 바로잡을 내용은 없습니다\" + 창구). errata가 있으면 늘 2면(고정 면) · 없으면 1면 · 쪽 수 맞춤의 판권 여백(사진 한 장 다음)이면 2면(none). 줄이는 순서 ②(판권 2 → 1)는 판권 여백 면만. 정오가 넘치면 지면 검사 실패(자르기 0 · R152-2) - render/compose20.py colophon_pages"
   },
   "publish_condition": "매호",
   "skip_note": "없음",

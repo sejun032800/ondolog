@@ -126,7 +126,7 @@ class RecalledPhotosLine(unittest.TestCase):
         used, recalled, note = note_photo_numbers(comp)
         self.assertEqual((recalled, note['recalledPhotosLine']), (0, ''))
         html = filled(pages(comp, 'note')[0], comp)
-        self.assertNotIn('다시 실은 사진', html)
+        self.assertNotIn('다시 실은 사진', r.output_visible_text(html))   # v2.1.0 틀 주석에 같은 낱말이 있어 보이는 글자로 본다
         self.assertNotIn('data-slot="@note.recalledPhotosLine"', html)            # v1.2.3 - 빈 값이면 틀의 data-optional이 줄째 지운다(블록은 흐르는 한 단이라 자리를 고치지 않는다)
         self.assertEqual(used, len(photo_paths_on_pages(comp)))
 

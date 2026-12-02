@@ -79,12 +79,15 @@ class LeagueSheet(unittest.TestCase):
         self.assertEqual(lg.report['leagueSheet'], {'pages': 2, 'statChangesShown': 0, 'statChangesDropped': 0})
 
     def test_board_v0_default_ovr_basis_line_and_labels(self):
-        # R161-5 · R161-7 - OVR 옆 증감 표시 0 · 카드 한 줄 "OVR은 성격 검사 기준입니다" · ATT "애정 확인" · DEF "마음의 탄력"
+        # R161-5 · R161-7 - OVR 옆 증감 표시 0 · 카드 "OVR은 성격 검사 기준입니다"(v2.1.0 틀 고정 문구 - 줄바꿈 표시 사이) · ATT "애정 확인" · DEF "마음의 탄력"
         lg = comp_of(league='four')
         text = text_of(lg, 'league-board')
         self.assertEqual(text.count('OVR은 성격 검사 기준입니다'), 2)
-        for w in ('지난주보다', '지난달보다', '지난주와 같음', '▲', '▼'):
+        # ▲▼(R170-4)는 지난 호 대비 - 이 견본 content의 statDeltas는 지난 호가 없는 null(첫 호) → 값 칸 0. 바닥 안내의 "▲▼는 지난 호와…"만 남는다
+        self.assertEqual(r.fill_page(page(lg, 'league-board'), 'basic', r.load_templates()).count('class="dl"'), 0)
+        for w in ('지난주보다', '지난달보다', '지난주와 같음', '▲0', '▼0'):
             self.assertNotIn(w, text)
+        self.assertEqual(text.count('▲'), 1)   # 바닥 안내 "▲▼는 지난 호와 견준 값입니다(첫 호에는 없습니다)" 한 곳
         self.assertIn('ATT 애정 확인', text)
         self.assertIn('DEF 마음의 탄력', text)
         self.assertIn('OVR은 성격 검사 기준 6각 스탯을 합성 규준', text)
@@ -138,7 +141,7 @@ class LeagueSheet(unittest.TestCase):
         # 연애 포지션 라벨은 싣지 않는다(position_code null - 17-3 "네이밍 미확정") - 보기에 그 칸이 없고 지면 글에 "포지션" 0
         lg = comp_of(league='prior4')
         for c in page(lg, 'league-board').corner['payload']['current']['cards']:
-            self.assertEqual(set(c), {'name', 'ovr', 'ovrDeltaText', 'stats'})
+            self.assertEqual(set(c), {'name', 'ovr', 'stats', 'statDeltas'})
         self.assertNotIn('포지션', text_of(lg, 'league-board'))
 
     def test_template_text_fix_missing_anchor_stops(self):
@@ -148,27 +151,30 @@ class LeagueSheet(unittest.TestCase):
             r.fill_page(spec, 'basic', r.load_templates())
 
     def test_templates_still_have_the_fixed_text(self):
-        # 디자인 묶음 6에서 틀이 바뀌면 이 시험이 먼저 알린다 - 그때 league20 대체 표를 지운다
+        # "채팅 반영 전" 대체 자리 두 곳은 v2.1.0 틀에도 있다 - 틀이 바뀌면 이 시험이 먼저 알린다(그때 league20 표를 고친다)
         board = (ROOT / 'render' / 'issue' / 'pages' / 'league-board.html').read_text(encoding='utf-8')
-        for old, _new in (league20.ATT_LABEL_FIX, league20.DEF_LABEL_FIX, league20.OVR_NOTE_FIX, *league20.BOARD_NOTE_PENDING):
+        for old, _new in league20.BOARD_NOTE_PENDING:
             self.assertIn(old, board)
+        # v2.1.0(R170-3) - ATT · DEF 이름 · OVR 안내는 틀이 스스로 가진다(대체표 3개 지움)
+        for fixed in ('<b>ATT</b>애정 확인', '<b>DEF</b>마음의 탄력', 'OVR은 성격 검사 기준 6각 스탯을 합성 규준', 'OVR은<br>성격 검사 기준입니다'):
+            self.assertIn(fixed, board)
+        for gone in ('ATT_LABEL_FIX', 'DEF_LABEL_FIX', 'OVR_NOTE_FIX', 'OVR_BASIS_LINE'):
+            self.assertFalse(hasattr(league20, gone), gone)
+        self.assertNotIn('data-slot="payload.current.cards[0].ovrDeltaText"', board)
 
 
 class TempCssA2(unittest.TestCase):
-    """R161-2 - `DEV_TEMP_CSS_A2_LEAGUE`: 리그 1면 선택자에만 · 한 블록 · "묶음 6에서 제거" 주석 · 다른 지면 바이트 변화 0."""
+    """R161-2 → R170-3: A2 임시 CSS(`DEV_TEMP_CSS_A2_LEAGUE` 두 줄)는 v2.1.0 한 흐름 틀로 지웠다. 렌더 PC에서 남는 OVR 숫자/글자 겹침(2.3px)만
+    V210 임시 한 줄(`DEV_TEMP_CSS_V210_LEAGUE_OVR` - 사람 확인 · 다음 디자인 기회에 틀에서 고치고 제거)."""
 
-    def test_block_scoped_to_league_board(self):
-        css = r.DEV_TEMP_CSS_A2_LEAGUE
-        self.assertIn('묶음 6에서 제거', css)
-        self.assertIn('R161-2', css)
+    def test_old_block_gone_and_one_rule_left(self):
+        self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_A2_LEAGUE'))
+        css = r.DEV_TEMP_CSS_V210_LEAGUE_OVR
+        self.assertIn('다음 디자인 기회에 틀에서 고치고 제거', css)
         rules = [ln for ln in css.splitlines() if '{' in ln]
-        self.assertEqual(len(rules), 2)
-        for ln in rules:
-            self.assertTrue(ln.startswith('body.lg.sheet '), ln)
-        # `lg` · `sheet`를 함께 가진 몸통은 리그 1면 틀뿐이다(2면은 `lg2 sheet`)
+        self.assertEqual(rules, ['body.lg.sheet .ol{margin-top:7px}'])
         bodies = {stem: re.search(r'<body class="([^"]*)"', html).group(1) for stem, html in r.load_templates().items() if re.search(r'<body class="', html)}
-        both = [s for s, cls in bodies.items() if {'lg', 'sheet'} <= set(cls.split())]
-        self.assertEqual(both, ['league-board'])
+        self.assertEqual([s for s, cls in bodies.items() if {'lg', 'sheet'} <= set(cls.split())], ['league-board'])
 
     def test_prepare_work_appends_once_and_template_unchanged(self):
         import tempfile
@@ -176,25 +182,49 @@ class TempCssA2(unittest.TestCase):
             work = Path(tmp) / 'work'
             r.prepare_work(work)
             src = (ROOT / 'render' / 'issue' / 'base.css').read_text(encoding='utf-8')
-            got = (work / 'base.css').read_text(encoding='utf-8')
-            self.assertEqual(got, src + r.DEV_TEMP_CSS_A2_LEAGUE)
+            self.assertEqual((work / 'base.css').read_text(encoding='utf-8'), src + r.DEV_TEMP_CSS_V210_LEAGUE_OVR)
 
-    def test_other_pages_render_bytes_unchanged(self):
-        # 다른 지면(리그 2면 · 발행 노트 · 두 사람의 결 · 판권)은 임시 CSS가 있든 없든 그린 결과(PNG)가 바이트 같다
+    def test_without_the_rule_the_template_overlaps_on_this_pc(self):
+        # 다음 디자인 정정이 들어오면 이 시험이 "겹침 0"으로 바뀌어 알린다 - 그때 임시 한 줄을 지운다
         import tempfile
         from unittest import mock
         comp = comp_of(league='four')
-        stems = ('league-report', 'note', 'dna-figure', 'colophon')
-        idx = [i for i, p in enumerate(comp.pages) if p.stem in stems]
+        idx = [i for i, p in enumerate(comp.pages) if p.stem == 'league-board']
+        with mock.patch.object(r, 'DEV_TEMP_CSS_V210_LEAGUE_OVR', ''), tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / 'work'
+            r.prepare_work(work)
+            files = r.build_pages(comp, r.load_templates(), work, fx.ISSUE_ROW, lambda d: fx.png(1200, 1600))
+            res = r.render_pages([files[i] for i in idx])
+        self.assertEqual(sorted(f['k'] for f in res[0]['findings']), ['text-overlap', 'text-overlap'])
+
+    def test_other_pages_render_bytes_unchanged(self):
+        # 다른 지면(리그 2면 · 발행 노트 · 판권)은 임시 한 줄이 있든 없든 그린 결과(PNG)가 바이트 같다
+        import tempfile
+        from unittest import mock
+        comp = comp_of(league='four')
+        idx = [i for i, p in enumerate(comp.pages) if p.stem in ('league-report', 'note', 'colophon')]
 
         def draw(css: str) -> list:
-            with mock.patch.object(r, 'DEV_TEMP_CSS_A2_LEAGUE', css), tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(r, 'DEV_TEMP_CSS_V210_LEAGUE_OVR', css), tempfile.TemporaryDirectory() as tmp:
                 work = Path(tmp) / 'work'
                 r.prepare_work(work)
                 files = r.build_pages(comp, r.load_templates(), work, fx.ISSUE_ROW, lambda d: fx.png(1200, 1600))
                 return [x['png'] for x in r.render_pages([files[i] for i in idx], with_png=True)]
 
-        self.assertEqual(draw(r.DEV_TEMP_CSS_A2_LEAGUE), draw(''))
+        self.assertEqual(draw(r.DEV_TEMP_CSS_V210_LEAGUE_OVR), draw(''))
+
+    def test_league_board_renders_clean(self):
+        # 리그 1면(▲▼ 있음 · 첫 호 · 채팅 반영 전)이 지면 검사(넘침 · 겹침 · 판면 밖) 0 - A2 임시 CSS 없이 · V210 한 줄로
+        import tempfile
+        for key in ('four', 'deltas', 'prior4'):
+            comp = comp_of(league=key)
+            idx = [i for i, p in enumerate(comp.pages) if p.stem == 'league-board']
+            with tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp) / 'work'
+                r.prepare_work(work)
+                files = r.build_pages(comp, r.load_templates(), work, fx.ISSUE_ROW, lambda d: fx.png(1200, 1600))
+                res = r.render_pages([files[i] for i in idx])
+            self.assertEqual([x['findings'] for x in res], [[]], key)
 
 
 class LeagueSkip(unittest.TestCase):
@@ -224,8 +254,15 @@ class LeagueSkip(unittest.TestCase):
 class LeagueFeedback(unittest.TestCase):
     """F4(R152-2) - 해설 면이 넘치면 변동 항목을 뒤에서부터(가장 작은 변동부터) 빼고 발행 노트에. 원문 인용은 자르지 않는다."""
 
-    def test_long_explanations_drop_from_the_end_and_note_it(self):
+    def test_longest_explanations_fit_the_v210_room(self):
+        # v2.1.0 리그 2면 한 흐름 - room 519 → 571(렌더 PC 재측정 · 디자인 환경 549). 해설 120자 꽉 채움 3항목(176 × 3 = 528)이 모두 들어간다
         lg = comp_of(league='v0long')
+        self.assertEqual(len(page(lg, 'league-report').corner['payload']['statChanges']), len(fx.league_content('v0long')['payload']['statChanges']))
+        self.assertNotIn('statChangesDropped', [k for k, v in lg.report['leagueSheet'].items() if v])
+
+    def test_long_explanations_drop_from_the_end_and_note_it(self):
+        with measured.active({'lg:2': r.heights.LEAGUE_REPORT_ROOM if hasattr(r, 'heights') else rf.heights.LEAGUE_REPORT_ROOM}):
+            lg = comp_of(league='v0long')
         shown = page(lg, 'league-report').corner['payload']['statChanges']
         content = fx.league_content('v0long')['payload']['statChanges']
         self.assertLess(len(shown), len(content))
@@ -237,7 +274,7 @@ class LeagueFeedback(unittest.TestCase):
 
     def test_measured_heights_drop_more(self):
         before = len(page(comp_of(league='v0preview'), 'league-report').corner['payload']['statChanges'])
-        with measured.active({'lg:1': 400.0}):
+        with measured.active({'lg:1': float(rf.heights.LEAGUE_REPORT_ROOM)}):
             after = page(comp_of(league='v0preview'), 'league-report').corner['payload']['statChanges']
         self.assertEqual(before, 3)
         self.assertEqual(len(after), 1)   # 2번째가 넘치면 2 · 3번째 모두 뺀다(뒤에서부터 - 가운데를 건너뛰지 않음)

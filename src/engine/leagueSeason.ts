@@ -283,7 +283,7 @@ export interface LeagueCard {
   readonly stats: SixStats
   /** 사전 스탯(5문항) 기준 고정(R161-5) - 주마다 같다. OVR 증감은 두지 않는다(늘 0 · "▲0 금지"). */
   readonly ovr: number
-  /** 스탯 지난주 대비(첫 주는 null). */
+  /** 엔진 안 값 = 스탯 지난주 대비(첫 주는 null). 저장 content의 `current.cards[].statDeltas`는 지난 호 대비로 바꿔 싣는다(`issueStatDeltas` · R170-4). */
   readonly statDeltas: SixStats | null
   /** 이 카드의 스탯 중 채팅 관측으로 고친 것이 있는가(계약 `shrunk`). 승인 전에는 늘 false. */
   readonly shrunk: boolean
@@ -314,6 +314,24 @@ export function ovrOf(stats: SixStats, norm: NormData): number {
 
 function diff(x: SixStats, y: SixStats): SixStats {
   return { pus: x.pus - y.pus, emp: x.emp - y.emp, att: x.att - y.att, def: x.def - y.def, tac: x.tac - y.tac, rea: x.rea - y.rea }
+}
+
+/**
+ * ROADMAP r170 R170-4 - 리그 1면 ▲▼(`current.cards[].statDeltas`) = **이번 호 1면 스탯(이번 달 마지막 주 · 수축 뒤) − 지난 호 1면 스탯
+ * (지난달 마지막 주 · 저장된 지난 호 리그 콘텐츠의 `current.cards[].stats`)**. 순수 함수 - 같은 입력 → 같은 출력.
+ * - 지난 호 값이 없으면(첫 호 · 지난 호 리그 빠짐) null → 지면은 칸째 빠짐.
+ * - 관측하지 않는 스탯(켜진 계수 `k`가 없는 넷 - v0는 PUS · EMP만 관측)은 늘 0 → 지면 빈 값. 계수가 null(관측 끔)이면 여섯 모두 0.
+ * - 0은 0 그대로 둔다(지면이 빈 값으로 - "▲0" 0).
+ * `statChanges[]`(시즌 시작 대비 · 2면 해설)와는 기준이 다른 값이다.
+ */
+export function issueStatDeltas(current: SixStats, previous: SixStats | null, coefficients: LeagueCoefficients | null): SixStats | null {
+  if (previous === null) return null
+  const out: SixStats = { pus: 0, emp: 0, att: 0, def: 0, tac: 0, rea: 0 }
+  if (coefficients === null) return out
+  for (const key of SIX_STAT_KEYS) {
+    if (coefficients.k[key] !== undefined) out[key] = current[key] - previous[key]
+  }
+  return out
 }
 
 interface SeasonCore {

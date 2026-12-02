@@ -504,7 +504,7 @@ test.describe('79- 화면 스모크', () => {
     await settle(page)
     await seen(page.getByTestId('prod-row-couple_interview'))
     await expect(page.getByTestId('prod-chip-couple_interview')).toHaveText('답하기 ›')
-    await expect(page.getByTestId('prod-chip-over_shoulder')).toHaveText('대기 중')
+    await expect(page.getByTestId('prod-chip-over_shoulder')).toHaveCount(0)   // R170-6 - 어깨너머 · 협찬 줄 0
     await check(page, w, 'magazine-k02')
     await page.getByTestId('prod-row-couple_interview').click()
     await settle(page)

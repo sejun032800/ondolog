@@ -21,40 +21,42 @@
     <span class="kk-ko" data-slot="payload.season.label">2026년 9월</span>
   </div>
 
-  <!-- 매치 리포트 11항목 — 시즌 마지막 주. 값은 엔진이 항목마다 완성한 글자(valueText) -->
-  <div class="ab" style="left:var(--mX);width:300px;top:86px">
+  <!-- v2.1.0 (묶음 6 선택 · R161-6) - 매치 리포트가 11 → 7항목이 되어 왼쪽 단 아래가 비었다. 세 상자를 **한 흐름**(.flow)으로:
+       윗줄 = 매치 리포트 | 능력치 배분(두 단 중 긴 쪽만큼), 그 바로 아래 "왜 움직였나". 남던 빈 자리가 변동 해설의 자리가 된다(room ↑ · README §13-3) -->
+  <div class="ab col flow" style="top:86px">
+  <div class="top2">
+  <!-- 매치 리포트 7항목(R161-6) — 시즌 마지막 주. 값은 엔진이 항목마다 완성한 글자(valueText) -->
+  <div class="c1">
     <div class="sh"><span class="h-sec">매치 리포트</span><span class="lbl" data-slot="payload.matchReport.weekLabel">9월 4주차</span></div>
     <div class="mr" data-repeat="payload.matchReport.items">
       <div class="mi"><span class="mk" data-if=".measured">◆</span><span class="mk">◇</span><span class="mn"><span data-slot=".label">예상 대화 점유율</span><small data-slot=".term">점유율</small></span><span class="mv" data-slot=".valueText">56 : 44</span></div>
       <div class="mi"><span class="mk">◇</span><span class="mn">드립 유효슈팅<small>유효슈팅</small></span><span class="mv">5 : 3</span></div>
       <div class="mi"><span class="mk">◆</span><span class="mn">티키타카 성공률<small>패스 성공률</small></span><span class="mv">72%</span></div>
-      <div class="mi"><span class="mk">◇</span><span class="mn">대화 태클<small>파울</small></span><span class="mv">2 : 1</span></div>
-      <div class="mi"><span class="mk">◇</span><span class="mn">삐짐 옐로카드<small>옐로카드</small></span><span class="mv">1 : 0</span></div>
-      <div class="mi"><span class="mk">◇</span><span class="mn">연애 주도권 스코어<small>최종 스코어</small></span><span class="mv">2 : 2</span></div>
+      <div class="mi"><span class="mk">◆</span><span class="mn">주고받기 균형<small>볼 배급</small></span><span class="mv">52 : 48</span></div>
       <div class="mi"><span class="mk">◇</span><span class="mn">밀당 타이밍 체인지<small>교체</small></span><span class="mv">후반 18분</span></div>
-      <div class="mi"><span class="mk">◇</span><span class="mn">막판 감동 극장골<small>극장골</small></span><span class="mv">서영</span></div>
-      <div class="mi"><span class="mk">◇</span><span class="mn">오해 판독 VAR<small>VAR 판독</small></span><span class="mv">1건</span></div>
+      <div class="mi"><span class="mk">◆</span><span class="mn">늦은 밤의 대화<small>연장전</small></span><span class="mv">18%</span></div>
       <div class="mi"><span class="mk">◆</span><span class="mn">리액션 어시스트<small>어시스트</small></span><span class="mv">9 : 11</span></div>
-      <div class="mi"><span class="mk">◇</span><span class="mn">타이밍 오프사이드<small>오프사이드</small></span><span class="mv">0</span></div>
     </div>
     <span class="note" style="display:block;margin-top:12px">◆ 실제 대화에서 센 항목 · ◇ 성격으로 어림한 항목</span>
   </div>
 
   <!-- 능력치 배분 — 스탯마다 어디서 왔는지(17-3 ③). 두 사람 각각 기여가 가장 큰 재료 한 줄 -->
-  <div class="ab" style="left:426px;width:300px;top:86px">
+  <div class="c2">
     <div class="sh"><span class="h-sec">능력치 배분</span></div>
     <div class="bd" data-repeat="payload.statBreakdown">
       <div class="bdr"><span class="sk" data-slot=".statKey">PUS</span><span class="bdt"><span data-slot=".a">외향성이 40%</span><span class="b" data-slot=".b">열정이 30%</span></span></div>
       <div class="bdr"><span class="sk">EMP</span><span class="bdt"><span>우호성이 35%</span><span class="b">우호성이 35%</span></span></div>
-      <div class="bdr"><span class="sk">ATT</span><span class="bdt"><span>신경성이 40%</span><span class="b">애착 불안이 35%</span></span></div>
+      <div class="bdr"><span class="sk">ATT</span><span class="bdt"><span>애착 불안이 40%</span><span class="b">애착 불안이 35%</span></span></div>
       <div class="bdr"><span class="sk">DEF</span><span class="bdt"><span>정서 안정이 40%</span><span class="b">정서 안정이 40%</span></span></div>
       <div class="bdr"><span class="sk">TAC</span><span class="bdt"><span>개방성이 35%</span><span class="b">열정과 헌신의 비율이 35%</span></span></div>
       <div class="bdr"><span class="sk">REA</span><span class="bdt"><span>성실성이 절반</span><span class="b">성실성이 절반</span></span></div>
     </div>
   </div>
 
+  </div>
+
   <!-- 스탯 변동 해설 0~3 — 0이면 상자째 빠진다(data-optional) -->
-  <div class="ab col" style="top:500px" data-optional>
+  <div class="chs" data-optional>
     <div class="sh"><span class="h-sec">왜 움직였나</span></div>
     <div class="sc" data-repeat="payload.statChanges">
       <div class="ch">
@@ -74,7 +76,12 @@
     </div>
   </div>
 
+  </div>
+
   <style>
+    .lg2 .flow{display:flex;flex-direction:column;gap:34px}
+    .lg2 .top2{display:flex;gap:58px;align-items:flex-start}
+    .lg2 .top2 > div{flex:0 0 300px}
     .lg2 .sh{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:1.6px solid var(--ink)}
     .lg2 .mi{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:.6px solid var(--rule)}
     .lg2 .mk{flex:none;width:12px;font-size:8.5px;color:var(--acc)}

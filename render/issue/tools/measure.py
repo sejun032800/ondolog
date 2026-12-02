@@ -1,5 +1,5 @@
 import sys; sys.dont_write_bytecode = True  # tools/ 에 __pycache__ 를 남기지 않는다
-"""높이 실측 — README §12의 표(`measure.json`)를 만든다. v1.2.3 · v2.0.0(새 지면 원문 칸 `v2`) · v2.0.1(판 이름 v2.0.1 · 인터뷰 근거 줄 `basis` 따로)
+"""높이 실측 — README §12의 표(`measure.json`)를 만든다. v1.2.3 · v2.0.0(새 지면 원문 칸 `v2`) · v2.0.1(판 이름 v2.0.1 · 인터뷰 근거 줄 `basis` 따로) · v2.1.0(정오 2면 `colophon-errata` · 판 이름 v2.1.0)
 
 지면을 **실제 틀 그대로** 채워(개발의 `render/slot_fill.py`) Chromium에서 잰다. 규칙 문장이 아니라 이 결과가 원본이다(#5).
 
@@ -266,7 +266,8 @@ V2 = {
     'guest.html': [('answer', '.gb .ga', '.gb .gc', 400)],
     'league-report.html': [('explanation', '.lg2 .ch .ai-t', None, 160), ('excerpt', '.lg2 .ex', None, 300)],
     'note.html': [('emptyCorner', '.note .lists .li', None, 120)],
-    'colophon.html': [('errata', '.co .el', None, 160)],
+    # v2.1.0 · 정오는 2면(colophon-errata.html)으로 옮겼다 — 판권 1면에는 원문 칸이 없다
+    'colophon-errata.html': [('errata', '.ce [data-variant="list"] .et', None, 200), ('where', '.ce [data-variant="list"] .ep', None, 40)],
 }
 # 반복 블록이 쓸 수 있는 높이(첫 면) = 반복 상자 위 끝 ~ 판면 아래 끝(1047px)에서 바닥 줄 상자를 뺀 값
 # 블록 한 개의 바닥 높이 — 블록 안 글 칸을 모두 한 줄('가')로 두고 잰다. 실제 높이 = 바닥 + Σ 칸마다 (줄 수 - 1) x 그 칸 perLine
@@ -274,12 +275,14 @@ BLOCK = {
     'setlog.html': ('.sl [data-variant="two"] .en', ['.tx']),
     'interview.html': ('.iv .q', ['.qt [data-slot=".text"]', '.own', '.pr > span:last-child']),
     'league-report.html': ('.lg2 .ch', ['.ai-t', '.ex > span:last-child', '.cw', '.cv']),
+    'colophon-errata.html': ('.ce [data-variant="list"] .er', ['.ep', '.et']),  # v2.1.0
 }
 GUEST_JS = """() => { const c = document.querySelector('.gb .gc'); const ga = [...c.querySelectorAll('.ga')];
   ga.forEach(g => g.lastElementChild.textContent = '가');
   const h3 = c.getBoundingClientRect().height; ga[2].remove(); const h2 = c.getBoundingClientRect().height; ga[1].remove();
   const h1 = c.getBoundingClientRect().height; return [h1, h2, h3]; }"""
-ROOM = {'setlog.html': '.sl .cols', 'interview.html': '.iv .rounds', 'guest.html': '.gb .gw', 'league-report.html': '.lg2 .sc'}
+ROOM = {'setlog.html': '.sl .cols', 'interview.html': '.iv .rounds', 'guest.html': '.gb .gw', 'league-report.html': '.lg2 .sc',
+        'colophon-errata.html': '.ce [data-variant="list"] .ers'}  # v2.1.0
 # v2.0.1 · 인터뷰 Q4 근거 줄(`.basis[data-optional]`) - 틀 문항(첫 `.q`)에 있다. 값이 없으면 줄째 빠지므로(렌더러 optional)
 # `blockBase`는 **근거 없는** 문항으로 재고, 근거가 있을 때 더해지는 높이를 `basis`에 따로 적는다(README §10-v2.0.1 · §13-3).
 BASIS = ('.iv .q', '.basis', '.basis [data-slot=".basis"]', 60)
@@ -416,7 +419,7 @@ def main() -> int:
         b = p.chromium.launch()
         page = b.new_context(viewport={'width': 794, 'height': 1123}).new_page()
         try:
-            m = {'version': 'v2.0.1', 'conditions': {
+            m = {'version': 'v2.1.0', 'conditions': {
                      'engine': 'Chromium (Playwright) · 794x1123 @96dpi · 글꼴 render/issue/fonts (Pretendard · MaruBuri otf)',
                      'timelineMemo': 'MaruBuri 16.7px / 29px · 폭 545px', 'timelineCaption': 'Pretendard 10.9px / 1.6 · 폭 545px',
                      'timelinePlace': 'Pretendard 11.5px · 폭 68px', 'quoteTurn': 'MaruBuri 12.5px / 1.75 · 폭 446px(홀수 턴) · 404px(짝수 턴)',
@@ -424,7 +427,8 @@ def main() -> int:
                      'articlePhotoMemo': 'Pretendard 10.1px / 1.5 · 폭 = 사진 칸(1장 658 · 2장 320 · 3장 208px)',
                      'samples': '글자 수 칸마다 견본 문장 여러 개의 최대 줄 수(위 덮개). 줄바꿈은 줄 하나로 따로 센다',
                      'v2': 'v2.0.0 새 지면 원문 칸 — 틀의 견본 항목 글자만 바꿔 잼(README §13-3)',
-                     'v2.0.1': 'v2.0.1 — setlog 열 반복 · one 변형 사진 168px(entryOne 다시 잼) · interview 근거 줄 칸(basis). 나머지 값은 v2.0.0과 같음'},
+                     'v2.0.1': 'v2.0.1 — setlog 열 반복 · one 변형 사진 168px(entryOne 다시 잼) · interview 근거 줄 칸(basis). 나머지 값은 v2.0.0과 같음',
+                     'v2.1.0': 'v2.1.0 — 정오를 2면으로(v2.colophon → v2.colophon-errata) · 발행 노트 목록 줄 간격(v2.note) · 리그 2면 한 흐름(v2.league-report.room). 나머지 값은 v2.0.1과 같음'},
                  'timeline': timeline(page), 'quotes': quotes(page), 'article': article(page), 'v2': v2(page)}
             m['validation'] = validate(page, m)
         finally:

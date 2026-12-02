@@ -1,5 +1,6 @@
 """2.0-B 마무리(ROADMAP r164 R164-4 · R164-5 · r165 R165-1 · R165-2 · R165-4) - 발행 노트 '싣지 않은 것'은 코너마다 한 줄 ·
 빈 목록은 제목째 빠짐 · 목록 수용량(Chromium 실측) · 넘치면 같은 이유 빠진 코너끼리만 묶고 그래도 넘치면 렌더 실패(줄 자르기 0).
+2.0-D6(디자인 v2.1.0 묶음 6 #2 · R165-3 · R166-3 · R170-3): 수용량 7 / 8 → 재소환 사진 줄 있음 · 없음 모두 10.
 합성 재료만(실제 사람 0). 수용량 시험만 브라우저를 띄운다(작업 폴더는 임시 폴더).
 """
 
@@ -51,7 +52,8 @@ OPEN_BUT_EMPTY_EXTRA = {'특별 게스트': 1, '어깨너머': 1}
 
 
 class CapacityMeasured(unittest.TestCase):
-    """수용량 7 / 8줄(재소환 사진 줄 있음 / 없음)을 렌더 PC Chromium으로 고정 - grid 변형 · 재료 표 9줄 · 두 목록 머리 모두 있음."""
+    """수용량 10줄(재소환 사진 줄 있음 / 없음 모두 - v2.1.0)을 렌더 PC Chromium으로 고정 - grid 변형 · 재료 표 9줄 · 두 목록 머리 모두 있음.
+    10줄은 들어가고 11줄은 들어가지 않는지가 아니라, 10줄이 들어가는지와 남는 자리(px)를 본다 - 11줄 이상은 렌더러가 늘 멈추게 한다(수용량 상수)."""
 
     @classmethod
     def setUpClass(cls):
@@ -62,7 +64,7 @@ class CapacityMeasured(unittest.TestCase):
         assert len(base.computed['note']['materials']) == 9
         cls.fits = {}
         js = """() => { const f = document.querySelector('.note-flow').getBoundingClientRect();
-          const a = document.querySelector('.ai-notice').closest('.ab').getBoundingClientRect(); return f.bottom <= a.top; }"""
+          const a = document.querySelector('.ai-notice').closest('.ab').getBoundingClientRect(); return a.top - f.bottom; }"""
         with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
             work = Path(d)
             r.prepare_work(work)
@@ -70,7 +72,7 @@ class CapacityMeasured(unittest.TestCase):
             try:
                 page = b.new_context(viewport=r.VIEWPORT).new_page()
                 for recalled in (True, False):
-                    for n in range(6, 11):
+                    for n in range(8, 13):
                         spec = copy.deepcopy(base)
                         note = spec.computed['note']
                         note['recalledPhotosLine'] = '그때 그 시절 · 지난 기록에서 다시 실은 사진 3장' if recalled else ''
@@ -84,24 +86,26 @@ class CapacityMeasured(unittest.TestCase):
             finally:
                 b.close()
 
-    def test_seven_lines_with_the_recalled_line(self):
-        self.assertTrue(self.fits[(True, c.NOTE_LIST_MAX_LINES)])
-        self.assertFalse(self.fits[(True, c.NOTE_LIST_MAX_LINES + 1)])
-        self.assertEqual(c.NOTE_LIST_MAX_LINES, 7)
+    def test_ten_lines_with_the_recalled_line(self):
+        self.assertEqual(c.NOTE_LIST_MAX_LINES, 10)
+        self.assertGreaterEqual(self.fits[(True, c.NOTE_LIST_MAX_LINES)], 0)   # 남는 자리(px) ≥ 0
+        for n in range(8, c.NOTE_LIST_MAX_LINES):
+            self.assertGreaterEqual(self.fits[(True, n)], self.fits[(True, n + 1)])
 
-    def test_eight_lines_without_the_recalled_line(self):
-        self.assertTrue(self.fits[(False, c.NOTE_LIST_MAX_LINES_NO_RECALLED)])
-        self.assertFalse(self.fits[(False, c.NOTE_LIST_MAX_LINES_NO_RECALLED + 1)])
-        self.assertEqual(c.NOTE_LIST_MAX_LINES_NO_RECALLED, 8)
+    def test_ten_lines_without_the_recalled_line(self):
+        self.assertEqual(c.NOTE_LIST_MAX_LINES_NO_RECALLED, 10)
+        self.assertGreaterEqual(self.fits[(False, c.NOTE_LIST_MAX_LINES_NO_RECALLED)], 0)
+        # 재소환 줄이 없으면 자리가 더 남는다(같은 10줄)
+        self.assertGreaterEqual(self.fits[(False, 10)], self.fits[(True, 10)])
 
 
 class WorstCase(unittest.TestCase):
     def test_realistic_worst_line_count(self):
-        # R166-2 - 현실 최악 10 → 8줄(2.0-C 바깥 코너는 열리지 않는 달에 줄 0). 재소환 사진 줄이 없는 호(수용량 8)는 통과,
-        # 있는 호(수용량 7)는 8줄이면 렌더 실패(자르기 0 · R166-3 알려진 한계 - 노트 수용량 ≥ 10줄은 묶음 6 · 첫 실제 2.0 호 조건)
+        # R166-2 - 현실 최악 8줄(2.0-C 바깥 코너는 열리지 않는 달에 줄 0). v2.1.0 수용량 10 - 재소환 사진 줄이 있어도 없어도 통과
+        # (R166-3 알려진 한계 "재소환 줄 있는 호는 7줄"이 풀림)
         self.assertEqual(sum(REALISTIC_WORST.values()), 8)
         self.assertLessEqual(sum(REALISTIC_WORST.values()), c.NOTE_LIST_MAX_LINES_NO_RECALLED)
-        self.assertGreater(sum(REALISTIC_WORST.values()), c.NOTE_LIST_MAX_LINES)
+        self.assertLessEqual(sum(REALISTIC_WORST.values()), c.NOTE_LIST_MAX_LINES)
 
     def _worst_note(self, recalled: bool, extra: dict = None) -> dict:
         # 서로 다른 이유 8줄(같은 이유 묶음으로 줄지 않게) - 싣지 않은 것 4(옛 2 · 각자의 하루 · 우리 사이 회차) + 쪽 수 줄은 notUsed · 빠진 코너 3
@@ -113,25 +117,34 @@ class WorstCase(unittest.TestCase):
             empty.append({'특별 게스트': '특별 게스트 — ' + outside20.SKIP_GUEST, '어깨너머': '어깨너머 — ' + outside20.SKIP_OVER_SHOULDER}[name])
         return {'recalledPhotosLine': 'x' if recalled else '', 'notUsed': not_used, 'emptyCorners': empty}
 
-    def test_realistic_worst_passes_without_recalled_line_and_fails_with_it(self):
-        note = self._worst_note(False)
-        self.assertEqual(len(note['notUsed']) + len(note['emptyCorners']), sum(REALISTIC_WORST.values()))
-        self.assertEqual(c.fit_note_lists(note), note['emptyCorners'])          # 8 ≤ 8 - 묶지 않고 그대로
-        with self.assertRaises(ComposeError):                                   # 8 > 7 - 렌더 실패(자르기 0 · R166-3)
-            c.fit_note_lists(self._worst_note(True))
+    def test_realistic_worst_passes_with_and_without_recalled_line(self):
+        for recalled in (False, True):
+            note = self._worst_note(recalled)
+            self.assertEqual(len(note['notUsed']) + len(note['emptyCorners']), sum(REALISTIC_WORST.values()))
+            self.assertEqual(c.fit_note_lists(note), note['emptyCorners'])      # 8 ≤ 10 - 묶지 않고 그대로
 
-    def test_open_but_empty_outside_corners_over_capacity_fail(self):
-        # 이론상 최악 - 기념일 달 승인 0 + 기준선 뒤 칸 모두 20쌍 미만이 현실 최악에 더해지면 9 · 10줄 → 실패(자르기 0)
-        for extra in ({'특별 게스트': 1}, OPEN_BUT_EMPTY_EXTRA):
+    def test_open_but_empty_outside_corners_nine_and_ten_lines_pass(self):
+        # 이론상 최악 - 기념일 달 승인 0 + 기준선 뒤 칸 모두 20쌍 미만이 현실 최악에 더해지면 9 · 10줄 → v2.1.0 수용량 10 안(통과)
+        for recalled in (False, True):
+            for extra in ({'특별 게스트': 1}, OPEN_BUT_EMPTY_EXTRA):
+                note = self._worst_note(recalled, extra)
+                self.assertEqual(c.fit_note_lists(note), note['emptyCorners'])
+
+    def test_eleven_lines_fail_without_cutting(self):
+        # 11줄(서로 다른 이유 - 묶어도 줄지 않음) → 렌더 실패(자르기 0)
+        for recalled in (False, True):
+            note = self._worst_note(recalled, OPEN_BUT_EMPTY_EXTRA)
+            note['notUsed'] = note['notUsed'] + ['우리 사이 — 3회차 중 2회차 실음']
+            self.assertEqual(len(note['notUsed']) + len(note['emptyCorners']), 11)
             with self.assertRaises(ComposeError):
-                c.fit_note_lists(self._worst_note(False, extra))
+                c.fit_note_lists(note)
 
     def test_over_capacity_groups_same_reason_only_then_fails_without_cutting(self):
         same = c.SKIP20_NO_PERSONALITY
-        note = {'recalledPhotosLine': 'x', 'notUsed': ['데이트 아카이브 — 싣지 않은 사진 1장'] * 4,
+        note = {'recalledPhotosLine': 'x', 'notUsed': ['데이트 아카이브 — 싣지 않은 사진 1장'] * 7,
                 'emptyCorners': [f'우리의 연애 DNA — {same}', f'얼렁뚱땅 어림짐작 — {same}', f'연애리그 — {same}', '이달의 우리 — 실을 만한 기록을 찾지 못했습니다']}
         self.assertEqual(c.fit_note_lists(note), [f'우리의 연애 DNA · 얼렁뚱땅 어림짐작 · 연애리그 — {same}', '이달의 우리 — 실을 만한 기록을 찾지 못했습니다'])
-        note['notUsed'] = note['notUsed'] * 2   # 8 + 2 > 7
+        note['notUsed'] = note['notUsed'] + ['다정한 말들 — 싣지 않은 대화 3개'] * 2   # 9 + 2 > 10
         with self.assertRaises(ComposeError):
             c.fit_note_lists(note)
 

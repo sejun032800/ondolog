@@ -6,6 +6,7 @@
  *
  * - `prior4`: 채팅 주 4주 · 계수 null(시험 경로 - 관측 끔 · "채팅 반영 전").
  * - `four`: 같은 대화 · v0(league_v0 - r161 기본) - 지금 실제 호가 내는 모양.
+ * - `deltas`: `four` + 지난 호 1면 스탯(R170-4 ▲▼ - a PUS ▲3 · EMP ▼2 · b 0 → 빈 값).
  * - `v0preview`: 1주차 빠른 답장 · 3~4주차 느린 답장(변동이 크게) · v0 - 해설은 사실 한 문장 · 인용은 후보 첫 줄(가짜 응답).
  * - `v0long`: 해설 120자 꽉 채움 + 인용 - 해설 면 넘침 → 뒤에서부터 빼기(F4) 시험.
  * - `oneWeek`: 채팅 주 1주 → 빠짐(리그 행 skipped).
@@ -16,8 +17,8 @@ import * as path from 'path'
 import { validateCornerResponse, type CornerContext } from '../../supabase/functions/_shared/cornerPipeline.ts'
 import { leagueResponseSpec } from '../../supabase/functions/_shared/corners/leagueMonthly.ts'
 import type { ChatMessageRecord } from '../../supabase/functions/_shared/corners/cornerCommon.ts'
-import { leagueInputOf } from './leagueInput.ts'
-import { LEAGUE_V0, computeLeagueSeason, type LeagueCoefficients } from '../../src/engine/leagueSeason.ts'
+import { leagueInputOf, type LeaguePrevious } from './leagueInput.ts'
+import { LEAGUE_V0, computeLeagueSeason, type LeagueCoefficients, type LeagueSeasonResult } from '../../src/engine/leagueSeason.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
 import { CHAT_DAYS_FOUR_WEEKS, CHAT_DAYS_ONE_WEEK, PEOPLE, PROFILE_A, PROFILE_B, septemberEvents } from './fixtures/m20a2-league/leagueFixtures.ts'
 
@@ -37,10 +38,17 @@ function records(events: ReturnType<typeof septemberEvents>): ChatMessageRecord[
   }))
 }
 
-function build(events: ReturnType<typeof septemberEvents>, coeffs: LeagueCoefficients | null, explanation: (week: string, label: string, value: string) => string): unknown {
+/** R170-4 `deltas` 견본의 지난 호 1면 스탯 = 이번 호 1면에서 a PUS −3 · EMP +2(▲3 · ▼2) · b 그대로(0 → 빈 값). */
+function previousOf(season: LeagueSeasonResult, coeffs: LeagueCoefficients | null): LeaguePrevious | null {
+  if (!season.ok) return null
+  const cur = season.facts.weeklyCards[season.facts.weeklyCards.length - 1].cards
+  return { stats: [{ ...cur[0].stats, pus: cur[0].stats.pus - 3, emp: cur[0].stats.emp + 2 }, { ...cur[1].stats }], coefficients: coeffs }
+}
+
+function build(events: ReturnType<typeof septemberEvents>, coeffs: LeagueCoefficients | null, explanation: (week: string, label: string, value: string) => string, withPrevious = false): unknown {
   const season = computeLeagueSeason({ profiles: { a: PROFILE_A, b: PROFILE_B }, people: PEOPLE, events, periodStart: '2026-09-01', periodEndExclusive: '2026-10-01', mode: 'production', norm: NORM, coefficients: coeffs })
   if (!season.ok) return { skip: season.skip, chatWeekCount: season.chatWeekCount, weekCount: 4 }
-  const input = leagueInputOf(season, PEOPLE, events, records(events))
+  const input = leagueInputOf(season, PEOPLE, events, records(events), withPrevious ? previousOf(season, coeffs) : null)
   const response = {
     changes: input.changes.map((c) => ({
       key: c.key,
@@ -71,6 +79,7 @@ function fixtureNow(): Record<string, unknown> {
   return {
     prior4: build(four, null, fact),
     four: build(four, LEAGUE_V0, fact),
+    deltas: build(four, LEAGUE_V0, fact, true),
     v0preview: build(mixed, LEAGUE_V0, fact),
     v0long: build(mixed, LEAGUE_V0, longFit),
     oneWeek: build(septemberEvents(CHAT_DAYS_ONE_WEEK), null, fact),

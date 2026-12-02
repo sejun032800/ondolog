@@ -29,7 +29,9 @@
 
   <!-- v1.2.3 — 세 블록을 위에서부터 흐르는 한 단으로(이전: top 300 / 520 / 650 고정).
        재소환 사진 줄이 생겨도 아래 블록이 저절로 내려간다 — 렌더러가 top을 고치던 처리(add_note_recalled_line)는 필요 없다 -->
-  <div class="ab col note-flow" style="top:280px">
+  <!-- v2.1.0 (묶음 6 #2) - 목록 수용량 10줄(싣지 않은 것 + 빠진 코너 합 · grid 재료 9줄 · "다시 실은 사진" 줄이 있을 때도).
+       흐름 시작 280 → 236 · 블록 사이 32 → 22 · 재료 줄 · 목록 줄 간격을 좁혔다. 디자인 환경 여유 = README §13-3 -->
+  <div class="ab col note-flow" style="top:236px">
     <section>
       <span class="lbl sec">수집한 재료</span>
       <!-- v2.0.0 (1부 13) - 재료 줄이 늘면(성격 정보 · 대화 묶음 · 셋로그 · 인터뷰 답 · 게스트 글) 두 단으로.
@@ -56,25 +58,23 @@
         </div>
       </div>
       <!-- 55-3c 확정 — 재소환 사진은 이번 기간 표에 섞지 않고 표 아래 따로 한 줄. 0이면 줄째 빠진다 -->
-      <span class="note" style="display:block;margin-top:12px" data-optional><span
+      <span class="note" style="display:block;margin-top:8px" data-optional><span
             data-slot="@note.recalledPhotosLine">그때 그 시절 · 지난 기록에서 다시 실은 사진 3장</span></span>
     </section>
 
     <section>
       <span class="lbl sec">문장의 출처</span>
-      <!-- 막대 폭(숫자 0~100)과 글자("34%")는 경로가 다르다(#6). data-width는 숫자 경로만 받는다 -->
-      <!-- v1.2.4 (#b) - 막대는 flex라 글자 사이 공백이 사라진다. 띄어 쓰기는 gap이 맡는다(데이터에 공백을 넣지 않는다) -->
-      <div style="display:flex;height:30px;border:.6px solid var(--ink)">
-        <div data-width="@note.ratioPeopleWidth" style="width:42%;background:var(--ink);color:var(--bg);
-             font-size:12px;font-weight:700;display:flex;align-items:center;gap:.35em;padding-left:12px;
-             min-width:0;overflow:hidden;white-space:nowrap">두 사람 <span
-             data-slot="@note.ratioPeople">42%</span></div>
-        <div data-width="@note.ratioOndologWidth" style="width:58%;background:repeating-linear-gradient(45deg,var(--rule) 0 1px,transparent 1px 6px);
-             font-size:12px;font-weight:700;display:flex;align-items:center;gap:.35em;justify-content:flex-end;
-             padding-right:12px;min-width:0;overflow:hidden;white-space:nowrap">온도록 <span
-             data-slot="@note.ratioOndolog">58%</span></div>
+      <!-- 막대 폭(숫자 0~100)과 글자("34%")는 경로가 다르다(#6). data-width는 숫자 경로만 받는다
+           v2.1.0 (묶음 6 선택 · R160-7) - 퍼센트 글자를 막대 **밖** 아래 줄 양 끝으로 옮겼다. 막대는 그림만이라 한쪽이 아무리 좁아도
+           글자가 숨지 않는다(전에는 약 13% 미만에서 숨음). 문장 수 줄과 한 줄로 합쳐 줄 수는 그대로 · 막대 높이 30 → 14px -->
+      <div class="bar">
+        <div data-width="@note.ratioPeopleWidth" class="bp" style="width:42%"></div>
+        <div data-width="@note.ratioOndologWidth" class="bo" style="width:58%"></div>
       </div>
-      <span class="note" style="display:block;margin-top:12px">두 사람이 쓴 문장 <span data-slot="@note.sentencesPeople">31개</span> · 온도록이 쓴 문장 <span data-slot="@note.sentencesOndolog">43개</span> · 집계 수치는 세지 않음</span>
+      <div class="bar-l">
+        <span>두 사람 <b data-slot="@note.ratioPeople">42%</b> · 쓴 문장 <span data-slot="@note.sentencesPeople">31개</span></span>
+        <span>온도록 <b data-slot="@note.ratioOndolog">58%</b> · 쓴 문장 <span data-slot="@note.sentencesOndolog">43개</span></span>
+      </div>
     </section>
 
     <!-- v2.0.0 (1부 13) - 빠진 코너는 "코너 — 이유" 한 줄씩(기획서 문장 그대로). 줄이 길어 두 단 대신 위아래로 쌓는다.
@@ -82,35 +82,41 @@
     <section class="lists">
       <div data-optional>
         <span class="lbl sec">싣지 않은 것</span>
-        <div data-repeat="@note.notUsed"><span class="note li">사진 17장 — 지면 상한 초과</span></div>
+        <div data-repeat="@note.notUsed"><span class="note li">데이트 아카이브 — 싣지 않은 데이트 2 · 사진 49장 · 메모 31개 · 장소 27곳</span></div>
       </div>
       <div data-optional>
         <span class="lbl sec">빠진 코너</span>
-        <div data-repeat="@note.emptyCorners"><span class="note li">각자의 하루 — 이번 달에는 셋로그가 없어 싣지 않았습니다</span><span class="note li">어깨너머 — 어깨너머는 함께하는 커플이 더 모이면 열립니다</span><span class="note li">두 사람의 결 — 성격 정보가 아직 없어 싣지 않았습니다</span></div>
+        <div data-repeat="@note.emptyCorners"><span class="note li">각자의 하루 — 이번 달에는 셋로그가 없어 싣지 않았습니다</span><span class="note li">연애리그 — 대화가 오간 주가 두 주보다 적어 싣지 않았습니다</span><span class="note li">두 사람의 결 — 성격 정보가 아직 없어 싣지 않았습니다</span></div>
       </div>
     </section>
   </div>
 
   <!-- 발행 노트 끝 — AI 안내 한 줄(#19, 속표지 고지의 짝). 문장은 렌더러가 넣는 슬롯이다(법무 검토 M4-7에서 바뀔 수 있음).
        정정 요청보다 한 단계 진한 잉크 · 11px. 빈 값이면 줄째 빠진다 -->
-  <div class="ab col" style="bottom:118px">
+  <!-- v2.1.0 - 아래 상자 bottom 118 → 92(목록 10줄 + 렌더 PC 글꼴 여유) -->
+  <div class="ab col" style="bottom:92px">
     <p class="ai-notice" style="margin:0;width:var(--bodyW)" data-optional><span
        data-slot="@note.aiNotice">온도록이 쓴 문장은 두 분의 기록을 바탕으로 AI가 만들었습니다. 두 분이 남긴 말과 사진은 고치지 않았습니다.</span></p>
     <div class="rule" style="margin:14px 0"></div>
     <p class="note" style="margin:0">정정 요청 — 잘못 실린 문장이 있으면 앱의 <b>설정 › 문의</b>로 알려 주십시오.</p>
   </div>
   <style>
-    .note-flow{display:flex;flex-direction:column;gap:32px}
+    .note-flow{display:flex;flex-direction:column;gap:22px}
     .note .mg-h,.note .mg{display:grid;grid-template-columns:1fr auto auto 1fr auto auto;column-gap:16px}
     .note .mg-h{font-size:11px;font-weight:700;letter-spacing:.04em;padding-bottom:8px;border-bottom:1.6px solid var(--ink)}
     .note .mg-h span:nth-child(4){padding-left:24px}
     .note .mg .mr{display:contents}
-    .note .mg .mr > span{font-size:12px;padding:8px 0;border-bottom:.6px solid var(--rule)}
+    .note .mg .mr > span{font-size:12px;padding:6px 0;border-bottom:.6px solid var(--rule)}
     .note .mg .mr:nth-child(even) > span:first-child{padding-left:24px}
     .note .n{text-align:right;font-feature-settings:"tnum" 1}
-    .note .lists{display:flex;flex-direction:column;gap:20px}
-    .note .li{display:block;margin-bottom:5px;padding-left:1em;text-indent:-1em}
-    .note-flow .sec{font-weight:700;display:block;margin-bottom:12px}
+    .note .lists{display:flex;flex-direction:column;gap:14px}
+    .note .li{display:block;margin-bottom:3px;padding-left:1em;text-indent:-1em}
+    .note-flow .sec{font-weight:700;display:block;margin-bottom:9px}
+    .note .bar{display:flex;height:14px;border:.6px solid var(--ink)}
+    .note .bar .bp{background:var(--ink);min-width:0}
+    .note .bar .bo{background:repeating-linear-gradient(45deg,var(--rule) 0 1px,transparent 1px 6px);min-width:0}
+    .note .bar-l{display:flex;justify-content:space-between;gap:20px;margin-top:9px;font-size:11px;color:var(--sub)}
+    .note .bar-l b{font-weight:700;color:var(--ink);font-feature-settings:"tnum" 1}
     .note .ai-notice{font-size:11px;line-height:1.65;color:var(--ink)}
   </style>
   <div class="ab folio" style="left:var(--mX)" data-slot="@page">0 4</div>

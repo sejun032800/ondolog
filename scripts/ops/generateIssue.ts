@@ -91,6 +91,7 @@ import { computeRoughGuess } from '../../src/engine/roughGuess.ts'
 // 2.0-A2 연애리그 별지(위임 `m20-a2` ⑧) - 관측 · 수축 v0(`LEAGUE_COEFFICIENTS = LEAGUE_V0` · r161 R161-4)
 import { LEAGUE_COEFFICIENTS, computeLeagueSeason, splitLeagueWeeks, type LeagueCoefficients, type LeagueSeasonResult } from '../../src/engine/leagueSeason.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
+import type { SixStats } from '../../src/engine/leagueStats.ts'
 import { leagueInputOf } from './leagueInput.ts'
 import type { CoupleProfiles } from '../../src/engine/coupleProfile.ts'
 import { kstDayKey } from '../../src/engine/temperature.ts'
@@ -189,7 +190,7 @@ export const ROUGH_GUESS_ENTRY: LlmCornerEntry = { kind: 'rough_guess', module: 
 export const SUPPLEMENTS_ENGINE_VERSION = 'm20-a1-supplements-v1'
 export const LEAGUE_ENTRY: LlmCornerEntry = { kind: 'league_monthly', module: leagueModule, sampleOf: sampleLeague }
 /** 리그 별지를 변동 해설 없이(변동 0개 - LLM 0) 저장한 행의 `engine_version`. */
-export const LEAGUE_ENGINE_VERSION = 'm20-a2-league-v1'
+export const LEAGUE_ENGINE_VERSION = 'm20-d6-league-v2'   // R170-4 - 1면 statDeltas = 지난 호 대비(v1은 지난주 대비)
 /** 2.0-B 행 순서(seq 8 ~ 13 - 리그 7 뒤). 지면 순서는 렌더러가 정한다(기획서 3절). */
 export const CORNER_20B_ORDER: readonly Corner20BKind[] = ['offline_setlog', 'couple_interview', 'photo_break', 'next_month', 'colophon', 'publication_note']
 /** 2.0-C 행 순서(seq 14 ~ 16 - 2.0-B 부속 13 뒤). 지면 순서는 렌더러가 정한다(기획서 3절). */
@@ -241,6 +242,28 @@ function deterministicSpec<P, S>(context: CornerContext, titles: CornerTitles, p
     }),
     storedSchema,
   }
+}
+
+const SIX_KEYS = ['pus', 'emp', 'att', 'def', 'tac', 'rea'] as const
+
+/**
+ * R170-4 - 지난 호(지난달 월간 호) 리그 1면 스탯 = **저장된** `league_monthly` content의 `current.cards[0..1].stats`(다시 계산 0 · 결정론).
+ * 지난 호가 없거나 · 리그 행이 ready/published가 아니거나(빠짐) · 모양이 다르면 null(▲▼ 칸째 빠짐).
+ */
+export async function previousLeagueStats(store: OpsStore, params: GenerateParams): Promise<readonly [SixStats, SixStats] | null> {
+  const [y, m] = params.periodStart.split('-').map(Number)
+  const prev = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`
+  const issue = await store.findIssue({ coupleId: params.coupleId, issueType: 'monthly', periodStart: prev })
+  if (issue === null) return null
+  const row = (await store.listCorners(issue.id)).find((c) => c.corner_type === 'league_monthly' && (c.status === 'ready' || c.status === 'published'))
+  const cards = (row?.content as { payload?: { current?: { cards?: unknown } } } | null | undefined)?.payload?.current?.cards
+  if (!Array.isArray(cards) || cards.length !== 2) return null
+  const stats = cards.map((c) => (c as { stats?: Record<string, unknown> } | null)?.stats)
+  const ok = (s: Record<string, unknown> | undefined): s is Record<string, number> =>
+    s !== undefined && s !== null && SIX_KEYS.every((k) => typeof s[k] === 'number' && Number.isInteger(s[k]))
+  if (!ok(stats[0]) || !ok(stats[1])) return null
+  const six = (s: Record<string, number>): SixStats => ({ pus: s.pus, emp: s.emp, att: s.att, def: s.def, tac: s.tac, rea: s.rea })
+  return [six(stats[0]), six(stats[1])]
 }
 
 async function previousDnaTotal(store: OpsStore, params: GenerateParams): Promise<number | null> {
@@ -682,6 +705,8 @@ export async function generateIssue(
     const periodEnd = inclusiveEndDate(params.periodEndExclusive)
 
     // 2.0-A2 리그 별지 - 그달 메시지로 주마다 다시 계산(새 표 0). 규준이 주입된 실행만(`deps.league`). 부록 발행 노트 재료에 주 수를 싣는다
+    const leagueCoefficients: LeagueCoefficients | null =
+      deps.league === undefined ? null : deps.league.coefficientsForTest !== undefined ? deps.league.coefficientsForTest : LEAGUE_COEFFICIENTS
     const league: LeagueSeasonResult | null =
       deps.league === undefined
         ? null
@@ -693,8 +718,10 @@ export async function generateIssue(
             periodEndExclusive: params.periodEndExclusive,
             mode: 'production',   // 기획서 2절 5. - 운영은 production · compressed는 엔진 시험에서만
             norm: deps.league.norm,
-            coefficients: deps.league.coefficientsForTest !== undefined ? deps.league.coefficientsForTest : LEAGUE_COEFFICIENTS,
+            coefficients: leagueCoefficients,
           })
+    // R170-4 - 1면 ▲▼ 기준 = 저장된 지난 호 리그 1면 스탯(없으면 null - 첫 호)
+    const leaguePrevStats = league !== null && league.ok ? await previousLeagueStats(store, params) : null
 
     // 2.0 코너 행(없는 것만). 지면 순서 seq는 3코너 뒤(4 · 5 · 6).
     for (const [index, kind] of CORNER_20_ORDER.entries()) {
@@ -972,7 +999,8 @@ export async function generateIssue(
         )
       }
       const leagueRow = rows.get('league_monthly') as CornerRow
-      const leagueInput: LeagueInput = leagueInputOf(league, extras.people, extras.chatEvents, assembled.messages)
+      const leagueInput: LeagueInput = leagueInputOf(league, extras.people, extras.chatEvents, assembled.messages,
+        leaguePrevStats === null ? null : { stats: leaguePrevStats, coefficients: leagueCoefficients })
       const leagueNow = (await store.listCorners(issue.id)).find((c) => c.id === leagueRow.id) ?? leagueRow
       if (leagueInput.facts !== null && leagueInput.changes.length === 0 && leagueNow.status !== 'ready' && leagueNow.status !== 'published') {
         // 변동 0개(⑨ 전 = 관측 끔 → 늘 여기) - 해설할 것이 없어 LLM 0. 결정론 값도 정식 검증 길로만 저장한다(브랜드 캐스트 0)

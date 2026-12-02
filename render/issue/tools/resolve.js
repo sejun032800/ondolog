@@ -25,12 +25,18 @@ window.__resolve = (cfg) => {
     box.setAttribute(doneMark, "");
     const path = box.dataset.repeat;
     if ((cfg.keep || []).includes(path)) continue;   // 미리보기 — 견본 항목을 그대로 둔다(달력처럼 견본이 곧 정답인 칸)
-    const n = cfg.repeat?.[path] ?? cfg.repeat?.["*"] ?? 3;
+    // v2.1.0 — 글자 목록(값이 글자 하나인 배열 · `@note.notUsed` 등)은 cfg.lists로 항목 글자를 그대로 넣는다(렌더러 slot_fill과 같음)
+    const list = cfg.lists?.[path];
+    const n = Array.isArray(list) ? list.length : (cfg.repeat?.[path] ?? cfg.repeat?.["*"] ?? 3);
     const tpl = box.firstElementChild;
     if (!tpl) continue;
     while (box.children.length > 1) box.lastElementChild.remove();
+    if (Array.isArray(list) && list.length) {
+      list.forEach((t, i) => { const c = i === 0 ? tpl : tpl.cloneNode(true); c.textContent = t; if (i) box.appendChild(c); });
+      continue;
+    }
     // v2.0.0 — 빈 배열(0개): 항목 틀까지 지운다 → 둘러싼 data-optional이 비어 상자째 빠진다
-    if (n === 0) { tpl.querySelectorAll("[data-slot]").forEach(e => e.textContent = ""); tpl.textContent = ""; continue; }
+    if (n === 0) { tpl.remove(); continue; }
     for (let i = 1; i < n; i++) box.appendChild(tpl.cloneNode(true));
   }
   document.querySelectorAll(`[${doneMark}]`).forEach(e => e.removeAttribute(doneMark));
@@ -48,13 +54,19 @@ window.__resolve = (cfg) => {
 
   // 3. optional — 안의 슬롯 값이 **전부** 비면 요소째 삭제.
   //    data-slot(글자)과 data-src(사진 경로)를 모두 센다.
-  document.querySelectorAll("[data-optional]").forEach(el => {
-    const isSlot = n => n.hasAttribute("data-slot") || n.hasAttribute("data-src");
-    const slots = isSlot(el) ? [el] : [...el.querySelectorAll("[data-slot],[data-src]")];
+  //    v2.1.0 — 반복 상자(data-repeat)도 슬롯으로 센다: 항목이 0개(또는 글자가 모두 빈)면 빈 칸이다.
+  //    그래서 빈 글자 목록(`@note.notUsed` = [])이면 둘러싼 묶음이 **제목째** 빠진다 — 렌더러 slot_fill(항목 없는 반복 = 빈 슬롯)과 같다.
+  //    안쪽부터 판정한다(문서 역순) — 안쪽 묶음이 빠진 뒤 바깥 묶음을 본다
+  [...document.querySelectorAll("[data-optional]")].reverse().forEach(el => {
+    if (!el.isConnected) return;
+    const isSlot = n => n.hasAttribute("data-slot") || n.hasAttribute("data-src") || n.hasAttribute("data-repeat");
+    const slots = isSlot(el) ? [el] : [...el.querySelectorAll("[data-slot],[data-src],[data-repeat]")];
     if (!slots.length) return;
     const filled = slots.some(n => n.hasAttribute("data-src")
       ? !!(cfg.src || {})[n.dataset.src]
-      : !!n.textContent.trim());
+      : n.hasAttribute("data-repeat") && !n.hasAttribute("data-slot")
+        ? [...n.children].some(c => c.textContent.trim())
+        : !!n.textContent.trim());
     if (!filled) el.remove();
   });
 

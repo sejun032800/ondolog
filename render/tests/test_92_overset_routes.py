@@ -254,7 +254,8 @@ class Clipping(unittest.TestCase):
         self.assertTrue(rows, 'tm-articles .ai-txt 말줄임이 잡히지 않았다')
         self.assertTrue(all(pa.route(f, False) == 'shrink' for f in rows if 'ai-txt' in f['cls']))
 
-    def test_note_ratio_bar_label_hidden_shrinks(self):
+    def test_note_ratio_bar_label_never_hides(self):
+        # v2.1.0(묶음 6 선택 · R160-7) - 퍼센트 글자를 막대 밖 아래 줄로 옮겨, 막대가 아무리 좁아도 글자 숨김 0(전에는 틀 축소로 잡던 경우)
         comp = compose(fx.photo_scenario('basic'))
 
         def narrow(files):
@@ -266,9 +267,8 @@ class Clipping(unittest.TestCase):
                     f.write_text(t, encoding='utf-8')
 
         _stems, audit = draw_with(comp, narrow)
-        rows = [f for p in audit['pages'] if p['stem'] == 'note' for f in p['findings'] if f['k'] == 'hidden']
-        self.assertTrue(rows, '좁은 막대의 글자 숨김이 잡히지 않았다')
-        self.assertTrue(all(pa.route(f, False) == 'shrink' for f in rows))
+        rows = [f for p in audit['pages'] if p['stem'] == 'note' for f in p['findings']]
+        self.assertEqual(rows, [])
         self.assertEqual(audit['blocked'], [])
 
     def test_hidden_box_outside_the_template_rules_fails(self):

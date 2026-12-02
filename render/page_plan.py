@@ -87,7 +87,7 @@ def plan_pages(base: int, photo_breaks_available: int, next_month_pages: int = 0
                colophon_split_ok: bool = True, each_day_pages: int = 0, between_us_pages: int = 0) -> PagePlan:
     """`base` = 사진 한 장 · 판권 여백 없이 짠 면 수(「다음 달」 · 엽서 면 · 판권 1면 포함).
     `photo_breaks_available` = 쓸 수 있는 사진 한 장 후보 수. `next_month_pages` · `postcard_pages` = `base`에 든 그 면 수(뺄 수 있는 것).
-    `colophon_split_ok` = 판권과 정오를 두 면으로 나눌 수 있는가 - 디자인 v2.0.0 틀은 한 면뿐이라 렌더러는 False(2.0-D · PM 확인 대상).
+    `colophon_split_ok` = 판권 여백으로 판권과 정오를 두 면으로 나눌 수 있는가 - v2.1.0(R170-5)부터 렌더러는 정오가 없는 호에서 True(정오가 있는 호는 이미 2면 고정이라 False).
     `each_day_pages` · `between_us_pages` = `base`에 든 각자의 하루 · 우리 사이 면 수(2.0-B - 36쪽을 넘을 때 ⑤ ⑥으로 2 → 1)."""
     if base < 1:
         raise ValueError('면 수는 1 이상')

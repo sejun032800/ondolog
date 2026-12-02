@@ -394,7 +394,7 @@ def load_templates(pages_dir: Path = PAGES_DIR) -> dict[str, str]:
 
 
 # 2.0-D F5(README v2.0.0 §10 ④) - 약속 문장 금지(R157-7)를 채운 출력에 거는 지면. 뒤표지는 A1부터 같은 규칙
-PROMISE_CHECKED_STEMS = frozenset({'next', 'colophon', 'note', 'back', 'league-board', 'league-report', 'over-shoulder', 'sponsored'})   # 2.0-A2 - 리그 별지 출력에도(위임 m20-a2 ⑦)
+PROMISE_CHECKED_STEMS = frozenset({'next', 'colophon', 'colophon-errata', 'note', 'back', 'league-board', 'league-report', 'over-shoulder', 'sponsored'})   # 2.0-A2 - 리그 별지 출력에도(위임 m20-a2 ⑦)
 # 2.0-A2(R158-10 · R160-5 · R158-8 ①) - 리그 별지 채운 출력에 0이어야 하는 낱말(질투 · 집착 · 신경성 · 애착 유형 이름)
 LEAGUE_STEMS = frozenset({'league-board', 'league-report'})
 
@@ -421,7 +421,8 @@ def fill_page(spec: PageSpec, theme: str, templates: dict[str, str]) -> str:
     html, n = re.subn(r'(<html\b[^>]*\bdata-theme=")[^"]*(")', rf'\g<1>{theme}\g<2>', html, count=1)
     if n != 1:
         raise StopError(f'지면에 <html data-theme>가 없다 ({spec.stem})')
-    # 2.0-A2: 틀 고정 문구 대체(디자인 묶음 6 전까지 - `league20.py` 머리말). 자리가 없으면 멈춘다(틀이 바뀌었으면 표를 지운다)
+    # 2.0-A2: 틀 고정 문구 대체 - v2.1.0(묶음 6)부터 리그 1면 "채팅 반영 전" 두 줄만(`league20.BOARD_NOTE_PENDING` · `chatApplied` false 시험 경로).
+    # ATT · DEF 이름 · OVR 안내는 틀이 스스로 가져 대체표를 지웠다(R170-3). 자리가 없으면 멈춘다(틀이 바뀌었으면 표를 지운다)
     for old, new in (spec.computed.get('templateText') or []):
         if old not in html:
             raise StopError(f'틀 고정 문구 대체 자리가 없다 ({spec.stem}) - 틀이 바뀌었으면 league20 표를 지운다')
@@ -448,22 +449,22 @@ def league_output_violations(stem: str, html: str) -> list:
 # 디자인 v2.0.0이 `base.css` body를 `overflow-wrap:anywhere`로 바꿔 틀이 스스로 덩어리를 꺾는다(README §10 ① 5 · F2).
 
 
-# 2.0-A2 개발 임시 CSS(ROADMAP r161 R161-2 · 92- `DEV_TEMP_CSS_92`와 같은 꼴) - **디자인 묶음 6에서 틀이 고쳐지면 지운다.**
-# 렌더 PC(Windows Chromium)에서 틀 `league-board.html` 자체가 지면 검사 2종을 낸다(틀 견본 그대로도):
-#   ① "주마다" 상자(`.ab.col` top 770) overset 3px - 26px 숫자(`.wo b` line-height 1)의 글자 상자가 줄 상자 밖으로 나옴 → 줄 높이 1.2
-#   ② OVR 숫자(64px `.ovr`) 글자 상자 ∩ "OVR" 글자(`.ol` top 88) 4px → `.ol`을 5px 내림(93)
-# 선택자는 리그 1면 몸통(`body.lg.sheet`)에만 - 다른 지면에는 맞는 요소가 없다(시험이 선택자 · 다른 지면 바이트를 고정).
-# 작업 폴더의 `base.css` 사본 끝에만 붙는다(지면 HTML · 틀 원본 0). 이 뒤에도 남는 넘침 · 겹침은 그대로 렌더 실패(판면 예외 0).
-DEV_TEMP_CSS_A2_LEAGUE = (
-    '\n/* A2 개발 임시(틀 수정 전 · 묶음 6에서 제거 · R161-2) - league-board: 주마다 상자 숫자 줄 높이 · OVR 숫자/글자 겹침 */\n'
-    'body.lg.sheet .wo b{line-height:1.2}\n'
-    'body.lg.sheet .ol{top:93px}\n'
+# 2.0-A2 개발 임시 CSS(`DEV_TEMP_CSS_A2_LEAGUE` - 리그 1면 주마다 숫자 줄 높이 · OVR 숫자/글자 겹침, R161-2)는 2.0-D6에서 지웠다:
+# 디자인 v2.1.0이 리그 1면을 한 흐름으로 다시 짜 주마다 숫자 줄은 틀이 맡는다(README §10-v2.1.0 #4 · R170-3).
+#
+# 2.0-D6 개발 임시 CSS(R170-3 정정 · 렌더 PC 겹침 2.3px · 다음 디자인 기회에 틀에서 고치고 제거) - PE 확인(R170-3 "임시 CSS 제거"는 "겹칠 수 없다"가 전제였다).
+# 렌더 PC(Windows Chromium)에서 v2.1.0 `league-board.html` 그대로: OVR 숫자(64px `.ovr` · line-height 1.12)의 글자 상자 아래 끝(327px)이
+# 줄 상자(320.7px) 밖으로 6.3px 나와 아래 "OVR" 글자(`.ol` margin-top 4px · 위 끝 324.7px)와 2.3px 겹친다(카드마다 1건 · 지면 검사 text-overlap).
+# → `.ol` margin-top 4 → 7px(3px 내림). 리그 1면 몸통(`body.lg.sheet`)에만. 작업 폴더 `base.css` 사본 끝에만 붙는다(틀 원본 0).
+DEV_TEMP_CSS_V210_LEAGUE_OVR = (
+    '\n/* V210 개발 임시(R170-3 정정 · 렌더 PC 겹침 2.3px · 다음 디자인 기회에 틀에서 고치고 제거) - league-board .ol */\n'
+    'body.lg.sheet .ol{margin-top:7px}\n'
 )
 
 
 def prepare_work(work: Path) -> None:
     """작업 폴더에 스타일·테마·폰트를 복사한다. **견본 사진(images/)은 복사하지 않는다.** 틀은 그대로 복사하고,
-    `base.css` 사본 끝에만 A2 개발 임시 CSS(`DEV_TEMP_CSS_A2_LEAGUE` - 리그 1면 선택자만)를 붙인다."""
+    `base.css` 사본 끝에만 V210 개발 임시 CSS(`DEV_TEMP_CSS_V210_LEAGUE_OVR` - 리그 1면 "OVR" 글자 한 줄)를 붙인다."""
     if work.exists():
         shutil.rmtree(work)
     (work / 'pages').mkdir(parents=True)
@@ -475,7 +476,7 @@ def prepare_work(work: Path) -> None:
         else:
             shutil.copy2(src, work / name)
     with open(work / 'base.css', 'a', encoding='utf-8', newline='\n') as fh:
-        fh.write(DEV_TEMP_CSS_A2_LEAGUE)
+        fh.write(DEV_TEMP_CSS_V210_LEAGUE_OVR)
 
 
 COVER_QUOTE_MAX_LINES = 2   # README v1.2.3 §11 ⑫ - 표지 이 달의 말은 두 줄까지(넘으면 줄째 지운다 - 원문을 자르지 않는다, R136-2 ③)

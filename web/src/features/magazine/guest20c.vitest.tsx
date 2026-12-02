@@ -16,9 +16,10 @@ const guestRow = (g: ProductionInput['guest']) => productionRows({ ...base, gues
 const OCT1 = Date.parse('2026-09-30T15:00:00Z')
 
 describe('특별 게스트 - 제작 현황 줄(R164-7)', () => {
-  it('기념일 없는 달 = 대기 · 다음 기념일이 있는 달에 열려요 · 채울 것 수 그대로', () => {
-    expect(guestRow({ milestone: null, invite: null })).toMatchObject({ chip: 'waiting', line: '다음 기념일이 있는 달에 열려요' })
-    expect(guestRow(undefined)).toMatchObject({ chip: 'waiting' })
+  it('기념일 없는 달 = 줄 0(R170-6) · 채울 것 수 그대로', () => {
+    expect(guestRow({ milestone: null, invite: null })).toBeUndefined()
+    expect(guestRow(undefined)).toBeUndefined()
+    expect(productionRows(base).some((r) => r.key === 'special_guest')).toBe(false)
   })
   it('기념일 달 = 링크 만들기 › · 열림 = 모으는 중 n / 10 · 닫힘 = 고르기 ›', () => {
     expect(guestRow({ milestone: { date: '2026-10-27', label: '500일' }, invite: null })).toMatchObject({ chip: 'action', chipLabel: PRODUCTION_COPY.guestMake, line: '10월 27일 · 500일' })

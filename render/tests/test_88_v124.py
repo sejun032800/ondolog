@@ -91,22 +91,25 @@ class NoteBarSpacing(unittest.TestCase):
             work = Path(d) / 'work'
             r.prepare_work(work)
             # 2.0-D(F2) - 틀 사본 그대로. 92- 개발 임시 CSS(`DEV_TEMP_CSS_92`)는 틀 v2.0.0이 `overflow-wrap:anywhere`를 맡아 지웠다
-            # 2.0-A2(R161-2) - 덧붙는 것은 리그 1면 임시 CSS 한 블록뿐(묶음 6에서 제거)
-            self.assertEqual((work / 'base.css').read_bytes(), (r.ISSUE_DIR / 'base.css').read_bytes() + r.DEV_TEMP_CSS_A2_LEAGUE.encode('utf-8'))
+            # 2.0-D6(R170-3 정정) - 덧붙는 것은 리그 1면 "OVR" 글자 임시 한 줄뿐(A2 블록은 지움 · 다음 디자인 기회에 틀에서 고치고 제거)
+            self.assertEqual((work / 'base.css').read_bytes(), (r.ISSUE_DIR / 'base.css').read_bytes() + r.DEV_TEMP_CSS_V210_LEAGUE_OVR.encode('utf-8'))
+        self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_A2_LEAGUE'))
         self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_84G'))
         self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_92'))
         self.assertIn('overflow-wrap:anywhere', (r.ISSUE_DIR / 'base.css').read_text(encoding='utf-8'))
         self.assertIn('word-break:keep-all', (r.ISSUE_DIR / 'base.css').read_text(encoding='utf-8'))
 
     def test_template_gap_and_no_space_in_data(self):
-        self.assertEqual(TEMPLATES['note'].count('gap:.35em'), 2)
+        # v2.1.0(선택 · R160-7) - 퍼센트는 막대 밖 아래 줄 양 끝(`.bar-l`) · 막대 안 글자 0. 간격은 틀의 글자("두 사람 ")가 맡는다
+        self.assertNotIn('gap:.35em', TEMPLATES['note'])
+        self.assertIn('class="bar-l"', TEMPLATES['note'])
         comp = compose(fx.photo_scenario())
         note = next(p for p in comp.pages if p.stem == 'note').computed['note']
         for key in ('ratioPeople', 'ratioOndolog'):
             self.assertRegex(note[key], r'^\d+%$')          # 앞뒤 공백 0 - 간격은 틀이 맡는다
         _, html = page_text(comp, 'note')
         self.assertNotIn('margin-left:.3em', html)
-        self.assertRegex(html, r'두 사람\s*<span[^>]*data-slot="@note\.ratioPeople"[^>]*>\d+%</span>')
+        self.assertRegex(html, r'두 사람 <b[^>]*data-slot="@note\.ratioPeople"[^>]*>\d+%</b>')
 
 
 class CoverHeadlineBy(unittest.TestCase):

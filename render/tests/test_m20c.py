@@ -132,15 +132,18 @@ class NextMonthAndErrata(unittest.TestCase):
 
     def test_errata_lines_render_only_when_given(self):
         comp = comp_of(fx.m20c_scenario('basic', guest=None))
-        col = pages(comp, 'colophon')[0]
-        self.assertNotIn('지난 호에서 바로잡습니다', r.output_visible_text(r.fill_page(col, comp.theme, TEMPLATES)))
+        # v2.1.0 - 정오는 2면(colophon-errata). 정오가 없으면 그 면이 없거나(one) 판권 여백(none - 목록 0)
+        for p in pages(comp, 'colophon-errata'):
+            self.assertIn('이번 호에서 바로잡을 내용은 없습니다', r.output_visible_text(r.fill_page(p, comp.theme, TEMPLATES)))
         sc = fx.m20c_scenario('basic', guest=None)
         row = next(x for x in sc['corners'] if x['corner_type'] == 'colophon')
         row['content']['payload']['colophon']['errata'] = [{'where': '8월호 14쪽', 'text': '시험 정정 문장입니다.'}]
         comp = comp_of(sc)
-        text = r.output_visible_text(r.fill_page(pages(comp, 'colophon')[0], comp.theme, TEMPLATES))
-        self.assertIn('지난 호에서 바로잡습니다', text)
+        self.assertIn('정오와 정정 창구는 다음 쪽에 있습니다', r.output_visible_text(r.fill_page(pages(comp, 'colophon')[0], comp.theme, TEMPLATES)))
+        text = r.output_visible_text(r.fill_page(pages(comp, 'colophon-errata')[0], comp.theme, TEMPLATES))
+        self.assertIn('지난 호에 실린 것을 바로잡습니다', text)
         self.assertIn('시험 정정 문장입니다.', text)
+        self.assertNotIn('이번 호에서 바로잡을 내용은 없습니다', text)
 
 
 if __name__ == '__main__':

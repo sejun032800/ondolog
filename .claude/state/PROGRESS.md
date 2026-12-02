@@ -1,4 +1,5 @@
 # 진행 상황
+- 2026-12-02, 메인 세션, `2.0-D6` 묶음 6 반입(v2.1.0 · R170-3 ~ R170-6): 반입 · 재측정 · 임시 CSS/치환표 걷기(리그 OVR 한 줄만 남김 - R170-3 정정) · 노트 10줄 · 판권 2면 · statDeltas · 제작 현황 줄. 렌더 시험 556 · jest 152 / 2686 · 견본 27권 0. gate 단독 녹색 216초 · jest 단독 2차 152 / 2686. 미커밋.
 - 2026-12-02, 메인 세션, `2.0-C 후속` 게스트 글 정리를 발행에 묶기(R169-1 ~ R169-4 · PE 정정 p_apply=false 발행 여부 무관): 마이그레이션 `20261202120000_m20cl_guest_purge_on_publish.sql`(새 정리 함수 · fn_publish_issue 한 줄 · 옛 함수 DROP) · `publishIssueCli.ts --preview` · 시험 PGlite 11 + ops 7. jest 151 / 2677. db push 전 · 미커밋.
 - 2026-12-02, 메인 세션, `2.0-C 후속` 게스트 글 정리를 발행에 묶기(위임 `m20-cl-dispatch-guest-purge-on-publish.md` · R168-4): **① 멈춤** - `guest_purge_unpublished()` service_role 실행 권한 0(`20261201120000_m20c_outside.sql:811`) · 인자 0(호 범위 지정 불가) · 발행 명령(`publishIssueCli.ts`)에 미리 보기 없음. (가)/(나) PM 판단 대기. 변경 0.
 - 2026-12-02, 메인 세션, `2.0-C` 실기기 7 ~ 11부 뒤(PE 승인 · guest-web/만 · 원격 0 · 앱 0): 게스트 웹 부르지 못함 = `#error`(없는 링크와 나눔) · 첫 보기 400 → invalid · `_headers` frame-ancestors · smoke 16 → 34(앱 guestLink 링크 ↔ app.js · config node --check · 부르지 못함 5갈래) · HANDOFF 올리기 절차. 미커밋.

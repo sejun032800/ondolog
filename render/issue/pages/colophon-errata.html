@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko" data-theme="basic">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG — 판권 · 정오</title>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../themes/basic.css">
+  <link rel="stylesheet" href="../themes/hip.css">
+  <link rel="stylesheet" href="../themes/neon.css">
+  <link rel="stylesheet" href="../themes/lovely.css">
+  <link rel="stylesheet" href="../themes/night.css">
+  <link rel="stylesheet" href="../themes/ondol.css">
+</head>
+<!-- v2.1.0 (묶음 6 #1) · 판권과 정오 — **2면 변형의 2면(정오)**. 1면 = colophon.html(변형 two).
+     정오 = 지난 호에 실린 것을 바로잡는 칸. 최악(5줄 · where 40자 · text 200자)에서 디자인 환경 여유 README §13-3. 계약 colophon errata[]{where, text}(R165-7 · 운영 길 · 최대 5줄 · where 40자 · text 200자).
+     변형: list = errata 1개 이상 · none = 쪽 수 맞춤의 "판권 여백"으로 이 면을 쓰는데 정오가 없을 때(사실 한 줄 — 빈 쪽을 만들지 않는다).
+     정정 창구(설정 › 문의)는 이 면 아래. 다음 호를 약속하는 문장 0(R157-7) -->
+<body class="ce">
+  <div class="ab col run">
+    <span class="kk-ko">판권과 정오</span>
+    <span class="kk-ko" data-slot="@colophon.issueLabel">2026년 9월호</span>
+  </div>
+
+  <div class="ab col" style="top:92px"><span class="kk">Errata</span><div class="hair" style="width:120px;margin-top:12px"></div></div>
+  <div class="ab col" style="top:140px">
+    <h1 class="h-display" style="font-size:36px;line-height:1.2">정오</h1>
+    <p class="body-sub" style="margin:14px 0 0">지난 호에 실린 것을 바로잡습니다.</p>
+  </div>
+
+  <div class="ab col" style="top:240px" data-variant="list">
+    <div class="ers" data-repeat="payload.errata">
+      <div class="er"><span class="ep" data-slot=".where">8월호 14쪽 · 데이트 아카이브</span><p class="et" data-slot=".text">"연남동 카페 오월"은 "연남동 카페 오월길"이 맞습니다.</p></div>
+      <div class="er"><span class="ep">8월호 21쪽 · 다정한 말들</span><p class="et">8월 12일 대화의 보낸 사람이 바뀌어 실렸습니다. 서영이 보낸 말이 맞습니다.</p></div>
+    </div>
+  </div>
+  <div class="ab col" style="top:240px" data-variant="none">
+    <div class="ers"><p class="et" style="padding:22px 0;border-bottom:.6px solid var(--rule)">이번 호에서 바로잡을 내용은 없습니다.</p></div>
+  </div>
+
+  <div class="ab" style="left:var(--mX);width:var(--bodyW);bottom:96px">
+    <div class="rule" style="margin:0 0 14px"></div>
+    <p class="body-sub" style="margin:0" data-slot="payload.correction">잘못 실린 문장이나 사진이 있으면 앱의 설정 › 문의로 알려 주십시오.</p>
+  </div>
+  <style>
+    .ce .ers{border-top:1.2px solid var(--ink)}
+    .ce .er{padding:10px 0 12px;border-bottom:.6px solid var(--rule)}
+    .ce .ep{display:block;font-size:10.1px;letter-spacing:.06em;color:var(--sub)}
+    .ce .et{margin:5px 0 0;font-size:12px;line-height:1.55;color:var(--ink);width:var(--bodyW)}
+  </style>
+  <div class="ab folio" style="left:var(--mX)" data-slot="@page">3 2</div>
+</body>
+</html>

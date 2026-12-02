@@ -43,11 +43,25 @@ from bs4 import BeautifulSoup  # noqa: E402
 
 import fixtures as fx  # noqa: E402
 import render_issue as r  # noqa: E402
+from facts import as_dict  # noqa: E402
 from compose import ComposeError, compose_issue, stop_height  # noqa: E402
 from render_feedback import render_with_feedback  # noqa: E402
 
 OUT_DEFAULT = HERE / 'out' / '55-3-local'
 NAMES = [fx.A, fx.B]
+
+
+def _with_errata(sc: dict, errata: list) -> dict:
+    """2.0-D6 - 견본 호에 지난 호 정정(errata)을 넣는다(운영 스크립트 길과 같은 칸 · 합성 문장)."""
+    sc = copy.deepcopy(sc)
+    next(c for c in sc['corners'] if c['corner_type'] == 'appendix')['content']['payload']['colophon']['errata'] = errata
+    return sc
+
+
+ERRATA_ONE = [{'where': '8월호 14쪽 · 데이트 아카이브', 'text': '"연남동 카페 오월"은 "연남동 카페 오월길"이 맞습니다.'}]
+# 정오 최악(R165-7 상한) - 5줄 · 어디 40자 · 글 200자
+ERRATA_WORST = [{'where': ('가' * 9 + ' ') * 4, 'text': ('정정 문장 ' * 40)[:200]} for _ in range(5)]
+
 VOLUMES = [
     ('vol1-photos', lambda: fx.many_photos_scenario('basic')),
     ('vol2-opener-fallback', lambda: fx.opener_fallback_scenario('night')),
@@ -72,6 +86,13 @@ VOLUMES = [
     ('vol10b-m20c-guest-none', lambda: fx.m20c_scenario('night', guest='none', over_shoulder='empty')),            # 기념일 달 승인 0 · 기준선 뒤 칸 0 → 노트 두 줄 · 협찬 없음(줄 0)
     ('vol10c-m20c-no-milestone', lambda: fx.m20c_scenario('lovely', guest=None, over_shoulder='open')),           # 기념일 없는 달(행 0 · 줄 0) · 어깨너머 열림(시험 집계)
     ('vol10d-m20c-long', lambda: fx.m20c_scenario('ondol', guest='long', over_shoulder='redacted', sponsored=True)),  # 100자 꽉 찬 글 10 → 2면 · 뒤 글 빼고 노트 · 지운 칸 2
+    # 2.0-D6(디자인 v2.1.0 묶음 6) - 리그 ▲▼ · 첫 호 · 판권과 정오 2면(one · two+list · two+none · 정오 최악)
+    ('vol11a-d6-league-deltas', lambda: fx.m20_scenario('basic', league='deltas')),           # ▲3 · ▼2 · 나머지 빈 값(칸째 빠짐)
+    ('vol11b-d6-league-first', lambda: fx.m20_scenario('night', league='four')),              # 첫 호(지난 호 리그 없음) - ▲▼ 칸 0
+    ('vol11c-d6-colophon-one', lambda: fx.m20_scenario('hip', next_month=False)),             # 본지 20쪽 - 판권 1면(one)
+    ('vol11d-d6-colophon-list', lambda: _with_errata(fx.m20_scenario('lovely'), ERRATA_ONE)),  # 정오 있음 - two + list
+    ('vol11e-d6-colophon-none', lambda: fx.m20_scenario('ondol', photo_breaks=1)),            # 사진 한 장 1 뒤 판권 여백 - two + none
+    ('vol11f-d6-errata-worst', lambda: _with_errata(fx.m20_scenario('neon'), ERRATA_WORST)),  # 정오 최악 5줄 · 40/200자
 ]
 FAIL_VOLUME = ('vol3-fail', lambda: fx.long_original_scenario('ondol', with_overlong=True))
 MATERIALS = {'messages': 120, 'photos': 20, 'dates': 3, 'memos': 4}
@@ -180,8 +201,13 @@ def league_facts(n: int, spec: Any, soup: Any) -> list:
             bad.append(f'{n}쪽 league-board: 주간 카드 수가 content와 다르다')
         if '애정 확인' not in text or '마음의 탄력' not in text:
             bad.append(f'{n}쪽 league-board: 표시 이름 "애정 확인" · "마음의 탄력"이 없다')
-        if text.count('OVR은 성격 검사 기준입니다') != len(p['current']['cards']) or '▲' in text or '▼' in text:
-            bad.append(f'{n}쪽 league-board: OVR 기준 한 줄 · 증감 표시 규칙(R161-5)과 다르다')
+        # R161-5 OVR 증감 칸 0 · v2.1.0 R170-4 ▲▼ = 보기의 statDeltas 글자 그대로(빈 값은 칸째 빠짐 · "▲0" 0) · 바닥 안내의 ▲▼ 한 곳
+        if text.count('OVR은 성격 검사 기준입니다') != len(p['current']['cards']):
+            bad.append(f'{n}쪽 league-board: OVR 기준 한 줄(R161-5)이 카드마다 하나가 아니다')
+        cells = [x for c in p['current']['cards'] for x in as_dict(c.get('statDeltas')).values() if x]
+        shown = [el.get_text(strip=True) for el in soup.select('.dl')]
+        if sorted(shown) != sorted(cells) or '▲0' in text or '▼0' in text:
+            bad.append(f'{n}쪽 league-board: ▲▼ 칸이 statDeltas(R170-4)와 다르다')
     else:
         if len(soup.select('[data-repeat="payload.matchReport.items"] > *')) != 7:   # R161-6
             bad.append(f'{n}쪽 league-report: 매치 리포트가 7항목이 아니다')

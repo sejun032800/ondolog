@@ -73,11 +73,12 @@ NOTE_ROWS_MAX = 5
 REDUCTION_NOTE_LABELS = {'photo_break': '사진 한 장', 'colophon': '판권', 'next_month': '다음 달', 'postcards': '엽서',
                          'each_day': '각자의 하루 1면', 'between_us': '우리 사이 1면'}
 REDUCTION_NOTE_HEAD = '쪽 수에 맞추어 줄인 것'
-# R164-5 - 발행 노트 목록(싣지 않은 것 + 빠진 코너)이 한 면에 들어가는 줄 수. 렌더 PC 실측(grid 변형 · 재료 표 9줄 · 문장 출처 막대 ·
-# 한 줄 목록 · 두 목록 머리 모두 있음): 재소환 사진 줄이 있으면 7줄 · 없으면 8줄(`render/tests/test_note164.py`가 Chromium으로 고정).
-# 넘치면 이유가 같은 빠진 코너끼리만 한 줄로 묶고, 그래도 넘치면 렌더를 멈춘다(줄 자르기 0). 실제 넘침은 렌더 뒤 지면 검사가 따로 막는다.
-NOTE_LIST_MAX_LINES = 7
-NOTE_LIST_MAX_LINES_NO_RECALLED = 8
+# R164-5 - 발행 노트 목록(싣지 않은 것 + 빠진 코너)이 한 면에 들어가는 줄 수. v2.1.0(묶음 6 #2 · R165-3 · R166-3 · R170-3)부터
+# 재소환 사진 줄이 있어도 없어도 10줄(grid 변형 · 재료 표 9줄 · 문장 출처 막대 · 한 줄 목록 · 두 목록 머리 모두 있음 - 렌더 PC 실측은
+# `render/tests/test_note165.py` `CapacityMeasured`가 Chromium으로 고정). 넘치면 이유가 같은 빠진 코너끼리만 한 줄로 묶고, 그래도 넘치면
+# 렌더를 멈춘다(줄 자르기 0). 실제 넘침은 렌더 뒤 지면 검사가 따로 막는다.
+NOTE_LIST_MAX_LINES = 10
+NOTE_LIST_MAX_LINES_NO_RECALLED = 10
 # 판권 '조판' 줄 - 틀 판(디자인 `measure.py`가 `measure.json`에 적는 판 이름)
 TEMPLATE_VERSION = str(heights.MEASURE.get('version') or '')
 
@@ -835,11 +836,13 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         n_postcards = 1 if p20.postcard_cards() else 0
         n_next = 1 if p20.has_next_month() else 0
         # 2.0-D: 새 재료 줄은 발행 노트 `@note.materials`에 그대로 든다(틀 `grid` 변형 - 「발행 노트 · 이어서」 임시 면은 없앴다)
-        # + 부록 달력 1 · 엽서 + 다음 달 + 판권과 정오 1 + 뒤표지 1
+        # + 부록 달력 1 · 엽서 + 다음 달 + 판권과 정오(정오가 있으면 2 · 없으면 1) + 뒤표지 1
+        # v2.1.0(R170-5) - 정오(errata)가 있는 호는 판권과 정오가 늘 2면(판권 `two` + 정오 `list`) - 그 둘째 면은 채움이 아니라 고정 면이다.
+        # 정오가 없으면 1면(`one`)이고, 쪽 수 맞춤의 "판권 여백"(사진 한 장 다음)이 둘째 면(정오 `none`)을 붙인다.
+        has_errata = p20.has_errata()
         base_count = (3 + sum(len(ps) for _, ps in sections) + len(sl_pages) + len(iv_pages) + len(gs_pages) + len(dna) + len(rough)
-                      + len(os_pages) + len(sp_pages) + 1 + n_postcards + n_next + 1 + 1)
-        # 판권과 정오는 v2.0.0 틀이 한 면뿐이라(정오를 다음 면으로 나누는 변형 없음) 판권 여백으로 채우지 않는다 - PM 확인 대상
-        plan = plan_pages(base_count, len(p20.photo_break_candidates()), n_next, n_postcards, colophon_split_ok=False,
+                      + len(os_pages) + len(sp_pages) + 1 + n_postcards + n_next + (2 if has_errata else 1) + 1)
+        plan = plan_pages(base_count, len(p20.photo_break_candidates()), n_next, n_postcards, colophon_split_ok=not has_errata,
                           each_day_pages=len(sl_pages), between_us_pages=len(iv_pages))
         if plan.over:   # R158-5 ⑦ - ①~⑥을 다 줄여도 넘는다
             raise ComposeError(f'본지가 {BODY_PAGE_CAP}쪽을 {plan.over}쪽 넘는다 - 줄이는 순서(사진 한 장 · 판권과 정오 · 다음 달 · 엽서 · 각자의 하루 · 우리 사이)를 다 써도 넘는다(R158-5)')
@@ -860,7 +863,7 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         appx = p20.appendix_pages(postcards=not plan.drop_postcards)
         nxt = [] if plan.drop_next_month else p20.next_month_pages()
         breaks = p20.photo_break_pages(plan.photo_breaks)
-        colophon = p20.colophon_pages(b.theme, p20.coeff_versions(), TEMPLATE_VERSION)
+        colophon = p20.colophon_pages(b.theme, p20.coeff_versions(), TEMPLATE_VERSION, margin_page=plan.colophon_split)
         # 지면 순서(기획서 3절): … 이달의 우리 → [사진 한 장] → 두 사람의 결 → 어림짐작 → [사진 한 장] → 부록 → 다음 달 → 판권과 정오 → 뒤표지
         # 2.0-B: 이달의 우리 → 각자의 하루 → 우리 사이 → [사진 한 장] → 두 사람의 결 … (두 코너가 없는 호는 지금과 같다)
         # 2.0-C: 우리 사이 → 특별 게스트 → [사진 한 장] → 두 사람의 결 → 어림짐작 → 어깨너머 → 협찬 → [사진 한 장] → 부록 …
@@ -942,7 +945,7 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         note['notUsed'] = list(note['notUsed']) + dropped
         note['emptyCorners'] = fit_note_lists(note)
     # R157-7 약속 문장 금지 - 뒤표지 · 발행 노트 · 다음 달(사실은 허용, 약속 문장은 0). 걸리면 렌더를 멈춘다
-    for page_ in [pages[-1], *[p_ for p_ in pages if p_.stem in ('next', 'colophon')]]:
+    for page_ in [pages[-1], *[p_ for p_ in pages if p_.stem in ('next', 'colophon', 'colophon-errata')]]:
         found = promise_violations(' '.join(visible_strings(page_.computed)))
         if found:
             raise ComposeError(f'약속 문장 금지 - {page_.stem}: {found}')
@@ -1239,6 +1242,10 @@ def choose_variant(page: PageSpec, names: frozenset, scope: Any) -> Optional[str
     if names == frozenset({'chat', 'chat-pending'}):   # 두 사람의 결 - chatApplied false면 chat-pending
         s = as_dict(as_dict(as_dict(page.corner).get('payload')).get('score'))
         return 'chat' if s.get('chatApplied') is True else 'chat-pending'
+    if page.stem == 'colophon' and names == frozenset({'one', 'two'}):   # v2.1.0 판권 - 정오 면이 뒤에 붙으면 two(R170-5)
+        return 'two' if as_dict(as_dict(page.computed).get('colophon')).get('pages') == 2 else 'one'
+    if page.stem == 'colophon-errata' and names == frozenset({'list', 'none'}):   # v2.1.0 정오 - errata 1개 이상 list · 판권 여백이면 none
+        return 'list' if as_list(as_dict(as_dict(page.corner).get('payload')).get('errata')) else 'none'
     if names == frozenset({'two', 'one'}):     # 각자의 하루(2.0-B) - 기록이 있는 사람이 둘이면 two · 한쪽만이면 one(빈 열을 그리지 않음)
         return 'two' if len(as_list(as_dict(as_dict(page.corner).get('payload')).get('columns'))) >= 2 else 'one'
     if names == frozenset({'land', 'port'}):    # 사진 한 장 - 사진 가로 ≥ 세로면 land

@@ -28,76 +28,79 @@
     <span class="note" style="display:block;margin-top:8px"><span data-slot="payload.season.label">2026년 9월</span> 시즌 · <span data-slot="payload.season.weekCount">4</span>주 · 성격 검사로 시작해 이번 달 대화로 고친 값</span>
   </div>
 
-  <!-- 시즌 마지막 주 카드 2장 — OVR만 크게. 포지션 라벨은 이름 체계가 정해질 때까지 없음(position_code null) -->
-  <div class="ab col" style="top:250px">
+  <!-- v2.1.0 (묶음 6 #4) - 카드 · 여섯 스탯 · 주마다를 **한 흐름**(.flow)으로. 전에는 세 상자를 top 250 · 440 · 770에 고정해
+       렌더 PC(글꼴 높이 +2~3px)에서 "주마다" 숫자 줄이 상자를 넘고(overset 3px) OVR 숫자가 절대 위치 "OVR" 글자와 겹쳤다.
+       이제 글자가 커지면 아래가 밀릴 뿐이고, 남는 자리는 맨 아래에 모인다(디자인 환경 여유 README §13-3) -->
+  <div class="ab col flow" style="top:232px">
+  <!-- 시즌 마지막 주 카드 2장 — OVR만 크게. 포지션 라벨은 이름 체계가 정해질 때까지 없음(position_code null).
+       v2.1.0 (#6) OVR은 사전값 고정(R161-5) — 증감 칸(ovrDeltaText) 없음 · 오른쪽 위에 "OVR은 성격 검사 기준입니다"(고정 문구) -->
     <div class="cards">
       <div class="fc fa">
-        <span class="ovr" data-slot="payload.current.cards[0].ovr">88</span>
+        <div class="ft"><span class="ovr" data-slot="payload.current.cards[0].ovr">88</span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
         <span class="ol">OVR</span>
-        <span class="od" data-slot="payload.current.cards[0].ovrDeltaText">지난달보다 ▲2</span>
         <span class="fn" data-slot="payload.current.cards[0].name">세준</span>
       </div>
       <div class="fc fb">
-        <span class="ovr" data-slot="payload.current.cards[1].ovr">84</span>
+        <div class="ft"><span class="ovr" data-slot="payload.current.cards[1].ovr">84</span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
         <span class="ol">OVR</span>
-        <span class="od" data-slot="payload.current.cards[1].ovrDeltaText">지난달보다 ▲2</span>
         <span class="fn" data-slot="payload.current.cards[1].name">서영</span>
       </div>
     </div>
-  </div>
 
-  <!-- 6각 스탯 — 시즌 마지막 주 값. 막대 폭 = 값(0~100 · data-width) -->
-  <div class="ab col" style="top:440px">
+  <!-- 6각 스탯 — 시즌 마지막 주 값. 막대 폭 = 값(0~100 · data-width).
+       v2.1.0 (#5 · R162-3 · R168-3) 값 옆 ▲▼ 칸 = **지난 호(지난달) 대비** 증감(payload.current.cards[].statDeltas.{스탯}).
+       렌더러가 "▲3" · "▼2"로 쓴다. 변화 0 · 첫 호(값 없음)면 빈 값 → 칸째 빠짐(▲0 쓰지 않음) -->
+    <div>
     <div class="sh"><span class="h-sec">여섯 가지 스탯</span>
       <span class="legend"><span><i class="ka"></i><span data-slot="payload.current.cards[0].name">세준</span></span><span><i class="kb"></i><span data-slot="payload.current.cards[1].name">서영</span></span></span></div>
     <div class="bars">
       <div class="br">
         <span class="sk"><b>PUS</b>연애 추진력</span>
         <div class="bb">
-          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.pus"></span><span class="bv" data-slot="payload.current.cards[0].stats.pus">61</span></div>
-          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.pus"></span><span class="bv" data-slot="payload.current.cards[1].stats.pus">72</span></div>
+          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.pus"></span><span class="bv" data-slot="payload.current.cards[0].stats.pus">61</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.pus">▲3</span></span></div>
+          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.pus"></span><span class="bv" data-slot="payload.current.cards[1].stats.pus">72</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.pus"></span></span></div>
         </div>
       </div>
       <div class="br">
         <span class="sk"><b>EMP</b>감정 공감력</span>
         <div class="bb">
-          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.emp"></span><span class="bv" data-slot="payload.current.cards[0].stats.emp">61</span></div>
-          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.emp"></span><span class="bv" data-slot="payload.current.cards[1].stats.emp">72</span></div>
+          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.emp"></span><span class="bv" data-slot="payload.current.cards[0].stats.emp">61</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.emp">▲3</span></span></div>
+          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.emp"></span><span class="bv" data-slot="payload.current.cards[1].stats.emp">72</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.emp"></span></span></div>
         </div>
       </div>
       <div class="br">
-        <span class="sk"><b>ATT</b>질투 · 집착력</span>
+        <span class="sk"><b>ATT</b>애정 확인</span>
         <div class="bb">
-          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.att"></span><span class="bv" data-slot="payload.current.cards[0].stats.att">61</span></div>
-          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.att"></span><span class="bv" data-slot="payload.current.cards[1].stats.att">72</span></div>
+          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.att"></span><span class="bv" data-slot="payload.current.cards[0].stats.att">61</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.att"></span></span></div>
+          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.att"></span><span class="bv" data-slot="payload.current.cards[1].stats.att">72</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.att">▼2</span></span></div>
         </div>
       </div>
       <div class="br">
-        <span class="sk"><b>DEF</b>멘탈 회복력</span>
+        <span class="sk"><b>DEF</b>마음의 탄력</span>
         <div class="bb">
-          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.def"></span><span class="bv" data-slot="payload.current.cards[0].stats.def">61</span></div>
-          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.def"></span><span class="bv" data-slot="payload.current.cards[1].stats.def">72</span></div>
+          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.def"></span><span class="bv" data-slot="payload.current.cards[0].stats.def">61</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.def"></span></span></div>
+          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.def"></span><span class="bv" data-slot="payload.current.cards[1].stats.def">72</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.def"></span></span></div>
         </div>
       </div>
       <div class="br">
         <span class="sk"><b>TAC</b>밀당 지능</span>
         <div class="bb">
-          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.tac"></span><span class="bv" data-slot="payload.current.cards[0].stats.tac">61</span></div>
-          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.tac"></span><span class="bv" data-slot="payload.current.cards[1].stats.tac">72</span></div>
+          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.tac"></span><span class="bv" data-slot="payload.current.cards[0].stats.tac">61</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.tac"></span></span></div>
+          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.tac"></span><span class="bv" data-slot="payload.current.cards[1].stats.tac">72</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.tac"></span></span></div>
         </div>
       </div>
       <div class="br">
         <span class="sk"><b>REA</b>현실 타협력</span>
         <div class="bb">
-          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.rea"></span><span class="bv" data-slot="payload.current.cards[0].stats.rea">61</span></div>
-          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.rea"></span><span class="bv" data-slot="payload.current.cards[1].stats.rea">72</span></div>
+          <div class="bl"><span class="bar a" data-width="payload.current.cards[0].stats.rea"></span><span class="bv" data-slot="payload.current.cards[0].stats.rea">61</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.rea"></span></span></div>
+          <div class="bl"><span class="bar b" data-width="payload.current.cards[1].stats.rea"></span><span class="bv" data-slot="payload.current.cards[1].stats.rea">72</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.rea"></span></span></div>
         </div>
       </div>
     </div>
-  </div>
+    </div>
 
   <!-- 그달의 주간 카드 — 주마다 두 사람 OVR. 2~6주 -->
-  <div class="ab col" style="top:770px">
+    <div>
     <div class="sh"><span class="h-sec">주마다</span></div>
     <div class="wk" data-repeat="payload.weeklyCards">
       <div class="wc"><span class="lbl" data-slot=".weekLabel">9월 1주차</span>
@@ -106,22 +109,25 @@
       <div class="wc"><span class="lbl">9월 3주차</span><span class="wo"><b>86</b><i>·</i><b class="b">84</b></span></div>
       <div class="wc"><span class="lbl">9월 4주차</span><span class="wo"><b>88</b><i>·</i><b class="b">84</b></span></div>
     </div>
+    </div>
   </div>
 
   <div class="ab col" style="bottom:76px">
-    <span class="note">스탯은 성격 검사 5문항에서 시작하고 이번 달 대화로 고칩니다. OVR은 6각 스탯을 합성 규준(<span data-slot="payload.normVersion">norm-synthetic-v3</span>)의 백분위로 옮긴 값입니다 · 계산 기준 <span data-slot="payload.coeffVersion">league_v0</span></span>
+    <span class="note">스탯은 성격 검사 5문항에서 시작하고 이번 달 대화로 고칩니다. ▲▼는 지난 호와 견준 값입니다(첫 호에는 없습니다). OVR은 성격 검사 기준 6각 스탯을 합성 규준(<span data-slot="payload.normVersion">norm-synthetic-v3</span>)의 백분위로 옮긴 값입니다 · 계산 기준 <span data-slot="payload.coeffVersion">league_v0</span></span>
   </div>
 
   <style>
     .lg .cards{display:flex;gap:30px}
-    .lg .fc{flex:1 1 0;position:relative;height:160px;border:1.2px solid var(--ink);padding:18px 22px}
+    .lg .flow{display:flex;flex-direction:column;gap:26px}
+    .lg .fc{flex:1 1 0;position:relative;display:flex;flex-direction:column;min-height:160px;border:1.2px solid var(--ink);padding:16px 22px 16px}
     .lg .fc::after{content:"";position:absolute;inset:5px;border:.6px solid var(--ink);opacity:.35;pointer-events:none}
     .lg .fb{border-color:color-mix(in srgb,var(--acc) 55%,var(--bg))}
-    .lg .ovr{display:block;font-weight:300;font-size:64px;line-height:1;color:var(--ink);font-feature-settings:"tnum" 1;letter-spacing:-.03em}
+    .lg .ft{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    .lg .ovr{display:block;font-weight:300;font-size:64px;line-height:1.12;color:var(--ink);font-feature-settings:"tnum" 1;letter-spacing:-.03em}
+    .lg .on{font-size:9.6px;line-height:1.5;text-align:right;color:var(--sub);padding-top:8px}
     .lg .fb .ovr{color:var(--acc)}
-    .lg .ol{position:absolute;left:24px;top:88px;font-size:9.9px;font-weight:700;letter-spacing:.3em;color:var(--sub)}
-    .lg .od{position:absolute;right:22px;top:24px;font-size:11px;color:var(--sub)}
-    .lg .fn{position:absolute;left:22px;bottom:18px;font-family:MaruBuri,serif;font-weight:300;font-size:22px;color:var(--ink)}
+    .lg .ol{display:block;margin-top:4px;padding-left:2px;font-size:9.9px;font-weight:700;letter-spacing:.3em;color:var(--sub)}
+    .lg .fn{display:block;margin-top:auto;padding-top:12px;font-family:MaruBuri,serif;font-weight:300;font-size:22px;line-height:1.35;color:var(--ink)}
     .lg .sh{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:1.6px solid var(--ink)}
     .lg .legend{display:flex;gap:20px;font-size:11px}
     .lg .legend > span{display:flex;align-items:center}
@@ -132,17 +138,18 @@
     .lg .sk{flex:0 0 150px;font-size:11.5px}
     .lg .sk b{display:inline-block;width:40px;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--sub)}
     .lg .bb{flex:1 1 auto}
-    .lg .bl{display:flex;align-items:center;gap:10px;height:12px}
+    .lg .bl{display:flex;align-items:center;gap:10px;min-height:16px}
     .lg .bar{display:block;height:6px}
     .lg .bar.a{background:var(--ink)}
     .lg .bar.b{background:color-mix(in srgb,var(--acc) 45%,var(--bg))}
-    .lg .bv{font-size:10.5px;font-feature-settings:"tnum" 1;color:var(--sub);flex:none}
+    .lg .bv{font-size:10.5px;line-height:1.4;font-feature-settings:"tnum" 1;color:var(--sub);flex:none}
+    .lg .dl{flex:none;font-size:9.6px;line-height:1.4;font-feature-settings:"tnum" 1;color:var(--ink);letter-spacing:.02em}
     .lg .wk{display:flex;margin-top:14px}
     .lg .wc{flex:1 1 0;padding:0 12px}
     .lg .wc + .wc{border-left:.6px solid var(--rule)}
     .lg .wc:first-child{padding-left:0}
-    .lg .wo{display:flex;align-items:baseline;gap:8px;margin-top:10px}
-    .lg .wo b{font-weight:300;font-size:26px;line-height:1;color:var(--ink);font-feature-settings:"tnum" 1}
+    .lg .wo{display:flex;align-items:baseline;gap:8px;margin-top:8px;padding-bottom:2px}
+    .lg .wo b{font-weight:300;font-size:26px;line-height:1.25;color:var(--ink);font-feature-settings:"tnum" 1}
     .lg .wo b.b{color:var(--acc)}
     .lg .wo i{font-style:normal;color:var(--sub)}
   </style>

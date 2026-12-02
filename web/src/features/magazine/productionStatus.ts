@@ -4,14 +4,16 @@
  * 칩 4가지(디자인 N-R20 K02): 두 사람 차례(`action` - 답하기 › · 기록하기 ›) · 준비됨(`ready`) · 모으는 중(`collecting`) · 대기 중(`waiting` + 이유 한 줄).
  * 우리 사이는 **상대 진행 여부를 드러내지 않는다**(디자인 L03): 내가 보냈으면 "함께 열려요"(`together`) - 상대가 보냈는지는 입력에도 없다.
  * 대기 이유는 발행 노트 빠짐 문장과 같은 뜻을 해요체로(디자인 문구표 K02 "대기 이유"). 재촉 · 약속 · 판정 말 0.
- * 특별 게스트 줄(R163-8 · R164-7): 2.0-C에서 켬(`SHOW_GUEST_ROW = true`). 기념일 없는 달 = 대기 "다음 기념일이 있는 달에 열려요" ·
- *   기념일 달 링크 없음 = 두 사람 차례(링크 만들기 ›) · 링크 열림 = 모으는 중(받은 글 n / 10) · 닫힘 = 두 사람 차례(고르기 ›).
+ * 특별 게스트 줄(R163-8 · R164-7 · R170-6): 2.0-C에서 켬(`SHOW_GUEST_ROW = true`). **기념일이 있는 달에만** 줄이 있다(판정 = `guestApi.monthMilestone` -
+ *   부록 달력 엔진 `relationshipMilestonesInMonth`와 같은 함수). 기념일 없는 달 = 줄 0 · 기념일 달 링크 없음 = 두 사람 차례(링크 만들기 ›) ·
+ *   링크 열림 = 모으는 중(받은 글 n / 10) · 닫힘 = 두 사람 차례(고르기 ›).
+ * 어깨너머 · 협찬 줄은 보이지 않는다(R170-6 - R166-2 "열리지 않는 코너는 줄 0"을 제작 현황에도). 디자인 K02 그림 정정은 다음 디자인 기회.
  */
 
 export type ChipKind = 'action' | 'ready' | 'collecting' | 'waiting' | 'together'
 
 export interface ProductionRow {
-  key: 'couple_interview' | 'offline_setlog' | 'special_guest' | 'date_archive' | 'sweet_words' | 'love_dna' | 'rough_guess' | 'league' | 'over_shoulder'
+  key: 'couple_interview' | 'offline_setlog' | 'special_guest' | 'date_archive' | 'sweet_words' | 'love_dna' | 'rough_guess' | 'league'
   title: string
   line: string
   chip: ChipKind
@@ -28,7 +30,7 @@ export interface ProductionInput {
   personality: { me: boolean; partner: boolean }
   /** 이번 달 대화가 오간 주 수(KST 월요일 시작). 못 셌으면 null. */
   chatWeeks: number | null
-  /** 2.0-C 특별 게스트 - 이번 달 기념일(없으면 null · 생일 0) · 이번 달 링크(없으면 null). 없으면(옛 호출) 기념일 없는 달로 본다. */
+  /** 2.0-C 특별 게스트 - 이번 달 기념일(없으면 null · 생일 0) · 이번 달 링크(없으면 null). 없으면(옛 호출) 기념일 없는 달로 본다(줄 0). */
   guest?: { milestone: { date: string; label: string } | null; invite: { open: boolean; received: number } | null }
 }
 
@@ -52,8 +54,6 @@ export const PRODUCTION_COPY = {
   openTogether: '함께 열려요',
   noPersonality: '성격 정보가 아직 없어요',
   leagueWait: '대화가 오간 주가 두 주가 되면 실려요',
-  overShoulderWait: '함께하는 커플이 더 모이면 열려요',
-  guestWait: '다음 기념일이 있는 달에 열려요',
   guestMake: '링크 만들기 ›',
   guestPick: '고르기 ›',
   guestReceived: (n: number) => `받은 글 ${n} / 10`,
@@ -76,9 +76,7 @@ export function productionRows(input: ProductionInput, opts: { showGuest?: boole
         ? { key: 'couple_interview', title: '우리 사이', line: `이번 주 질문 ${n}개`, chip: 'together', chipLabel: C.openTogether, group: 'together' }
         : { key: 'couple_interview', title: '우리 사이', line: `이번 주 질문 ${n}개 · 내 차례예요`, chip: 'action', chipLabel: C.answer, group: 'together' },
     { key: 'offline_setlog', title: '각자의 하루', line: `이번 달 ${input.setlogMonthCount}건 · 데이트 없던 날의 하루`, chip: 'action', chipLabel: C.record, group: 'together' },
-    ...((opts.showGuest ?? SHOW_GUEST_ROW)
-      ? [guestRow(input.guest)]
-      : []),
+    ...((opts.showGuest ?? SHOW_GUEST_ROW) ? guestRow(input.guest) : []),
     input.counts && input.counts.dates > 0
       ? { key: 'date_archive', title: '함께한 하루', line: `데이트 ${input.counts.dates} · 사진 ${input.counts.photos}`, chip: 'ready', chipLabel: C.ready, group: 'auto' }
       : { key: 'date_archive', title: '함께한 하루', line: C.collectingDates, chip: 'collecting', chipLabel: C.collecting, group: 'auto' },
@@ -96,19 +94,19 @@ export function productionRows(input: ProductionInput, opts: { showGuest?: boole
     both && input.chatWeeks !== null && input.chatWeeks >= LEAGUE_MIN_CHAT_WEEKS
       ? { key: 'league', title: '연애리그 · 별지', line: `대화가 오간 주 ${input.chatWeeks}주`, chip: 'ready', chipLabel: C.ready, group: 'auto' }
       : { key: 'league', title: '연애리그 · 별지', line: both ? C.leagueWait : C.noPersonality, chip: 'waiting', chipLabel: C.waiting, group: 'auto' },
-    { key: 'over_shoulder', title: '어깨너머', line: C.overShoulderWait, chip: 'waiting', chipLabel: C.waiting, group: 'auto' },
   ]
   return rows
 }
 
-function guestRow(g: ProductionInput['guest']): ProductionRow {
+/** 특별 게스트 줄 - 기념일이 있는 달에만(R170-6). 없으면 빈 목록(줄 0). */
+function guestRow(g: ProductionInput['guest']): ProductionRow[] {
   const C = PRODUCTION_COPY
+  if (!g?.milestone) return []
   const base = { key: 'special_guest' as const, title: '특별 게스트', group: 'together' as const }
   const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`
-  if (g?.invite?.open) return { ...base, line: C.guestReceived(g.invite.received), chip: 'collecting', chipLabel: C.collecting }
-  if (g?.invite) return { ...base, line: C.guestReceived(g.invite.received), chip: 'action', chipLabel: C.guestPick }
-  if (g?.milestone) return { ...base, line: `${md(g.milestone.date)} · ${g.milestone.label}`, chip: 'action', chipLabel: C.guestMake }
-  return { ...base, line: C.guestWait, chip: 'waiting', chipLabel: C.waiting }
+  if (g.invite?.open) return [{ ...base, line: C.guestReceived(g.invite.received), chip: 'collecting', chipLabel: C.collecting }]
+  if (g.invite) return [{ ...base, line: C.guestReceived(g.invite.received), chip: 'action', chipLabel: C.guestPick }]
+  return [{ ...base, line: `${md(g.milestone.date)} · ${g.milestone.label}`, chip: 'action', chipLabel: C.guestMake }]
 }
 
 /** K01 "두 사람이 채울 것 N" - 지금 내 차례인 코너 수(재촉 문구 0 · 수만). */
