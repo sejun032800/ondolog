@@ -11,6 +11,34 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
+## `2.0-P` 정리 묶음 4 - 짐작 문장 · 데이트 첫 문장 요약 · 소기사 변형별 상한 · "두 사람" (메인 세션, 2026-12-03, 위임 `phase-7/m20-p-dispatch-cleanup-bundle.md` · ROADMAP r172 R172-2 ~ R172-7) - **끝 보고 · PM 결정 대기** (미커밋)
+
+시작 확인: ROADMAP `DOC_REVISION: 2026-12-03-r172` · `a65baf0 fix(2.0-X2)` 있음 - 통과. LLM 실제 호출 0 · 재실측 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 0 · 앱 0 · 디자인 틀 0 · `measure.json` 읽기만 · 커밋 0.
+
+### 고친 것 4
+- ① 애착 짝 본문 짐작 문장 0(R172-2): 프롬프트 `supabase/functions/_shared/corners/loveDna.ts:85`("기록에 있는 결 말 · 값만" · 짐작 꼴 넷 금지 · 실측 원문이 나쁜 예) · 검사 `src/engine/corners/valueChecks.ts` `ATTACHMENT_GUESS_ENDINGS`(상수 하나 - " 수 있" · " 것입니다" · " 겁니다" · "지도 모릅니다", 앞 글자 받침 ㄹ일 때만) · `findGuessEndings` → `loveDna.ts` `contentChecksFor`(애착 본문 한 칸만). 다른 칸 · 다른 코너 검사 0. 계약 `love_dna.json` attachmentCombo.body r172.
+- ② 데이트 아카이브 첫 문장 요약(R172-3 · 동결 예외 이 문장만): `render/compose.py` `DA_LEAD_REGION_LIST_MAX` = **4** · `DA_LEAD_REGION_NAME_BASIS` 6 · `DA_LEAD_SUMMARY_HEAD` 2 · `DA_LEAD_REGION_TIE_EARLIER_FIRST` · `lead_region_order` · `lead_where` · `lead_text(…, region_order)`. 4곳 이하 = 지금 문장 그대로 · 넘으면 "연희 · 망원 등 24곳". 앞 지역 = 그달(재소환 제외) 데이트 많은 순 → 같으면 먼저 간 순 → 요약 목록 순 · ⑦로 뺀 기사도 센다(`compose_issue` → `_Builder(region_articles)`). "등 N곳" N = 지역 수 - 사실 대조 `render/local_volumes.py` `facts_check`(호의 사실 `regionCount`).
+  - **N 근거**: `measure.json`에는 `@da.lead` 항목이 없다(위임서 전제와 다름 - 43px는 X2 B 감사 `have 43`). 같은 틀 상자(`da-opener.html:39` clamp2)를 렌더 PC Chromium으로 잼 - 테마 6종 모두 43px(2줄). 나머지 숫자 최대 자리(12월 · 31번 · 999곳 · 999장 · 999개)로: 2자 이름 10곳 · 3자 7곳 · 5 · 6자 4곳 · 7자 3곳까지 2줄. 지역 칸은 자유 입력(상한 없음)이라 기준 6자 → N = 4(6자 4곳 43px · 5곳 65px). 7자 이상 이름은 보장 밖(넘치면 지금처럼 온도록 문장 잘림 기록).
+- ③ 이달의 우리 소기사 상한 변형별(R172-4): `valueChecks.ts` `THIS_MONTH_ARTICLE_BODY_CAPS`(사진 2편 120 · 3편 80 · 4편 120 · 한 단 260 - 옛 `THIS_MONTH_ARTICLE_BODY_MAX` 80을 바꿈) · `THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX`(표의 최댓값 260 = 스키마 `thisMonth.ts` body · 값 규칙) · 변형 계산 `thisMonthArticleVariant`(사진 근거가 하나라도 있으면 `photo-grid-{편수 2~4}` · 없으면 `single`) · 답을 받은 뒤 검사 `findThisMonthBodyCapViolations` → `thisMonth.ts` `contentChecksFor`(넘으면 다시 받기 · 자르기 0). 프롬프트 = 상수에서 만든 상한 표. 렌더러 `compose.py` `tm_grid_variant`(`choose_variant`가 씀) · `this_month_layout` - 같은 표 `render/tests/tm_article_caps.json`을 두 쪽 시험이 대조.
+- ④ "두 사람"(R172-5): 공통 원칙 `cornerCommon.ts:117` · `:125` 예문 · 이달의 우리 마무리 나쁜 예 `thisMonth.ts` · 발행 노트 고정 문구 `compose.py` `NOTE_AI_NOTICE`. 검사 = `valueChecks.ts` `TWO_PEOPLE_BANNED`를 `findValueViolations`에서 봄(값 규칙이 있는 7코너 모든 AI 문장 칸 · 따옴표 안 원문 밖) - 두 사람의 결 · 리그의 따로 검사는 지움(같은 상수 · 중복 0).
+
+### 시험
+- 새: `supabase/functions/_shared/corners/r172Cleanup.test.ts` 18 · `render/tests/test_r172_cleanup.py` 20(Chromium 측정 2묶음 - 첫 문장 상자 · 소기사 상자) · `render/tests/tm_article_caps.json`(표).
+- 고친 기대값: `m20x2Fixes`(① 80 → 260 스키마) · `personWords84g`("두 분" 걸림 · 공통 원칙 한 줄 · 위반 문구 "(두 사람으로)") · `contentChecks84c`(프롬프트 상한 표) · `test_c2_note`(고정 문구) · 렌더 픽스처 `fixtures.py` `love_dna_content` 설명 "두 사람".
+
+### 회귀
+- 로컬 권 27(시드 + 2.0 견본) 채운 HTML(compose + fill) HEAD(worktree) 대비: 바뀐 면 = 발행 노트 27(고정 문구) · 두 사람의 결 1면(dna-figure) 19(시험 픽스처 설명 문장)뿐 - 584면 중 46. 데이트 첫 문장(시드 모두 4곳 이하) · 이달의 우리 면 변화 0.
+- X2 B 실측 원문(합성 · 저장소 밖 `scripts/ops/out/m20x2/run/B-2025-09.json`) compose만: "9월에 … 24번이었습니다. 연희 · 망원 등 24곳을 거치며 남긴 64장의 사진과 21개의 메모를 그대로 실었습니다." · 사실 대조 0 · 지면 "두 분" 0.
+
+### 검증
+- 렌더 시험 전체 단독 **584 OK(1379초)** → jest 단독 **155 / 2720(51초)** · 루트 tsc 0 · 함수 tsc 0(`supabase/functions/tsconfig.json`) · deno check(`_shared/corners` 8 · ops `generateIssueCli.ts` · `finalMeasureCli.ts` sloppy) 0.
+- `npm run gate` 생략 - 앱(`web/`) 변경 0(gate는 web 쪽 · 앱은 엔진 코너를 가져가지 않음).
+
+### 발견 - PM 결정
+1. **소기사 상한과 긴 낱말 글**: 같은 측정에서 낱말이 긴 글만으로 된 문장("성수동에서 전시회를 관람하고 근처 카페에서 이야기를 나누었습니다." 되풀이)은 사진 3편 격자 **77자** · 한 단 2 · 3편 **253자**에서 넘친다(표 80 · 260). 실측 원문 꼴(날짜 · 시각 섞임)은 95 · 301, 짧은 낱말 85 · 267. 2 · 4편 120은 셋 모두 여유(125 ~ 150). 표는 PM 표 그대로 두고 시험은 실측 원문 꼴 · 짧은 낱말로 고정 - 넘치면 지금처럼 clamp 잘림 기록(온도록 문장 · 실패 아님).
+2. `@da.regionLine`(사진 변형 머리 줄 "연희, 망원, … · 2025년 9월")도 지역을 모두 나열한다 - B 24곳 두 줄(잘림 0). 이번 동결 예외 밖이라 그대로.
+3. 2.0-X2 C 저장본의 "두 분이 일상을 주고받은 기록"(이달의 우리)은 이번 검사 전 생성분 - 다시 만들면 다시 받기 대상.
+
 ## `2.0-X2` 실측 고침 8 + B · C 작은 재실측 준비 (메인 세션, 2026-12-02, 위임 `phase-7/m20-x2-dispatch-fixes-and-remeasure.md` · ROADMAP r171 R171-3 ~ R171-11) - **⑨-2 재실측 분석 끝 - PM 결정 대기** (미커밋)
 
 시작 확인: ROADMAP `DOC_REVISION: 2026-12-02-r171` · 실측 분석은 커밋 `58743b1`("1202 2259" - 메시지만 다름 · HANDOFF ⑨-2 들어 있음). 이 세션 LLM 실제 호출 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 0 · 앱 0 · 커밋 0.

@@ -47,24 +47,25 @@ describe('84-g ① 값 검사 - "유저" · "사용자"', () => {
   })
 
   it('AI 문장 "유저가 남긴" → 걸림', () => {
-    expect(findValueViolations({ closing: '유저가 남긴 기록이 붙어 있습니다.' }, rules)).toEqual(['closing: 금지 표현 「유저」(두 사람 · 두 분으로)'])
+    expect(findValueViolations({ closing: '유저가 남긴 기록이 붙어 있습니다.' }, rules)).toEqual(['closing: 금지 표현 「유저」(두 사람으로)'])
   })
 
   it('"사용자 이름"처럼 붙은 말도 걸림(부분 문자열)', () => {
-    expect(findValueViolations({ closing: '사용자 이름이 적힌 기록입니다.' }, rules)).toEqual(['closing: 금지 표현 「사용자」(두 사람 · 두 분으로)'])
-    expect(findValueViolations({ closing: '사용자들이 남긴 기록입니다.' }, rules)).toEqual(['closing: 금지 표현 「사용자」(두 사람 · 두 분으로)'])
+    expect(findValueViolations({ closing: '사용자 이름이 적힌 기록입니다.' }, rules)).toEqual(['closing: 금지 표현 「사용자」(두 사람으로)'])
+    expect(findValueViolations({ closing: '사용자들이 남긴 기록입니다.' }, rules)).toEqual(['closing: 금지 표현 「사용자」(두 사람으로)'])
   })
 
   it('원문 인용(따옴표) 안의 "사용자" · "유저" → 통과 · 따옴표 밖에 또 있으면 걸림', () => {
     for (const q of ['"사용자 설정 바꿨어"', '“유저 많더라”', '「사용자」', '『유저』', "'사용자'", '‘유저’']) {
       expect(findValueViolations({ closing: `${q}라는 말이 오갔습니다.` }, rules)).toEqual([])
     }
-    expect(findValueViolations({ closing: '"사용자" 이야기를 한 유저입니다.' }, rules)).toEqual(['closing: 금지 표현 「유저」(두 사람 · 두 분으로)'])
+    expect(findValueViolations({ closing: '"사용자" 이야기를 한 유저입니다.' }, rules)).toEqual(['closing: 금지 표현 「유저」(두 사람으로)'])
   })
 
-  it('"두 사람" · "두 분"은 통과', () => {
+  it('"두 사람"은 통과 · "두 분"은 걸림(R172-5 - 모든 코너) · 따옴표 안 원문은 통과', () => {
     expect(findValueViolations({ closing: '두 사람이 남긴 기록이 붙어 있습니다.' }, rules)).toEqual([])
-    expect(findValueViolations({ closing: '두 분이 남긴 기록이 붙어 있습니다.' }, rules)).toEqual([])
+    expect(findValueViolations({ closing: '두 분이 남긴 기록이 붙어 있습니다.' }, rules)).toEqual(['closing: "두 분" 대신 "두 사람"(R172-5)'])
+    expect(findValueViolations({ closing: '"두 분 다 오세요"라는 말이 오갔습니다.' }, rules)).toEqual([])
   })
 
   it('따옴표 빼기는 84-c `stripQuoted`와 같다(이 폴더 파일은 서로 가져오지 않아 사본)', () => {
@@ -83,7 +84,7 @@ describe('84-g ① 코너 응답 처리 · 골격', () => {
     expect(r.ok).toBe(false)
     if (!r.ok) {
       expect(r.reason).toBe('schema_invalid')
-      expect(r.detail).toBe('값 검사: articles[].body: 금지 표현 「유저」(두 사람 · 두 분으로)')
+      expect(r.detail).toBe('값 검사: articles[].body: 금지 표현 「유저」(두 사람으로)')
       expect(r.detail).not.toContain('카페 칸')
     }
   })
@@ -119,7 +120,7 @@ describe('84-g ① 코너 응답 처리 · 골격', () => {
     const r = await runCornerModule(thisMonthModule, { input: TM_INPUT, context: MONTHLY_CONTEXT, llmClient: ok })
     expect(r.outcome).toBe('success')
     const hint = ok.requests[1].user[ok.requests[1].user.length - 1].text
-    expect(hint).toContain('- articles[].body: 금지 표현 「유저」(두 사람 · 두 분으로)')
+    expect(hint).toContain('- articles[].body: 금지 표현 「유저」(두 사람으로)')
     const twice = scriptedLlmClient([bad, bad, bad])
     const f = await runCornerModule(thisMonthModule, { input: TM_INPUT, context: MONTHLY_CONTEXT, llmClient: twice })
     expect(f.outcome).toBe('failure')
@@ -130,7 +131,7 @@ describe('84-g ① 코너 응답 처리 · 골격', () => {
 
 describe('84-g ① 프롬프트', () => {
   it('공통 원칙에 한 줄 · 세 코너 system에 같은 블록', () => {
-    expect(COMMON_PRINCIPLES_BLOCK.text).toContain('- 두 사람을 가리킬 때는 "두 사람" 또는 "두 분"이라고 씁니다. "유저" · "사용자"는 쓰지 않습니다.')
+    expect(COMMON_PRINCIPLES_BLOCK.text).toContain('- 두 사람을 가리킬 때는 "두 사람"이라고 씁니다. "두 분", "유저", "사용자"는 쓰지 않습니다.')   // R172-5
     for (const req of [
       thisMonthModule.buildRequest(TM_INPUT, MONTHLY_CONTEXT),
       dateArchiveModule.buildRequest(DA_INPUT, MONTHLY_CONTEXT),
@@ -141,7 +142,7 @@ describe('84-g ① 프롬프트', () => {
   })
 
   it('프롬프트 지시문 자체는 그 한 줄 말고 "유저" · "사용자"를 쓰지 않는다(R134-1 - 예문 · 지시가 검사 기준과 같게)', () => {
-    const rule = '"유저" · "사용자"는 쓰지 않습니다.'
+    const rule = '"두 분", "유저", "사용자"는 쓰지 않습니다.'
     for (const req of [
       thisMonthModule.buildRequest(TM_INPUT, MONTHLY_CONTEXT),
       dateArchiveModule.buildRequest(DA_INPUT, MONTHLY_CONTEXT),

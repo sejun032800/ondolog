@@ -538,7 +538,7 @@ def batch4_scenario(theme: str = 'basic') -> dict:
 # 2.0-A1 (위임 m20-a1 ⑧) - 두 사람의 결 · 어림짐작 · 부록(+ 부속) content. 값은 모두 합성이다(엔진 계산 결과 모양 - 계약 docs/magazine-2-0/contracts/).
 # ---------------------------------------------------------------------------
 
-def love_dna_content(total: float = 65, explain: str = '이번 일치율은 두 분의 성격 검사 결과만으로 냈습니다.') -> dict:
+def love_dna_content(total: float = 65, explain: str = '이번 일치율은 두 사람의 성격 검사 결과만으로 냈습니다.') -> dict:
     axes = [('o', '개방성', 60, 55), ('c', '성실성', 70, 40), ('e', '외향성', 80, 20), ('a', '우호성', 50, 50), ('n', '감정의 진폭', 40, 45)]
     return {'schemaVersion': '1.0', 'header': {'cornerName': '우리의 연애 DNA', 'title': '두 사람의 결', 'periodLabel': '2026년 9월'},
             'payload': {

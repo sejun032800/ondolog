@@ -315,12 +315,55 @@ def split_timeline(stops: list) -> tuple:
 # 84-h에서 넣은 0인 조각 빼기 - 디자인 v1.2.4 README §11 ⑬으로 확정(88- E4 대조: 리드 둘째 문장 · `@da.records` · `@da.routeSummary` · 발행 노트 같음)
 # 숫자를 문장 · 머리에 끼우는 자리에서 0인 조각은 문장에서 뺀다. 틀(`render/issue/`)의 예시 문장은 그대로 - 렌더러가 넣는 값만 바뀐다.
 
-def lead_text(month: str, period_dates: int, regions: list, place_count: int, photos: int, memos: int) -> str:
+# R172-3(동결 예외 - `@da.lead` 이 문장 한 곳) - 지역이 `DA_LEAD_REGION_LIST_MAX`곳을 넘으면 나열 대신 결정론 요약 `수원 · 강릉 등 24곳`.
+# N = 4: 틀 `da-opener` `@da.lead` 상자(clamp2 · 2줄 43px - 2.0-X2 B 감사 `have 43`)를 렌더 PC Chromium으로 잰 값. 테마 6종 같음.
+#   가장 긴 지역 이름 기준(`DA_LEAD_REGION_NAME_BASIS` 6자 - 지역 칸은 '연남동' 등 대표 지역 · 앱 입력 상한 없음) + 나머지 숫자 최대 자리
+#   (12월 · 31번 · 999곳 · 999장 · 999개): 6자 이름 4곳 = 2줄(43px) · 5곳 = 3줄(65px). 2자 이름은 10곳 · 3자 7곳 · 5자 4곳 · 7자 3곳까지 2줄.
+#   시험 `render/tests/test_r172_cleanup.py` LeadBoxMeasured가 이 조합으로 넘침 0을 고정한다.
+# 앞에 오는 지역 = 그달(재소환 제외) 데이트가 많은 순, 같으면 먼저 간 순(`DA_LEAD_REGION_TIE_EARLIER_FIRST`), 그래도 같으면 요약 목록 순.
+# 요약의 "등 N곳" N = 그달 지역 수(호의 사실 `regionCount`와 대조 - `local_volumes.facts_check`).
+DA_LEAD_REGION_LIST_MAX = 4
+DA_LEAD_REGION_NAME_BASIS = 6
+DA_LEAD_SUMMARY_HEAD = 2
+DA_LEAD_REGION_TIE_EARLIER_FIRST = True
+
+
+def lead_region_order(regions: list, articles: list) -> list:
+    """R172-3 - 요약 앞에 놓을 지역 순서. `articles`는 데이트 아카이브 기사 전체(⑦로 뺀 기사 포함 - 그달 데이트 수를 센다)."""
+    count: dict = {}
+    first: dict = {}
+    for a in articles:
+        if not isinstance(a, dict) or a.get('recalled') is True:
+            continue
+        reg = a.get('region').strip() if isinstance(a.get('region'), str) else ''
+        if not reg:
+            continue
+        count[reg] = count.get(reg, 0) + 1
+        day = str(a.get('dateOn') or '').replace('-', '')
+        day_n = int(day) if day.isdigit() else 99999999
+        first[reg] = min(first.get(reg, day_n), day_n)
+    sign = 1 if DA_LEAD_REGION_TIE_EARLIER_FIRST else -1
+    return [r for _, r in sorted(enumerate(regions), key=lambda x: (-count.get(x[1], 0), sign * first.get(x[1], 99999999), x[0]))]
+
+
+def lead_where(regions: list, place_count: int, region_order: Optional[list] = None) -> str:
+    """`@da.lead` 둘째 문장의 장소 조각. 지역이 `DA_LEAD_REGION_LIST_MAX`곳 이하면 지금 그대로(`연남동, 성수동, 3곳`), 넘으면 `수원 · 강릉 등 24곳`(R172-3)."""
+    if place_count <= 0:
+        return ''
+    if len(regions) <= DA_LEAD_REGION_LIST_MAX:
+        return f"{''.join(r + ', ' for r in regions)}{place_count}곳"
+    head = (region_order if region_order is not None else regions)[:DA_LEAD_SUMMARY_HEAD]
+    return f"{' · '.join(head)} 등 {len(regions)}곳"
+
+
+def lead_text(month: str, period_dates: int, regions: list, place_count: int, photos: int, memos: int,
+              region_order: Optional[list] = None) -> str:
     """`@da.lead` 두 문장. 둘째 문장의 0인 조각을 뺀다:
     사진 · 메모 둘 다 있으면 `…남긴 N장의 사진과 M개의 메모를 그대로 실었습니다.` / 하나만이면 그 조각만(`…남긴 N장의 사진을 …`) /
-    둘 다 0이면 `…N곳을 거쳤습니다.` / 장소도 0이면 둘째 문장 없음. 장소가 0이면 `N곳을 거치며`를 뺀다(지역 이름도 함께 - 지역은 장소에서 온다)."""
+    둘 다 0이면 `…N곳을 거쳤습니다.` / 장소도 0이면 둘째 문장 없음. 장소가 0이면 `N곳을 거치며`를 뺀다(지역 이름도 함께 - 지역은 장소에서 온다).
+    R172-3: 지역이 `DA_LEAD_REGION_LIST_MAX`곳을 넘으면 장소 조각만 요약(`lead_where`)."""
     first = f'{month}에 두 사람이 함께 보낸 날은 {period_dates}번이었습니다.'
-    where = f"{''.join(r + ', ' for r in regions)}{place_count}곳" if place_count > 0 else ''
+    where = lead_where(regions, place_count, region_order)
     things = [t for n, t in ((photos, f'{photos}장의 사진'), (memos, f'{memos}개의 메모')) if n > 0]
     if things:
         obj = '과 '.join(things) + ('를' if things[-1].endswith('메모') else '을')
@@ -356,8 +399,11 @@ def photo_note(total: int, shown: int) -> str:
 # ---------------------------------------------------------------------------
 
 class _Builder:
-    def __init__(self, issue: dict, couple: dict, names: list, corners: list, materials: Optional[dict]) -> None:
+    def __init__(self, issue: dict, couple: dict, names: list, corners: list, materials: Optional[dict],
+                 region_articles: Optional[list] = None) -> None:
         self.issue = issue
+        # R172-3 - `@da.lead` 지역 순서를 셀 기사(⑦로 기사를 빼기 전 전체). None이면 지면의 기사
+        self.region_articles = region_articles
         self.couple = couple
         self.names = names
         self.materials = materials or {}
@@ -495,7 +541,10 @@ class _Builder:
         # @da.lead - 지면에 실제로 실린 것만 센다(R26-5): 데이트는 이번 기간 모은 양, 사진 · 메모는 이번 기간 기사 중 실린 것(재소환은 따로)
         regions = facts.regions
         # 84-h(R145-3): 0인 조각(사진 0장 · 메모 0개 · 장소 0곳)은 문장에서 뺀다 - `lead_text`
-        lead = lead_text(month, facts.period_dates, regions, facts.place_count, len(facts.photos_shown_period), facts.memos_shown_period)
+        # R172-3 - 지역이 많으면 요약(앞 지역 = 그달 데이트가 많은 순 · ⑦로 뺀 기사도 센다 - `region_articles`)
+        region_order = lead_region_order(regions, self.region_articles if self.region_articles is not None else articles)
+        lead = lead_text(month, facts.period_dates, regions, facts.place_count, len(facts.photos_shown_period), facts.memos_shown_period,
+                         region_order)
         route_headline = f'{month}에 두 사람이 그린 지도'
         self.say('ondolog', 'fixedFrame', '@da.lead', lead)
         self.say('ondolog', 'fixedFrame', '@da.routeHeadline', route_headline)
@@ -811,9 +860,12 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
                   _date_drop: tuple = ()) -> Composition:
     """호 하나를 지면 목록으로 짠다. `corners`는 `corners` 행(corner_type · status · content · skip_reason · last_error).
     `_date_drop`은 R171-4 ⑦이 한 번 더 부를 때만(36쪽을 넘어 뺀 데이트 기사 dateId) - 호출부가 넘기지 않는다."""
+    region_articles = None
     if _date_drop:
+        region_articles = [a for c in corners if c.get('corner_type') == 'date_archive' and isinstance(c.get('content'), dict)
+                           for a in as_list(as_dict(c['content'].get('payload')).get('articles'))]
         corners = _without_dates(corners, _date_drop)
-    b = _Builder(issue, couple, names, corners, materials)
+    b = _Builder(issue, couple, names, corners, materials, region_articles)
     if not b.ready:
         raise ComposeError('ready 코너가 없어 지면을 만들지 않는다')
 
@@ -1173,7 +1225,8 @@ def legacy_not_used_lines(facts: IssueFacts) -> list:
 # 84-c2(ROADMAP R134-5 ②) - 발행 노트 끝 AI 안내 한 줄(합니다체). **이 상수 한 곳에서만** 받는다 - 법무 검토(M4-7)에서 문장이 바뀌면 여기만 고친다.
 # 자리 · 크기는 디자인 v1.2.3 #19(`note.html` 슬롯 `@note.aiNotice`)가 정했다 - 렌더러가 줄을 끼우던 84-c2 임시 처리는 없앴다(D7).
 # 틀 문구처럼 '온도록이 쓴 문장' 수에는 넣지 않는다(결정 기록).
-NOTE_AI_NOTICE = '온도록이 쓴 문장은 두 분의 기록을 바탕으로 AI가 만들었습니다. 두 분이 남긴 말과 사진은 고치지 않았습니다.'
+# R172-5(작은 동결 예외) - 잡지 전체 호칭 "두 사람"(틀 `note.html`의 견본 글은 렌더러가 이 문장으로 바꿔 넣는다 - 틀 변경 0).
+NOTE_AI_NOTICE = '온도록이 쓴 문장은 두 사람의 기록을 바탕으로 AI가 만들었습니다. 두 사람이 남긴 말과 사진은 고치지 않았습니다.'
 
 def reduction_note_line(reductions) -> list:
     """R164-4 - "쪽 수에 맞추어 줄인 것 — 다음 달 · 엽서 · 각자의 하루 1면 · 우리 사이 1면". 실제로 줄인 것만 · R158-5 순서대로 · 없으면 줄 0."""
@@ -1270,13 +1323,27 @@ def _note_values(b: _Builder, pages: list) -> dict:
 # 변형 고르기 (README §3)
 # ---------------------------------------------------------------------------
 
+def tm_grid_variant(n_articles: int) -> str:
+    """이달의 우리 `tm-articles` 격자 칸 수 - 편수를 2~4로(README §3). 틀 CSS가 사진 근거 유무로 격자 / 한 단을 고른다."""
+    return f'grid-{min(max(n_articles, 2), 4)}'
+
+
+def this_month_layout(articles: list) -> str:
+    """R172-4 - 이달의 우리 소기사 지면 모양 = 본문 상한표의 열쇠. 엔진 `valueChecks.ts` `thisMonthArticleVariant`와 같은 규칙:
+    사진 근거(`this_month_photo` - evidence `type: 'photo'`)가 있는 소기사가 하나라도 있으면 `photo-` + 격자 칸(`tm_grid_variant`),
+    하나도 없으면 `single`(틀 CSS `:not(:has(.art-ph))` 한 단). 두 쪽 시험이 `tests/tm_article_caps.json` 표와 대조한다."""
+    arts = [as_dict(a) for a in as_list(articles)]
+    if not any(this_month_photo(as_list(a.get('evidence'))) for a in arts):
+        return 'single'
+    return 'photo-' + tm_grid_variant(len(arts))
+
+
 def choose_variant(page: PageSpec, names: frozenset, scope: Any) -> Optional[str]:
     """`data-variant` 형제 중 하나를 고른다 - AI가 아니라 개수가 정한다(README §3, CORNER_LAYOUT §3-1·§3-4)."""
     if names == frozenset({'photos-0', 'photos-1', 'photos-2', 'photos-3'}):
         return f"photos-{min(len(as_list(as_dict(scope).get('photos'))), PHOTOS_PER_STOP)}"
     if names == frozenset({'grid-2', 'grid-3', 'grid-4'}):
-        n = len(as_list(as_dict(as_dict(page.corner).get('payload')).get('articles')))
-        return f'grid-{min(max(n, 2), 4)}'
+        return tm_grid_variant(len(as_list(as_dict(as_dict(page.corner).get('payload')).get('articles'))))
     if names == frozenset({'hero-photo', 'hero-none'}):   # v1.2.3 da-article (D1) - 그 기사(`bind.i`)에 사진이 하나라도 있으면 hero-photo
         i = as_dict(page.bind).get('i')
         arts = as_list(as_dict(as_dict(page.corner).get('payload')).get('articles'))

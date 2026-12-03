@@ -160,8 +160,10 @@
         "말투(84-c)",
         "숫자·시각 대조(84-c)",
         "요일(84-c)",
-        "금지어"
-      ]
+        "금지어",
+        "짐작 꼴 끝맺음(R172-2)"
+      ],
+      "r172": "R172-2 - 기록에 있는 결 말(attachmentWords) · 값만. 유형에서 행동을 짐작하는 문장 0 - 이 칸에 한해 \"~ㄹ 수 있습니다\" · \"~ㄹ 때가 있을 겁니다\" · \"~ㄹ 것입니다/겁니다\" · \"~ㄹ지도 모릅니다\"면 다시 받기(src/engine/corners/valueChecks.ts ATTACHMENT_GUESS_ENDINGS · findGuessEndings). \"두 분\" → \"두 사람\"은 모든 코너 값 검사(TWO_PEOPLE_BANNED · R172-5)"
     },
     {
       "path": "payload.strengths[]",

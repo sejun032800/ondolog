@@ -27,7 +27,7 @@ from compose import NOTE_AI_NOTICE, PageSpec, compose_issue  # noqa: E402
 
 NAMES = [fx.A, fx.B]
 TEMPLATES = r.load_templates()
-NOTICE = '온도록이 쓴 문장은 두 분의 기록을 바탕으로 AI가 만들었습니다. 두 분이 남긴 말과 사진은 고치지 않았습니다.'
+NOTICE = '온도록이 쓴 문장은 두 사람의 기록을 바탕으로 AI가 만들었습니다. 두 사람이 남긴 말과 사진은 고치지 않았습니다.'   # R172-5
 LAYOUT_KINDS = ('safe', 'overlap', 'text-overlap', 'overflow', 'overset', 'clipped')
 
 

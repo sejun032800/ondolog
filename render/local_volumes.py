@@ -180,6 +180,12 @@ def facts_check(comp: Any, html_by_page: list) -> list:
         ordinal = ['One', 'Two', 'Three', 'Four', 'Five'][fi]
         if f'Article {ordinal}' not in texts[i].get_text(' ', strip=True):
             bad.append(f'오프너 Article {ordinal}가 없다')
+        # R172-3 - 첫 문장 지역 요약 "수원 · 강릉 등 24곳"의 숫자 = 호의 사실 지역 수(regionCount)
+        lead_el = texts[i].find(attrs={'data-slot': '@da.lead'})
+        m = re.search(r'등 (\d+)곳', lead_el.get_text(strip=True) if lead_el is not None else '')
+        want_regions = as_dict(as_dict(comp.report).get('facts')).get('regionCount')
+        if m and int(m.group(1)) != want_regions:
+            bad.append(f'데이트 아카이브 오프너: 첫 문장 지역 요약 {m.group(1)}곳 != 지역 수 {want_regions}')
     return bad
 
 

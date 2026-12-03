@@ -40,12 +40,16 @@ export const FORBIDDEN_VALUE_EXPRESSIONS: readonly string[] = [
 ]
 
 /**
- * 84-g(ROADMAP r143 R143-3 ①) 지면에서 두 사람을 가리키는 낱말 - "두 사람" · "두 분"으로 쓴다(프롬프트 공통 원칙과 같은 기준, R134-1).
+ * 84-g(ROADMAP r143 R143-3 ①) 지면에서 두 사람을 가리키는 낱말 - "두 사람"으로 쓴다(프롬프트 공통 원칙과 같은 기준, R134-1 · R172-5).
  * 부분 문자열로 찾는다("사용자 이름"처럼 붙은 말도 걸림). **따옴표 안 원문 인용은 검사 밖**(84-c `stripQuoted`와 같은 규칙) -
  * 원문 칸(메시지 · 메모)은 애초에 값 규칙의 대상 칸이 아니다. 어기면 위와 같이 재요청 1회 → 빠짐.
  * 위 정책어 목록은 84-a 그대로(따옴표 제외를 새로 더하지 않음).
+ * R172-5: "두 분"(`TWO_PEOPLE_BANNED`)도 이 목록과 같은 자리에서 본다 - 값 규칙이 있는 **모든 코너**의 AI 문장 칸.
  */
 export const FORBIDDEN_PERSON_EXPRESSIONS: readonly string[] = ['유저', '사용자']
+
+/** R171-5 · R172-5 - 잡지 전체 호칭: 두 사람을 함께 부를 때 "두 분"은 쓰지 않고 "두 사람"으로(지면은 두 사람을 3인칭으로 쓰는 글). 상수 하나 - 모든 코너가 이 값을 쓴다. */
+export const TWO_PEOPLE_BANNED = '두 분'
 
 /**
  * 따옴표 안의 글(원문 인용)을 지운다 - `contentChecks.ts` `stripQuoted`와 **같은 따옴표 여섯 쌍**(시험
@@ -97,8 +101,9 @@ export function findValueViolations(llmOutput: unknown, rules: readonly ValueRul
       }
       const unquoted = withoutQuoted(value)
       for (const word of FORBIDDEN_PERSON_EXPRESSIONS) {
-        if (unquoted.includes(word)) violations.push(`${rule.path}: 금지 표현 「${word}」(두 사람 · 두 분으로)`)
+        if (unquoted.includes(word)) violations.push(`${rule.path}: 금지 표현 「${word}」(두 사람으로)`)
       }
+      if (unquoted.includes(TWO_PEOPLE_BANNED)) violations.push(`${rule.path}: "${TWO_PEOPLE_BANNED}" 대신 "두 사람"(R172-5)`)
     }
   }
   return violations
@@ -134,18 +139,61 @@ export const SWEET_WORDS_VALUE_RULES: readonly ValueRule[] = [{ path: 'main[].co
  * - lead 126: 본문 폭 132~140mm = 한 줄 38~42자(CORNER_LAYOUT §0 47줄) × 리드 3줄(CORNER_LAYOUT 161줄 리드 3줄 · 폭 140mm)
  * - closing 42: "마무리 한 줄"(`m1QualityRun.ts` review 표기) = 한 줄 42자(CORNER_LAYOUT 47줄)
  * - signals[].value 20: 숫자 칸 라벨은 렌더가 호의 사실로 다시 만든다(`compose.py:654-667`) - 제목과 같은 20
- * - body 80(`THIS_MONTH_ARTICLE_BODY_MAX` · ROADMAP r171 R171-3): 렌더 PC Chromium에서 틀 `tm-articles` 본문 상자(clamp4 · 11.5px)에 들어가는
- *   최대 글자 수 - 가장 좁은 변형(사진 있는 3편 격자 · 칸 폭 약 205px)이 80자. 다른 변형: 사진 있는 2 · 4편 130 · 사진 없는 한 단(clamp6) 274 ~ 307.
- *   (`measure.json`에 이 칸 표가 없어 실측 원문 4편을 견본 글로 같은 틀에 넣어 쟀다 - 2.0-X2 보고.) 스키마 · 프롬프트 · 이 규칙이 같은 상수를 쓴다.
+ * - body - 변형별 상한표 `THIS_MONTH_ARTICLE_BODY_CAPS`(R172-4 · 아래). 이 값 규칙 · 스키마는 변형을 모르므로 표의 최댓값(260)이고,
+ *   변형별 상한은 답을 받은 뒤 `findThisMonthBodyCapViolations`가 편수 · 사진 근거로 변형을 계산해 본다.
  */
-export const THIS_MONTH_ARTICLE_BODY_MAX = 80
+
+/**
+ * R172-4(R171-3 예외 범위 안) - 이달의 우리 소기사 본문 상한을 **변형별로**. 변형은 틀 `tm-articles`가 고르는 모양과 같다:
+ * - 사진 근거가 있는 소기사가 하나라도 있으면 **격자** - 칸 수 = 편수(렌더러 `compose.py` `choose_variant` grid-2/3/4)
+ * - 사진 근거가 하나도 없으면 **한 단**(편수와 무관 - 틀 CSS `:not(:has(.art-ph))`)
+ * 근거(2.0-X2 렌더 PC Chromium 실측 · 틀 본문 상자): 사진 3편 격자 clamp4 11.5px 칸 약 205px = 80자 · 사진 2 · 4편 130 · 한 단 clamp6 274 ~ 307
+ * → PM 표(실측보다 여유): 80 · 120 · 260. 사진 3편 격자 80자 수용은 `render/tests/test_r172_cleanup.py` Chromium 시험이 고정한다.
+ * 렌더러와 같은 표 - `render/tests/tm_article_caps.json`(두 쪽 시험이 이 파일과 대조).
+ */
+export type ThisMonthArticleVariant = 'photo-grid-2' | 'photo-grid-3' | 'photo-grid-4' | 'single'
+export const THIS_MONTH_ARTICLE_BODY_CAPS: Readonly<Record<ThisMonthArticleVariant, number>> = {
+  'photo-grid-2': 120,
+  'photo-grid-3': 80,
+  'photo-grid-4': 120,
+  single: 260,
+}
+/** 스키마 · 값 규칙의 상한 = 표의 최댓값(스키마는 변형을 모른다). */
+export const THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX = Math.max(...Object.values(THIS_MONTH_ARTICLE_BODY_CAPS))
+
+/** 변형 이름 - 렌더러 `compose.py` `this_month_layout`과 같은 규칙(격자 칸 = 편수를 2~4로 · 사진 근거 = evidence `type: 'photo'`). */
+export function thisMonthArticleVariant(articles: readonly { readonly evidence: readonly { readonly type: string }[] }[]): ThisMonthArticleVariant {
+  if (!articles.some((a) => a.evidence.some((e) => e.type === 'photo'))) return 'single'
+  return `photo-grid-${Math.min(Math.max(articles.length, 2), 4)}` as ThisMonthArticleVariant
+}
+
+const THIS_MONTH_VARIANT_KO: Readonly<Record<ThisMonthArticleVariant, string>> = {
+  'photo-grid-2': '사진 2편 격자',
+  'photo-grid-3': '사진 3편 격자',
+  'photo-grid-4': '사진 4편 격자',
+  single: '사진 없는 한 단',
+}
+
+/** 답을 받은 뒤 검사 - 답의 편수 · 사진 근거로 변형을 계산해 그 상한을 넘는 본문을 찾는다(넘으면 다시 받기 · 자르기 0). */
+export function findThisMonthBodyCapViolations(
+  articles: readonly { readonly body: string; readonly evidence: readonly { readonly type: string }[] }[],
+): string[] {
+  const variant = thisMonthArticleVariant(articles)
+  const cap = THIS_MONTH_ARTICLE_BODY_CAPS[variant]
+  const out: string[] = []
+  articles.forEach((a, i) => {
+    const n = codePointCount(a.body)
+    if (n > cap) out.push(`articles[${i}].body: 길이 ${n} > 상한 ${cap}(${THIS_MONTH_VARIANT_KO[variant]} · R172-4)`)
+  })
+  return out
+}
 
 export const THIS_MONTH_VALUE_RULES: readonly ValueRule[] = [
   { path: 'theme.headline', maxLength: 16 },
   { path: 'theme.lead', maxLength: 126 },
   { path: 'theme.signals[].value', maxLength: 20 },
   { path: 'articles[].title', maxLength: 20 },
-  { path: 'articles[].body', maxLength: THIS_MONTH_ARTICLE_BODY_MAX },
+  { path: 'articles[].body', maxLength: THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX },
   { path: 'closing', maxLength: 42 },
 ]
 
@@ -184,10 +232,41 @@ export const LOVE_DNA_EFFECT_WORDS: readonly string[] = [
   '보완', '균형을', '조화', '시너지', '도움이 됩', '덕분', '잘 맞', '함께 가집니다', '함께 넓', '함께 만듭니다',
 ]
 
-/** R171-10 · R171-5 - 지면 호칭 · 묶음 말. 이름 뒤 "님"은 붙여 쓴다(어림짐작 틀 `rough-guess.html:40` "{이름}님" - 3코너 지면은 호칭 없이 이름만).
- *  "두 분"은 쓰지 않고 "두 사람"으로(R171-5). */
+/** R171-10 - 지면 호칭. 이름 뒤 "님"은 붙여 쓴다(어림짐작 틀 `rough-guess.html:40` "{이름}님" - 3코너 지면은 호칭 없이 이름만).
+ *  "두 분" → "두 사람"은 위 `TWO_PEOPLE_BANNED`(R172-5 - 모든 코너 값 검사). */
 export const SPACED_HONORIFIC = /[가-힣A-Za-z0-9]\s+님(?![가-힣])/
-export const TWO_PEOPLE_BANNED = '두 분'
+
+/**
+ * R172-2(R171-5 · R158-8) - 두 사람의 결 **애착 짝 본문**에 한해 짐작 꼴 끝맺음을 찾는다. 짝 본문은 기록에 있는 결 말 · 값만 쓰고,
+ * 유형에서 행동을 짐작하는 문장은 0이다. 꼴은 "~ㄹ" 받침 글자 바로 뒤에 오는 아래 말(부분 문자열):
+ *   "~ㄹ 수 있습니다"(` 수 있`) · "~ㄹ 때가 있을 겁니다"("있을" + ` 겁니다`) · "~ㄹ 것입니다 / 겁니다" · "~ㄹ지도 모릅니다"
+ * 2.0-X2 실측 원문: "일상에서는 다가서는 때와 물러서는 때가 오갈 수 있습니다". 다른 코너 · 다른 칸은 보지 않는다. 따옴표 안 원문 인용은 검사 밖.
+ */
+export const ATTACHMENT_GUESS_ENDINGS: readonly string[] = [' 수 있', ' 것입니다', ' 겁니다', '지도 모릅니다']
+
+/** 한글 음절의 받침이 ㄹ인가(유니코드 음절 = 0xAC00 + (초성 × 21 + 중성) × 28 + 종성 · ㄹ 종성 = 8). */
+function hasRieulFinal(ch: string | undefined): boolean {
+  if (ch === undefined) return false
+  const code = ch.codePointAt(0) ?? 0
+  return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 === 8
+}
+
+/** 짐작 꼴 끝맺음 목록(찾은 꼴 그대로 · 문장 0). 빈 배열이면 통과. */
+export function findGuessEndings(text: string): string[] {
+  const t = withoutQuoted(text)
+  const found: string[] = []
+  for (const ending of ATTACHMENT_GUESS_ENDINGS) {
+    let at = t.indexOf(ending)
+    while (at !== -1) {
+      if (hasRieulFinal(Array.from(t.slice(0, at)).pop())) {
+        found.push(`~ㄹ${ending}`)
+        break
+      }
+      at = t.indexOf(ending, at + 1)
+    }
+  }
+  return found
+}
 
 /** 칸 값들에서 코너별 판정 낱말을 찾는다 - "칸: 금지 표현" 꼴(문장 0). 따옴표 안 원문 인용은 검사 밖. */
 export function findJudgementWords(llmOutput: unknown, paths: readonly string[], words: readonly string[]): string[] {

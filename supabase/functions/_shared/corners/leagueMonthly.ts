@@ -38,7 +38,7 @@ import {
   type LeagueMonthlyStored,
 } from '../../../../src/types/corners/storedContent.ts'
 import { COMMON_PRINCIPLES_BLOCK, inChronologicalOrder, jsonLine, messageLine, type ChatMessageRecord } from './cornerCommon.ts'
-import { SPACED_HONORIFIC, TWO_PEOPLE_BANNED, findJudgementWords, type ValueRule } from '../../../../src/engine/corners/valueChecks.ts'
+import { SPACED_HONORIFIC, findJudgementWords, type ValueRule } from '../../../../src/engine/corners/valueChecks.ts'
 import { createNumberFacts, kstParts, runContentChecks, type ContentTarget, type NumberFacts } from '../../../../src/engine/corners/contentChecks.ts'
 
 /** 인용 후보 한 줄의 길이 상한(코드 포인트). 넘는 줄은 후보에서 뺀다(자르지 않음 - R29-3). v0 · 메인 세션 안(지면 해설 상자 높이 · measure.json v2 `excerptLines`). */
@@ -227,9 +227,8 @@ function contentChecksFor(input: LeagueInput): (llm: LeagueLlmOutput) => string[
     })
     out.push(...runContentChecks(targets))
     out.push(...findJudgementWords(llm, ['changes[].explanation'], [...LEAGUE_ATTITUDE_WORDS, ...LEAGUE_DISPLAY_BANNED_WORDS]))
-    // R171-10 · R171-5 - 호칭 "○○님"(붙여 씀) · "두 사람"
+    // R171-10 - 호칭 "○○님"(붙여 씀). "두 분" → "두 사람"은 값 검사(`findValueViolations` · R172-5 - 모든 코너)가 본다
     llm.changes.forEach((x, i) => {
-      if (x.explanation.includes(TWO_PEOPLE_BANNED)) out.push(`changes[${i}].explanation: "두 분" 대신 "두 사람"(R171-5)`)
       if (SPACED_HONORIFIC.test(x.explanation)) out.push(`changes[${i}].explanation: 호칭은 이름에 붙여 "○○님"(R171-10)`)
     })
     return out

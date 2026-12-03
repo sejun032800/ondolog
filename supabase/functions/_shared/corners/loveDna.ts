@@ -8,7 +8,8 @@
  * (일치율 60 이하일 때만) 실행 팁. 숫자는 쓰지 않거나, 쓰면 입력의 숫자와 같아야 한다(숫자 대조).
  *
  * ── 검사 (지금 3코너와 같은 것 + 코너 규칙) ──────────────────────────────
- * - 길이 · 금지어(`LOVE_DNA_VALUE_RULES` · 정책어 · "유저/사용자") — 84-a/84-g 그대로.
+ * - 길이 · 금지어(`LOVE_DNA_VALUE_RULES` · 정책어 · "유저/사용자" · "두 분" R172-5) — 84-a/84-g 그대로.
+ * - 애착 짝 본문의 짐작 꼴 끝맺음(`findGuessEndings` · R172-2).
  * - 칸별 말투 · 숫자 대조 · 요일(84-c `runContentChecks`): 설명 · 해설 본문 · 강점 · 보완 = 글 칸(합니다체) · 해설 제목 = 라벨 칸 ·
  *   실행 팁 = 질문 칸(해요체 - 계약 tone 해요체).
  * - 판정 낱말(`LOVE_DNA_JUDGEMENT_WORDS` - "부족" · "안 맞음" 등)과, 일치율 60 초과인데 실행 팁을 쓴 경우.
@@ -38,7 +39,7 @@ import {
   LOVE_DNA_JUDGEMENT_WORDS,
   LOVE_DNA_VALUE_RULES,
   SPACED_HONORIFIC,
-  TWO_PEOPLE_BANNED,
+  findGuessEndings,
   findJudgementWords,
 } from '../../../../src/engine/corners/valueChecks.ts'
 import { createNumberFacts, runContentChecks, type ContentTarget, type NumberFacts } from '../../../../src/engine/corners/contentChecks.ts'
@@ -81,7 +82,7 @@ const CORNER_INSTRUCTION_BLOCK: PromptBlock = {
     '',
     '쓰는 것',
     '- explain(글 칸, 120자 이내): 일치율이 어떻게 나왔는지 한두 문장. 입력의 coeffNote를 따른다. 모든 문장을 합니다체로 끝낸다.',
-    '- attachmentCombo.body(글 칸, 120자 이내): 두 사람을 한 단위로 보고, 그 조합이 일상에서 어떻게 드러날 수 있는지 담백하게. 합니다체. 한 사람을 따로 떼어 "○○님의 결은 …" 꼴로 규정하지 않는다. 이름을 쓰지 않는다. 입력의 attachmentWords에 있는 말만 쓰고, 입력에 없는 말이 무엇인지는 쓰지 않는다("…은 이번 기록에 없습니다" 같은 문장 0). 표제(이름 붙이는 말)는 쓰지 않는다 - 지면이 정해 둔 짝 이름을 쓴다.',
+    '- attachmentCombo.body(글 칸, 120자 이내): 두 사람을 한 단위로 보고, 기록에 있는 결 말(입력의 attachmentWords)과 값만 담백하게 쓴다. 합니다체. 그 조합이 일상에서 어떻게 드러날지 짐작하는 문장은 쓰지 않는다 - "~ㄹ 수 있습니다", "~ㄹ 때가 있을 겁니다", "~ㄹ 것입니다", "~ㄹ지도 모릅니다"로 끝내지 않는다. 나쁜 예: "일상에서는 다가서는 때와 물러서는 때가 오갈 수 있습니다." 한 사람을 따로 떼어 "○○님의 결은 …" 꼴로 규정하지 않는다. 이름을 쓰지 않는다. 입력의 attachmentWords에 있는 말만 쓰고, 입력에 없는 말이 무엇인지는 쓰지 않는다("…은 이번 기록에 없습니다" 같은 문장 0). 표제(이름 붙이는 말)는 쓰지 않는다 - 지면이 정해 둔 짝 이름을 쓴다.',
     '- strengths(글 칸, 2~4개, 각 40자 이내): 두 사람이 가까운 축 - 축 이름과 두 사람의 값만. 합니다체. 예: "개방성은 세준님 62, 서영님 74입니다."',
     '- complements(글 칸, 2~4개, 각 40자 이내): 두 사람이 다른 축 - 축 이름, 누가 어느 쪽으로 기울었는지, 두 사람의 값만. 합니다체. 예: "외향성은 세준님 78, 서영님 24로 세준님 쪽이 높습니다."',
     '  strengths · complements · attachmentCombo.body에는 그 차이나 닮음이 관계에 주는 효과, 이득, 의미를 쓰지 않는다. 나쁜 예: "어우러집니다", "서로 다른 결을 더해 줍니다", "폭을 넓힙니다", "나눠 가집니다", "서로를 채웁니다". "부족", "안 맞음", "맞지 않음", "문제" 같은 말도 쓰지 않는다.',
@@ -189,12 +190,14 @@ function contentChecksFor(input: LoveDnaInput): (llm: LoveDnaLlmOutput) => strin
       ...llm.complements.map((s, i): [string, string] => [`complements[${i}]`, s]),
       ...llm.tryTogether.map((s, i): [string, string] => [`tryTogether[${i}]`, s]),
     ]
+    // "두 분" → "두 사람"은 값 검사(`findValueViolations` · R172-5 - 모든 코너)가 본다
     for (const [field, text] of texts) {
-      if (text.includes(TWO_PEOPLE_BANNED)) out.push(`${field}: "두 분" 대신 "두 사람"(R171-5)`)
       if (SPACED_HONORIFIC.test(text)) out.push(`${field}: 호칭은 이름에 붙여 "○○님"(R171-10)`)
     }
     // R171-7 - 애착 본문은 두 사람 단위: 이름 0 · 없는 값 문장 0
     const body = llm.attachmentCombo.body
+    // R172-2 - 애착 짝 본문에 한해 짐작 꼴 끝맺음 0(다른 칸 · 다른 코너는 보지 않는다)
+    for (const g of findGuessEndings(body)) out.push(`attachmentCombo.body: 짐작 꼴 「${g}」 - 기록에 있는 결 말 · 값만(R172-2)`)
     if (input.facts.partners.some((p) => body.includes(p.name))) out.push('attachmentCombo.body: 한 사람을 따로 규정하지 않는다 - 이름 0(R171-7)')
     if (/기록에 없|부르는 말은|말이 없습니다/.test(body)) out.push('attachmentCombo.body: 없는 값을 문장으로 쓰지 않는다(R171-7)')
     if (!input.facts.actionTipsAllowed && llm.tryTogether.length > 0) out.push('tryTogether: 일치율이 60을 넘으면 비워야 한다')

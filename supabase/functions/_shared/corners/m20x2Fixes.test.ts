@@ -8,7 +8,7 @@ import { thisMonthLlmSchema, thisMonthModule, type ThisMonthInput } from './this
 import { loveDnaModule, type LoveDnaFactsInput } from './loveDna.ts'
 import { leagueModule, type LeagueInput } from './leagueMonthly.ts'
 import { CHAT_MESSAGES, DATE_THIS_1, DATE_THIS_2, MONTHLY_CONTEXT, PHOTOS, scriptedLlmClient } from '../testFixtures/cornerFixtures.ts'
-import { LOVE_DNA_EFFECT_WORDS, SPACED_HONORIFIC, THIS_MONTH_ARTICLE_BODY_MAX, THIS_MONTH_VALUE_RULES } from '../../../../src/engine/corners/valueChecks.ts'
+import { LOVE_DNA_EFFECT_WORDS, SPACED_HONORIFIC, THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX, THIS_MONTH_VALUE_RULES } from '../../../../src/engine/corners/valueChecks.ts'
 import type { ChatMessageRecord } from './cornerCommon.ts'
 import { LEAGUE_V0, computeLeagueSeason } from '../../../../src/engine/leagueSeason'
 import type { NormData } from '../../../../src/engine/normPercentile'
@@ -39,23 +39,23 @@ function tm(body0: string) {
 }
 const body = (n: number) => ('연남동 골목에서 오래 걸었습니다. ').repeat(20).slice(0, n - 5) + '있습니다.'
 
-describe('① 이달의 우리 소기사 본문 상한 - 스키마 · 프롬프트 · 값 검사가 같은 상수', () => {
-  it('상수 80 · 세 곳이 같은 값', () => {
-    expect(THIS_MONTH_ARTICLE_BODY_MAX).toBe(80)
-    expect(THIS_MONTH_VALUE_RULES.find((r) => r.path === 'articles[].body')?.maxLength).toBe(THIS_MONTH_ARTICLE_BODY_MAX)
-    const sys = thisMonthModule.buildRequest(TM_INPUT, MONTHLY_CONTEXT).system.map((b) => b.text).join('\n')
-    expect(sys).toContain(`공백과 부호를 포함해 ${THIS_MONTH_ARTICLE_BODY_MAX}자 이내`)
-    expect(thisMonthLlmSchema.safeParse(tm(body(80))).success).toBe(true)
-    expect(thisMonthLlmSchema.safeParse(tm(body(81))).success).toBe(false)
+// R172-4 - 상수 80 하나가 변형별 상한표로 바뀌었다(`THIS_MONTH_ARTICLE_BODY_CAPS` · 변형별 시험은 `r172Cleanup.test.ts`).
+// 이 견본(`tm`)은 사진 근거가 없어 한 단(260) - 스키마 · 값 규칙은 표의 최댓값.
+describe('① 이달의 우리 소기사 본문 상한 - 스키마 · 값 규칙 = 상한표의 최댓값(R172-4)', () => {
+  it('스키마 · 값 규칙이 같은 값(260)', () => {
+    expect(THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX).toBe(260)
+    expect(THIS_MONTH_VALUE_RULES.find((r) => r.path === 'articles[].body')?.maxLength).toBe(THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX)
+    expect(thisMonthLlmSchema.safeParse(tm(body(260))).success).toBe(true)
+    expect(thisMonthLlmSchema.safeParse(tm(body(261))).success).toBe(false)
   })
 
   it('상한 이하 통과 · 넘으면 다시 받기(1회) - 원문 자르기 0', async () => {
-    expect([...body(80)].length).toBe(80)
-    expect(processCornerResponse(thisMonthModule, JSON.stringify(tm(body(80))), TM_INPUT, MONTHLY_CONTEXT).ok).toBe(true)
-    const over = processCornerResponse(thisMonthModule, JSON.stringify(tm(body(81))), TM_INPUT, MONTHLY_CONTEXT)
+    expect([...body(260)].length).toBe(260)
+    expect(processCornerResponse(thisMonthModule, JSON.stringify(tm(body(260))), TM_INPUT, MONTHLY_CONTEXT).ok).toBe(true)
+    const over = processCornerResponse(thisMonthModule, JSON.stringify(tm(body(261))), TM_INPUT, MONTHLY_CONTEXT)
     expect(over.ok).toBe(false)
     if (!over.ok) expect(over.reason).toBe('schema_invalid')
-    const client = scriptedLlmClient([JSON.stringify(tm(body(120))), JSON.stringify(tm(body(70)))])
+    const client = scriptedLlmClient([JSON.stringify(tm(body(300))), JSON.stringify(tm(body(70)))])
     const r = await runCornerModule(thisMonthModule, { input: TM_INPUT, context: MONTHLY_CONTEXT, llmClient: client })
     expect(client.requests.length).toBe(2)
     expect(r.outcome).toBe('success')
