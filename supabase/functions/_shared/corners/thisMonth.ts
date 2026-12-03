@@ -54,7 +54,7 @@ import {
   type DateRecord,
   type PhotoRecord,
 } from './cornerCommon.ts'
-import { THIS_MONTH_VALUE_RULES } from '../../../../src/engine/corners/valueChecks.ts'
+import { THIS_MONTH_ARTICLE_BODY_MAX, THIS_MONTH_VALUE_RULES } from '../../../../src/engine/corners/valueChecks.ts'
 import { kstWeekdayOf, runContentChecks, type ContentTarget } from '../../../../src/engine/corners/contentChecks.ts'
 import { factsOf, recordDates, target } from './contentTargets.ts'
 
@@ -102,7 +102,8 @@ export const thisMonthLlmSchema = z.discriminatedUnion('kind', [
         z.object({
           /** 20자 이내(§9-7-2, 코드포인트). */
           title: stringMaxCodePoints(20),
-          body: z.string().min(1),
+          /** R171-3 - 틀 본문 상자(clamp4)에 들어가는 글자 수(`THIS_MONTH_ARTICLE_BODY_MAX` · 코드포인트). 넘으면 다시 받기 - 자르지 않는다. */
+          body: stringMaxCodePoints(THIS_MONTH_ARTICLE_BODY_MAX),
           evidence: z.array(EvidenceRefSchema).min(1),
         }),
       )
@@ -260,7 +261,7 @@ const CORNER_INSTRUCTION_BLOCK: PromptBlock = {
     '- theme.lead(글 칸): 왜 이 테마가 뽑혔는지 입력의 사실로 담백하게. 평가·감상 없이. 모든 문장을 합니다체(~습니다, ~입니다)로 끝낸다.',
     '- theme.signals(라벨 칸): 테마를 뽑은 신호. kind는 place·keyword·activity 중 하나. value는 근거 레코드에서 실제로 확인되는 장소·말·활동이다(place는 데이트의 장소명, keyword는 메시지에 나온 말). evidence에는 그 value를 직접 보여주는 레코드만 단다.',
     '  지면의 숫자 칸은 기록에서 셀 수 있는 신호에만 붙는다. 셀 수 있는 신호는 place 하나다 - value를 데이트의 지역(region) 이름이나 구간의 장소명(placeName) 그대로 쓴 것. 셀 수 없는 신호(keyword·activity, 입력에 없는 지역·장소)는 지면에서 숨겨진다. 그래서 신호는 셀 수 있는 place를 먼저 고른다.',
-    '- articles: 테마를 여러 각도로 쪼갠 소기사 2~4편. 편수는 재료에 맞게 네가 정한다. 각 편은 title(라벨 칸, 20자 이내, 명사형으로 끝냄), body(글 칸, 모든 문장을 합니다체로 끝냄), evidence(근거 1개 이상). 각 편은 서로 다른 각도를 다룬다.',
+    `- articles: 테마를 여러 각도로 쪼갠 소기사 2~4편. 편수는 재료에 맞게 네가 정한다. 각 편은 title(라벨 칸, 20자 이내, 명사형으로 끝냄), body(글 칸, 공백과 부호를 포함해 ${THIS_MONTH_ARTICLE_BODY_MAX}자 이내, 모든 문장을 합니다체로 끝냄), evidence(근거 1개 이상). 각 편은 서로 다른 각도를 다룬다.`,
     '  body는 그 편의 근거에서 확인되는 사실만 서술한다. 근거 메시지의 말은 옮겨 적거나 풀어 쓰지 않는다. 원문은 근거로 붙어서 지면에 실리므로 body는 그 원문이 놓일 정황을 잇는 역할이다. 횟수나 건수는 헤아려 쓰지 않는다. 개수는 파이프라인이 근거로 센다.',
     '  나쁜 body의 예: "서로를 향한 배려가 돋보인 한 달이었다"(평가), "바쁜 탓에 만남이 줄었다"(근거 없는 원인 추측).',
     '- closing(글 칸): 다음 기간으로 이어지는 한 줄. 공백과 부호를 포함해 42자 이내, 합니다체 한 문장으로 끝낸다. 입력에 드러난 앞으로의 일정이나 약속이 있으면 그 사실을 쓰고, 없으면 이 기간의 소재를 담백하게 짚는다. 기원, 덕담, 예측은 쓰지 않는다. 좋은 예: "다음 달 초에는 전시 관람 약속이 남아 있습니다." 나쁜 예: "다음 달에도 지금처럼 행복하길 바랍니다"(기원), "더 깊어질 두 분의 관계"(예측).',

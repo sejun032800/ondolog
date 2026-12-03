@@ -134,14 +134,18 @@ export const SWEET_WORDS_VALUE_RULES: readonly ValueRule[] = [{ path: 'main[].co
  * - lead 126: 본문 폭 132~140mm = 한 줄 38~42자(CORNER_LAYOUT §0 47줄) × 리드 3줄(CORNER_LAYOUT 161줄 리드 3줄 · 폭 140mm)
  * - closing 42: "마무리 한 줄"(`m1QualityRun.ts` review 표기) = 한 줄 42자(CORNER_LAYOUT 47줄)
  * - signals[].value 20: 숫자 칸 라벨은 렌더가 호의 사실로 다시 만든다(`compose.py:654-667`) - 제목과 같은 20
- * - body 240: 문서 근거 없음 - **임시 상한**(tm-articles 2~4편 그리드, 84-b 실측 뒤 PM 확정)
+ * - body 80(`THIS_MONTH_ARTICLE_BODY_MAX` · ROADMAP r171 R171-3): 렌더 PC Chromium에서 틀 `tm-articles` 본문 상자(clamp4 · 11.5px)에 들어가는
+ *   최대 글자 수 - 가장 좁은 변형(사진 있는 3편 격자 · 칸 폭 약 205px)이 80자. 다른 변형: 사진 있는 2 · 4편 130 · 사진 없는 한 단(clamp6) 274 ~ 307.
+ *   (`measure.json`에 이 칸 표가 없어 실측 원문 4편을 견본 글로 같은 틀에 넣어 쟀다 - 2.0-X2 보고.) 스키마 · 프롬프트 · 이 규칙이 같은 상수를 쓴다.
  */
+export const THIS_MONTH_ARTICLE_BODY_MAX = 80
+
 export const THIS_MONTH_VALUE_RULES: readonly ValueRule[] = [
   { path: 'theme.headline', maxLength: 16 },
   { path: 'theme.lead', maxLength: 126 },
   { path: 'theme.signals[].value', maxLength: 20 },
   { path: 'articles[].title', maxLength: 20 },
-  { path: 'articles[].body', maxLength: 240 },
+  { path: 'articles[].body', maxLength: THIS_MONTH_ARTICLE_BODY_MAX },
   { path: 'closing', maxLength: 42 },
 ]
 
@@ -150,7 +154,7 @@ export const THIS_MONTH_VALUE_RULES: readonly ValueRule[] = [
  */
 export const LOVE_DNA_VALUE_RULES: readonly ValueRule[] = [
   { path: 'explain', maxLength: 120 },
-  { path: 'attachmentCombo.headline', maxLength: 30 },
+  // R171-7: 애착 조합 표제는 LLM이 쓰지 않는다(엔진 짝 문장 `pairLabel` 그대로) - 본문만
   { path: 'attachmentCombo.body', maxLength: 120 },
   { path: 'strengths[]', maxLength: 40 },
   { path: 'complements[]', maxLength: 40 },
@@ -169,6 +173,21 @@ export const ROUGH_GUESS_VALUE_RULES: readonly ValueRule[] = [{ path: 'line', ma
 // R160-5: 빅5 N의 지면 표시 이름은 "감정의 진폭" - "신경성"은 지면에 0(표시 규칙이라 판정 낱말 목록에 함께 둔다 · 계산 그대로)
 export const LOVE_DNA_JUDGEMENT_WORDS: readonly string[] = ['부족', '안 맞', '맞지 않', '안맞', '궁합이 나쁘', '문제', '신경성']
 export const ROUGH_GUESS_JUDGEMENT_WORDS: readonly string[] = ['다퉜', '다툼', '싸웠', '싸움', '갈등', '서운']
+
+/**
+ * R171-5 - 두 사람의 결 닮은 점 · 다른 점 · 애착 조합 본문은 **사실만**(누가 어느 쪽으로 기울었는지 · 값). 차이가 관계에 주는 효과 · 이득 해석 0.
+ * 2.0-X 실측 원문에서 나온 꼴("어우러집니다" · "더해 줍니다" · "폭을 넓힙니다" · "나눠 가집니다") + 같은 뜻의 꼴(부분 문자열).
+ * 설명(`explain`)은 "기저에 대화의 결을 더해 나왔습니다"(계산 사실)라 이 목록을 걸지 않는다.
+ */
+export const LOVE_DNA_EFFECT_WORDS: readonly string[] = [
+  '어우러', '더해 주', '더해줍', '더해 줍', '더합니다', '폭을 넓', '넓힙니다', '나눠 가', '나누어 가', '채워 주', '채워줍', '채웁니다', '서로를 채',
+  '보완', '균형을', '조화', '시너지', '도움이 됩', '덕분', '잘 맞', '함께 가집니다', '함께 넓', '함께 만듭니다',
+]
+
+/** R171-10 · R171-5 - 지면 호칭 · 묶음 말. 이름 뒤 "님"은 붙여 쓴다(어림짐작 틀 `rough-guess.html:40` "{이름}님" - 3코너 지면은 호칭 없이 이름만).
+ *  "두 분"은 쓰지 않고 "두 사람"으로(R171-5). */
+export const SPACED_HONORIFIC = /[가-힣A-Za-z0-9]\s+님(?![가-힣])/
+export const TWO_PEOPLE_BANNED = '두 분'
 
 /** 칸 값들에서 코너별 판정 낱말을 찾는다 - "칸: 금지 표현" 꼴(문장 0). 따옴표 안 원문 인용은 검사 밖. */
 export function findJudgementWords(llmOutput: unknown, paths: readonly string[], words: readonly string[]): string[] {

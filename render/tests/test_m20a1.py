@@ -67,8 +67,9 @@ class ReduceOrder(unittest.TestCase):
     FULL = {'photo_break': 2, 'colophon': 2, 'next_month': 1, 'postcards': 1}   # 줄일 수 있는 것 6면 중 4면
 
     def test_order_table_has_seats_for_5_6(self):
-        self.assertEqual([k for k, _ in REDUCE_ORDER], ['photo_break', 'colophon', 'next_month', 'postcards', 'each_day', 'between_us'])
-        self.assertEqual(dict(REDUCE_ORDER), {'photo_break': 0, 'colophon': 1, 'next_month': 0, 'postcards': 0, 'each_day': 1, 'between_us': 1})
+        # R171-4 - ⑦ 데이트 기사(36쪽을 넘을 때만) · 실패는 ⑧
+        self.assertEqual([k for k, _ in REDUCE_ORDER], ['photo_break', 'colophon', 'next_month', 'postcards', 'each_day', 'between_us', 'date_articles'])
+        self.assertEqual(dict(REDUCE_ORDER), {'photo_break': 0, 'colophon': 1, 'next_month': 0, 'postcards': 0, 'each_day': 1, 'between_us': 1, 'date_articles': 0})
 
     def test_37_takes_one_photo_page_first(self):
         red = reduce_to_cap(37 - 6, self.FULL)
@@ -143,7 +144,12 @@ class ReduceOrder(unittest.TestCase):
             self.assertEqual(comp.report['pagePlan']['reductions'], ['next_month', 'postcards'])
             rows = comp.pages[2].computed['note']['materials']
             self.assertTrue([x for x in rows if x['label'] == '부록 사진'][0]['used'].startswith('엽서 0장'))   # 발행 노트도 실린 만큼만
-        with mock.patch.object(page_plan, 'BODY_PAGE_CAP', n - 3):
+        with mock.patch.object(page_plan, 'BODY_PAGE_CAP', n - 3):   # R171-4 ⑦ - 다음 달 · 엽서 다음은 데이트 기사(대표 밖) 한 편
+            comp = compose20()
+            self.assertEqual(comp.report['pagePlan']['reductions'], ['next_month', 'postcards', 'date_articles'])
+            self.assertEqual(comp.report['pagePlan']['dateArticlesDropped'], 1)
+            self.assertEqual(len(comp.pages), n - 3)
+        with mock.patch.object(page_plan, 'BODY_PAGE_CAP', n - 12):  # ⑧ - 데이트 기사를 다 빼도 넘으면 실패(자르기 0)
             with self.assertRaises(ComposeError):
                 compose20()
         self.assertNotIn('reductions', base.report['pagePlan'])
@@ -258,9 +264,11 @@ class Compose20(unittest.TestCase):
         self.assertEqual(fig2.computed['dna']['chatDeltaText'], '+9.16')
         self.assertNotIn('채팅 반영 전', comp2.report['toc'][3]['desc'])
         self.assertIn('74.16', comp2.report['toc'][3]['desc'])
-        self.assertEqual(signed_delta_text(-3), '−3.0')
-        self.assertEqual(signed_delta_text(0), '0.0')
-        self.assertEqual(signed_delta_text(25), '+25.0')
+        # R171-6 - 2.0-X2부터 엔진이 정수로 저장 → 정수는 소수점 없이(소수 저장값은 그대로)
+        self.assertEqual(signed_delta_text(-3), '−3')
+        self.assertEqual(signed_delta_text(0), '0')
+        self.assertEqual(signed_delta_text(25), '+25')
+        self.assertEqual(signed_delta_text(-3.5), '−3.5')
         # 빅5 · 스턴버그는 저장값 그대로 옮겨 담는다(지면용 보기)
         axes = [p for p in comp.pages if p.stem == 'dna-axes'][0].corner['payload']
         self.assertEqual(axes['partners'][0]['bigFive'], {'o': 60, 'c': 70, 'e': 80, 'a': 50, 'n': 40})
@@ -399,9 +407,16 @@ class AttachmentNames(unittest.TestCase):
     def test_ai_text_with_type_name_stops_compose(self):
         sc = fx.m20_scenario()
         dna = [c for c in sc['corners'] if c['corner_type'] == 'love_dna'][0]['content']['payload']
-        dna['attachmentCombo']['headline'] = '안정형과 회피형의 만남'
+        dna['attachmentCombo']['body'] = '안정형과 회피형이 만나는 조합입니다.'
         with self.assertRaises(ComposeError):
             compose_issue(fx.ISSUE_ROW, fx.COUPLE_ROW, NAMES, sc['corners'], None)
+        # R171-7 - 옛 호의 AI 표제는 지면에 싣지 않는다(표제 자리 = 엔진 짝 문장) → 그 칸의 유형 이름은 지면에 나가지 않는다
+        sc = fx.m20_scenario()
+        dna = [c for c in sc['corners'] if c['corner_type'] == 'love_dna'][0]['content']['payload']
+        dna['attachmentCombo']['headline'] = '안정형과 회피형의 만남'
+        comp = compose_issue(fx.ISSUE_ROW, fx.COUPLE_ROW, NAMES, sc['corners'], None)
+        text = r.output_visible_text(r.fill_page([p for p in comp.pages if p.stem == 'dna-axes'][0], 'basic', r.load_templates()))
+        self.assertNotIn('안정형', text)
 
     def test_ts_and_py_name_lists_agree(self):
         ts = (ROOT / '__tests__' / 'engine' / 'm20a1Engines.test.ts').read_text(encoding='utf-8')

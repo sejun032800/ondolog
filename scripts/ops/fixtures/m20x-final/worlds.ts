@@ -257,7 +257,7 @@ function worldB(): MeasureWorld {
     round('r-b-0929', '2025-09-29', POOL.slice(12, 15), 'revealed', 'both', false),
   ]
   const many = Array.from({ length: 12 }, (_, i) => setlog(`sl-b-${i}`, A, `2025-09-${String(3 + i).padStart(2, '0')}T08:10:00+09:00`, `합성 혼자 기록 ${i + 1}`))
-  const extra = manyDates(20)
+  const extra = manyDates(22)
   const tables = merge(base, personality('none'), {
     couples: [],
     dates: extra.dates, date_stops: extra.stops,
@@ -278,22 +278,43 @@ function worldB(): MeasureWorld {
   const couples = (base.couples as Row[]).map((c) => ({ ...c, relationship_start_date: '2025-06-13' }))
   return {
     name: 'B', nickname: 'test-m20x-b', tables: { ...tables, couples },
-    issues: [{ key: 'B-2025-09', ...SEPT, q4Rounds: [], covers: ['성격 없음 → 두 사람의 결 · 어림짐작 · 리그 빠짐(LLM 0)', '노트 목록 10줄 + 다시 실은 사진 줄', '36쪽 넘음(줄이는 순서 실제)', '데이트 22개 · 기사 많이', '셋로그 한쪽만 많이', '인터뷰 5회차 공개(회차 수 대비 실린 수)', '특별 게스트 열린 달 · 고른 글 0', '어깨너머 기준선 뒤 · 칸 부족'] }],
+    issues: [{ key: 'B-2025-09', ...SEPT, q4Rounds: [], covers: ['성격 없음 → 두 사람의 결 · 어림짐작 · 리그 빠짐(LLM 0)', '노트 목록 10줄(다시 실은 사진 줄은 그달 데이트 3개 이상이면 붙지 않음 - C에서 봄)', '36쪽 넘음(줄이는 순서 실제)', '데이트 24개 · 기사 많이 → ⑦ 데이트 기사 줄이기(R171-4)', '셋로그 한쪽만 많이', '인터뷰 5회차 공개(회차 수 대비 실린 수)', '특별 게스트 열린 달 · 고른 글 0', '어깨너머 기준선 뒤 · 칸 부족'] }],
   }
 }
 
-/** C - 성격 둘(anxious · fearful) · 9월 데이트 8개 · 셋로그 양쪽 · 인터뷰 2회차. */
+/** 이사 이야기가 되풀이된 하루(다툼 0) - 그달 가장 말이 많았던 날이 되게 24줄(다른 날은 8줄). 어림짐작 7번 한 줄 실측용(R171-9). */
+const MOVING_LINES = [
+  '이사 날짜 정했어?', '다음 달 셋째 주 토요일 어때', '좋아 그날 이사하자', '이삿짐 업체 견적 받아볼게', '박스는 몇 개나 필요할까', '스무 개쯤? 책이 많아서',
+  '이사 가면 커튼부터 사자', '새집 창문 크더라', '이사 전날 짐 같이 싸자', '응 저녁 먹고 시작하자', '냉장고는 업체가 옮겨 준대', '다행이다 그건 무거워서',
+  '이사 끝나면 짜장면 먹자', '좋아 그게 국룰이지', '새집 근처 마트 어디 있는지 봤어', '걸어서 오 분이래', '이사 날 비 오면 어떡하지', '예보 보니까 맑대',
+  '이삿짐 목록 공유해 줄게', '고마워 나도 적어 볼게', '책장은 버리고 갈까', '아니 아직 쓸 만해', '그럼 이사하면서 닦아 주자', '응 그날 같이 하자',
+]
+
+function busyDay(prefix: string, day: string): Row[] {
+  return MOVING_LINES.map((body, i) => ({
+    id: `${prefix}-${i}`, couple_id: COUPLE_ID, sender_id: i % 2 === 0 ? A : B, body,
+    sent_at: `${day}T${String(18 + Math.floor((i * 4) / 60)).padStart(2, '0')}:${String((i * 4) % 60).padStart(2, '0')}:00+09:00`, deleted_at: null,
+  }))
+}
+
+/**
+ * C - 2.0-X2 재실측(R171-11): 성격 둘(anxious · fearful) · **10월(5주) 첫 호** · 데이트 1개(그달 데이트가 3개 미만이라 재소환이 붙는다 -
+ * `inputAssembly.ts` `RECALL_TARGET_TOTAL` 3 → 2024-09-20 강릉) · 뒤 주 답장 느림(리그 하락 ▼) · 이사 이야기 날이 가장 말이 많은 날(7번 한 줄) ·
+ * 셋로그 양쪽 · 인터뷰 2회차. 데이트에 사진이 있어 이달의 우리 소기사가 사진 격자(본문 상한 80자 - R171-3)로 갈 수 있다.
+ */
 function worldC(): MeasureWorld {
   const base = buildTables()
-  const extra = manyDates(6)
-  const rounds = [round('r-c-0908', '2025-09-08', POOL.slice(0, 3), 'revealed', 'both', false), round('r-c-0915', '2025-09-15', POOL.slice(3, 6), 'revealed', 'both', false)]
+  const oct = dateOf('date-c-1011', '2025-10-11', '망원', ['망원시장', '망원 한강공원'], 4, '시장에서 떡볶이를 나눠 먹고 강가를 걸었다.')
+  const rounds = [round('r-c-1006', '2025-10-06', POOL.slice(0, 3), 'revealed', 'both', false), round('r-c-1013', '2025-10-13', POOL.slice(3, 6), 'revealed', 'mixed', false)]
+  const octDays = [1, 3, 7, 9, 14, 16, 21, 23, 28, 30]
   const tables = merge(base, personality(['anxious', 'fearful']), {
     couples: [],
-    dates: extra.dates, date_stops: extra.stops,
+    messages: [...chatMonth('oct-c', 2025, 10, octDays, (d) => (d < 13 ? { a: 1, b: 2 } : { a: 60, b: 150 })), ...busyDay('oct-c-move', '2025-10-08')],
+    dates: oct.dates, date_stops: oct.stops,
     data_entries: [
-      ...extra.entries,
-      ...Array.from({ length: 4 }, (_, i) => setlog(`sl-c-a-${i}`, A, `2025-09-16T${String(9 + i * 3).padStart(2, '0')}:00:00+09:00`, `합성 기록 가 ${i + 1}`)),
-      ...Array.from({ length: 4 }, (_, i) => setlog(`sl-c-b-${i}`, B, `2025-09-16T${String(10 + i * 3).padStart(2, '0')}:00:00+09:00`, `합성 기록 나 ${i + 1}`)),
+      ...oct.entries,
+      ...Array.from({ length: 4 }, (_, i) => setlog(`sl-c-a-${i}`, A, `2025-10-15T${String(9 + i * 3).padStart(2, '0')}:00:00+09:00`, `합성 기록 가 ${i + 1}`)),
+      ...Array.from({ length: 4 }, (_, i) => setlog(`sl-c-b-${i}`, B, `2025-10-15T${String(10 + i * 3).padStart(2, '0')}:00:00+09:00`, `합성 기록 나 ${i + 1}`)),
     ],
     interview_questions: INTERVIEW_QUESTION_POOL.map((q) => ({ id: qid(q.code), code: q.code, text: q.text })),
     interview_rounds: rounds.flatMap((r) => r.rounds),
@@ -302,12 +323,13 @@ function worldC(): MeasureWorld {
   })
   return {
     name: 'C', nickname: 'test-m20x-c', tables: { ...tables, couples: base.couples },
-    issues: [{ key: 'C-2025-09', ...SEPT, q4Rounds: [], covers: ['애착 anxious · fearful', '판권 여백(정오 none)', '데이트 8개 · 기사 많이', '셋로그 양쪽', '어림짐작 주제(대화 같고 성격 다름)'] }],
+    issues: [{ key: 'C-2025-10', ...OCT, q4Rounds: [], covers: ['리그 5주(첫 호) · 하락 해설 인용 0(R171-8)', '애착 anxious · fearful - 표제 = 짝 문장 · 두 사람 단위(R171-7)', '다시 실은 사진(데이트 1 · 재소환 강릉)', '이달의 우리 본문 상한 80(R171-3)', '어림짐작 7번 - 이사 이야기 날(R171-9)', '두 사람의 결 사실만 · 정수 · 호칭(R171-5 · 6 · 10)', '셋로그 양쪽'] }],
   }
 }
 
-export function measureWorlds(): MeasureWorld[] {
-  return [worldA(), worldB(), worldC()]
+/** `x2` = 2.0-X2 작은 재실측(R171-11 - B · C만). 기본 = 2.0-X 첫 실측 묶음(A · B · C). */
+export function measureWorlds(set: 'x' | 'x2' = 'x'): MeasureWorld[] {
+  return set === 'x2' ? [worldB(), worldC()] : [worldA(), worldB(), worldC()]
 }
 
 /** 실측 대상 커플 id - 세 world 모두 데이터셋의 합성 커플 id 하나를 저장소마다 따로 쓴다(메모리 저장소 · 원격 0). */

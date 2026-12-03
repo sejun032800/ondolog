@@ -38,7 +38,7 @@ import {
   type LeagueMonthlyStored,
 } from '../../../../src/types/corners/storedContent.ts'
 import { COMMON_PRINCIPLES_BLOCK, inChronologicalOrder, jsonLine, messageLine, type ChatMessageRecord } from './cornerCommon.ts'
-import { findJudgementWords, type ValueRule } from '../../../../src/engine/corners/valueChecks.ts'
+import { SPACED_HONORIFIC, TWO_PEOPLE_BANNED, findJudgementWords, type ValueRule } from '../../../../src/engine/corners/valueChecks.ts'
 import { createNumberFacts, kstParts, runContentChecks, type ContentTarget, type NumberFacts } from '../../../../src/engine/corners/contentChecks.ts'
 
 /** 인용 후보 한 줄의 길이 상한(코드 포인트). 넘는 줄은 후보에서 뺀다(자르지 않음 - R29-3). v0 · 메인 세션 안(지면 해설 상자 높이 · measure.json v2 `excerptLines`). */
@@ -155,7 +155,9 @@ const CORNER_INSTRUCTION_BLOCK: PromptBlock = {
     '- 근거에 상황 정보가 없으면 해석하지 않고 사실만 쓴다. 예: "3주차에 답장 간격이 길어졌습니다."',
     '- 숫자 · 날짜는 그 항목의 입력에 있는 것만 쓴다. 근거 주 밖의 날짜, 입력에 없는 원인, 백분위, 순위를 만들지 않는다.',
     '- 스탯 이름은 입력의 statLabel 그대로 쓴다. 한 사람을 문제 삼거나, 두 사람을 견주어 낫다 못하다를 말하지 않는다.',
+    '- 사람을 부를 때는 이름 뒤에 "님"을 붙여 쓴다(띄어 쓰지 않는다 - 예: 세준님). 두 사람을 함께 부를 때는 "두 사람"이라고 쓴다("두 분"은 쓰지 않는다).',
     '- excerpt: 그 항목의 quoteCandidates 가운데 근거를 보여 주는 한 줄의 messageId. 고를 줄이 없으면 null이다. 원문은 쓰지 않는다. id만 쓴다.',
+    '- 수치가 내려간 항목(direction "내렸다")은 excerpt를 늘 null로 쓴다 - 근거는 날짜와 지표만이다. 인용은 올라간 항목에만 둔다.',
     '',
     '인용 고르는 기준(다정한 말들과 같다)',
     ...SWEET_WORDS_CONFLICT_RULES,
@@ -225,6 +227,11 @@ function contentChecksFor(input: LeagueInput): (llm: LeagueLlmOutput) => string[
     })
     out.push(...runContentChecks(targets))
     out.push(...findJudgementWords(llm, ['changes[].explanation'], [...LEAGUE_ATTITUDE_WORDS, ...LEAGUE_DISPLAY_BANNED_WORDS]))
+    // R171-10 · R171-5 - 호칭 "○○님"(붙여 씀) · "두 사람"
+    llm.changes.forEach((x, i) => {
+      if (x.explanation.includes(TWO_PEOPLE_BANNED)) out.push(`changes[${i}].explanation: "두 분" 대신 "두 사람"(R171-5)`)
+      if (SPACED_HONORIFIC.test(x.explanation)) out.push(`changes[${i}].explanation: 호칭은 이름에 붙여 "○○님"(R171-10)`)
+    })
     return out
   }
 }
@@ -255,7 +262,8 @@ function deriveFor(input: LeagueInput, context: CornerContext) {
     }
     const statChanges = []
     for (const [i, c] of input.changes.entries()) {
-      const x = got[i]
+      // R171-8 - 하락(▼)은 인용 0으로 고정(날짜 + 지표만) - 후보가 와도 싣지 않는다
+      const x = c.delta < 0 ? { ...got[i], excerpt: null } : got[i]
       if (x.excerpt !== null) {
         if (!c.quoteCandidates.some((q) => q.id === x.excerpt?.messageId)) return { ok: false, detail: `changes[${i}]: 그 항목의 인용 후보가 아닌 id` }
         if (codePointLength(x.excerpt.text) > LEAGUE_EXCERPT_MAX_CHARS) return { ok: false, detail: `changes[${i}]: 인용 길이 상한 초과` }

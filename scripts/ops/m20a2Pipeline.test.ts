@@ -73,9 +73,9 @@ function world(quiz = true) {
 }
 
 const DNA_TEXT = JSON.stringify({
-  explain: '이번 일치율은 두 분의 성격 검사 결과만으로 냈습니다.',
-  attachmentCombo: { headline: '조용함과 다정함의 조합', body: '한 분은 자기 세계를 아끼고 한 분은 마음을 먼저 건넵니다.' },
-  strengths: ['두 분 모두 약속을 오래 지키는 편입니다.', '친밀감의 값이 서로 가깝습니다.'],
+  explain: '이번 일치율은 두 사람의 성격 검사 결과만으로 냈습니다.',
+  attachmentCombo: { body: '한 사람은 자기 세계를 아끼고 한 사람은 마음을 먼저 건넵니다.' },
+  strengths: ['두 사람 모두 약속을 오래 지키는 편입니다.', '친밀감의 값이 서로 가깝습니다.'],
   complements: ['모이는 쪽과 쉬는 쪽이 번갈아 갑니다.', '말을 꺼내는 속도가 서로 다릅니다.'],
   tryTogether: [],
 })

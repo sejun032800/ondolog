@@ -103,7 +103,8 @@ export function leagueInputOf(
       to: c.to,
       delta: c.delta,
       evidence: { weekIndex: c.evidence.weekIndex, weekLabel: c.evidence.weekLabel, days: [...c.evidence.days], metrics: c.evidence.metrics.map((m) => ({ ...m })) },
-      quoteCandidates: spread(pool, LEAGUE_QUOTE_CANDIDATES_MAX),
+      // R171-8 - 하락(▼) 해설은 날짜 + 지표만: 근거 고르기 단계에서 인용 후보 0(코너 응답 처리도 하락이면 인용을 null로 고정)
+      quoteCandidates: c.delta < 0 ? [] : spread(pool, LEAGUE_QUOTE_CANDIDATES_MAX),
     }
   })
   return { facts: leagueFactsPayload(f, previous), changes }

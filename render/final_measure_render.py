@@ -25,7 +25,8 @@ import render_issue as r  # noqa: E402
 from compose import ComposeError  # noqa: E402
 from facts import as_dict  # noqa: E402
 
-OUT = HERE.parent / 'scripts' / 'ops' / 'out' / 'm20x'
+OUT_ROOT = HERE.parent / 'scripts' / 'ops' / 'out'
+OUT = OUT_ROOT / 'm20x'
 
 
 def note_lines(comp) -> int:
@@ -73,7 +74,10 @@ def main(mode: str) -> int:
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or sys.argv[1] not in ('plan', 'run'):
-        print('사용: final_measure_render.py plan | run')
+    # 2.0-X2(R171-11) 작은 재실측: 끝에 `--set x2` → scripts/ops/out/m20x2/
+    if len(sys.argv) not in (2, 4) or sys.argv[1] not in ('plan', 'run') or (len(sys.argv) == 4 and sys.argv[2:] != ['--set', 'x2']):
+        print('사용: final_measure_render.py plan | run [--set x2]')
         sys.exit(2)
+    if len(sys.argv) == 4:
+        OUT = OUT_ROOT / 'm20x2'
     sys.exit(main(sys.argv[1]))

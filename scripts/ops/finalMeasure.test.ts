@@ -31,7 +31,7 @@ beforeAll(async () => {
 
 describe('2.0-X 실측 묶음(샘플 응답 - LLM 0)', () => {
   it('네 호가 끝까지 짜진다 · 실제 호출 0 · 비용 0 · 멈춤 0', () => {
-    expect(outcomes.map((o) => o.key)).toEqual(['A-2025-09', 'A-2025-10', 'B-2025-09', 'C-2025-09'])
+    expect(outcomes.map((o) => o.key)).toEqual(['A-2025-09', 'A-2025-10', 'B-2025-09', 'C-2025-10'])
     for (const o of outcomes) {
       expect(o.stop).toBeNull()
       expect(o.report?.realApiCalls).toBe(0)
@@ -82,6 +82,17 @@ describe('2.0-X 실측 묶음(샘플 응답 - LLM 0)', () => {
     expect(res).toHaveLength(1)
     expect(res[0].stop).toMatch(/명령 상한 \$10 - Q4 2025-09-08 앞에서 멈춤/)
     expect(res[0].report).toBeNull()
+  })
+
+  it('2.0-X2 작은 재실측(R171-11) - B · C 두 호 · C = 10월 5주 첫 호 · 재소환 데이트 · 가장 말이 많은 날 = 이사 이야기 날', async () => {
+    const worlds = measureWorlds('x2')
+    expect(worlds.map((w) => w.name)).toEqual(['B', 'C'])
+    const res = await runWorld(worlds[1], { mode: 'sample', norm: NORM, now: () => 0 }, { usd: 0 })
+    expect(res[0].key).toBe('C-2025-10')
+    const p = (t: string) => res[0].corners.find((c) => c.corner_type === t)!.content as { payload: Record<string, unknown> }
+    expect((p('league_monthly').payload.season as { weekCount: number }).weekCount).toBe(5)
+    expect((p('date_archive').payload.articles as { recalled: boolean }[]).some((a) => a.recalled)).toBe(true)
+    expect((p('rough_guess').payload.busiestDay as { date: string }).date).toBe('2025-10-08')
   })
 
   it('분석 표 · PM 원문 파일이 샘플 산출에서도 만들어진다(렌더 요약 없음 = 칸 비움)', () => {

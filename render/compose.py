@@ -71,7 +71,9 @@ CONTENTS_SHORT_MAX = 8
 NOTE_ROWS_MAX = 5
 # R164-4 - "쪽 수에 맞추어 줄인 것" 줄의 이름(R158-5 줄이는 순서 `REDUCE_ORDER` 차례로 · 실제로 줄인 것만)
 REDUCTION_NOTE_LABELS = {'photo_break': '사진 한 장', 'colophon': '판권', 'next_month': '다음 달', 'postcards': '엽서',
-                         'each_day': '각자의 하루 1면', 'between_us': '우리 사이 1면'}
+                         'each_day': '각자의 하루 1면', 'between_us': '우리 사이 1면', 'date_articles': '데이트 기사'}
+# R171-4 ⑦ - 데이트 기사 줄이기 차례: 재료(사진 + 기록 + 구간)가 적은 기사부터. 재료가 같으면 날짜가 늦은 기사부터 뺀다(상수 - 시험이 고정)
+DATE_DROP_TIE_LATER_FIRST = True
 REDUCTION_NOTE_HEAD = '쪽 수에 맞추어 줄인 것'
 # R164-5 - 발행 노트 목록(싣지 않은 것 + 빠진 코너)이 한 면에 들어가는 줄 수. v2.1.0(묶음 6 #2 · R165-3 · R166-3 · R170-3)부터
 # 재소환 사진 줄이 있어도 없어도 10줄(grid 변형 · 재료 표 9줄 · 문장 출처 막대 · 한 줄 목록 · 두 목록 머리 모두 있음 - 렌더 PC 실측은
@@ -774,8 +776,43 @@ class _Builder:
 # 호 전체
 # ---------------------------------------------------------------------------
 
-def compose_issue(issue: dict, couple: dict, names: list, corners: list, materials: Optional[dict] = None) -> Composition:
-    """호 하나를 지면 목록으로 짠다. `corners`는 `corners` 행(corner_type · status · content · skip_reason · last_error)."""
+def article_material(article: dict) -> int:
+    """R171-4 - 데이트 기사 하나의 재료 수 = 구간 수 + 구간 사진 + 구간 기록(두 사람이 남긴 메모 · 그림)."""
+    stops = [s for s in as_list(article.get('stops')) if isinstance(s, dict)]
+    return len(stops) + sum(len(as_list(s.get('photos'))) + len(as_list(s.get('userNotes'))) for s in stops)
+
+
+def choose_date_drops(articles: list, pages_by_article: dict, need: int) -> list:
+    """R171-4 ⑦ - 대표 기사 밖에서 재료가 적은 기사부터(동점이면 `DATE_DROP_TIE_LATER_FIRST`) 면 수 합이 `need` 이상이 될 때까지. 돌려주는 것 = dateId 목록."""
+    cand = [(i, a) for i, a in enumerate(articles) if a.get('featured') is not True and pages_by_article.get(i, 0) > 0]
+    cand.sort(key=lambda x: (article_material(x[1]), (-1 if DATE_DROP_TIE_LATER_FIRST else 1) * int(str(x[1].get('dateOn') or '0').replace('-', '') or 0)))
+    out, got = [], 0
+    for i, a in cand:
+        if got >= need:
+            break
+        out.append(a.get('dateId'))
+        got += pages_by_article[i]
+    return out
+
+
+def _without_dates(corners: list, drop: tuple) -> list:
+    """데이트 아카이브 content에서 그 데이트 기사를 기사째 뺀 사본(원문 · 다른 기사 그대로). 발행 노트 "싣지 않은 데이트" 수는 호의 사실이 다시 센다."""
+    out = []
+    for c in corners:
+        if c.get('corner_type') == 'date_archive' and isinstance(c.get('content'), dict):
+            c = copy.deepcopy(c)
+            pl = as_dict(c['content'].get('payload'))
+            pl['articles'] = [a for a in as_list(pl.get('articles')) if not (isinstance(a, dict) and a.get('dateId') in drop)]
+        out.append(c)
+    return out
+
+
+def compose_issue(issue: dict, couple: dict, names: list, corners: list, materials: Optional[dict] = None,
+                  _date_drop: tuple = ()) -> Composition:
+    """호 하나를 지면 목록으로 짠다. `corners`는 `corners` 행(corner_type · status · content · skip_reason · last_error).
+    `_date_drop`은 R171-4 ⑦이 한 번 더 부를 때만(36쪽을 넘어 뺀 데이트 기사 dateId) - 호출부가 넘기지 않는다."""
+    if _date_drop:
+        corners = _without_dates(corners, _date_drop)
     b = _Builder(issue, couple, names, corners, materials)
     if not b.ready:
         raise ComposeError('ready 코너가 없어 지면을 만들지 않는다')
@@ -843,7 +880,18 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         base_count = (3 + sum(len(ps) for _, ps in sections) + len(sl_pages) + len(iv_pages) + len(gs_pages) + len(dna) + len(rough)
                       + len(os_pages) + len(sp_pages) + 1 + n_postcards + n_next + (2 if has_errata else 1) + 1)
         plan = plan_pages(base_count, len(p20.photo_break_candidates()), n_next, n_postcards, colophon_split_ok=not has_errata,
-                          each_day_pages=len(sl_pages), between_us_pages=len(iv_pages))
+                          each_day_pages=len(sl_pages), between_us_pages=len(iv_pages),
+                          date_article_pages=sum(1 for p_ in da_pages if p_.stem == 'da-article'))
+        # R171-4 ⑦ - 36쪽을 넘어 데이트 기사 면을 줄여야 하면 기사째 빼고 처음부터 다시 짠다(한 번만 - 다시 짠 호는 ⑦을 다시 부르지 않는다)
+        n_da_article = sum(1 for p_ in da_pages if p_.stem == 'da-article')
+        if plan.date_article_pages < n_da_article and not _date_drop:
+            pages_by = {}
+            for p_ in da_pages:
+                if p_.stem == 'da-article':
+                    i_ = as_dict(p_.bind).get('i')
+                    pages_by[i_] = pages_by.get(i_, 0) + 1
+            drop = choose_date_drops(b.da['articles'], pages_by, n_da_article - plan.date_article_pages)
+            return compose_issue(issue, couple, names, corners, materials, _date_drop=tuple(drop))
         if plan.over:   # R158-5 ⑦ - ①~⑥을 다 줄여도 넘는다
             raise ComposeError(f'본지가 {BODY_PAGE_CAP}쪽을 {plan.over}쪽 넘는다 - 줄이는 순서(사진 한 장 · 판권과 정오 · 다음 달 · 엽서 · 각자의 하루 · 우리 사이)를 다 써도 넘는다(R158-5)')
         # ⑤ ⑥ - 1면 변형(각자의 하루 한 열 3조각 · 우리 사이 앞 문항부터)
@@ -941,7 +989,7 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         dropped += interview.not_used_line() if interview is not None else []
         dropped += guest.not_used_line() if guest is not None else []
         dropped += league.not_used_line() if league is not None else []
-        dropped += reduction_note_line(plan.reductions if plan else ())
+        dropped += reduction_note_line((tuple(plan.reductions) + (('date_articles',) if _date_drop else ())) if plan else ())
         note['notUsed'] = list(note['notUsed']) + dropped
         note['emptyCorners'] = fit_note_lists(note)
     # R157-7 약속 문장 금지 - 뒤표지 · 발행 노트 · 다음 달(사실은 허용, 약속 문장은 0). 걸리면 렌더를 멈춘다
@@ -978,8 +1026,10 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
     if plan is not None:
         report['pagePlan'] = {'base': plan.base, 'photoBreaks': plan.photo_breaks, 'colophonSplit': plan.colophon_split,
                               'total': plan.total, 'short': plan.short, 'multipleOf4': plan.total % 4 == 0}
-        if plan.reductions:   # R158-5 - 36쪽을 넘어 줄인 차례(없으면 키 0 - 넘치지 않은 호의 보고는 그대로)
-            report['pagePlan']['reductions'] = list(plan.reductions)
+        if plan.reductions or _date_drop:   # R158-5 - 36쪽을 넘어 줄인 차례(없으면 키 0 - 넘치지 않은 호의 보고는 그대로)
+            report['pagePlan']['reductions'] = list(plan.reductions) + (['date_articles'] * len(_date_drop))
+        if _date_drop:   # R171-4 ⑦ - 뺀 데이트 기사 수(숫자만)
+            report['pagePlan']['dateArticlesDropped'] = len(_date_drop)
     if p20 is not None and (setlog is not None or interview is not None):   # 2.0-B(키는 두 코너 중 하나라도 있는 호만)
         report['participation'] = {'setlogPages': len(sl_pages), 'setlogShown': setlog.shown if setlog else 0, 'setlogDropped': setlog.dropped if setlog else 0,
                                    'interviewPages': len(iv_pages), 'interviewRounds': interview.printed if interview else 0,

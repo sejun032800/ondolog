@@ -23,13 +23,13 @@ const FACTS: LoveDnaFactsInput = {
     { key: 'n', label: '감정의 진폭', a: 40, b: 45, gap: 5, relation: 'close' },
   ],
   sternberg: { intimacy: { a: 70, b: 70, shared: 70 }, passion: { a: 60, b: 30, shared: 30 }, commitment: { a: 80, b: 60, shared: 60 } },
-  attachment: { a: 'secure', b: 'avoidant' },
+  attachment: { a: 'secure', b: 'avoidant', pairLabel: '각자의 자리를 지켜 주는 짝' },
   actionTipsAllowed: false,
 }
 
 const good = {
-  explain: '이번 일치율 65는 두 분의 성격 검사 결과만으로 냈습니다.',
-  attachmentCombo: { headline: '자기 세계와 다정함', body: '한 분은 조용한 시간을 아끼고 한 분은 마음을 먼저 건넵니다.' },
+  explain: '이번 일치율 65는 두 사람의 성격 검사 결과만으로 냈습니다.',
+  attachmentCombo: { body: '한 사람은 조용한 시간을 아끼고 한 사람은 마음을 먼저 건넵니다.' },
   strengths: ['우호성 값이 같습니다.', '친밀감 값이 70으로 같습니다.'],
   complements: ['모이는 쪽과 쉬는 쪽이 번갈아 갑니다.', '계획을 세우는 속도가 서로 다릅니다.'],
   tryTogether: [],

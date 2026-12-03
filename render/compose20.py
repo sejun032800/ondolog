@@ -108,9 +108,12 @@ def _num(n: Any) -> str:
 
 
 def signed_delta_text(v: Any) -> str:
-    """README §2 `@dna.chatDeltaText` - "+6.4" · "−3.0" · "0.0". 저장값 정밀도(소수 2자리)를 줄이지 않는다 - 숫자 대조가 저장값과 같게."""
-    if not isinstance(v, (int, float)):
+    """README §2 `@dna.chatDeltaText` - "+6.4" · "−3.0" · "0.0". 저장값 정밀도(소수 2자리)를 줄이지 않는다 - 숫자 대조가 저장값과 같게.
+    R171-6 - 2.0-X2부터 엔진이 정수로 저장한다(total 반올림 − 기저) → 정수는 소수점 없이("+23" · "−4" · "0")."""
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
         return ''
+    if float(v).is_integer():
+        return ('+' if v > 0 else MINUS if v < 0 else '') + str(abs(int(v)))
     body = f'{abs(v):.2f}'.rstrip('0')
     if body.endswith('.'):
         body += '0'
@@ -168,12 +171,13 @@ class Pages20:
             'partners': partners,
             # 저장 `sternberg{k:{a,b,shared}}` -> 틀 `sternbergOverlap{k:{a,b}}`(세 축의 점 - README §13-2). note(AI)는 계약에 없어 빈 값(줄째 빠짐)
             'sternbergOverlap': {k: {'a': as_dict(stern.get(k)).get('a'), 'b': as_dict(stern.get(k)).get('b')} for k in ('intimacy', 'passion', 'commitment')},
-            # R158-8 ① - 짝 이름은 엔진의 조합 문장(`attachment.pairLabel`). 애착 유형 이름은 싣지 않는다
-            'attachmentCombo': {**combo, 'pairLabel': as_dict(p.get('attachment')).get('pairLabel') or ''},
+            # R158-8 ① - 짝 이름은 엔진의 조합 문장(`attachment.pairLabel`). 애착 유형 이름은 싣지 않는다.
+            # R171-7 - 표제 = 그 짝 문장(틀 `.pair` 자리) · AI 표제 칸(`.hd`)은 비운다(LLM이 표제를 쓰지 않는다 - 옛 호의 AI 표제도 싣지 않음)
+            'attachmentCombo': {**combo, 'headline': '', 'pairLabel': as_dict(p.get('attachment')).get('pairLabel') or ''},
         }
         corner = {'header': as_dict(c.get('header')), 'payload': view}
         # R158-8 ① ② - AI · 엔진 문장 칸에 애착 유형 이름이 있으면 싣지 않고 멈춘다(원문 칸은 이 지면에 없다)
-        ai_texts = [p.get('explain'), combo.get('headline'), combo.get('body'), view['attachmentCombo']['pairLabel'],
+        ai_texts = [p.get('explain'), combo.get('body'), view['attachmentCombo']['pairLabel'],
                     *as_list(p.get('strengths')), *as_list(p.get('complements')), *as_list(p.get('actionTips'))]
         for t in ai_texts:
             if attachment_names_in(t):
@@ -181,7 +185,6 @@ class Pages20:
                 raise ComposeError(f'두 사람의 결 - 애착 유형 이름을 싣지 않는다(R158-8): {attachment_names_in(t)}')
         # 문장 출처 막대 - 두 사람의 결 AI 문장(설명 · 해설 · 강점 · 보완 · 팁)
         b.say('ondolog', 'dna', 'love_dna.explain', p.get('explain'))
-        b.say('ondolog', 'dna', 'love_dna.attachmentCombo.headline', combo.get('headline'))
         b.say('ondolog', 'dna', 'love_dna.attachmentCombo.body', combo.get('body'))
         for k in ('strengths', 'complements', 'actionTips'):
             for t in as_list(p.get(k)):

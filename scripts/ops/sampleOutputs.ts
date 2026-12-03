@@ -158,9 +158,10 @@ export function sampleThisMonth(input: ThisMonthInput): unknown {
 export function sampleLoveDna(input: LoveDnaInput): unknown {
   const allowed = input.facts?.actionTipsAllowed === true
   return {
-    explain: '이번 호의 숫자는 두 분의 성격 검사 결과로 냈습니다.',
-    attachmentCombo: { headline: '두 분의 애착 결', body: '두 분이 마음을 표현하는 방식을 성격 검사로 나란히 놓았습니다.' },
-    strengths: ['가까운 축이 지면 왼쪽에 있습니다.', '두 분의 값이 나란히 실렸습니다.'],
+    explain: '이번 호의 숫자는 두 사람의 성격 검사 결과로 냈습니다.',
+    // R171-7 - 표제는 LLM이 쓰지 않는다(엔진 짝 문장) · R171-5 "두 사람"
+    attachmentCombo: { body: '두 사람이 마음을 표현하는 방식을 성격 검사로 나란히 놓았습니다.' },
+    strengths: ['가까운 축이 지면 왼쪽에 있습니다.', '두 사람의 값이 나란히 실렸습니다.'],
     complements: ['다른 축이 지면 오른쪽에 있습니다.', '서로 다른 결이 함께 실렸습니다.'],
     tryTogether: allowed ? ['오늘 대화에 다정한 한 마디를 더해 보세요'] : [],
   }

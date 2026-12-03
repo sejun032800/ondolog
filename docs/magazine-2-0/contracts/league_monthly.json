@@ -147,7 +147,8 @@
       "required": false,
       "original": true,
       "original_rule": "원문 불변 · 자르지 않음(R29-3) · 다정한 말들과 같은 다툼 · 화해 맥락 제외 검사(R158-11 - 같은 제외 문장 + conflict 자기 점검 → true면 뺌). 통과 줄이 없으면 null(날짜 + 지표만)",
-      "input_limit_suggestion": "LEAGUE_EXCERPT_MAX_CHARS 60(넘는 줄은 후보에서 뺌 - 메인 세션 안)"
+      "input_limit_suggestion": "LEAGUE_EXCERPT_MAX_CHARS 60(넘는 줄은 후보에서 뺌 - 메인 세션 안)",
+      "r171": "R171-8 - 하락(▼, delta < 0) 항목은 인용 0: 근거 고르기(scripts/ops/leagueInput.ts)에서 후보 0 · 코너 응답 처리(leagueMonthly.ts deriveFor)에서 null 고정 · 프롬프트에도. 인용은 상승 해설에만"
     },
     {
       "path": "payload.statBreakdown[].parts.{a,b}[].share",

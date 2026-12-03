@@ -33,7 +33,14 @@ import {
   type LoveDnaStored,
 } from '../../../../src/types/corners/storedContent.ts'
 import { COMMON_PRINCIPLES_BLOCK, jsonLine } from './cornerCommon.ts'
-import { LOVE_DNA_JUDGEMENT_WORDS, LOVE_DNA_VALUE_RULES, findJudgementWords } from '../../../../src/engine/corners/valueChecks.ts'
+import {
+  LOVE_DNA_EFFECT_WORDS,
+  LOVE_DNA_JUDGEMENT_WORDS,
+  LOVE_DNA_VALUE_RULES,
+  SPACED_HONORIFIC,
+  TWO_PEOPLE_BANNED,
+  findJudgementWords,
+} from '../../../../src/engine/corners/valueChecks.ts'
 import { createNumberFacts, runContentChecks, type ContentTarget, type NumberFacts } from '../../../../src/engine/corners/contentChecks.ts'
 
 /** 엔진이 정한 숫자 칸 + 실행 팁 허용 여부. */
@@ -48,7 +55,8 @@ export interface LoveDnaInput {
 
 export const loveDnaLlmSchema = z.object({
   explain: stringMaxCodePoints(120),
-  attachmentCombo: z.object({ headline: stringMaxCodePoints(30), body: stringMaxCodePoints(120) }),
+  /** R171-7: 표제는 쓰지 않는다 - 저장할 때 엔진 짝 문장(`attachment.pairLabel`) 그대로. 본문만. */
+  attachmentCombo: z.object({ body: stringMaxCodePoints(120) }),
   strengths: z.array(stringMaxCodePoints(40)).min(2).max(4),
   complements: z.array(stringMaxCodePoints(40)).min(2).max(4),
   /** 실행 팁(저장 칸 `actionTips`). LLM 출력 키는 `tryTogether` - 금지 키 갈래 "훈수"의 `tip`이 키 이름에 들어가지 않게(17-0-4). */
@@ -69,23 +77,24 @@ const CORNER_INSTRUCTION_BLOCK: PromptBlock = {
     '코너: 두 사람의 결',
     '',
     '두 사람의 성격 검사 결과로 계산한 숫자가 입력에 있다(일치율 · 기저 · 빅5 다섯 축 · 스턴버그 세 성분 · 애착). 숫자는 이미 정해졌다. 너는 그 숫자를 설명하는 짧은 문장만 쓴다.',
-    '이 지면은 관계를 평가하지 않는다. 두 사람의 성향이 어디서 가깝고 어디서 다른지를 특성으로 쓴다. 다른 점은 결핍이 아니라 서로 다른 결이다.',
+    '이 지면은 관계를 평가하지 않는다. 두 사람의 성향이 어디서 가깝고 어디서 다른지를 사실로 쓴다. 다른 점은 결핍이 아니라 서로 다른 결이다.',
     '',
     '쓰는 것',
     '- explain(글 칸, 120자 이내): 일치율이 어떻게 나왔는지 한두 문장. 입력의 coeffNote를 따른다. 모든 문장을 합니다체로 끝낸다.',
-    '- attachmentCombo.headline(라벨 칸, 30자 이내): 두 사람의 애착 결을 이름 붙이는 말. 명사형으로 끝낸다.',
-    '- attachmentCombo.body(글 칸, 120자 이내): 그 조합이 일상에서 어떻게 드러날 수 있는지 담백하게. 합니다체.',
-    '- strengths(글 칸, 2~4개, 각 40자 이내): 두 사람이 가까운 축에서 보이는 공통점. 합니다체.',
-    '- complements(글 칸, 2~4개, 각 40자 이내): 두 사람이 다른 축에서 서로를 채우는 방식. "부족", "안 맞음", "맞지 않음", "문제" 같은 말은 쓰지 않는다. 합니다체.',
+    '- attachmentCombo.body(글 칸, 120자 이내): 두 사람을 한 단위로 보고, 그 조합이 일상에서 어떻게 드러날 수 있는지 담백하게. 합니다체. 한 사람을 따로 떼어 "○○님의 결은 …" 꼴로 규정하지 않는다. 이름을 쓰지 않는다. 입력의 attachmentWords에 있는 말만 쓰고, 입력에 없는 말이 무엇인지는 쓰지 않는다("…은 이번 기록에 없습니다" 같은 문장 0). 표제(이름 붙이는 말)는 쓰지 않는다 - 지면이 정해 둔 짝 이름을 쓴다.',
+    '- strengths(글 칸, 2~4개, 각 40자 이내): 두 사람이 가까운 축 - 축 이름과 두 사람의 값만. 합니다체. 예: "개방성은 세준님 62, 서영님 74입니다."',
+    '- complements(글 칸, 2~4개, 각 40자 이내): 두 사람이 다른 축 - 축 이름, 누가 어느 쪽으로 기울었는지, 두 사람의 값만. 합니다체. 예: "외향성은 세준님 78, 서영님 24로 세준님 쪽이 높습니다."',
+    '  strengths · complements · attachmentCombo.body에는 그 차이나 닮음이 관계에 주는 효과, 이득, 의미를 쓰지 않는다. 나쁜 예: "어우러집니다", "서로 다른 결을 더해 줍니다", "폭을 넓힙니다", "나눠 가집니다", "서로를 채웁니다". "부족", "안 맞음", "맞지 않음", "문제" 같은 말도 쓰지 않는다.',
     '- tryTogether(질문 칸, 0~2개, 각 40자 이내): 입력의 actionTipsAllowed가 true일 때만 쓴다. 대화에서 해 볼 수 있는 작은 일 하나를 해요체(~해 보세요)로. false면 빈 배열이다.',
     '',
     '지키는 것',
     '- 애착 유형 이름(불안형 · 회피형 · 혼란형 등)을 쓰지 않는다. 입력의 attachmentWords(결을 부르는 말)가 있으면 그 말로 쓴다.',
+    '- 사람을 부를 때는 이름 뒤에 "님"을 붙여 쓴다(띄어 쓰지 않는다 - 예: 세준님). 두 사람을 함께 부를 때는 "두 사람"이라고 쓴다("두 분"은 쓰지 않는다).',
     '- 숫자를 쓰면 입력에 있는 숫자 그대로 쓴다. 입력에 없는 숫자, 백분위, "상위 몇 %"를 만들지 않는다.',
     '- 점수, 평가, 판정, 진단, 궁합의 좋고 나쁨을 말하지 않는다. 한쪽을 문제 삼지 않는다.',
     '',
     '출력 형식(JSON 하나)',
-    '{"explain":"...","attachmentCombo":{"headline":"...","body":"..."},"strengths":["...","..."],"complements":["...","..."],"tryTogether":[]}',
+    '{"explain":"...","attachmentCombo":{"body":"..."},"strengths":["...","..."],"complements":["...","..."],"tryTogether":[]}',
   ].join('\n'),
   cacheBreakpoint: true,
 }
@@ -113,7 +122,8 @@ function promptFacts(facts: LoveDnaFactsInput): Record<string, unknown> {
       열정: facts.sternberg.passion,
       헌신: facts.sternberg.commitment,
     },
-    attachmentWords: [ATTACHMENT_REFRAME_FOR_PROMPT[facts.attachment.a] ?? null, ATTACHMENT_REFRAME_FOR_PROMPT[facts.attachment.b] ?? null],
+    // R171-7 - 두 사람 단위: 누구의 말인지 붙이지 않고 있는 말만(없는 값은 줄째 빠짐 - "없습니다" 문장 0)
+    attachmentWords: [...new Set([ATTACHMENT_REFRAME_FOR_PROMPT[facts.attachment.a], ATTACHMENT_REFRAME_FOR_PROMPT[facts.attachment.b]].filter((w): w is string => typeof w === 'string'))],
     actionTipsAllowed: facts.actionTipsAllowed,
   }
 }
@@ -163,19 +173,30 @@ function contentChecksFor(input: LoveDnaInput): (llm: LoveDnaLlmOutput) => strin
     const t: ContentTarget[] = []
     const add = (field: string, tone: ContentTarget['tone'], text: string) => t.push({ field, tone, text, facts, contextDates: [], knownDates: [] })
     add('explain', 'text', llm.explain)
-    add('attachmentCombo.headline', 'label', llm.attachmentCombo.headline)
     add('attachmentCombo.body', 'text', llm.attachmentCombo.body)
     llm.strengths.forEach((s, i) => add(`strengths[${i}]`, 'text', s))
     llm.complements.forEach((s, i) => add(`complements[${i}]`, 'text', s))
     llm.tryTogether.forEach((s, i) => add(`tryTogether[${i}]`, 'question', s))
     const out = runContentChecks(t)
     out.push(
-      ...findJudgementWords(
-        llm,
-        ['explain', 'attachmentCombo.headline', 'attachmentCombo.body', 'strengths[]', 'complements[]', 'tryTogether[]'],
-        LOVE_DNA_JUDGEMENT_WORDS,
-      ),
+      ...findJudgementWords(llm, ['explain', 'attachmentCombo.body', 'strengths[]', 'complements[]', 'tryTogether[]'], LOVE_DNA_JUDGEMENT_WORDS),
+      // R171-5 - 닮은 점 · 다른 점 · 애착 본문은 사실만(효과 · 이득 해석 0)
+      ...findJudgementWords(llm, ['attachmentCombo.body', 'strengths[]', 'complements[]'], LOVE_DNA_EFFECT_WORDS),
     )
+    const texts: [string, string][] = [
+      ['explain', llm.explain], ['attachmentCombo.body', llm.attachmentCombo.body],
+      ...llm.strengths.map((s, i): [string, string] => [`strengths[${i}]`, s]),
+      ...llm.complements.map((s, i): [string, string] => [`complements[${i}]`, s]),
+      ...llm.tryTogether.map((s, i): [string, string] => [`tryTogether[${i}]`, s]),
+    ]
+    for (const [field, text] of texts) {
+      if (text.includes(TWO_PEOPLE_BANNED)) out.push(`${field}: "두 분" 대신 "두 사람"(R171-5)`)
+      if (SPACED_HONORIFIC.test(text)) out.push(`${field}: 호칭은 이름에 붙여 "○○님"(R171-10)`)
+    }
+    // R171-7 - 애착 본문은 두 사람 단위: 이름 0 · 없는 값 문장 0
+    const body = llm.attachmentCombo.body
+    if (input.facts.partners.some((p) => body.includes(p.name))) out.push('attachmentCombo.body: 한 사람을 따로 규정하지 않는다 - 이름 0(R171-7)')
+    if (/기록에 없|부르는 말은|말이 없습니다/.test(body)) out.push('attachmentCombo.body: 없는 값을 문장으로 쓰지 않는다(R171-7)')
     if (!input.facts.actionTipsAllowed && llm.tryTogether.length > 0) out.push('tryTogether: 일치율이 60을 넘으면 비워야 한다')
     return out
   }
@@ -197,7 +218,8 @@ function deriveFor(input: LoveDnaInput, context: CornerContext) {
         payload: {
           ...numbers,
           explain: llm.explain,
-          attachmentCombo: llm.attachmentCombo,
+          // R171-7 - 표제 = 승인한 짝 문장 그대로(LLM 0)
+          attachmentCombo: { headline: numbers.attachment.pairLabel ?? '', body: llm.attachmentCombo.body },
           strengths: llm.strengths,
           complements: llm.complements,
           actionTips: _allowed ? llm.tryTogether : [],

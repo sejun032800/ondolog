@@ -17,6 +17,8 @@
  *     scripts/ops/finalMeasureCli.ts plan
  *   (run) 위에 --allow-env=ONDOLOG_LLM_API_KEY --allow-net=api.anthropic.com 를 더하고 `run`
  *   (report) --allow-read=scripts/ops/out/m20x --allow-write=scripts/ops/out/m20x 로 `report`
+ *
+ * 2.0-X2(R171-11) 작은 재실측: 끝에 `--set x2` - B · C 두 호만 · 산출 `scripts/ops/out/m20x2/`(권한 경로도 m20x2로).
  */
 import { createLlmClient } from '../../supabase/functions/_shared/llmClient.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
@@ -37,10 +39,13 @@ import { renderMeasureReport } from './finalMeasureReport.ts'
 import { ISSUE_BUDGET_USD } from '../../src/engine/corners/llmSafety.ts'
 import { memoryStore } from './opsMemoryStore.ts'
 
-const OUT = 'scripts/ops/out/m20x'
 const NORM_FILE = 'src/engine/data/norm-synthetic-v3.json'
 const cmd = Deno.args[0]
-if (!['plan', 'run', 'report'].includes(cmd ?? '')) throw new OpsStopError('사용: finalMeasureCli.ts plan | run | report')
+const SET: 'x' | 'x2' = Deno.args.slice(1).join(' ') === '--set x2' ? 'x2' : 'x'
+if (!['plan', 'run', 'report'].includes(cmd ?? '') || (Deno.args.length > 1 && SET !== 'x2')) {
+  throw new OpsStopError('사용: finalMeasureCli.ts plan | run | report [--set x2]')
+}
+const OUT = SET === 'x2' ? 'scripts/ops/out/m20x2' : 'scripts/ops/out/m20x'
 
 async function writeJson(path: string, value: unknown, hidden: readonly string[]): Promise<void> {
   await Deno.mkdir(path.slice(0, path.lastIndexOf('/')), { recursive: true })
@@ -53,7 +58,7 @@ async function writeJson(path: string, value: unknown, hidden: readonly string[]
 async function plan(norm: NormData): Promise<{ outcomes: IssueOutcome[]; planned: Map<string, PlanCall[]> }> {
   const planned = new Map<string, PlanCall[]>()
   const outcomes: IssueOutcome[] = []
-  for (const world of measureWorlds()) {
+  for (const world of measureWorlds(SET)) {
     const res = await runWorld(world, { mode: 'sample', norm, now: () => 0 }, { usd: 0 })
     outcomes.push(...res)
     for (const o of res) if (o.report !== null) planned.set(o.key, planOfReport(o.report))
@@ -127,14 +132,14 @@ for (const line of planTable(planned, planOutcomes)) say(line)
 
 if (cmd === 'plan') {
   for (const o of planOutcomes) await writeJson(`${OUT}/plan/${o.key}.json`, o, hidden)
-  say(`산출: ${OUT}/plan/ (렌더 확인: render/.venv/Scripts/python.exe -B render/final_measure_render.py plan)`)
+  say(`산출: ${OUT}/plan/ (렌더 확인: render/.venv/Scripts/python.exe -B render/final_measure_render.py plan${SET === 'x2' ? ' --set x2' : ''})`)
   Deno.exit(0)
 }
 
 // run - 실제 모델
 const spent = { usd: 0 }
 const all: IssueOutcome[] = []
-for (const world of measureWorlds()) {
+for (const world of measureWorlds(SET)) {
   const res = await runWorld(
     world,
     {
@@ -153,4 +158,4 @@ const summary = all.map((o) => ({
   stop: o.stop, corners: o.corners.map((c) => `${c.corner_type}:${c.status}${c.skip_reason ? `(${c.skip_reason})` : ''}`),
 }))
 await writeJson(`${OUT}/run/summary.json`, { model: MEASURE_MODEL, totalUsd: Number(spent.usd.toFixed(4)), budgetUsd: MEASURE_BUDGET_USD, issues: summary }, hidden)
-say(`실측 끝: 호 ${all.length} · 합계 $${spent.usd.toFixed(4)} / $${MEASURE_BUDGET_USD} · 산출 ${OUT}/run/ (다음: render/final_measure_render.py run → finalMeasureCli.ts report)`)
+say(`실측 끝: 호 ${all.length} · 합계 $${spent.usd.toFixed(4)} / $${MEASURE_BUDGET_USD} · 산출 ${OUT}/run/ (다음: render/final_measure_render.py run → finalMeasureCli.ts report${SET === 'x2' ? ' · 둘 다 --set x2' : ''})`)

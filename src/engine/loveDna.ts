@@ -30,7 +30,6 @@
  */
 
 import {
-  DNA_SCORE_DECIMALS,
   DNA_SCORE_MAX,
   DNA_SCORE_MIN,
   computeChatDelta,
@@ -42,7 +41,6 @@ import {
 import type { BigFive, CoupleProfiles, PersonProfile } from './coupleProfile'
 import type { ChatMetrics } from './chatMetrics'
 import type { AttachmentType } from '../constants/attachment'
-import { roundTo } from './numeric'
 
 /** MASTER 17-2 확정 기저 세 값. */
 export const DNA_BASE_COEFFICIENTS: DnaBaseScoreCoefficients = { contrast: 61, neutral: 65, best: 69 }
@@ -97,7 +95,7 @@ export interface LoveDnaFacts {
     readonly total: number
     readonly coeffVersion: string
     readonly previousTotal: number | null
-    /** total − previousTotal(소수 2자리). 첫 호면 null. */
+    /** total − previousTotal(정수 - R171-6). 첫 호면 null. */
     readonly delta: number | null
     readonly firstIssue: boolean
   }
@@ -171,9 +169,13 @@ export function computeLoveDnaFacts(profiles: CoupleProfiles, previousTotal: num
   const { a, b } = profiles
   if (a === null || b === null) return { ok: false, skip: 'no_personality' }
   const base = computeDnaBaseScore(a.enneagramCore, b.enneagramCore, DNA_BASE_COEFFICIENTS)
-  const chatDelta = chatDeltaOf(chat)
-  const total = computeTotalScore(base, chatDelta ?? 0)   // null이면 기저만(채팅 반영 전) - chatDelta 칸은 null 그대로
-  const delta = previousTotal === null ? null : roundTo(total - previousTotal, DNA_SCORE_DECIMALS)
+  const chatDeltaRaw = chatDeltaOf(chat)
+  // R171-6 - 지면 숫자는 정수. total을 여기서 **한 번** 반올림하고, "대화에서" = 정수 total − 기저(정수) → 더하면 합계와 같다(61 + 23 = 84).
+  // 지난 호 값도 정수로 읽어 뺀다(2.0-X 전에 저장된 소수 값 83.66 → 84). LLM 입력 · 숫자 대조 · 지면이 모두 이 정수를 본다.
+  const total = Math.round(computeTotalScore(base, chatDeltaRaw ?? 0))   // null이면 기저만(채팅 반영 전) - chatDelta 칸은 null 그대로
+  const chatDelta = chatDeltaRaw === null ? null : total - base
+  const previous = previousTotal === null ? null : Math.round(previousTotal)
+  const delta = previous === null ? null : total - previous
   return {
     ok: true,
     facts: {
@@ -183,9 +185,9 @@ export function computeLoveDnaFacts(profiles: CoupleProfiles, previousTotal: num
         chatApplied: chatDelta !== null,
         total,
         coeffVersion: DNA_COEFF_VERSION,
-        previousTotal,
+        previousTotal: previous,
         delta,
-        firstIssue: previousTotal === null,
+        firstIssue: previous === null,
       },
       partners: [partnerOf(a), partnerOf(b)],
       bigFive: BIG_FIVE_AXES.map(({ key, label }) => {

@@ -96,7 +96,7 @@ describe('84-c 프롬프트 고정', () => {
     expect(sys).toContain('closing(글 칸): 다음 기간으로 이어지는 한 줄. 공백과 부호를 포함해 42자 이내')
     expect(sys).toContain('셀 수 있는 신호는 place 하나다')
     expect(sys).toContain('신호는 셀 수 있는 place를 먼저 고른다')
-    expect(sys).toContain('body(글 칸, 모든 문장을 합니다체로 끝냄)')
+    expect(sys).toContain('body(글 칸, 공백과 부호를 포함해 80자 이내, 모든 문장을 합니다체로 끝냄)')   // R171-3
   })
 
   it('데이트 아카이브: 맞춤 질문 좋은 예가 해요체 · 반말 예는 나쁜 쪽에만', () => {

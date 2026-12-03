@@ -23,7 +23,8 @@
         100
       ],
       "decimals": 1,
-      "trace": "base + chatDelta -> clamp (dnaScore.ts:100)"
+      "trace": "base + chatDelta -> clamp (dnaScore.ts:100)",
+      "r171": "R171-6 - 지면 정수: src/engine/loveDna.ts computeLoveDnaFacts가 total을 한 번 반올림(83.66 → 84). chatDelta(\"이번 달 대화에서\") = 정수 total − 기저 · previousTotal도 정수로 읽음 · delta = 정수 차. LLM 입력 · 숫자 대조 · 지면이 같은 정수"
     },
     {
       "path": "payload.score.base",
@@ -135,6 +136,7 @@
       "path": "payload.attachmentCombo.headline",
       "type": "string",
       "source": "llm",
+      "r171": "R171-7 - LLM이 쓰지 않는다: 저장 값 = 엔진 짝 문장 payload.attachment.pairLabel 그대로(supabase/functions/_shared/corners/loveDna.ts deriveFor). 지면은 짝 문장을 표제 자리(.pair)에 · AI 표제 칸(.hd)은 비움. 본문(body)은 두 사람 단위 - 이름 0 · 없는 값 문장 0",
       "deterministic": false,
       "required": true,
       "max_chars": 30,
@@ -184,6 +186,7 @@
       "path": "payload.complements[]",
       "type": "string",
       "source": "llm",
+      "r171": "R171-5 - 사실만(축 · 누가 어느 쪽으로 기울었는지 · 두 사람의 값). 차이가 관계에 주는 효과 · 이득 해석 0(valueChecks LOVE_DNA_EFFECT_WORDS - strengths · attachmentCombo.body도) · \"두 분\" 대신 \"두 사람\" · 호칭 \"○○님\"(R171-10)",
       "deterministic": false,
       "required": true,
       "max_chars": 40,

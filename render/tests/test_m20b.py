@@ -8,6 +8,7 @@ import copy
 import re
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -24,6 +25,7 @@ import render_feedback as rf  # noqa: E402
 import render_issue as r  # noqa: E402
 from compose import ComposeError, compose_issue  # noqa: E402
 from compose20 import LABELS20  # noqa: E402
+import page_plan  # noqa: E402
 from page_plan import plan_pages  # noqa: E402
 
 NAMES = [fx.A, fx.B]
@@ -302,9 +304,15 @@ class PagePlan56(unittest.TestCase):
         self.assertIn('우리 사이 — 6회차 중 1회차 실음', not_used)
         self.assertFalse([x for x in not_used if '문항' in x])
 
-    def test_one_more_page_fails(self):
-        with self.assertRaises(ComposeError):
-            comp_of(fx.m20b_over36_scenario(extra_articles=16))
+    def test_one_more_page_goes_to_date_articles_then_fails(self):
+        # R171-4 - ⑥까지 다 써도 넘치는 한 면은 ⑦ 데이트 기사(재료 적은 것부터)로 · 그래도 넘으면 ⑧ 실패
+        comp = comp_of(fx.m20b_over36_scenario(extra_articles=16))
+        self.assertEqual(len(comp.pages), 36)
+        self.assertEqual(comp.report['pagePlan']['reductions'][-1], 'date_articles')
+        self.assertIn('쪽 수에 맞추어 줄인 것 — 다음 달 · 엽서 · 각자의 하루 1면 · 우리 사이 1면 · 데이트 기사', pages(comp, 'note')[0].computed['note']['notUsed'])
+        with mock.patch.object(page_plan, 'BODY_PAGE_CAP', 10):   # 고정 면만으로도 넘침
+            with self.assertRaises(ComposeError):
+                comp_of(fx.m20b_over36_scenario(extra_articles=16))
 
 
 if __name__ == '__main__':

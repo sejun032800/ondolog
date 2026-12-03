@@ -3,6 +3,7 @@
  * 위임 `m20-x-dispatch-final-measurement.md` ③ ⑤. 규칙 위반은 고치지 않고 목록만 낸다.
  */
 import type { IssueOutcome } from './finalMeasureCore.ts'
+import { LOVE_DNA_EFFECT_WORDS } from '../../src/engine/corners/valueChecks.ts'
 
 const ISSUE_TARGET_USD = 0.6
 const ISSUE_CAP_USD = 2
@@ -30,6 +31,8 @@ const payloadOf = (o: IssueOutcome, t: string): Record<string, unknown> | null =
 }
 
 const LLM_CORNERS = ['date_archive', 'sweet_words', 'this_month', 'love_dna', 'rough_guess', 'league_monthly']
+/** R171-5 효과 · 이득 꼴 - 검사와 같은 목록. */
+const EFFECT = LOVE_DNA_EFFECT_WORDS
 
 export function renderMeasureReport(runs: readonly IssueOutcome[], render: unknown): { report: string; originals: string } {
   const r: string[] = ['# 2.0-X 마지막 실측 - 분석(숫자 · 합성 데이터)', '']
@@ -80,6 +83,25 @@ export function renderMeasureReport(runs: readonly IssueOutcome[], render: unkno
     const cards = ((p.current as { cards?: { statDeltas?: Record<string, number> | null }[] } | undefined)?.cards ?? [])
     const nonzero = cards.flatMap((c) => Object.entries(c.statDeltas ?? {}).filter(([, v]) => v !== 0).map(([k, v]) => `${k}${v > 0 ? '▲' : '▼'}${Math.abs(v)}`))
     r.push(`| ${o.key} | ${changes.length} | ${changes.filter((c) => (c.delta ?? 0) < 0).length} | ${nonzero.join(' · ') || '0'} | ${cards.every((c) => c.statDeltas == null) ? '예' : '아니오'} |`)
+  }
+
+  // ③-6 2.0-X2 고침이 실제 응답에서 지켜졌는지(R171-3 ~ R171-10) - 숫자만
+  r.push('', '## 6. 2.0-X2 고침 - 실제 응답', '', '| 호 | ① 소기사 본문 최장(상한 80) · 이달의 우리 시도 | ③ 효과 꼴 | ④ 정수(total · 대화 · 지난 호) | ⑤ 표제 = 짝 문장 · 본문 이름 0 · 없는 값 0 | ⑥ 하락 인용 | ⑦ 7번 한 줄 | ⑧ "두 분" · 띄어 쓴 님 |', '|---|---|---|---|---|---|---|---|')
+  for (const o of runs) {
+    const tmRow = o.corners.find((c) => c.corner_type === 'this_month')
+    const tm = payloadOf(o, 'this_month')
+    const bodies = ((tm?.articles ?? []) as { body?: string }[]).map((a) => [...String(a.body ?? '')].length)
+    const dna = payloadOf(o, 'love_dna') as { score?: Record<string, unknown>; attachment?: { pairLabel?: string }; attachmentCombo?: { headline?: string; body?: string }; strengths?: string[]; complements?: string[]; explain?: string; partners?: { name: string }[] } | null
+    const effect = dna === null ? '-' : String([...(dna.strengths ?? []), ...(dna.complements ?? []), dna.attachmentCombo?.body ?? ''].filter((t) => EFFECT.some((w) => t.includes(w))).length)
+    const ints = dna === null ? '-' : ['total', 'chatDelta', 'previousTotal', 'delta'].every((k) => dna.score?.[k] === null || dna.score?.[k] === undefined || Number.isInteger(dna.score?.[k])) ? '예' : '아니오'
+    const body = dna?.attachmentCombo?.body ?? ''
+    const pair = dna === null ? '-' : `${dna.attachmentCombo?.headline === dna.attachment?.pairLabel ? '예' : '아니오'} · ${(dna.partners ?? []).some((p) => body.includes(p.name)) ? '이름 있음' : '0'} · ${/기록에 없|부르는 말은/.test(body) ? '있음' : '0'}`
+    const lg = payloadOf(o, 'league_monthly')
+    const drops = ((lg?.statChanges ?? []) as { delta?: number; evidence?: { excerpt?: string | null }[] }[]).filter((c) => (c.delta ?? 0) < 0)
+    const dropQuotes = lg === null ? '-' : `${drops.filter((c) => (c.evidence ?? []).some((e) => e.excerpt)).length} / ${drops.length}`
+    const rg = payloadOf(o, 'rough_guess') as { busiestDay?: { line?: string | null } } | null
+    const all = JSON.stringify(o.corners.filter((c) => ['love_dna', 'league_monthly', 'rough_guess'].includes(c.corner_type)).map((c) => c.content))
+    r.push(`| ${o.key} | ${bodies.length ? Math.max(...bodies) : '-'} · ${tmRow?.generation_attempts ?? '-'} | ${effect} | ${ints} | ${pair} | ${dropQuotes} | ${rg === null ? '-' : rg.busiestDay?.line ? '있음' : 'null'} | ${(all.match(/두 분/g) ?? []).length} · ${(all.match(/[가-힣]\s+님(?![가-힣])/g) ?? []).length} |`)
   }
 
   // ⑤ PM 원문 확인 파일

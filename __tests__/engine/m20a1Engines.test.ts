@@ -161,13 +161,15 @@ describe('③ 어림짐작', () => {
 })
 
 describe('② 두 사람의 결 - 숫자 칸', () => {
-  it('채팅 반영(v0 dna_v0): 답장 중앙값 120초 · 주고받기 0.5 -> chatDelta 18.29 · total = base + 18.29 · 첫 호', () => {
+  it('채팅 반영(v0 dna_v0): 답장 중앙값 120초 · 주고받기 0.5 -> 원값 18.29 · total = round(base + 18.29) · 대화에서 = total − base(정수 · R171-6) · 첫 호', () => {
     const r = computeLoveDnaFacts({ a: GARAM, b: NARAE }, null, metrics())
     if (!r.ok) throw new Error('skip')
     expect([61, 65, 69]).toContain(r.facts.score.base)
-    // r = 1 − ln2/ln180 = 0.8665 · t = 0.75 -> −10 + 35 × 0.8083 = 18.29
-    expect(r.facts.score).toMatchObject({ chatDelta: 18.29, chatApplied: true, coeffVersion: DNA_COEFF_VERSION, previousTotal: null, delta: null, firstIssue: true })
-    expect(r.facts.score.total).toBe(Math.min(100, Math.round((r.facts.score.base + 18.29) * 100) / 100))
+    // r = 1 − ln2/ln180 = 0.8665 · t = 0.75 -> −10 + 35 × 0.8083 = 18.29 → total = round(base + 18.29)
+    const total = Math.min(100, Math.round(r.facts.score.base + 18.29))
+    expect(r.facts.score).toMatchObject({ total, chatDelta: total - r.facts.score.base, chatApplied: true, coeffVersion: DNA_COEFF_VERSION, previousTotal: null, delta: null, firstIssue: true })
+    expect(Number.isInteger(r.facts.score.total) && Number.isInteger(r.facts.score.chatDelta)).toBe(true)
+    expect(r.facts.score.base + (r.facts.score.chatDelta as number)).toBe(r.facts.score.total)   // 지면에서 더하면 합계와 같다
     expect(DNA_BASE_COEFFICIENTS).toEqual({ contrast: 61, neutral: 65, best: 69 })
     expect(DNA_COEFF_VERSION).toBe('dna_v0')
     expect(DNA_CHAT_DELTA_V0).toEqual({ rhythmFastSeconds: 60, rhythmSlowSeconds: 10800, turnLow: 0.2, turnHigh: 0.6, rhythmWeight: 0.5, min: -10, max: 25 })
@@ -191,11 +193,16 @@ describe('② 두 사람의 결 - 숫자 칸', () => {
     expect(low.facts.score.total).toBe(low.facts.score.base - 10)
   })
 
-  it('지난 호 대비 = total − 지난 코너 값', () => {
+  it('지난 호 대비 = total − 지난 코너 값(지난 값도 정수로 읽음 - 60.5 → 61 · 83.66 → 84 · R171-6)', () => {
     const r = computeLoveDnaFacts({ a: GARAM, b: NARAE }, 60.5, metrics())
     if (!r.ok) throw new Error('skip')
-    expect(r.facts.score.delta).toBe(Math.round((r.facts.score.total - 60.5) * 100) / 100)
+    expect(r.facts.score.previousTotal).toBe(61)
+    expect(r.facts.score.delta).toBe(r.facts.score.total - 61)
+    expect(Number.isInteger(r.facts.score.delta)).toBe(true)
     expect(r.facts.score.firstIssue).toBe(false)
+    const old = computeLoveDnaFacts({ a: GARAM, b: NARAE }, 83.66, metrics())
+    if (!old.ok) throw new Error('skip')
+    expect(old.facts.score.previousTotal).toBe(84)
   })
 
   it('chatDeltaOf: 같은 입력 -> 같은 값(결정론)', () => {
