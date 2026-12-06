@@ -11,6 +11,42 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
+## `2.0-S` 실제 커플 시작 전 작은 묶음 (메인 세션, 2026-12-06, 위임 `phase-7/m20-s-dispatch-prestart.md` · ROADMAP r173 R173-3 · R173-6 · R173-7) - **⑨-1 멈춤 · PM 결정(R1 · R2) 대기** (미커밋 · db push 전)
+
+시작 확인: ROADMAP `2026-12-06-r173` · MASTER `2026-12-06-r88` · `32a9c35 fix(2.0-P): article caps 75/120/250 (r173)` 있음 - 통과. LLM 0 · 원격 0 · 새 패키지 0 · 설정 0 · 앱 0 · 디자인 틀 0 · 커밋 0.
+
+### 끝낸 것
+- **A6** `supabase/migrations/20261206120000_m20s_warmth_score_write_block.sql` - 칸 단위 권한(026 · 027과 같은 꼴): `messages` 테이블 단위 INSERT · UPDATE 회수(anon · authenticated) → authenticated에 warmth_score를 뺀 11칸만 INSERT · UPDATE. 정책 · 트리거 · SELECT · DELETE · service_role 그대로. 이유: 그 칸을 이름으로 쓰면 42501로 드러나 거부되고(트리거처럼 조용히 무시하지 않음) 앱이 보내는 칸은 그대로 통과.
+  - 앱이 쓰는 칸: INSERT couple_id · sender_id · body · media_path · client_msg_id(`src/services/chatCore.ts` sendMessage) · UPDATE read_at(`src/services/chatApi.ts` · `web/src/features/chat/chatApi.ts` markMessagesRead). 앱은 warmth_score · sentiment를 보내지 않는다(같은 파일 머리 주석) - 앱 변경 0.
+  - 서버 쪽 warmth_score 쓰는 곳 0(엔진 · Edge Function · ops · SQL 함수 - 해제 함수의 `delete from public.messages`만). sentiment도 쓰는 곳 0 · 커플이 지금처럼 고칠 수 있음(PM 결정 범위 밖 - 고치지 않음).
+  - 주의: messages에 칸을 새로 더하면 authenticated INSERT · UPDATE grant를 따로 해야 한다(마이그레이션 머리 주석).
+  - 시험 `__tests__/db/warmthScoreBlock20s.test.ts` 7(PGlite): UPDATE · INSERT로 warmth_score 쓰기 42501(null 포함) · 앱 동작 7가지가 이 마이그레이션 **전 DB와 같은 결과** · 남의 커플 0 · service_role 통과 · 칸 권한 표.
+    - 기존 동작으로 확인된 것(바뀌지 않음): 커플이 `deleted_at`을 채우는 UPDATE는 전에도 42501(SELECT 정책 `deleted_at is null`이 새 행에 걸림) · DELETE는 정책이 없어 0행. 앱은 메시지를 지우지 않는다.
+  - 원격 확인 `scripts/ops/verifyWarmth20s.ts`(push 뒤 · 시험 계정 4 · service_role은 계정 만들기만 · W1 ~ W7 · 출력 `scripts/ops/out/20s-warmth-rls.txt`). deno check 0.
+- **R5** `render/requirements.txt` 한글 주석 5줄 → 영어(패키지 4줄 · 판 · CRLF 그대로 - 바이트 차이 주석 줄뿐).
+- **예문** `scripts/ops/m1Review.ts:272` "오늘 두 사람 정말 다정했네요" · `:276` "두 사람은 대화가 부족합니다" = MASTER r88 3-7 표(448 · 452줄) 글자 그대로.
+
+### R1 게스트 글 넘침 - 원인 · 길의 비용(고치지 않음)
+- 지금 동작(`render/outside20.py` `GuestPages`): 글 = 답한 시각 순(엔진 `src/engine/guest20c.ts:146`) · 두 단(한 단 `GUEST_ROOM` 682.2px)을 차례로 채우고 글째 다음 단 · 다음 면 · 최대 2면(`GUEST_MAX_PAGES` = 계약 pages.max) · 2면을 넘으면 **뒤 글부터 글째 빼고** 노트 "특별 게스트 — 두 사람이 고른 글 n개 중 m개 실음". 100자 3답 띄어쓴 글 451px → 한 단 1개 · 면 2개 · 2면 4개. 특별 게스트 면은 36쪽 줄이는 순서(①~⑦ `page_plan.REDUCE_ORDER`)에 없음(줄지 않는 면).
+- 실패 = **글 하나가 한 단보다 클 때만**(글째 옮겨도 어느 단이든 682px):
+  - (i) 실제가 어림보다 큼 → `render_feedback.py:212` FeedbackStop "되받기 1번 뒤 guestCard 항목 하나가 한 면보다 크다". 최소 재현: 게스트 1명 · 답 3 × 100자 · 띄어쓰기 없는 한글 18자 낱말 반복 → Chromium 864px(어림 568) · 테마 6종 같음. 낱말 10 · 18~26 · 36~40자에서 726~864px. 답 2개면 통과.
+  - (ii) 줄바꿈 많은 답 → `outside20.py:126` ComposeError(조판 단계). 답마다 줄바꿈 2개(실제 520px - 들어감)도 어림 706px로 실패(어림이 넘치는 거짓 실패) · 8개면 실제 726px · 100자를 "가\n"으로 채우면 실제 3548px(한 면보다 큼 - 게스트 웹 textarea · DB CHECK가 줄바꿈을 막지 않음).
+- (가) 글째 다음 단 · 면: **한 단보다 큰 글에는 효과 0**. 넓은 글 틀(두 단에 걸침 · column-span 등)이 있어야 하고 = 디자인 묶음 7 항목(틀 · measure 새 항목). 렌더러 outside20 · heights · render_feedback 약 50줄 + 시험 약 60줄. 줄바꿈 많은 글(최대 약 3500px)은 넓은 틀로도 한 면을 넘어 (나)가 함께 있어야 실패 0. 바이트: 넓은 글이 있는 호의 게스트 면만.
+- (나) 글째 빼기 + 노트 n개 중 m개: "승인이 늦은 글" 순서는 **정할 수 없다** - `guest_responses`에 승인 시각 칸이 없다(approved_by_a · _b 참/거짓 · responded_at만, `20261201120000_m20c_outside.sql:142-144`). 지금 2면 넘침은 이미 늦게 답한 글부터 뺀다. 한 단보다 큰 글은 자리와 상관없이 그 글 자신을 빼야 풀린다. 바뀌는 파일 `outside20.py` 약 20줄(올리기 대신 그 글 제외 · m = 0일 때 노트 줄) · 시험 `test_m20c.py` 기대 1건 바꿈 + Chromium 합성 시험 약 40줄 · 틀 0 · 바이트: 그런 글이 있는 호의 게스트 면 · 노트 면만(로컬 27권 0).
+  - 덧: (ii) 거짓 실패(어림만 넘침)도 (나)에서는 들어갈 글을 빼게 된다 - 어림이 한 단을 넘을 때 빼지 않고 Chromium 실측에 맡기는 길(outside20 약 10줄)을 함께 할지 PM.
+
+### R2 열린 달 재료 없음 → 노트 줄 - 원인 · 조합(고치지 않음)
+- 줄 출처: 싣지 않은 것(옛 2 · 각자의 하루 · 우리 사이 · 특별 게스트 · 리그 변동 해설 · 쪽 수 줄) + 빠진 코너(코너마다 이유 글자가 다름). **옛 코너는 빠져도 "싣지 않은 …" 줄이 함께 남는다**(다정한 말들 빠짐 + "싣지 않은 대화 120개" - 한 코너 두 줄). 지금 묶기 `compose.py:1238 group_same_reason`은 이유 **글자가 같을 때만**(성격 없음 3코너 · 실패 줄) - 재료 없음 이유는 코너마다 달라 묶이지 않는다.
+- 조합 전부(코너 상태 × 성격 유무 × 쪽 수 줄 · 옛 3코너가 모두 빠지면 호를 만들지 않음 `compose.py:869`): 지금 규칙 최대 12줄 · 실패 조합 = 쪽 수 줄 있음 1008 / 없음 48. LLM 실패 0이면 쪽 수 줄 없을 때 최대 10(통과) · 있을 때 11(48 조합 실패).
+- 실제 compose 재현(합성): "조용한 달"(성격 있음 · 다정한 말들 · 이달의 우리 · 각자의 하루 · 우리 사이 · 특별 게스트 · 어림짐작 · 어깨너머 · 리그 모두 재료 없음) = **10줄 통과** · 여기에 두 사람의 결 LLM 실패 하나 → **11줄 `compose.py:1270` ComposeError**.
+- 같은 이유 묶기(재료 없음 이유 글자들 → "재료가 모이지 않아 빠진 코너 — 이름 · 이름" 한 줄 · 10줄 넘을 때만): 모든 조합 최대 9줄(쪽 수 줄 없음 8) · 10줄 넘는 조합 0. 묶은 줄 최장 97자 = 지면 두 줄(한 줄 약 80자) - Chromium 실측 남는 자리 109px(테마 6종 같음). 파일 `compose.py` 약 20줄 · 시험 `test_note165.py` 약 30줄(11줄 실패 고정 시험 1건은 기대가 바뀜) · 바이트: 노트 면만 · 10줄 이하 호는 0(로컬 27권 0).
+- 참고(실측): vol9c 노트(재료 표 9줄 · 재소환 줄) 목록 항목은 15개까지 들어간다(남는 자리 10px · 테마 6종) - 상수 10은 여유가 크다.
+
+### 검증
+- jest 단독 156 / 2728(36초) · 루트 tsc 0 · 함수 tsc 0 · deno check `verifyWarmth20s.ts` 0.
+- 렌더 시험 생략 - 렌더러 코드 변경 0(requirements.txt 주석뿐 · 읽는 시험 없음).
+- 재현 스크립트(저장소 밖 · 합성): 게스트 단 높이 · 실제 렌더 경로 · 노트 조합 · 노트 실측.
+
 ## `2.0-P` 정리 묶음 4 - 짐작 문장 · 데이트 첫 문장 요약 · 소기사 변형별 상한 · "두 사람" (메인 세션, 2026-12-03, 위임 `phase-7/m20-p-dispatch-cleanup-bundle.md` · ROADMAP r172 R172-2 ~ R172-7) - **끝 보고 · PM 결정 대기** (미커밋)
 
 시작 확인: ROADMAP `DOC_REVISION: 2026-12-03-r172` · `a65baf0 fix(2.0-X2)` 있음 - 통과. LLM 실제 호출 0 · 재실측 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 0 · 앱 0 · 디자인 틀 0 · `measure.json` 읽기만 · 커밋 0.
