@@ -46,7 +46,8 @@ const started = Date.now()
 const step = (label, cmd, args, extraEnv = {}) => {
   const t = Date.now()
   process.stdout.write(`\n[smoke] ${label}\n`)
-  const r = spawnSync(cmd, args, { cwd: webDir, stdio: 'inherit', shell: true, env: { ...process.env, ONDOLOG_SMOKE_OUT: smokeOut, ONDOLOG_SMOKE_ROOT: root, ONDOLOG_SMOKE_RUN: run, ...extraEnv } })
+  // D2 A4(DEP0190): shell을 쓰면서 인자 배열을 넘기지 않는다 - Node가 하던 그대로 공백으로 이은 한 줄(띄어쓰기가 있는 경로는 이미 JSON.stringify로 감쌈).
+  const r = spawnSync([cmd, ...args].join(' '), { cwd: webDir, stdio: 'inherit', shell: true, env: { ...process.env, ONDOLOG_SMOKE_OUT: smokeOut, ONDOLOG_SMOKE_ROOT: root, ONDOLOG_SMOKE_RUN: run, ...extraEnv } })
   if (r.status !== 0) {
     console.error(`[smoke] 실패: ${label}`)
     if (fs.existsSync(path.join(runDir, 'failures.md'))) console.error(`[smoke] 실패 기록: ${path.join(runDir, 'failures.md')}`)

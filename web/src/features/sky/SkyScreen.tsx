@@ -10,6 +10,7 @@
  *   지난 하늘 · 별 시트 · 사진 · 권한 앞 화면 · 빈 하늘에서는 떨어지지 않는다. 서버 쓰기 0.
  * 89-(patch10 · 보드 `N-R17b-Our-Sky-3`): 별 3단계 빛 모양 · 점선 고리 · 초승달(`skyGlyphs`) · 켜짐 연출은 그날 처음 열 때만(기기의 하늘 범주 `lit:{커플}`) ·
  *   둘러보기는 하늘 한 장(`SkyTour` 띠 - 이 달 지면은 C01과 같은 `MonthField`) · C04 인용 출처 시각 "밤 9시 30분"(`skyClock`).
+ *   C05 사진 아래 시각도 `skyClock`(D2 A2 · R152-4 · R175-2 - 24시간 "14:20" 대신 "낮 2시 20분").
  * 84-h(R145-2): 시험판 전용 유성 미리 보기(`meteorPreview.tsx`) - `IS_TRIAL_BUILD` 분기 안에서만(출시 빌드에서는 번들째 빠짐).
  *   미리 보기로 연 하늘에서는 실제 유성을 쉬게 한다(한 번에 하나 · 실제 기록과 섞이지 않게).
  */
@@ -74,12 +75,6 @@ export const SKY_COPY = {
 /** 이번 달에서 이만큼(화면 높이 비율) 안쪽에서 놓으면 이번 달로 돌아온다. */
 export const RETURN_RATIO = 0.35
 
-/** C05 사진 아래 시각(24시간 `14:20` 그대로 - patch10 2-4는 C03 · C04만). */
-function fmtTime(iso: string | null): string {
-  if (!iso) return ''
-  const ms = Date.parse(iso)
-  return Number.isNaN(ms) ? '' : new Date(ms + 9 * 3_600_000).toISOString().slice(11, 16)
-}
 const mdLabel = (date: string) => `${monthNumber(monthOf(date))}월 ${dayNumberOf(date)}일`
 
 function usePageVisible(): boolean {
@@ -696,7 +691,7 @@ function PhotoPager({ record, index, onIndex, onClose }: { record: DayRecord; in
         <button type="button" className="skyNext" aria-label="다음 사진" disabled={i >= n - 1} onClick={() => go(1)} />
       </div>
       <div className="skyPhotoCaption" data-testid="sky-photo-caption">
-        {[fmtTime(photo.capturedAt ?? photo.createdAt), place].filter(Boolean).join(' · ')}
+        {[skyClock(photo.capturedAt ?? photo.createdAt), place].filter(Boolean).join(' · ')}
       </div>
       {stopMemo ? (
         <p className="skyPhotoMemo" data-testid="sky-photo-memo">{`“${stopMemo.text.trim()}”`}{names[stopMemo.authorId] ? <span>{` — ${names[stopMemo.authorId]}`}</span> : null}</p>

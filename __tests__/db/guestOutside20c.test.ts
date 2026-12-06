@@ -10,6 +10,11 @@ import { GUEST_BLOCKED_WORDS, guestExpiresAt, guestTextFiltered } from '../../sr
 import fs from 'fs'
 import path from 'path'
 
+// D2 A5: 시험 하나 = 단독 최대 0.1초인데 CPU 부하 아래(전체 jest + 코어 18개 부하) 5초 기본 한도 초과 재현 1/4.
+// 한도를 넘긴 시험 본문은 jest가 멈추지 않고 뒤에서 계속 돌아, 다음 시험의 질의가 그 시험의 `set role`(anon · authenticated) 아래에서 실행된다
+// → 이어지는 9건이 "permission denied for schema auth / net"으로 같이 실패. 원인 = 시간 한도. 이 파일만 한도를 둔다(beforeAll 180초와 같은 결).
+jest.setTimeout(60_000)
+
 let db: PgClient
 let n = 0
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any

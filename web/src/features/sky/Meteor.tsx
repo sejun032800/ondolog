@@ -9,10 +9,12 @@
  *  - 줄인 모션: 꼬리 · 이동 없이 제자리 빛(흰 점 + rose 후광 + 바깥 고리) - 나타남 0.6 · 머묾 4 · 사라짐 0.6 = 누를 수 있는 시간 5.2초. 자리는 유성이 지났을 길의 중간.
  *  - C03: FALLEN WORDS · "{n} / {N}"(지금까지 잡은 말 전체 중 위치 - 방금 잡은 말이 N) · 원문(자르지 않음 · 길면 이 화면 안에서 스크롤) ·
  *    출처 "{이름} · {M}월 {D}일 {HH:MM}" · ‹ 이전 말 / 다음 말 ›(끝이면 흐림) · "지나가는 유성을 누르면 떠요" · ✕.
+ *    D2 A1: 스크롤 상자 위 · 아래 끝에서 줄이 반쯤 잘려 보이지 않게 - 글이 그쪽으로 더 있을 때만 그 끝을 흐리게 가린다(`fallenEdges` ·
+ *    `data-fade`). 맨 위 · 맨 아래에 닿으면 그쪽 가림이 없어져 첫 줄 · 출처가 온전히 보이고, 스크롤되지 않는 짧은 글은 가림 0(화면 그대로).
  *    "채팅에서 보기"는 **숨김**(84-e 결정 - 지운 · 아직 불러오지 않은 옛 메시지로 갈 때의 동작이 정해진 곳이 없다, HANDOFF 84-d0 열린 질문 6).
  *  - 하늘은 읽기 전용 - 이 파일은 서버에 쓰지 않는다. 기기에는 메시지 id · 날짜만(`meteorData.ts`).
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { useBackHandler } from '../../platform/backStack'
 import { readMeteorMemory, useFallenWords, useMeteorCandidates, writeMeteorMemory } from './meteorData'
 import { fallenMeta, markCaught, markDropped, planMeteor, pressableMs, type MeteorCandidate, type MeteorPlan } from './meteorRules'
@@ -184,6 +186,15 @@ export function MeteorLayer(props: { plan: MeteorPlan; reduced: boolean; paused:
 // C03 떨어진 말
 // ---------------------------------------------------------------------------
 
+export type FallenFade = 'none' | 'top' | 'bottom' | 'both'
+
+/** D2 A1 - 스크롤 상자의 어느 끝 너머에 글이 더 있는가(1px 반올림 여유). 스크롤되지 않으면 'none'. */
+export function fallenEdges(m: { scrollTop: number; clientHeight: number; scrollHeight: number }): FallenFade {
+  const top = m.scrollTop > 1
+  const bottom = m.scrollTop + m.clientHeight < m.scrollHeight - 1
+  return top && bottom ? 'both' : top ? 'top' : bottom ? 'bottom' : 'none'
+}
+
 export function FallenWords(props: {
   coupleId: string | null
   caught: readonly string[]
@@ -201,6 +212,19 @@ export function FallenWords(props: {
   const word: MeteorCandidate | null = index !== null ? words[index] ?? null : null
   const n = index !== null ? index + 1 : 0
   const total = words.length
+  const bodyRef = useRef<HTMLDivElement | null>(null)
+  const [fade, setFade] = useState<FallenFade>('none')
+  const measure = useCallback(() => { const el = bodyRef.current; if (el) setFade(fallenEdges(el)) }, [])
+  // 말이 바뀌거나 상자 · 글 크기가 바뀌면(화면 회전 · 글꼴 늦게 옴) 다시 잰다
+  useLayoutEffect(() => {
+    measure()
+    const el = bodyRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    for (const c of Array.from(el.children)) ro.observe(c)
+    return () => ro.disconnect()
+  }, [measure, word])
   return (
     <div className="fallen" role="dialog" aria-label={METEOR_COPY.kicker} data-testid="sky-fallen">
       <div className="fallenHead">
@@ -211,7 +235,7 @@ export function FallenWords(props: {
         <button type="button" className="skyClose press" aria-label={METEOR_COPY.close} data-testid="sky-fallen-close" onClick={props.onClose}>✕</button>
       </div>
       <div className="fallenArt" aria-hidden="true"><i className="fallenTrail" /><i className="meteorHeadDot" /></div>
-      <div className="fallenBody" data-testid="sky-fallen-body">
+      <div className="fallenBody" data-testid="sky-fallen-body" data-fade={fade} ref={bodyRef} onScroll={measure}>
         {word ? (
           <>
             <p className="fallenText" data-testid="sky-fallen-text">{word.body}</p>

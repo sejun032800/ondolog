@@ -16,6 +16,41 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `D2` 작은 결함 본 묶음 - 앱 A1 ~ A5 (메인 세션, 2026-12-06, 위임 `phase-7/m20-d2-dispatch-app-small-fixes.md` · ROADMAP r173 R173-4 · r174 R174-6 · r175 R175-2) - **끝 보고 · A3 멈춤(PM 결정) · 커밋 · 빌드(사람) 대기** (미커밋)
+
+시작 확인: ROADMAP `2026-12-06-r175` · `8ee8db0 fix(2.0-S)` 있음 - 통과. LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0(`vite.config.ts` 포함 변경 0) · 렌더러 · 엔진 · DB · 게스트 웹 · 디자인 틀 · 360° 하늘 0.
+
+### 고친 것
+- **A1 C03 긴 글 끝 줄 반쯤 잘림** `web/src/features/sky/Meteor.tsx:191-196` `fallenEdges` · `:215-227` 잼 · `:238` `data-fade` · `web/src/styles.css:1000-1004`
+  - 방법: 글이 그 끝 너머로 더 있을 때만 그 끝 28px을 흐리게 가림(mask - 줄 높이 40px보다 짧게). 이유: 반쯤 잘린 줄이 "흐려지는 줄"로 보여 이어짐을 알리고, 맨 위 · 맨 아래에 닿으면 가림이 걷혀 첫 줄 · 출처 줄이 온전히 보인다. 패딩 맞춤은 글꼴 · 화면 높이마다 줄 경계가 달라 보장이 안 됨. 디자인 묶음에 C03 스크롤 끝 꼴은 없음(patch10 = C03 patch9b 그대로) · 색 · 여백 · 글자 변경 0.
+  - 짧은 글(스크롤 없음) = `data-fade="none"` = 가림 0(지금과 같음). 글 자르기 0 · 스크롤 그대로.
+  - 시험: `web/src/features/sky/fallenEdgeD2.vitest.tsx`(순수 함수 2 · 화면 2) · smoke `84-e 유성: 줄인 모션`(짧은 글 none) · `84-h 시험판 유성 미리 보기`(맨 위 bottom → 가운데 both → 끝까지 스크롤 top · 남은 거리 ≤ 1px · 출처 줄 보임 · 실제 mask 걸림).
+- **A2 C05 사진 시각** `web/src/features/sky/SkyScreen.tsx:694` - `fmtTime`(24시간 직접 표기) 지우고 앱 시각 표기 `skyClock`(`web/src/features/sky/skyMath.ts:193` - patch10 2-4 "밤 9시 30분" 꼴 · KST · C03 · C04가 이미 씀)으로. 새 함수 0.
+  - 앱의 다른 시각 표기 함수: `web/src/push/notify20c.ts:29` `timeLabel`(셋로그 알림 시각 고르기 "오전 7시 30분" - 입력이 HH:MM · 구간 이름이 skyClock과 다름: 새벽 0-5 · 오전 6-11 · 오후 12-17 · 밤 18-23). 두 꼴이 앱 안에 함께 있음 - PM 다음 결정 때.
+  - 시험: `web/src/features/sky/skyScreen.vitest.tsx:211 · 216`(기대값 "낮 11시 30분" · "낮 4시 30분") · `:225`(자정 "밤 12시" · 02:59 · 03:00 새벽 · 11:59 · 정오 "낮 12시" · 12:05 · 20:59 · 23:30) · `:241`(시각 없음 → 장소만).
+  - **24시간 직접 표기가 남은 곳(목록만 · 고치지 않음 · R175-2)**:
+    - 채팅 말풍선 시각 `web/src/features/chat/ChatView.tsx:187 · :229` ← `src/utils/chatMessages.ts:77` `chatTimeLabel`("09:20" · 기기 로컬 시각)
+    - 채팅 사진 보기 머리 `web/src/features/chat/ChatView.tsx:480` ← `src/utils/chatMessages.ts:83` `photoStampLabel`("M월 D일 09:20")
+    - 데이트 상세 구간 도착 시각 `web/src/features/feed/DateDetailScreen.tsx:247` ← `src/utils/dateRecord.ts:76` `kstTimeOf`("14:20" · KST)
+    - 구간 고치기 시각 입력 칸 `web/src/features/feed/StopEditScreen.tsx:46`(같은 함수 · 입력 칸이라 표기가 아니라 입력 꼴)
+- **A3 번들 나누기 - 멈춤(고치지 않음 · `vite.config.ts` 변경 0)**
+  - 측정(출시 빌드 · 가짜 연결 값 · 저장소 밖 폴더): 첫 묶음 `index-*.js` 996.31 kB · gzip 307.96 kB(CSS 78.50 / 15.34 kB). 앱에 동적 `import()` · `lazy` 0 - 화면이 모두 정적 가져오기.
+  - 시험 설정(임시 파일 · 지움)으로 `manualChunks`만 넣어 보면: 첫 묶음 26.63 kB로 줄지만 `index.html`이 나뉜 묶음 21개를 모두 `modulepreload` - 첫 열기에 받는 · 읽는 양은 같다(supabase 214 · react 192 · 설정 114 · 피드 66 · 하늘 54 · 매거진 50 kB …). 경고 문구만 사라지고 첫 열기 속도 이득 0.
+  - 첫 화면에 없는 묶음(하늘 · 매거진 · 설정 등)을 실제로 늦게 읽으려면 앱 코드(`web/src` 화면 등록)에 `React.lazy` + 동적 `import()`가 필요 = R175-2("vite.config.ts만") 밖 → PM 결정. Capacitor 오프라인: 동적 묶음도 앱 안 파일(네트워크 0)이라 그대로 가능.
+- **A4 DEP0190** `web/smoke/gate.mjs:25` · `web/smoke/run.mjs:50` - `spawnSync(cmd, args, { shell: true })` → `spawnSync([cmd, ...args].join(' '), { shell: true })`. Node가 shell 때 하던 그대로(공백으로 이음 · 띄어쓰기 경로는 이미 `JSON.stringify`로 감쌈)라 동작 같음. 게이트 출력 DEP0190 0(전 · 후 대조: 같은 Node v24.18.0에서 옛 꼴은 경고 1 · 새 꼴 0) · Windows PowerShell `npm run gate` 통과(한글 · 공백 경로).
+- **A5 시험 흔들림** (부하 = 코어 18개 CPU 바쁨 프로세스 + 전체 jest)
+  | 시험 | 단독 | 부하 | 원인 | 처리 |
+  |---|---|---|---|---|
+  | jest `seed2025_84f` | 3/3 통과(시드 시험 0.26초) | 두 파일 3회 중 1 · 전체 2회 중 1 실패(고치기 전) | 첫 시험이 시드 전체를 쓰는데 5초 기본 한도 → 부하 아래 5.0초 초과. jest는 멈추지 않아 시드가 뒤에서 계속 써 다음 두 시험이 반쯤 쓴 데이터(messages 51 · 161/302)로 실패 | `scripts/ops/seed2025_84f.test.ts:95` 같은 파일 새 DB 시험 둘과 같은 한도 120초. 고친 뒤 부하 전체 4회 통과(이 시험 15.8 ~ 20.9초) |
+  | jest `guestOutside20c` | 3/3 통과(가장 긴 시험 0.1초) | 두 파일 3회 0 · 전체 4회 중 1 실패 | 시험 2건이 5초 한도 초과 → 끝나지 않은 본문이 `set role anon/authenticated` 아래에 있는 동안 다음 시험 질의가 섞여 9건이 "permission denied for schema auth / net"으로 연쇄 | `__tests__/db/guestOutside20c.test.ts:16` 파일 한도 60초. 고친 뒤 부하 전체 2회 통과(시험 하나 최대 11.3초) |
+  | smoke 온보딩(WebKit) | 20/20 통과 | 코어 반 부하 1/20 · 코어 전부 19/20 실패 | 실패는 모두 첫 화면 "시작하기" 6초 보임 기다림(`web/smoke/screens.smoke.ts:110`) - 앱 첫 부팅(약 1MB 묶음 읽기)이 부하 아래 6초를 넘음. 시험 논리 실패 0 | **기록만** - 이미 스모크에서 가장 긴 첫 화면 기다림(계정 화면 5초) · 늘리면 느린 부팅을 덮음. A3(늦게 읽기)와 같은 뿌리 |
+  - 덧(목록 밖 · 기록만): jest `interviewRls20b` "60주 동안 매주 DB가 고른 3개…" - 부하 전체 6회 중 3회 5초 한도 초과(같은 꼴 · 단독 통과). 같은 처리(시험 한도)를 할지 PM.
+
+### 검증
+- `npm run gate` 단독 **171.0초 녹색**(web tsc 8.9 · Vitest 79 파일 1313 + 건너뜀 1 · 법무 8 · smoke:webkit 46 · guest-web smoke) · 경고 DEP0190 0 · PowerShell에서 한 번 더 165.8초 녹색 · jest 단독 156 / 2729 · 루트 tsc 0.
+- 바뀐 화면: C03(긴 글 끝 가림 - 짧은 글은 같음) · C05(사진 시각 글자)뿐.
+- 폰 확인(사람 · F와 함께): ① C03 긴 글 - 위아래 끝이 흐려지고, 끝까지 내리면 출처 줄이 온전히 보이는지 ② C05 사진 아래 시각이 "낮 2시 20분" 꼴인지 ③ 첫 열기 속도 - A3 미적용이라 지금과 같음(비교 기준만 적어 두기).
+
 ## `2.0-S` 실제 커플 시작 전 작은 묶음 (메인 세션, 2026-12-06, 위임 `phase-7/m20-s-dispatch-prestart.md` · ROADMAP r173 R173-3 · R173-6 · R173-7 · r174 R174-2 ~ R174-6) - **⑨-2 끝 보고 · 커밋 · db push(사람) 대기** (⑨-1은 `d760082`로 커밋됨 · ⑨-2 미커밋 · db push 전)
 
 시작 확인: ROADMAP `2026-12-06-r173` · MASTER `2026-12-06-r88` · `32a9c35 fix(2.0-P): article caps 75/120/250 (r173)` 있음 - 통과. LLM 0 · 원격 0 · 새 패키지 0 · 설정 0 · 앱 0 · 디자인 틀 0 · 커밋 0.

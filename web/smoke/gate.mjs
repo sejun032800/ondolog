@@ -21,7 +21,8 @@ const steps = [
 for (const [label, cmd, args, env] of steps) {
   const t = Date.now()
   console.log(`\n[gate] ${label}`)
-  const r = spawnSync(cmd, args, { cwd: webDir, stdio: 'inherit', shell: true, env: { ...process.env, ...env } })
+  // D2 A4(DEP0190): shell을 쓰면서 인자 배열을 넘기지 않는다 - Node가 하던 그대로 공백으로 이은 한 줄을 넘긴다(인자에 띄어쓰기 · 따옴표가 있으면 부르는 쪽이 감싼다).
+  const r = spawnSync([cmd, ...args].join(' '), { cwd: webDir, stdio: 'inherit', shell: true, env: { ...process.env, ...env } })
   if (r.status !== 0) { console.error(`[gate] 실패: ${label}`); process.exit(r.status ?? 1) }
   console.log(`[gate] ${label} - ${((Date.now() - t) / 1000).toFixed(1)}s`)
 }

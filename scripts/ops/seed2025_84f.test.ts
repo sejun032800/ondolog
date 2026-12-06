@@ -90,7 +90,9 @@ describe('84-f 시험 커플 G 시드 (PGlite)', () => {
     expect(await countsOf(coupleA)).toEqual(aBefore)                                   // 기존 커플은 읽지도 바꾸지도 않는다
     expect(storage.size).toBe(out.log.storage.length)
     expect([...storage.keys()].every((k) => k.startsWith(`entries/${gId}/`))).toBe(true)
-  })
+    // D2 A5: 시드 전체(메시지 302행 등)를 이 시험 안에서 쓴다 - 단독 0.26 ~ 0.56초 · CPU 부하 아래 5초 한도 초과 재현(그 뒤 시드가 뒤에서 계속 써
+    // 다음 두 시험이 반쯤 쓴 데이터로 이어 실패). 같은 파일의 새 DB 시험 둘과 같은 한도.
+  }, 120000)
 
   it('메시지 날짜는 2025-09(KST) · 다툰 날 2025-09-16 · 09-17 대화가 들어 있다', async () => {
     const range = await one(`select min((sent_at at time zone 'Asia/Seoul')::date)::text lo, max((sent_at at time zone 'Asia/Seoul')::date)::text hi from messages where couple_id = $1`, [gId])

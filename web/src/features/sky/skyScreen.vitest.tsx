@@ -208,18 +208,43 @@ describe('C05 그날의 사진', () => {
     fireEvent.click(screen.getByTestId('sky-view-photos'))
     expect(screen.getByTestId('sky-photos-date').textContent).toBe('10월 3일 토요일 · 망원')
     expect(screen.getByTestId('sky-photos-count').textContent).toBe('1 / 2')
-    expect(screen.getByTestId('sky-photo-caption').textContent).toBe('11:30 · 망원')
+    expect(screen.getByTestId('sky-photo-caption').textContent).toBe('낮 11시 30분 · 망원')
     expect(screen.queryByTestId('sky-photo-memo')).toBeNull() // 첫 사진은 망원 구간 - 메모는 한강 구간
     expect(screen.getByTestId('sky-thumbs').querySelectorAll('button').length).toBe(2)
     fireEvent.click(screen.getByLabelText('다음 사진'))
     expect(screen.getByTestId('sky-photos-count').textContent).toBe('2 / 2')
-    expect(screen.getByTestId('sky-photo-caption').textContent).toBe('16:30 · 한강')
+    expect(screen.getByTestId('sky-photo-caption').textContent).toBe('낮 4시 30분 · 한강')
     expect(screen.getByTestId('sky-photo-memo').textContent).toBe('“여기 케이크 진짜 맛있었어” — 서영')
     expect((screen.getByLabelText('다음 사진') as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByLabelText('이전 사진'))
     expect(screen.getByTestId('sky-photos-count').textContent).toBe('1 / 2')
     fireEvent.click(screen.getByTestId('sky-photos-close'))
     expect(screen.queryByTestId('sky-photos')).toBeNull()
+  })
+
+  it('D2 A2 - 사진 아래 시각은 앱 시각 표기(skyClock): 자정 · 오전 · 정오 · 오후 경계 · 0분이면 "분" 없음', () => {
+    const at = (id: string, hhmm: string) => photo(id, '2026-10-07', 0, { capturedAt: `2026-10-07T${hhmm}:00+09:00` })
+    const shots = [at('a', '00:00'), at('b', '02:59'), at('c', '03:00'), at('d', '11:59'), at('e', '12:00'), at('f', '12:05'), at('g', '20:59'), at('h', '23:30')]
+    const r = rec('rec-T', '2026-10-07', { photos: shots, stops: [] })
+    hoisted.data = monthly({ records: [old, r1, r], tempStatus: { '2026-10': 'ok' }, temps: { '2026-10-03': 38, '2026-10-07': 37 } })
+    render(<SkyScreen nav={makeFakeNav()} />)
+    fireEvent.click(screen.getByTestId('sky-star-2026-10-07'))
+    fireEvent.click(screen.getByTestId('sky-view-photos'))
+    const seen: string[] = []
+    for (let k = 0; k < shots.length; k++) {
+      seen.push(screen.getByTestId('sky-photo-caption').textContent ?? '')
+      if (k < shots.length - 1) fireEvent.click(screen.getByLabelText('다음 사진'))
+    }
+    expect(seen).toEqual(['밤 12시', '밤 2시 59분', '새벽 3시', '낮 11시 59분', '낮 12시', '낮 12시 5분', '저녁 8시 59분', '밤 11시 30분'])
+  })
+
+  it('D2 A2 - 사진 시각이 없으면(찍은 시각 · 올린 시각 둘 다 읽을 수 없음) 장소만', () => {
+    const r = rec('rec-N', '2026-10-07', { photos: [photo('n', '2026-10-07', 0, { capturedAt: null, createdAt: 'x' })] })
+    hoisted.data = monthly({ records: [old, r1, r], tempStatus: { '2026-10': 'ok' }, temps: { '2026-10-03': 38, '2026-10-07': 37 } })
+    render(<SkyScreen nav={makeFakeNav()} />)
+    fireEvent.click(screen.getByTestId('sky-star-2026-10-07'))
+    fireEvent.click(screen.getByTestId('sky-view-photos'))
+    expect(screen.getByTestId('sky-photo-caption').textContent).toBe('망원')   // 시각 빈 글자는 빠지고 " · "도 없음
   })
 
   it('잠긴 사진은 별은 그대로 · 사진은 잠금 표시만(서명 URL도 받지 않는다)', () => {
