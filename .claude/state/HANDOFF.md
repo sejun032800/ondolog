@@ -16,6 +16,35 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `D2-b` 화면 지연 읽기 · 앱 시각 표기 · interviewRls20b 한도 (메인 세션, 2026-12-06, 위임 `phase-7/m20-d2b-dispatch-lazy-and-time.md` · ROADMAP r176 R176-1 ~ R176-4) - **끝 보고 · 커밋 · 빌드 · 폰(사람) 대기** (미커밋)
+
+시작 확인: ROADMAP `2026-12-06-r176` · `fca4417 fix(D2)` 있음 - 통과. LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0(`vite.config.ts` 포함 변경 0 - `manualChunks` 안 씀) · 360° 하늘 · `render/issue/` 0. 측정 빌드는 저장소 밖(scratchpad · 가짜 연결 값), `web/dist` 변경 0.
+
+### ① 화면 지연 읽기(R176-2)
+- 고른 묶음 3(측정: 폴더별 조각 크기 - 하늘 54k · 매거진 50k · 설정 41k · 피드 36k · 채팅 27k · 메인 19k): 하늘 `SkyScreen`(화면 하나로 가장 큼) · 매거진 만들기 3(제작 현황 + 게스트 · 인터뷰 · 셋로그) · 설정 하위 11(H03 ~ H19 · 알림 설정). 탭 5개 · 인트로/온보딩은 첫 화면일 수 있어 그대로. 매거진 리더(`IssueViewer`)는 뺌 - 화면 표 밖 덮개(`ViewerHost`)라 `RenderGuard` 바깥(읽기 실패를 공통 오류 화면이 못 받음) · 원본 12kB로 작음.
+- `web/src/app/routeTable.tsx:38` `lazyNamed` · `:41-58` · `:44` `LAZY_SCREEN_LOADERS` · 묶음 모듈 `web/src/app/lazyMagazineMake.ts` · `lazySettingsSub.ts` · `web/src/App.tsx:248` `Suspense` · `:260` `RouteLoading`(I03 `Skeleton` - 결과 상세 읽는 중과 같은 꼴, 새 그림 0).
+  - 위임서의 "공통 로딩 화면(H19)"은 코드에서 H19 = 앱 정보 화면이라, 공통 불러오는 중 = I03 뼈대로 읽음.
+- 매거진 탭(`useToFill`)이 `ProductionScreen`에서 함수를 가져와 화면이 첫 묶음으로 돌아가던 것: `kstMonthRange` · `weekInterviewState`를 `web/src/features/magazine/productionData.ts`로 그대로 옮김(본문 변경 0 · 가져오는 곳 4).
+- 전후(출시 빌드 · gzip): 첫 열기 JS 996.27 kB / 307.96 → 889.89 kB / 274.13(-106.4 kB · -33.8 gzip · -11%) · CSS 78.50/15.34 → 78.52/15.34. 나뉜 조각 SkyScreen 48.27/17.19 · lazySettingsSub 33.04/10.78 · lazyMagazineMake 29.10/10.11.
+- `index.html` 미리 읽기: `index-*.js` · `index-*.css`뿐(modulepreload 0) - 지연 조각 3 모두 빠짐.
+- 읽기 실패: `RenderGuard` → 공통 오류 화면(`account-problem`) + `render_crash` 1건(화면 이름). [다시 시도]는 같은 실행에서 다시 오류 화면(React.lazy가 실패를 기억) · [로그아웃] · 앱 다시 켜기로 벗어남. 앱 안 파일이라 실제로는 설치 손상 때만.
+- 온보딩 첫 화면(WebKit · iPhone 14 Pro): 첫 그림 단독 245/239 → 226/227 ms · 코어 전부 부하 1236 → 1202 ms. 스모크 온보딩 20회(지금 코드): 단독 20/20 · 코어 전부 부하 19/20 실패 = 지난번(20/20 · 19/20)과 같음. "시작하기"까지 단독 약 5.6초가 인트로 연출(하늘 이동 6200ms)이라 6초 한도와 가까움 - 묶음 크기 원인 아님(기록만).
+- 시험: `web/src/app/lazyRoutesD2b.vitest.tsx`(뼈대 → 화면 · 하늘 · 읽기 실패 · 정적 가져오기 0) · 가짜 시계 앱 전체 시험 4파일에 `beforeAll(preloadLazyScreens)`(`web/src/testSupport.ts`).
+
+### ② 앱 시각 표기(R176-3)
+- `timeLabel`(`web/src/push/notify20c.ts:29`)은 "밤 9시" · "오전 7시 30분"(새벽/오전/오후/밤 + h시 m분)이라 "오전/오후 h:mm"이 아님 → 사람 결정(2026-12-06 · 1번): 앱 공통 함수를 새로 두고 알림 `timeLabel`은 그대로.
+- `web/src/clockLabel.ts:15` `ampmClock` · `:26` `chatClock` · `:31` `photoStampClock` · `:37` `stopClock`. 자정 "오전 12:00" · 정오 "오후 12:00" · 분 두 자리. 시간대는 그대로(채팅 기기 로컬 · 데이트 KST). 정본 `src/utils` 함수 · RN 변경 0.
+- 쓰는 곳: `ChatView.tsx:188 · :230 · :481` · `DateDetailScreen.tsx:248` · `styles.css:550` `.stopTime` 44 → 64px · nowrap(가장 넓은 "오후 12:00" 61.9px WebKit 실측). 입력 칸 `StopEditScreen.tsx:46` 24시간 그대로.
+- 시험: `web/src/clockLabel.vitest.tsx`(경계 자정 · 정오 · 12:05 · 23:59 · 한 자리 분 · 1440분 되돌리기 · 세 곳 대조 · KST 기기에서 세 곳 같은 글자 · 말풍선 · 사진 아래 화면) · `feed.vitest.tsx` 기대값 "오후 2:20" · "오후 4:40" · "오전 12:00".
+- 목록 밖(고치지 않음): 데이트 상세 머리 시간 폭 "14:30–17:00"(`src/utils/dateRecord.ts:304-305` `buildDateHead`) · 알림 시각 고르기(`NotifySettingsScreen.tsx:147` `timeLabel`) · 기록 시트 도착 시각 입력(`RecordSheet.tsx:271`, 입력 칸).
+
+### ③ interviewRls20b
+- `__tests__/db/interviewRls20b.test.ts:17` `jest.setTimeout(60_000)`(이 파일만). 단독 228ms. 부하(코어 18 바쁨 + 전체 jest) 4회: 4/4 통과 · 전체 156/2729 · 이 파일 19/19 · 60주 시험 6.5 · 7.9 · 1.5 · 1.6초(2회는 옛 5초 한도 넘음).
+
+### 검증
+- `npm run gate` 단독 169.2초 녹색(web tsc 8.4 · Vitest 81 파일 1333 + 건너뜀 1 · 법무 8 · smoke:webkit 46 · guest-web smoke) · jest 단독 156 / 2729 · 루트 tsc 0.
+- 바뀐 화면: 지연 3묶음(처음 열 때 I03 뼈대 잠깐) · 채팅(말풍선 · 사진 아래 · 사진 머리 시각) · 데이트 상세(정류장 시각 · 시각 칸 폭).
+
 ## `D2` 작은 결함 본 묶음 - 앱 A1 ~ A5 (메인 세션, 2026-12-06, 위임 `phase-7/m20-d2-dispatch-app-small-fixes.md` · ROADMAP r173 R173-4 · r174 R174-6 · r175 R175-2) - **끝 보고 · A3 멈춤(PM 결정) · 커밋 · 빌드(사람) 대기** (미커밋)
 
 시작 확인: ROADMAP `2026-12-06-r175` · `8ee8db0 fix(2.0-S)` 있음 - 통과. LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0(`vite.config.ts` 포함 변경 0) · 렌더러 · 엔진 · DB · 게스트 웹 · 디자인 틀 · 360° 하늘 0.

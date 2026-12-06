@@ -12,7 +12,8 @@
 import { useState } from 'react'
 import { canDeleteEntry, deleteOwnEntry, StopTimeInputError, type Db } from '@/services/dateRecordApi'
 import { deleteMyFiles } from './fileDelete'
-import { buildDateHead, kstTimeOf } from '@/utils/dateRecord'
+import { buildDateHead } from '@/utils/dateRecord'
+import { stopClock } from '../../clockLabel'
 import { getSupabase } from '../../auth/client'
 import { useAuthStore } from '../../auth/stores'
 import { PhotoDiag } from '../../components/PhotoDiag'
@@ -244,7 +245,7 @@ export function DateDetailScreen({ nav }: { nav: Nav }) {
             <div className="stopTimeline" data-testid="stop-timeline">
               {detail.stops.map((stop) => (
                 <div key={stop.id} className="stopRow" data-testid={`stop-${stop.seq}`}>
-                  <span className="stopTime">{kstTimeOf(stop.arrived_at) ?? ''}</span>
+                  <span className="stopTime">{stopClock(stop.arrived_at)}</span>
                   <div className="stopRail"><i className="stopDot" /><i className="stopLine" /></div>
                   <div className="stopBody">
                     <button

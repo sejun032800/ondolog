@@ -10,7 +10,8 @@
  * - 스토리 · 사진 크게 보기 · 첨부 · 복사 메뉴는 탭 바 위로 올라오는 면이고(`PhoneLayer`), 하드웨어 뒤로 가기는 열린 것 하나만 닫는다.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { groupMessagesByDate, chatDateLabel, chatTimeLabel, canSendBody, photoStampLabel, type ChatMessage } from '@/utils/chatMessages'
+import { groupMessagesByDate, chatDateLabel, canSendBody, type ChatMessage } from '@/utils/chatMessages'
+import { chatClock, photoStampClock } from '../../clockLabel'
 import { computeDaysTogetherKst } from '@/utils/relationshipDays'
 import { useAuthStore } from '../../auth/stores'
 import { CoupleGate, CoupleNeeded } from '../../components/CoupleGate'
@@ -184,7 +185,7 @@ function Meta({ message, isMine, onRetry }: Pick<MessageItemProps, 'message' | '
   return (
     <span className={`time ${isMine ? 'right' : ''}`} data-testid="chat-time">
       {unread ? <><span className="unread" data-testid="chat-unread">1</span><br /></> : null}
-      {chatTimeLabel(message.sentAt)}
+      {chatClock(message.sentAt)}
     </span>
   )
 }
@@ -226,7 +227,7 @@ export function PhotoMessage({ message, isMine, senderName, photoUri, fresh, onR
       )}
       <div className="chatPhotoCaption">
         <span className="who">{senderName}</span>
-        {queued ? <Meta message={message} isMine={isMine} onRetry={onRetry} /> : <span className="time">{chatTimeLabel(message.sentAt)}</span>}
+        {queued ? <Meta message={message} isMine={isMine} onRetry={onRetry} /> : <span className="time">{chatClock(message.sentAt)}</span>}
       </div>
     </div>
   )
@@ -477,7 +478,7 @@ export function ChatConversation({ bridge, hubs, now = () => new Date() }: ChatC
         <PhoneLayer>
           <PhotoViewer
             photos={[{ id: photoView.path, url: viewerUrl, label: `${photoView.senderName}이 보낸 사진` }]}
-            heading={<><span className="vName" data-testid="photo-sender">{photoView.senderName}</span><span className="vStamp">{photoStampLabel(photoView.sentAt)}</span></>}
+            heading={<><span className="vName" data-testid="photo-sender">{photoView.senderName}</span><span className="vStamp">{photoStampClock(photoView.sentAt)}</span></>}
             footer={
               <>
                 <button type="button" className="viewerAction press" data-testid="photo-save" disabled={!viewerUrl} onClick={() => void savePhoto()}>저장</button>

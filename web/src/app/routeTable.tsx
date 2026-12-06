@@ -5,7 +5,7 @@
  * 새 화면을 더할 때: `routes.ts`에 이름 -> 여기에 그리는 법 -> `backRules.ts`에 규칙 -> HANDOFF 화면 대응표.
  * 탭 화면은 `tabs/`, 스택 화면은 `features/<영역>/`에 파일을 둔다.
  */
-import { useState, type ReactElement } from 'react'
+import { lazy, useState, type ComponentType, type LazyExoticComponent, type ReactElement } from 'react'
 import {
   AuthScreen, BasicInfoScreen, CallbackScreen, ConsentScreen, IntroScreen, LoveQuizScreen, MbtiScreen,
   ResultBriefScreen, ResultDetailScreen, ShareCardScreen, UnderageScreen,
@@ -14,32 +14,50 @@ import { consumeInviteStep } from './inviteEntry'
 import { InviteScreen } from '../features/couple/InviteScreen'
 import { StartDateScreen } from '../features/couple/StartDateScreen'
 import { NicknameNoticeScreen } from '../features/couple/NicknameNoticeScreen'
-import { NotifySettingsScreen } from '../features/settings/NotifySettingsScreen'
 import { PushPermissionScreen } from '../push/PushPermissionScreen'
 import { DateDetailScreen } from '../features/feed/DateDetailScreen'
 import { StopEditScreen } from '../features/feed/StopEditScreen'
-import { SkyScreen } from '../features/sky/SkyScreen'
-import { AboutScreen } from '../features/settings/AboutScreen'
-import { CoupleScreen } from '../features/settings/CoupleScreen'
-import { PersonalityScreen } from '../features/settings/PersonalityScreen'
-import { PrivacyScreen } from '../features/settings/PrivacyScreen'
-import { ProfileScreen } from '../features/settings/ProfileScreen'
-import { RetestScreen } from '../features/settings/RetestScreen'
-import { SettingsResultScreen } from '../features/settings/SettingsResultScreen'
-import { UnlinkScreen } from '../features/settings/UnlinkScreen'
-import { WithdrawCancelScreen } from '../features/settings/WithdrawCancelScreen'
-import { WithdrawScreen } from '../features/settings/WithdrawScreen'
 import type { Nav } from '../navigation'
 import type { NativeBridge } from '../platform/bridge'
 import { ChatTab } from '../tabs/ChatTab'
 import { FeedTab } from '../tabs/FeedTab'
 import { MagazineTab } from '../tabs/MagazineTab'
-import { InterviewScreen } from '../features/magazine/InterviewScreen'
-import { ProductionScreen } from '../features/magazine/ProductionScreen'
-import { SetlogScreen } from '../features/magazine/SetlogScreen'
 import { MainTab } from '../tabs/MainTab'
 import { SettingsTab } from '../tabs/SettingsTab'
 import type { ScreenName } from './routes'
+
+/**
+ * D2-b(R176-2): 첫 화면(인트로 · 탭)에 필요 없는 큰 화면 묶음 3개는 처음 열 때 읽는다(`React.lazy`). 나뉜 조각도 앱 안 파일이다(네트워크 0 · 오프라인 그대로).
+ *  - 하늘(C03 ~ C10 · `SkyScreen` + 둘러보기 · 유성) - 화면 하나로 가장 큼
+ *  - 매거진 만들기 화면 3(제작 현황 + 게스트 · 인터뷰 · 셋로그)
+ *  - 설정 하위 화면 11(H03 ~ H19 · 알림 설정) - 설정 탭(H01)은 그대로 처음부터
+ * 읽는 동안은 `App.tsx`의 `Suspense`가 I03 뼈대를 보이고, 읽기가 실패하면 그 바깥 `RenderGuard`(공통 오류 화면)가 받는다.
+ * 같은 묶음의 화면은 한 `import()`를 함께 쓴다(하나를 열면 묶음 전체가 한 번에 읽힌다).
+ */
+// 화면마다 props가 달라 묶음 모듈의 값 형(M[K])을 그대로 넘긴다 - 표의 JSX가 props 형 검사를 그대로 받는다.
+function lazyNamed<M extends Record<K, ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K): LazyExoticComponent<M[K]> {
+  return lazy(() => load().then((m) => ({ default: m[name] })))
+}
+const loadSky = () => import('../features/sky/SkyScreen')
+const loadMagazineMake = () => import('./lazyMagazineMake')
+const loadSettingsSub = () => import('./lazySettingsSub')
+/** 시험 보조(`testSupport.preloadLazyScreens`)가 가짜 시계 시험 전에 조각을 미리 읽는 데 쓴다 - 앱은 부르지 않는다. */
+export const LAZY_SCREEN_LOADERS: ReadonlyArray<() => Promise<unknown>> = [loadSky, loadMagazineMake, loadSettingsSub]
+const SkyScreen = lazyNamed(loadSky, 'SkyScreen')
+const ProductionScreen = lazyNamed(loadMagazineMake, 'ProductionScreen')
+const InterviewScreen = lazyNamed(loadMagazineMake, 'InterviewScreen')
+const SetlogScreen = lazyNamed(loadMagazineMake, 'SetlogScreen')
+const AboutScreen = lazyNamed(loadSettingsSub, 'AboutScreen')
+const CoupleScreen = lazyNamed(loadSettingsSub, 'CoupleScreen')
+const NotifySettingsScreen = lazyNamed(loadSettingsSub, 'NotifySettingsScreen')
+const PersonalityScreen = lazyNamed(loadSettingsSub, 'PersonalityScreen')
+const PrivacyScreen = lazyNamed(loadSettingsSub, 'PrivacyScreen')
+const ProfileScreen = lazyNamed(loadSettingsSub, 'ProfileScreen')
+const RetestScreen = lazyNamed(loadSettingsSub, 'RetestScreen')
+const SettingsResultScreen = lazyNamed(loadSettingsSub, 'SettingsResultScreen')
+const UnlinkScreen = lazyNamed(loadSettingsSub, 'UnlinkScreen')
+const WithdrawCancelScreen = lazyNamed(loadSettingsSub, 'WithdrawCancelScreen')
+const WithdrawScreen = lazyNamed(loadSettingsSub, 'WithdrawScreen')
 
 export interface RouteCtx {
   nav: Nav

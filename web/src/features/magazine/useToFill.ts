@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { productionRows, toFillCount } from './productionStatus'
-import { weekInterviewState } from './ProductionScreen'
+import { weekInterviewState } from './productionData'
 
 export function useToFill(coupleId: string | null, me: string | null): number | null {
   const [n, setN] = useState<number | null>(null)

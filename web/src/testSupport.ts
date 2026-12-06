@@ -142,3 +142,12 @@ export function fillOnboardingAnswers(opts: { marketing?: boolean } = {}) {
   useSessionStore.getState().computeResult()
   useSessionStore.getState().setConsent({ terms: true, privacy: true, aiUsage: true, marketing: opts.marketing ?? false })
 }
+
+/**
+ * D2-b: 처음 열 때 읽는 화면 조각(`app/routeTable.tsx` `LAZY_SCREEN_LOADERS`)을 미리 읽는다. 앱 전체를 가짜 시계로 돌리는 시험은 `beforeAll`에서 부른다 -
+ * 첫 `import()`는 실제 시간(모듈 변환)이 들어 가짜 시계를 앞으로 돌려도 끝나지 않으므로, 단언 때 화면이 아직 I03 뼈대일 수 있다.
+ */
+export async function preloadLazyScreens(): Promise<void> {
+  const { LAZY_SCREEN_LOADERS } = await import('./app/routeTable')
+  await Promise.all(LAZY_SCREEN_LOADERS.map((load) => load()))
+}

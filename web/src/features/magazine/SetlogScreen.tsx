@@ -16,7 +16,7 @@ import { PrimaryButton } from '../../ui'
 import { pickFeedPhotos, readStagedBytes, releaseStaged, type StagedPhoto } from '../feed/feedPhotoStage'
 import { skyClock } from '../sky/skyMath'
 import { ListGroup, ListRow, SettingsFrame, SettingsSkeletonBlock, Toggle } from '../settings/parts'
-import { kstMonthRange } from './ProductionScreen'
+import { kstMonthRange } from './productionData'
 import { SETLOG_TEXT_MAX, hasDateOn, loadMonthSetlogs, looseDb, readSetlogNotify, saveSetlog, saveSetlogNotify, type SetlogItem } from './participationApi'
 import { loadNames } from './participationNames'
 

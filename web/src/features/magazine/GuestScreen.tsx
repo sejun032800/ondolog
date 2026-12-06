@@ -20,7 +20,7 @@ import {
 } from './guestApi'
 import { looseDb } from './participationApi'
 import { loadNames } from './participationNames'
-import { kstMonthRange } from './ProductionScreen'
+import { kstMonthRange } from './productionData'
 
 export const GUEST_COPY = {
   kicker: '특별 게스트',

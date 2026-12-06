@@ -3,7 +3,7 @@
  * 로그인은 **진짜 Supabase 인증 클라이언트**(PKCE 코드 교환 · 저장소 · 로그아웃)에 가짜 네트워크(`fetch`)와 메모리 저장소를 붙여 돌린다 - 가짜 클라이언트로는
  * "한 번 쓴 코드 · 지워지지 않은 세션 · 남은 표시"가 만드는 실패가 안 보이기 때문이다. 서버 표(프로필 · 커플)는 메모리 가짜. 주소 · 키 없음.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -24,7 +24,7 @@ import { useCoupleStore } from './stores/coupleStore'
 import { useDissolutionStore } from './stores/dissolutionStore'
 import { useProfileStore } from './stores/profileStore'
 import { useSheetStore } from './stores/sheetStore'
-import { fillOnboardingAnswers, makeFakeBridge, makeFakeNav } from './testSupport'
+import { fillOnboardingAnswers, makeFakeBridge, makeFakeNav, preloadLazyScreens } from './testSupport'
 import { makeCoupleDb, type FakeRow } from './testSupportCouple'
 import { useSessionStore } from '@/store/sessionStore'
 import type { AttachmentType } from '@/constants/attachment'
@@ -92,6 +92,8 @@ function resetMemory() {
   forgetLibrary()
 }
 
+// D2-b: 처음 열 때 읽는 화면 조각을 실제 시간으로 미리 읽는다(가짜 시계 단언 전에 - `testSupport.preloadLazyScreens`).
+beforeAll(preloadLazyScreens)
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2025-10-21T12:00:00+09:00'))

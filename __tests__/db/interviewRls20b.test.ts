@@ -12,6 +12,10 @@ import { INTERVIEW_QUESTION_POOL } from '../../src/constants/interviewQuestionPo
 import { pickInterviewQuestions } from '../../src/engine/interviewRounds'
 import { fnv1a32 } from '../../src/engine/roughGuess'
 
+// D2-b ③(R176-2 · D2 A5와 같은 처리): "60주 동안 매주 DB가 고른 3개 …" = 단독 통과인데 CPU 부하 아래(전체 jest + 코어 부하) 5초 기본 한도 초과(D2 기록 6회 중 3회).
+// 한도를 넘긴 본문은 jest가 멈추지 않아 다음 시험과 섞일 수 있다. 원인 = 시간 한도. 이 파일만 한도를 둔다(beforeAll 180초 · guestOutside20c 60초와 같은 결).
+jest.setTimeout(60_000)
+
 let db: PgClient
 let n = 0
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any

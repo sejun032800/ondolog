@@ -3,7 +3,7 @@
  * 원본(행동 단언): `__tests__/hooks/resolveResumePath.test.ts` · `useDissolutionNotice.test.tsx` · `settingsCore.test.ts`(로그아웃) · `u7Dissolution.test.tsx`(유예 먼저).
  * 가짜 서버 + 가짜 다리 - 원격 0.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { useRef } from 'react'
@@ -19,7 +19,7 @@ import { useProfileStore } from '../../stores/profileStore'
 import { useSheetStore } from '../../stores/sheetStore'
 import { useToastStore } from '../../stores/toastStore'
 import { useSessionStore } from '@/store/sessionStore'
-import { makeFakeBridge, makeFakeNav } from '../../testSupport'
+import { makeFakeBridge, makeFakeNav, preloadLazyScreens } from '../../testSupport'
 import type { FakeRow } from '../../testSupportCouple'
 import { logoutToStart } from './accountActions'
 import {
@@ -38,6 +38,8 @@ vi.mock('@capacitor/preferences', () => ({
   },
 }))
 
+// D2-b: 처음 열 때 읽는 화면 조각을 실제 시간으로 미리 읽는다(가짜 시계 단언 전에 - `testSupport.preloadLazyScreens`).
+beforeAll(preloadLazyScreens)
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(NOW)

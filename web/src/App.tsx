@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { SkyLayer, viewOffsetPt, type SkyState } from './ui'
 import { useAppNav, type Nav } from './navigation'
@@ -31,6 +31,7 @@ import { ConnectionBanner } from './components/ConnectionBanner'
 import { ToastHost } from './components/ToastHost'
 import { useSheetStore } from './stores/sheetStore'
 import { TabBar } from './tabs/TabBar'
+import { Skeleton } from './components/Skeleton'
 import { setErrorScreen } from './errorLog/errorLog'
 
 /** 화면별 하늘(앱 SkyBackground의 view/veil 값). 하늘은 화면을 넘어 하나로 이어진다. */
@@ -242,13 +243,29 @@ function ScreenRoutes({ nav, bridge, ready, onPhase }: {
   nav: Nav; bridge: NativeBridge; ready: boolean; onPhase: (p: 'splash' | 'start') => void
 }) {
   // 라우터는 `app/routeTable.tsx` 표로만 만든다(경로 = 화면 이름 = 뒤로 가기 규칙표의 키).
+  // D2-b: 처음 열 때 읽는 화면(표의 `lazyNamed`)은 읽는 동안 I03 뼈대. 읽기가 실패하면 바깥 `RenderGuard`(공통 오류 화면)가 받는다.
   return (
-    <Routes>
-      {ALL_ROUTES.map((name: ScreenName) => (
-        <Route key={name} path={`/${name}`} element={ROUTE_ELEMENTS[name]({ nav, bridge, ready, onPhase })} />
-      ))}
-      <Route path="*" element={<Navigate to="/intro" replace />} />
-    </Routes>
+    <Suspense fallback={<RouteLoading />}>
+      <Routes>
+        {ALL_ROUTES.map((name: ScreenName) => (
+          <Route key={name} path={`/${name}`} element={ROUTE_ELEMENTS[name]({ nav, bridge, ready, onPhase })} />
+        ))}
+        <Route path="*" element={<Navigate to="/intro" replace />} />
+      </Routes>
+    </Suspense>
+  )
+}
+
+/** 화면 조각을 읽는 동안(D2-b) - 공통 불러오는 중(I03 뼈대) 그대로. 결과 상세 화면이 읽는 동안 보이는 꼴과 같다(`screens.tsx` `detail-loading`). */
+function RouteLoading() {
+  return (
+    <div className="screen solid" data-testid="route-loading">
+      <div className="content" style={{ paddingTop: 'calc(var(--top) + 48px)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <Skeleton width="40%" height={14} />
+        <Skeleton width="70%" height={36} radius={12} />
+        <Skeleton height={160} radius={24} />
+      </div>
+    </div>
   )
 }
 

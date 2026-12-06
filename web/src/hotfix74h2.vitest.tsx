@@ -2,7 +2,7 @@
  * 74-h2 시험: ⓪ 새 계정 첫 로그인 뒤 빈 화면 · 상태표(서버 상태 조합 x 로그인 직후/재실행) · ① 앱 링크 리스너/세션 안전장치/진단 표시 · ③ 키보드 시험 · ⑤ 애착 네 값.
  * 서버는 메모리 가짜(`makeCoupleDb`) - 주소 · 키 · 이메일 없음. 로그인은 가짜 클라이언트의 코드 교환(앱 링크 -> 콜백 화면)을 그대로 지난다.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
@@ -21,7 +21,7 @@ import { useCoupleStore } from './stores/coupleStore'
 import { useDissolutionStore } from './stores/dissolutionStore'
 import { useProfileStore } from './stores/profileStore'
 import { useSheetStore } from './stores/sheetStore'
-import { fillOnboardingAnswers, makeFakeBridge, makeFakeNav } from './testSupport'
+import { fillOnboardingAnswers, makeFakeBridge, makeFakeNav, preloadLazyScreens } from './testSupport'
 import { makeCoupleDb, type FakeRow } from './testSupportCouple'
 import { ATTACHMENT_REFRAME_KO } from '@/constants/attachmentDisplay'
 import { useSessionStore } from '@/store/sessionStore'
@@ -52,6 +52,8 @@ function resetMemory() {
   forgetLibrary()
 }
 
+// D2-b: 처음 열 때 읽는 화면 조각을 실제 시간으로 미리 읽는다(가짜 시계 단언 전에 - `testSupport.preloadLazyScreens`).
+beforeAll(preloadLazyScreens)
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2025-10-21T12:00:00+09:00'))

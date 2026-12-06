@@ -266,20 +266,20 @@ describe('E03 데이트 상세', () => {
     expect((await screen.findByTestId('detail-title')).textContent).toBe('10월 3일 토요일')
     expect(screen.getByText('14:30–17:00 · 사진 2 · 메모 2')).toBeTruthy()
     const stop0 = within(screen.getByTestId('stop-0'))
-    expect(stop0.getByText('14:20')).toBeTruthy()
+    expect(stop0.getByText('오후 2:20')).toBeTruthy() // D2-b: 정류장 시각 = 앱 공통 "오전/오후 h:mm"(`clockLabel.stopClock`)
     expect(stop0.getByText('홍대 CGV')).toBeTruthy()
     expect(stop0.getByTestId('photo-p1')).toBeTruthy()
     const stop1 = within(screen.getByTestId('stop-1'))
-    expect(stop1.getByText('16:40')).toBeTruthy()
+    expect(stop1.getByText('오후 4:40')).toBeTruthy()
     expect(stop1.getByText('장소 이름 더하기')).toBeTruthy()
     expect(stop1.getByTestId('photo-p2')).toBeTruthy() // 상대가 올린 사진도 같은 규칙으로 배치
     expect(within(screen.getByTestId('detail-memos')).getByText('— 서영')).toBeTruthy()
   })
 
-  it('실제 00:00 도착 시각은 00:00으로 보인다(가리지 않는다)', async () => {
+  it('실제 00:00 도착 시각은 오전 12:00으로 보인다(가리지 않는다)', async () => {
     useDb({ ...base, stops: [stopRow('s0', 'd1', 0, '2026-10-03T00:00:00+09:00', '자정 산책')], entries: [] })
     open()
-    expect(await screen.findByText('00:00')).toBeTruthy()
+    expect(await screen.findByText('오전 12:00')).toBeTruthy()
     expect(screen.getByText('자정 산책')).toBeTruthy()
   })
 

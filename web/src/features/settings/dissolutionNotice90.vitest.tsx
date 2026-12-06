@@ -5,7 +5,7 @@
  * 이 시험의 "상태 변경 이벤트" = 가짜 서버 행을 바꾼 뒤 앱의 다른 다시 읽기(`refreshCoupleState` 등)가 스토어를 바꾸는 것. 실시간 구독은 `couples`에 없다(018은 messages · stories뿐).
  * 가짜 서버 + 가짜 다리 - 원격 0.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import App from '../../App'
@@ -21,7 +21,7 @@ import { useProfileStore } from '../../stores/profileStore'
 import { useSheetStore } from '../../stores/sheetStore'
 import { useToastStore } from '../../stores/toastStore'
 import { useSessionStore } from '@/store/sessionStore'
-import { makeFakeBridge, makeFakeNav } from '../../testSupport'
+import { makeFakeBridge, makeFakeNav, preloadLazyScreens } from '../../testSupport'
 import type { FakeRow } from '../../testSupportCouple'
 import { DISSOLUTION_BY_ME, DISSOLUTION_BY_PARTNER, DISSOLVING, NOW, settingsDb } from './settingsTestSupport'
 import { resetSettingsSummaryCache } from './useSettingsSummary'
@@ -36,6 +36,8 @@ vi.mock('@capacitor/preferences', () => ({
   },
 }))
 
+// D2-b: 처음 열 때 읽는 화면 조각을 실제 시간으로 미리 읽는다(가짜 시계 단언 전에 - `testSupport.preloadLazyScreens`).
+beforeAll(preloadLazyScreens)
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(NOW)

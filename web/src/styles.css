@@ -546,7 +546,8 @@ input { font: inherit; }
 .moreBtn span { width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: rgba(10,8,20,.6); }
 .memoQuote .moreBtn { margin: -10px -12px 0 0; }
 .stopRow { display: flex; gap: 16px; }
-.stopTime { flex: none; width: 44px; font-weight: 600; font-size: 13.5px; line-height: 21px; color: var(--text); padding-top: 1px; }
+/* D2-b: 시각 "오전/오후 h:mm" - 가장 넓은 "오후 12:00" 61.9px(WebKit · SemiBold 13.5px)가 한 줄에 든다. 폭 고정 = 줄마다 선이 같은 자리. */
+.stopTime { flex: none; width: 64px; white-space: nowrap; font-weight: 600; font-size: 13.5px; line-height: 21px; color: var(--text); padding-top: 1px; }
 .stopRail { flex: none; width: 9px; display: flex; flex-direction: column; align-items: center; }
 .stopDot { display: block; width: 7px; height: 7px; border-radius: 4px; background: var(--text); margin-top: 7px; }
 .stopLine { display: block; flex: 1; width: 1px; background: rgba(243,239,247,.14); margin-top: 6px; }
