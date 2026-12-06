@@ -3,6 +3,7 @@
 - ② R172-3: 데이트 아카이브 첫 문장(`@da.lead`) - 지역이 `DA_LEAD_REGION_LIST_MAX`(4)곳을 넘으면 `수원 · 강릉 등 24곳` 꼴 결정론 요약
   (앞 지역 = 그달 데이트가 많은 순, 같으면 먼저 간 순) · 4곳 이하면 지금 문장 그대로 · "등 N곳"은 사실 대조 · Chromium 실측(넘침 0).
 - ③ R172-4: 이달의 우리 소기사 변형 = 엔진과 같은 표(`tm_article_caps.json`) · 변형마다 상한 글자 수가 틀 본문 상자에 들어가는지 Chromium 실측.
+  R173-1 - 상한 75 · 120 · 250(한 단 2 · 3 · 4편 모두) · 긴 낱말 견본을 더함.
 - ④ R172-5: 발행 노트 고정 문구 "두 사람" · 로컬 권 27 지면 전체에 "두 분" 0.
 """
 
@@ -210,15 +211,15 @@ class TmVariantSameTable(unittest.TestCase):
         self.assertEqual(this_month_layout(stored), 'photo-' + tm_grid_variant(n))
 
     def test_caps_table(self):
-        self.assertEqual(SHARED['caps'], {'photo-grid-2': 120, 'photo-grid-3': 80, 'photo-grid-4': 120, 'single': 260})
+        self.assertEqual(SHARED['caps'], {'photo-grid-2': 120, 'photo-grid-3': 75, 'photo-grid-4': 120, 'single': 250})
 
 
-# 실측 견본 글 - 공백 있는 합니다체 문장. ① 짧은 낱말 ② 2.0-X 실측 원문 꼴(날짜 · 시각 · 장소 - 이 코너 실제 응답의 꼴).
-# 재어 본 수용(테마 6종 같음 · 2026-12-03 렌더 PC): 사진 3편 격자 ① 85 ② 95 · 사진 2 · 4편 ① 131 ② 150 · 한 단 2 · 3편 ① 267 ② 301 · 한 단 4편 ① 299 ② 335.
-# 낱말이 긴 글만으로 된 문장("성수동에서 전시회를 관람하고 근처 카페에서 이야기를 나누었습니다." 되풀이)은 사진 3편 격자 77 · 2 · 4편 125 ·
-# 한 단 2 · 3편 253 · 4편 282 - 표의 80 · 260보다 작다(보고 · PM 결정 대기 - 표는 PM 표 그대로).
+# 실측 견본 글 - 공백 있는 합니다체 문장. ① 짧은 낱말 ② 2.0-X 실측 원문 꼴(날짜 · 시각 · 장소 - 이 코너 실제 응답의 꼴) ③ 긴 낱말(R173-1).
+# 재어 본 수용(테마 6종 같음 · 2026-12-03 렌더 PC): 사진 3편 격자 ① 85 ② 95 ③ 77 · 사진 2 · 4편 ① 131 ② 150 ③ 125 ·
+# 한 단 2 · 3편 ① 267 ② 301 ③ 253 · 한 단 4편 ① 299 ② 335 ③ 282. 가장 좁은 ③ 기준으로 R173-1 표 75 · 120 · 250(2~3자 여유).
 BODY_SOURCES = ('연남동 골목에서 오래 걸었습니다. 비가 그친 뒤라 길이 조용했습니다. ',
-                '9월 13일 토요일에는 오전 11시 성수동 카페 모퉁이, 낮 1시 10분 서울숲, 저녁 5시 30분 뚝섬 저녁집을 들렀습니다. ')
+                '9월 13일 토요일에는 오전 11시 성수동 카페 모퉁이, 낮 1시 10분 서울숲, 저녁 5시 30분 뚝섬 저녁집을 들렀습니다. ',
+                '성수동에서 전시회를 관람하고 근처 카페에서 이야기를 나누었습니다. ')
 
 
 def body_of(source: str, n: int) -> str:
@@ -227,12 +228,13 @@ def body_of(source: str, n: int) -> str:
 
 class TmArticleCapsMeasured(unittest.TestCase):
     """변형마다 상한 글자 수의 본문이 틀 `tm-articles` 본문 상자(`.art-body` clamp)에 들어가는지(넘침 0) - 테마 6종 · 렌더 PC Chromium.
-    사진 3편 격자 80자가 R172-4가 고정하라는 시험이고, 나머지 변형(2 · 4편 120 · 한 단 260)도 같은 자리에서 본다."""
+    사진 3편 격자 75 · 2 · 4편 120 · 한 단 2 · 3 · 4편 250(R173-1) - 견본 셋(긴 낱말 포함) 모두 넘침 0."""
 
     @classmethod
     def setUpClass(cls):
         from playwright.sync_api import sync_playwright
-        layouts = {'photo-grid-3': (3, [0, 1, 2]), 'photo-grid-2': (2, [0, 1]), 'photo-grid-4': (4, [0, 1, 2, 3]), 'single-3': (3, []), 'single-4': (4, [])}
+        layouts = {'photo-grid-3': (3, [0, 1, 2]), 'photo-grid-2': (2, [0, 1]), 'photo-grid-4': (4, [0, 1, 2, 3]),
+                   'single-2': (2, []), 'single-3': (3, []), 'single-4': (4, [])}
         js = """() => [...document.querySelectorAll('.art-body')].map(e => [e.clientHeight, e.scrollHeight])"""
         cls.got = {}
         with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
@@ -280,15 +282,22 @@ class TmArticleCapsMeasured(unittest.TestCase):
             for client, scroll in boxes:
                 self.assertLessEqual(scroll, client, (theme, key, src, client, scroll))
 
-    def test_photo_grid_3_at_80(self):
-        self.assertEqual(SHARED['caps']['photo-grid-3'], 80)
+    def test_all_sources_measured(self):
+        # 견본 셋 × 변형 6 × 테마 6 - 긴 낱말(③)이 빠지지 않았는지
+        self.assertEqual(len(BODY_SOURCES), 3)
+        self.assertEqual(len(self.got), len(c.THEMES) * 6 * 3)
+
+    def test_photo_grid_3_at_75(self):
+        self.assertEqual(SHARED['caps']['photo-grid-3'], 75)
         self._fits('photo-grid-3')
 
     def test_photo_grid_2_and_4_at_120(self):
         self._fits('photo-grid-2')
         self._fits('photo-grid-4')
 
-    def test_single_at_260(self):
+    def test_single_at_250(self):
+        self.assertEqual(SHARED['caps']['single'], 250)
+        self._fits('single-2')
         self._fits('single-3')
         self._fits('single-4')
 

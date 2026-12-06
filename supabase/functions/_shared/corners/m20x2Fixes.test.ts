@@ -40,19 +40,19 @@ function tm(body0: string) {
 const body = (n: number) => ('연남동 골목에서 오래 걸었습니다. ').repeat(20).slice(0, n - 5) + '있습니다.'
 
 // R172-4 - 상수 80 하나가 변형별 상한표로 바뀌었다(`THIS_MONTH_ARTICLE_BODY_CAPS` · 변형별 시험은 `r172Cleanup.test.ts`).
-// 이 견본(`tm`)은 사진 근거가 없어 한 단(260) - 스키마 · 값 규칙은 표의 최댓값.
+// 이 견본(`tm`)은 사진 근거가 없어 한 단(250 · R173-1) - 스키마 · 값 규칙은 표의 최댓값.
 describe('① 이달의 우리 소기사 본문 상한 - 스키마 · 값 규칙 = 상한표의 최댓값(R172-4)', () => {
-  it('스키마 · 값 규칙이 같은 값(260)', () => {
-    expect(THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX).toBe(260)
+  it('스키마 · 값 규칙이 같은 값(250)', () => {
+    expect(THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX).toBe(250)
     expect(THIS_MONTH_VALUE_RULES.find((r) => r.path === 'articles[].body')?.maxLength).toBe(THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX)
-    expect(thisMonthLlmSchema.safeParse(tm(body(260))).success).toBe(true)
-    expect(thisMonthLlmSchema.safeParse(tm(body(261))).success).toBe(false)
+    expect(thisMonthLlmSchema.safeParse(tm(body(250))).success).toBe(true)
+    expect(thisMonthLlmSchema.safeParse(tm(body(251))).success).toBe(false)
   })
 
   it('상한 이하 통과 · 넘으면 다시 받기(1회) - 원문 자르기 0', async () => {
-    expect([...body(260)].length).toBe(260)
-    expect(processCornerResponse(thisMonthModule, JSON.stringify(tm(body(260))), TM_INPUT, MONTHLY_CONTEXT).ok).toBe(true)
-    const over = processCornerResponse(thisMonthModule, JSON.stringify(tm(body(261))), TM_INPUT, MONTHLY_CONTEXT)
+    expect([...body(250)].length).toBe(250)
+    expect(processCornerResponse(thisMonthModule, JSON.stringify(tm(body(250))), TM_INPUT, MONTHLY_CONTEXT).ok).toBe(true)
+    const over = processCornerResponse(thisMonthModule, JSON.stringify(tm(body(251))), TM_INPUT, MONTHLY_CONTEXT)
     expect(over.ok).toBe(false)
     if (!over.ok) expect(over.reason).toBe('schema_invalid')
     const client = scriptedLlmClient([JSON.stringify(tm(body(300))), JSON.stringify(tm(body(70)))])

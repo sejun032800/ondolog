@@ -1,10 +1,10 @@
 {
-  "note": "R172-4 - 이달의 우리 소기사 본문 상한(변형별)과 변형 계산 사례. 엔진 valueChecks.ts THIS_MONTH_ARTICLE_BODY_CAPS · thisMonthArticleVariant 와 렌더러 compose.py this_month_layout 이 이 표와 같아야 한다(r172Cleanup.test.ts · test_r172_cleanup.py). photoAt = 사진 근거가 있는 소기사 순번(0부터).",
+  "note": "R172-4 - 이달의 우리 소기사 본문 상한(변형별)과 변형 계산 사례. 엔진 valueChecks.ts THIS_MONTH_ARTICLE_BODY_CAPS · thisMonthArticleVariant 와 렌더러 compose.py this_month_layout 이 이 표와 같아야 한다(r172Cleanup.test.ts · test_r172_cleanup.py). photoAt = 사진 근거가 있는 소기사 순번(0부터). R173-1 - 상한 75 · 120 · 250.",
   "caps": {
     "photo-grid-2": 120,
-    "photo-grid-3": 80,
+    "photo-grid-3": 75,
     "photo-grid-4": 120,
-    "single": 260
+    "single": 250
   },
   "cases": [
     { "articles": 2, "photoAt": [], "variant": "single" },

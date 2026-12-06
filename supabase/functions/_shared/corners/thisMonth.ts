@@ -108,8 +108,8 @@ export const thisMonthLlmSchema = z.discriminatedUnion('kind', [
           /** 20자 이내(§9-7-2, 코드포인트). */
           title: stringMaxCodePoints(20),
           /**
-           * R172-4 - 스키마는 변형을 모르므로 상한표의 최댓값(`THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX` 260 · 코드포인트).
-           * 변형별 상한(사진 3편 격자 80 · 사진 2 · 4편 120 · 한 단 260)은 답을 받은 뒤 내용 검사(`findThisMonthBodyCapViolations`)가 본다.
+           * R172-4 - 스키마는 변형을 모르므로 상한표의 최댓값(`THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX` 250 · 코드포인트).
+           * 변형별 상한(R173-1 - 사진 3편 격자 75 · 사진 2 · 4편 120 · 한 단 250)은 답을 받은 뒤 내용 검사(`findThisMonthBodyCapViolations`)가 본다.
            * 넘으면 다시 받기 - 자르지 않는다.
            */
           body: stringMaxCodePoints(THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX),

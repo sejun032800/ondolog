@@ -139,7 +139,7 @@ export const SWEET_WORDS_VALUE_RULES: readonly ValueRule[] = [{ path: 'main[].co
  * - lead 126: 본문 폭 132~140mm = 한 줄 38~42자(CORNER_LAYOUT §0 47줄) × 리드 3줄(CORNER_LAYOUT 161줄 리드 3줄 · 폭 140mm)
  * - closing 42: "마무리 한 줄"(`m1QualityRun.ts` review 표기) = 한 줄 42자(CORNER_LAYOUT 47줄)
  * - signals[].value 20: 숫자 칸 라벨은 렌더가 호의 사실로 다시 만든다(`compose.py:654-667`) - 제목과 같은 20
- * - body - 변형별 상한표 `THIS_MONTH_ARTICLE_BODY_CAPS`(R172-4 · 아래). 이 값 규칙 · 스키마는 변형을 모르므로 표의 최댓값(260)이고,
+ * - body - 변형별 상한표 `THIS_MONTH_ARTICLE_BODY_CAPS`(R172-4 · 아래). 이 값 규칙 · 스키마는 변형을 모르므로 표의 최댓값(250)이고,
  *   변형별 상한은 답을 받은 뒤 `findThisMonthBodyCapViolations`가 편수 · 사진 근거로 변형을 계산해 본다.
  */
 
@@ -148,15 +148,16 @@ export const SWEET_WORDS_VALUE_RULES: readonly ValueRule[] = [{ path: 'main[].co
  * - 사진 근거가 있는 소기사가 하나라도 있으면 **격자** - 칸 수 = 편수(렌더러 `compose.py` `choose_variant` grid-2/3/4)
  * - 사진 근거가 하나도 없으면 **한 단**(편수와 무관 - 틀 CSS `:not(:has(.art-ph))`)
  * 근거(2.0-X2 렌더 PC Chromium 실측 · 틀 본문 상자): 사진 3편 격자 clamp4 11.5px 칸 약 205px = 80자 · 사진 2 · 4편 130 · 한 단 clamp6 274 ~ 307
- * → PM 표(실측보다 여유): 80 · 120 · 260. 사진 3편 격자 80자 수용은 `render/tests/test_r172_cleanup.py` Chromium 시험이 고정한다.
+ * → PM 표(실측보다 여유): 80 · 120 · 260. R173-1 정정 - 낱말이 긴 글(사진 3편 77 · 2 · 4편 125 · 한 단 2 · 3편 253 · 4편 282)보다 여유: **75 · 120 · 250**
+ *   (한 단 2 · 3 · 4편 모두 250). 수용은 `render/tests/test_r172_cleanup.py` Chromium 시험이 견본 셋(긴 낱말 포함) · 테마 6종으로 고정한다.
  * 렌더러와 같은 표 - `render/tests/tm_article_caps.json`(두 쪽 시험이 이 파일과 대조).
  */
 export type ThisMonthArticleVariant = 'photo-grid-2' | 'photo-grid-3' | 'photo-grid-4' | 'single'
 export const THIS_MONTH_ARTICLE_BODY_CAPS: Readonly<Record<ThisMonthArticleVariant, number>> = {
   'photo-grid-2': 120,
-  'photo-grid-3': 80,
+  'photo-grid-3': 75,
   'photo-grid-4': 120,
-  single: 260,
+  single: 250,
 }
 /** 스키마 · 값 규칙의 상한 = 표의 최댓값(스키마는 변형을 모른다). */
 export const THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX = Math.max(...Object.values(THIS_MONTH_ARTICLE_BODY_CAPS))

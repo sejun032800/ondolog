@@ -141,11 +141,11 @@ const shape = (n: number, photoAt: readonly number[]) =>
   Array.from({ length: n }, (_, i) => ({ evidence: photoAt.includes(i) ? [{ type: 'date' }, { type: 'photo' }] : [{ type: 'message' }] }))
 
 describe('③ 이달의 우리 소기사 상한 - 변형별 표(R172-4)', () => {
-  it('상한표 = PM 표 = 렌더러와 같은 표(tm_article_caps.json) · 스키마 = 표의 최댓값 260', () => {
-    expect({ ...THIS_MONTH_ARTICLE_BODY_CAPS }).toEqual({ 'photo-grid-2': 120, 'photo-grid-3': 80, 'photo-grid-4': 120, single: 260 })
+  it('상한표 = PM 표 = 렌더러와 같은 표(tm_article_caps.json) · 스키마 = 표의 최댓값 250(R173-1)', () => {
+    expect({ ...THIS_MONTH_ARTICLE_BODY_CAPS }).toEqual({ 'photo-grid-2': 120, 'photo-grid-3': 75, 'photo-grid-4': 120, single: 250 })
     expect({ ...THIS_MONTH_ARTICLE_BODY_CAPS }).toEqual(SHARED.caps)
-    expect(THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX).toBe(260)
-    expect(THIS_MONTH_VALUE_RULES.find((r) => r.path === 'articles[].body')?.maxLength).toBe(260)
+    expect(THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX).toBe(250)
+    expect(THIS_MONTH_VALUE_RULES.find((r) => r.path === 'articles[].body')?.maxLength).toBe(250)
   })
 
   it('변형 계산 = 렌더러가 고르는 변형(같은 사례 표 - 렌더러 쪽은 test_r172_cleanup.py)', () => {
@@ -153,11 +153,12 @@ describe('③ 이달의 우리 소기사 상한 - 변형별 표(R172-4)', () => 
   })
 
   const VARIANTS: readonly [string, readonly { photo: boolean }[], number][] = [
-    ['사진 3편 격자', [{ photo: true }, { photo: false }, { photo: false }], 80],
+    ['사진 3편 격자', [{ photo: true }, { photo: false }, { photo: false }], 75],
     ['사진 2편 격자', [{ photo: false }, { photo: true }], 120],
     ['사진 4편 격자', [{ photo: true }, { photo: false }, { photo: true }, { photo: false }], 120],
-    ['사진 없는 한 단(3편)', [{ photo: false }, { photo: false }, { photo: false }], 260],
-    ['사진 없는 한 단(4편)', [{ photo: false }, { photo: false }, { photo: false }, { photo: false }], 260],
+    ['사진 없는 한 단(2편)', [{ photo: false }, { photo: false }], 250],
+    ['사진 없는 한 단(3편)', [{ photo: false }, { photo: false }, { photo: false }], 250],
+    ['사진 없는 한 단(4편)', [{ photo: false }, { photo: false }, { photo: false }, { photo: false }], 250],
   ]
   for (const [name, arts, cap] of VARIANTS) {
     it(`${name}: 상한 ${cap} 이하 통과 · ${cap + 1}이면 schema_invalid(그 변형의 상한)`, () => {
@@ -167,11 +168,11 @@ describe('③ 이달의 우리 소기사 상한 - 변형별 표(R172-4)', () => 
       expect(over.ok).toBe(false)
       if (!over.ok) {
         expect(over.reason).toBe('schema_invalid')
-        // 한 단(260) = 스키마 상한이라 스키마가 먼저 막는다 - 나머지 변형은 답을 받은 뒤 검사가 그 변형의 상한으로
+        // 한 단(250) = 스키마 상한이라 스키마가 먼저 막는다 - 나머지 변형은 답을 받은 뒤 검사가 그 변형의 상한으로
         if (cap < THIS_MONTH_ARTICLE_BODY_SCHEMA_MAX) {
           expect(over.detail).toContain(`articles[${arts.length - 1}].body: 길이 ${cap + 1} > 상한 ${cap}(${name.replace(/\(.*\)$/, '')} · R172-4)`)
         } else {
-          expect(over.detail).toMatch(/260/)
+          expect(over.detail).toMatch(/250/)
         }
       }
     })
@@ -182,15 +183,15 @@ describe('③ 이달의 우리 소기사 상한 - 변형별 표(R172-4)', () => 
     const client = scriptedLlmClient([JSON.stringify(three(100)), JSON.stringify(three(70))])
     const r = await runCornerModule(thisMonthModule, { input: TM_INPUT, context: MONTHLY_CONTEXT, llmClient: client })
     expect(client.requests.length).toBe(2)
-    expect(client.requests[1].user[client.requests[1].user.length - 1].text).toContain('articles[0].body: 길이 100 > 상한 80(사진 3편 격자 · R172-4)')
+    expect(client.requests[1].user[client.requests[1].user.length - 1].text).toContain('articles[0].body: 길이 100 > 상한 75(사진 3편 격자 · R172-4)')
     expect(r.outcome).toBe('success')
     if (r.outcome === 'success') expect((r.content.payload as { articles: { body: string }[] }).articles[0].body).toBe(body(70))
   })
 
   it('프롬프트 - 편수 · 사진에 따른 상한표', () => {
     const sys = thisMonthModule.buildRequest(TM_INPUT, MONTHLY_CONTEXT).system.map((b) => b.text).join('\n')
-    expect(sys).toContain('사진 근거가 있는 편이 하나라도 있으면 격자다 - 2편이면 각 body 120자 이내, 3편이면 각 80자 이내, 4편이면 각 120자 이내.')
-    expect(sys).toContain('사진 근거가 하나도 없으면 한 단이다 - 각 body 260자 이내.')
+    expect(sys).toContain('사진 근거가 있는 편이 하나라도 있으면 격자다 - 2편이면 각 body 120자 이내, 3편이면 각 75자 이내, 4편이면 각 120자 이내.')
+    expect(sys).toContain('사진 근거가 하나도 없으면 한 단이다 - 각 body 250자 이내.')
   })
 })
 
