@@ -16,6 +16,35 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `D7` 디자인 묶음 7 반입 v2.2.0 · 임시 CSS 0 · 지역 줄 요약 · C01 = 360° 원본 (메인 세션, 2026-12-06 ~ 12-07, 위임 `phase-7/m20-d7i-dispatch-design-batch7-import.md` · ROADMAP r177 R177-1 ~ R177-5) - **끝 보고 · 커밋(사람) 대기** (미커밋)
+
+LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0. 중간에 VS Code가 꺼져 한 번 끊겼다가 이어서 함(작업 트리 그대로).
+
+### ① 반입
+- 압축 2개 저장소 밖에 풀어 목록 대조 = 위임서 목록과 같음(render 7 · canvas 6 + CHANGES + review 3). 풀기 전 ` D` 0.
+- 반입 파일 = 압축본과 같음(줄 끝 빼고). `measure.json`만 렌더 PC 재측정본(압축본과 끝 줄바꿈 하나 차이).
+- 보존: `a387386`(v2.1.0 반입) 뒤 `render/issue/` 개발 커밋 0 → 사라진 줄 0.
+- `screens_index_batch7_rows.csv` K02 줄 = 지금 `screens_index.csv:127`과 같음 → 색인 변경 0. rows · zip · `review/` 저장소 0.
+### ② 재측정
+- 높이 칸 값 변화 0(v2.1.0과 같음). 바뀐 것 = `version` v2.2.0 · `conditions.v2.2.0` 설명 한 줄 · `measure.env.json` `measureJson` 해시 · `platform` 26200 → 26300. 디자이너 "높이 칸 값 같음"과 맞음.
+### ③ 리그 OVR (렌더 PC 실측 · 6테마 모두 같음 · 카드 2장 같음)
+- 숫자 글자 상자 242.0 ~ 327.0 · "OVR" 301.0 ~ 314.0(숫자 세로 범위 안 = 같은 기준선) · 이름 위 348.3 · 가로 여유 8.0px(디자이너 8.0) · 세로 여유 21.3px(디자이너 흉내 17.3 · 디자인 환경 26.3 사이) · 지면 검사 0.
+- `render_issue.py:452-456`(주석만) · 시험 `test_m20a2.LeagueOvrBaselineD7` · `test_88_v124.NoteBarSpacing`(사본 = 틀 바이트).
+### ④ 렌더러 임시 처리
+- `DEV_TEMP_CSS_*` 0 · base.css 덧붙임 0.
+- **남은 것 1**: `render_issue.py:424-430` `templateText` 대체표 = `league20.py:43` `BOARD_NOTE_PENDING`(리그 1면 "채팅 반영 전" 두 줄 · `chatApplied` false 경로). 틀 v2.2.0 `league-board.html`에 채팅 반영 전 변형이 없어(dna-figure에는 `chat-pending` 변형 있음) 렌더러가 고정 문구를 바꿔 넣는다. 지우려면 디자인 묶음에서 변형을 받아야 함(PM).
+### ⑤ 지역 줄
+- `render/compose.py:361-379` `region_line_regions` · `region_line_text` · `:583` 사용. 시험 `render/tests/test_d7_batch7.py`(4 · 5 · 24곳 · 순서 = lead · 6자 × 8곳 요약 없음 = 활자 변형 겹침 재현 · 요약 뒤 6테마 × 2변형 검사 0) · `preview.py` 견본 2.
+### ⑥ 하늘
+- 원본 크기: 반입 전 저장소 원본 · 앱 파일 모두 3896 × 1136 → `S` 그대로(1.25).
+- C01: 잘라 둔 파일 없이 같은 파일을 자리로 잘라 보임(`web/src/features/sky/C01Sky.tsx` · `tourMath.ts` `C01_PANO`). 원천이 한 파일이라 어긋날 길이 없음. 둘러보기 yaw 0 사본과 같은 자리 · 크기(smoke `D7 하늘 원천 한 파일` - 1px 이내 · WebKit · Chromium). `.skyDrift` 1.08배 · 60초 흐름(R151-2)은 그대로라 화면 픽셀이 완전히 같지는 않음.
+- `sky_world.jpg` 출처: `62ce300`(2026-09-27 · `assets/`) · ROADMAP #9 디자인 `ONDOLOG_design_nocturne_v5.zip` "재보정 잠정본 780×4000"(README `docs/design/nocturne/README.md:45`). 사진인지 계산 그림인지 기록 없음(R125-4 · patch9b는 "사진"이라 부름) → **출처 불분명**. C01은 이제 안 씀. 다른 곳에서 씀 → 지우지 않음: `web/src/ui.tsx:46` `SkyLayer`(메인 등 공용 하늘 · `App.tsx:223`) · `web/src/App.tsx:143` 미리 읽기 · RN `src/components/nocturne/SkyBackground.tsx:17` · `src/theme/tokens.json:68`.
+- 덮는 층 전 → 후: C01 `SkyLayer` 진남 막 opacity .3 전체(`SkyScreen.tsx:291` 옛) · 둘러보기 `.skyBandVeil` 진남 opacity .3 전체(`styles.css:915` 옛) → 둘 다 보드 17-d(위 150pt 진남 α .55 → 0 + 보랏빛 막 rgba(75,65,90,.18)) `styles.css:54` · `:918` · `SkyTour.tsx:212-217`(띠가 내려가도 화면 위에 머묾). 원본 밝기 0 변경.
+### ⑦ K02 · 보드 · 색인: 압축본으로 · 앱 코드 0.
+### 검증
+- 바이트(로컬 27권 584면 · 채운 HTML · HEAD worktree 대비): 바뀐 면 49 = 리그 1면 3(OVR 묶음 꼴) · 데이트 오프너 26(틀 주석만 · 출력 글자 0 - 5곳 이상인 권 없음) · 판권 20("틀 v2.2.0" 판 이름만). 발행 노트 0(견본 문구 출력 0).
+- 렌더 시험 전체 단독 613 OK 4295초 · jest 단독 156 / 2729 · 루트 tsc 0 · `npm run gate` 단독 177.5초 녹색(Vitest 82 파일 1338 + 건너뜀 1 · smoke 48).
+
 ## `D2-b` 화면 지연 읽기 · 앱 시각 표기 · interviewRls20b 한도 (메인 세션, 2026-12-06, 위임 `phase-7/m20-d2b-dispatch-lazy-and-time.md` · ROADMAP r176 R176-1 ~ R176-4) - **끝 보고 · 커밋 · 빌드 · 폰(사람) 대기** (미커밋)
 
 시작 확인: ROADMAP `2026-12-06-r176` · `fca4417 fix(D2)` 있음 - 통과. LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0(`vite.config.ts` 포함 변경 0 - `manualChunks` 안 씀) · 360° 하늘 · `render/issue/` 0. 측정 빌드는 저장소 밖(scratchpad · 가짜 연결 값), `web/dist` 변경 0.

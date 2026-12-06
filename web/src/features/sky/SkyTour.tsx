@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import {
-  BAND_BOTTOM_PT, CIRC_PT, DIRECTION_NAMES, EASE_TURN, ENTRY, GUIDE_CLOSE_MOVE_DEG, MOTION_MS, PANO_HEIGHT_PT, PANO_SRC, WINDOW_PT,
+  BAND_BOTTOM_PT, BOARD_VEIL, CIRC_PT, DIRECTION_NAMES, EASE_TURN, ENTRY, GUIDE_CLOSE_MOVE_DEG, MOTION_MS, PANO_HEIGHT_PT, PANO_SRC, WINDOW_PT,
   backgroundStarSpots, bandLiftPt, bandShiftPt, chipSide, directionIndex, dragBand, groundPath, lerpBand, wrap180, wrap360, type BandView,
 } from './tourMath'
 import { tourEnv, useSkyOrientation } from './useSkyOrientation'
@@ -209,7 +209,12 @@ export function SkyTour(props: TourProps) {
       <div className="skyBand" style={bandStyle} data-testid="sky-band" data-shift={bandShiftPt(yaw).toFixed(2)}>
         <img className="skyPano" src={PANO_SRC} alt="" draggable={false} style={panoStyle(-1)} />
         <img className="skyPano" src={PANO_SRC} alt="" draggable={false} style={panoStyle(0)} />
-        <div className="skyBandVeil" style={{ left: `${(-CIRC_PT * s).toFixed(2)}px`, width: `${(2 * CIRC_PT * s).toFixed(2)}px` }} />
+        {/* D7(R177-4): 덮는 층 = 보드 17-d(위 150pt 그라데이션 + 보랏빛 막). 띠가 아래로 내려가도(liftPx) 화면 위 150pt에 머문다 */}
+        <div
+          className="skyBandVeil"
+          data-testid="sky-band-veil"
+          style={{ left: `${(-CIRC_PT * s).toFixed(2)}px`, width: `${(2 * CIRC_PT * s).toFixed(2)}px`, top: `${(-liftPx).toFixed(2)}px`, height: `${box.h}px`, '--veilTop': `${(BOARD_VEIL.topPt * s).toFixed(2)}px` } as CSSProperties}
+        />
         {bgStars}
         <svg
           className="skyBandGround"

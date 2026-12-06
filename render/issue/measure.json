@@ -1,5 +1,5 @@
 {
- "version": "v2.1.0",
+ "version": "v2.2.0",
  "conditions": {
   "engine": "Chromium (Playwright) · 794x1123 @96dpi · 글꼴 render/issue/fonts (Pretendard · MaruBuri otf)",
   "timelineMemo": "MaruBuri 16.7px / 29px · 폭 545px",
@@ -12,7 +12,8 @@
   "samples": "글자 수 칸마다 견본 문장 여러 개의 최대 줄 수(위 덮개). 줄바꿈은 줄 하나로 따로 센다",
   "v2": "v2.0.0 새 지면 원문 칸 — 틀의 견본 항목 글자만 바꿔 잼(README §13-3)",
   "v2.0.1": "v2.0.1 — setlog 열 반복 · one 변형 사진 168px(entryOne 다시 잼) · interview 근거 줄 칸(basis). 나머지 값은 v2.0.0과 같음",
-  "v2.1.0": "v2.1.0 — 정오를 2면으로(v2.colophon → v2.colophon-errata) · 발행 노트 목록 줄 간격(v2.note) · 리그 2면 한 흐름(v2.league-report.room). 나머지 값은 v2.0.1과 같음"
+  "v2.1.0": "v2.1.0 — 정오를 2면으로(v2.colophon → v2.colophon-errata) · 발행 노트 목록 줄 간격(v2.note) · 리그 2면 한 흐름(v2.league-report.room). 나머지 값은 v2.0.1과 같음",
+  "v2.2.0": "v2.2.0 — 리그 1면 OVR 기준선(높이 칸 아님) · 발행 노트 견본 글 · 지역 줄 요약 꼴(높이 칸 아님). 높이 칸 값은 v2.1.0과 같음"
  },
  "timeline": {
   "capacity": 953,

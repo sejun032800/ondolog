@@ -358,6 +358,27 @@ def lead_where(regions: list, place_count: int, region_order: Optional[list] = N
     return f"{' · '.join(head)} 등 {len(regions)}곳"
 
 
+# D7(R177-1 · 디자인 v2.2.0 G5 · README §2 `@da.regionLine`) - 데이트 아카이브 오프너 지역 줄. 지역이 `DA_REGION_LINE_MAX`곳 이하면 지금 그대로
+# (`연남동, 성수동 · 2026년 8월` - 바이트 같음 · 위임 m20-d7i ⑤), 넘으면 `연희 · 망원 · 수원 · 강릉 외 20곳 · 2026년 8월`.
+# 앞 4곳 순서 = `@da.lead`와 같은 함수(`lead_region_order` - 그달 데이트가 많은 순 → 먼저 간 순) · 구분자 " · " · N = 나머지 지역 수(사실 대조).
+# 요약 없이 6자 × 8곳이면 활자 변형에서 첫 문장과 겹친다(디자이너 재현) - 요약 뒤 사진 변형 1줄 · 활자 변형 3줄(지역 2 + 달 1).
+DA_REGION_LINE_MAX = 4
+DA_REGION_LINE_SEP = ' · '
+
+
+def region_line_regions(regions: list, region_order: Optional[list] = None) -> str:
+    """`@da.regionLine`의 지역 조각(달 앞). 4곳 이하는 `, `로 지금 순서 그대로, 5곳 이상은 `앞 4곳 외 N곳`."""
+    if len(regions) <= DA_REGION_LINE_MAX:
+        return ', '.join(regions)
+    head = (region_order if region_order is not None else regions)[:DA_REGION_LINE_MAX]
+    return f'{DA_REGION_LINE_SEP.join(head)} 외 {len(regions) - DA_REGION_LINE_MAX}곳'
+
+
+def region_line_text(regions: list, label: Any, region_order: Optional[list] = None) -> str:
+    """`@da.regionLine` 전체 - 지역 조각 + ` · ` + 달. 지역이 없으면 달만."""
+    return f'{region_line_regions(regions, region_order)} · {label}' if regions else str(label or '')
+
+
 def lead_text(month: str, period_dates: int, regions: list, place_count: int, photos: int, memos: int,
               region_order: Optional[list] = None) -> str:
     """`@da.lead` 두 문장. 둘째 문장의 0인 조각을 뺀다:
@@ -559,7 +580,7 @@ class _Builder:
 
         region_en = romanize_place(art['region']) if isinstance(art.get('region'), str) else None
         da_common = {
-            'regionLine': (f"{', '.join(regions)} · {label}" if regions else str(label or '')),
+            'regionLine': region_line_text(regions, label, region_order),   # D7 - 5곳 이상이면 "앞 4곳 외 N곳"
             'lead': lead,
             'featuredDate': ymd_dot(art.get('dateOn')),
             'regionEn': region_en or '',

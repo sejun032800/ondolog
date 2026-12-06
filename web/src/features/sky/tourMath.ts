@@ -23,10 +23,23 @@ export const PT_PER_DEG = CIRC_PT / 360
 /** 화면 폭(pt) - C01 그림이 들어가는 창(0~45°). */
 export const WINDOW_PT = 390
 /**
- * C01은 `sky_world.jpg`의 620 ~ 1464pt를 화면 아래에 붙여 보인다(`ui.tsx` `SkyLayer` · `viewOffsetPt.sky`). 원본 띠의 맨 위 줄은 sky_world 620pt라
  * 띠의 y = 844pt 줄이 화면 아래 끝에 온다 - 화면 높이가 달라도 C01과 같은 자리.
+ * (patch10 때 C01은 `sky_world.jpg` 620 ~ 1464pt였다. D7부터 C01도 이 원본의 같은 구간 - `C01_PANO` · `C01Sky.tsx`.)
  */
 export const BAND_BOTTOM_PT = 844
+/**
+ * D7(R177-2): C01이 쓰는 원본 구간 - 둘러보기 yaw 0과 같은 자리(가로 0 ~ 390pt = 0 ~ 487.5px ≈ 0°~45° · 세로 원본 맨 위 ~ 화면 아래 844pt).
+ * 화면 폭 390pt = 100cqw로 바꾼 값(`C01Sky.tsx`). C01은 R151-2대로 이 층 전체를 1.08배 · 60초 흐름(`.skyDrift`) 안에 둔다.
+ */
+export const C01_PANO = {
+  src: PANO_SRC,
+  widthCqw: (CIRC_PT / WINDOW_PT) * 100,
+  heightCqw: (PANO_HEIGHT_PT / WINDOW_PT) * 100,
+  bottomCqw: (BAND_BOTTOM_PT / WINDOW_PT) * 100,
+} as const
+/** 덮는 층(보드 17-d · R177-4): 위 150pt 진남(ink) 그라데이션 α .55 → 0 + 보랏빛 막 α .18 - 값은 `styles.css` `.veil.board` · `.skyBandVeil`. */
+export const BOARD_VEIL = { topPt: 150, topAlpha: 0.55, film: 'rgba(75,65,90,.18)' } as const
+
 /** 아래로 볼 수 있는 한도(도). */
 export const DOWN_MAX_DEG = 10
 

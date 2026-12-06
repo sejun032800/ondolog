@@ -26,7 +26,6 @@ import { prefersReducedMotion } from '../../platform/motion'
 import { useSheetStore } from '../../stores/sheetStore'
 import { useCoupleStore } from '../../stores/coupleStore'
 import type { Nav } from '../../navigation'
-import { SkyLayer, viewOffsetPt } from '../../ui'
 import type { DayRecord } from '../records/dayRecordRead'
 import { toDayCounts } from '../records/dayRecordRead'
 import { useSky, useSkyNames, useSkyPhotoUrls } from './skyData'
@@ -37,6 +36,7 @@ import { IS_TRIAL_BUILD } from '../../config/env'
 import { MeteorPreviewHost, takeMeteorPreview } from './meteorPreview'
 import { useSkyPrefStore, useSkyPrefs } from './skyPrefs'
 import { MOTION_MS, WINDOW_PT, decideTourStart } from './tourMath'
+import { C01Sky } from './C01Sky'
 import { hasOrientationApi, orientationPermissionNeeded, requestOrientationPermission } from './useSkyOrientation'
 import {
   STAR_ON_STEP_MS, anniversariesUntil, assignStarSizes, dayNumberOf, monthNumber, monthOf, monthsBetween, moonOfMonth, shouldLightUp, skyClock,
@@ -288,7 +288,8 @@ export function SkyScreen({ nav }: { nav: Nav }) {
     <div className={rootClass} data-testid="sky-screen" data-view={empty ? 'empty' : sel ? (sel.kind === 'day' ? 'star' : 'anniversary') : showPast ? 'past' : 'month'}>
       <SkyGlyphDefs />
       <div className="skyDrift" aria-hidden="true">
-        <SkyLayer sky={{ visible: true, offset: viewOffsetPt.sky, veil: 0.3, bottomVeil: false, moveMs: 0 }} />
+        {/* D7(R177-2): 하늘 원천 = 360° 원본 0°~45° 한 파일(둘러보기와 같은 파일 · 같은 자리) · 덮는 층 = 보드 값. 1.08배 · 60초 흐름(R151-2)은 그대로 */}
+        <C01Sky />
       </div>
 
       {empty ? (

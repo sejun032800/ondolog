@@ -49,6 +49,9 @@ input { font: inherit; }
 .sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 700ms ease; container-type: size; }
 .sky img { position: absolute; left: 0; top: 0; width: 100%; height: auto; display: block; will-change: transform; user-select: none; }
 .sky .veil { position: absolute; inset: 0; background: var(--ink); transition: opacity 900ms ease; }
+/* D7(R177-2 · R177-4) C01 하늘 = 360° 원본 0°~45° 구간(크기 · 자리는 features/sky/C01Sky.tsx · C01_PANO) · 덮는 층 = 보드 17-d(위 150pt = 150/390 화면 폭) */
+.sky img.skyPanoWindow { left: 0; max-width: none; will-change: auto; }
+.sky .veil.board { background: linear-gradient(180deg, rgba(10,8,20,.55) 0, rgba(10,8,20,0) calc(150cqw / 3.9)), rgba(75,65,90,.18); }
 .sky .bottomVeil { position: absolute; left: 0; right: 0; bottom: 0; height: 460px; transition: opacity 700ms ease;
   background: linear-gradient(180deg, rgba(10,8,20,0) 0%, rgba(10,8,20,0.75) 45%, rgba(10,8,20,0.94) 100%); }
 .star { position: absolute; border-radius: 99px; background: var(--text); animation: twinkle var(--p) ease-in-out var(--d) infinite alternate; opacity: .35; }
@@ -912,7 +915,7 @@ input { font: inherit; }
 /* 89- 하늘 한 장 - 원본 두 장 · 배경 별 · 지평선 · 이 달 지면이 한 띠의 자식(합성층 하나 · translate3d만) */
 .skyBand { position: absolute; left: 0; top: 0; width: 100%; height: 100%; will-change: transform; }
 .skyPano { position: absolute; display: block; max-width: none; user-select: none; pointer-events: none; }
-.skyBandVeil { position: absolute; top: 0; bottom: 0; background: var(--ink); opacity: .3; pointer-events: none; }
+.skyBandVeil { position: absolute; background: linear-gradient(180deg, rgba(10,8,20,.55) 0, rgba(10,8,20,0) var(--veilTop, 150px)), rgba(75,65,90,.18); pointer-events: none; }
 .skyBandGround { position: absolute; overflow: visible; pointer-events: none; }
 .skyBandWindow { position: absolute; left: 0; top: 0; }
 .skyTourChip { position: absolute; top: 46%; z-index: 4; height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid var(--hairline); background: rgba(10,8,20,.4); color: var(--text); font-size: 13px; line-height: 18px; animation: fadeIn 200ms ease both; }

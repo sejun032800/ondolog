@@ -33,16 +33,17 @@
        이제 글자가 커지면 아래가 밀릴 뿐이고, 남는 자리는 맨 아래에 모인다(디자인 환경 여유 README §13-3) -->
   <div class="ab col flow" style="top:232px">
   <!-- 시즌 마지막 주 카드 2장 — OVR만 크게. 포지션 라벨은 이름 체계가 정해질 때까지 없음(position_code null).
-       v2.1.0 (#6) OVR은 사전값 고정(R161-5) — 증감 칸(ovrDeltaText) 없음 · 오른쪽 위에 "OVR은 성격 검사 기준입니다"(고정 문구) -->
+       v2.1.0 (#6) OVR은 사전값 고정(R161-5) — 증감 칸(ovrDeltaText) 없음 · 오른쪽 위에 "OVR은 성격 검사 기준입니다"(고정 문구)
+       v2.2.0 (묶음 7 G2 · R171-1) "OVR" 글자를 숫자 **아래**가 아니라 **옆에, 같은 기준선**(baseline)으로. 위아래로 쌓으면 큰 숫자의 글자 상자
+       (ascent · descent)가 줄 상자 밖으로 내려오는 만큼(렌더 PC 6.3px) 아래 글자와 겹친다. 기준선으로 나란히 두면 글꼴 높이가 달라도
+       두 글자는 같은 선 위에 앉고, 숫자 아래로는 이름까지 넓은 여유만 남는다(README §10-v2.2.0 측정) -->
     <div class="cards">
       <div class="fc fa">
-        <div class="ft"><span class="ovr" data-slot="payload.current.cards[0].ovr">88</span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
-        <span class="ol">OVR</span>
+        <div class="ft"><span class="ov"><span class="ovr" data-slot="payload.current.cards[0].ovr">88</span><span class="ol">OVR</span></span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
         <span class="fn" data-slot="payload.current.cards[0].name">세준</span>
       </div>
       <div class="fc fb">
-        <div class="ft"><span class="ovr" data-slot="payload.current.cards[1].ovr">84</span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
-        <span class="ol">OVR</span>
+        <div class="ft"><span class="ov"><span class="ovr" data-slot="payload.current.cards[1].ovr">84</span><span class="ol">OVR</span></span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
         <span class="fn" data-slot="payload.current.cards[1].name">서영</span>
       </div>
     </div>
@@ -119,15 +120,16 @@
   <style>
     .lg .cards{display:flex;gap:30px}
     .lg .flow{display:flex;flex-direction:column;gap:26px}
-    .lg .fc{flex:1 1 0;position:relative;display:flex;flex-direction:column;min-height:160px;border:1.2px solid var(--ink);padding:16px 22px 16px}
+    .lg .fc{flex:1 1 0;position:relative;display:flex;flex-direction:column;min-height:160px;border:1.2px solid var(--ink);padding:20px 22px 16px}
     .lg .fc::after{content:"";position:absolute;inset:5px;border:.6px solid var(--ink);opacity:.35;pointer-events:none}
     .lg .fb{border-color:color-mix(in srgb,var(--acc) 55%,var(--bg))}
     .lg .ft{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-    .lg .ovr{display:block;font-weight:300;font-size:64px;line-height:1.12;color:var(--ink);font-feature-settings:"tnum" 1;letter-spacing:-.03em}
+    .lg .ov{display:flex;align-items:baseline;gap:8px}
+    .lg .ovr{display:block;font-weight:300;font-size:64px;line-height:1;color:var(--ink);font-feature-settings:"tnum" 1;letter-spacing:-.03em}
     .lg .on{font-size:9.6px;line-height:1.5;text-align:right;color:var(--sub);padding-top:8px}
     .lg .fb .ovr{color:var(--acc)}
-    .lg .ol{display:block;margin-top:4px;padding-left:2px;font-size:9.9px;font-weight:700;letter-spacing:.3em;color:var(--sub)}
-    .lg .fn{display:block;margin-top:auto;padding-top:12px;font-family:MaruBuri,serif;font-weight:300;font-size:22px;line-height:1.35;color:var(--ink)}
+    .lg .ol{display:block;font-size:9.9px;font-weight:700;letter-spacing:.3em;color:var(--sub)}
+    .lg .fn{display:block;margin-top:auto;padding-top:16px;font-family:MaruBuri,serif;font-weight:300;font-size:22px;line-height:1.35;color:var(--ink)}
     .lg .sh{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:1.6px solid var(--ink)}
     .lg .legend{display:flex;gap:20px;font-size:11px}
     .lg .legend > span{display:flex;align-items:center}

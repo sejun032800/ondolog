@@ -300,6 +300,60 @@ test.describe('79- 화면 스모크', () => {
     if (await page.getByTestId('sky-hint').count()) await expect(page.getByTestId('sky-hint')).toHaveText('위로 끌면 지난 하늘')   // C01 아래 문구 그대로(R127-3 · R149-6 - 지난 달이 있을 때만 보임)
   })
 
+  test('D7 하늘 원천 한 파일: C01 = 360° 원본 0°~45°(둘러보기 yaw 0과 같은 파일 · 같은 구간) · 이음매 · 덮는 층 = 보드 17-d', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const w = await openAccount(page)
+    await seen(page.getByTestId('main-days'))
+    await touchDrag(page.locator('.mainScroll'), 120, 320)
+    await seen(page.getByTestId('sky-screen'))
+    // C01: 하늘 그림은 360° 원본 한 장(sky_world 0) · 레이아웃 값(1.08배 흐름 transform 전) = 둘러보기 yaw 0 띠 자리
+    const win = page.getByTestId('sky-pano-window')
+    await expect.poll(() => win.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(3896)
+    expect(await win.evaluate((img) => (img as HTMLImageElement).src.endsWith('/img/sky_pano_360.jpg'))).toBe(true)
+    expect(await page.locator('[data-testid="sky-screen"] img[src*="sky_world"]').count()).toBe(0)
+    const c01 = await win.evaluate((img) => { const e = img as HTMLImageElement; return { left: e.offsetLeft, top: e.offsetTop, width: e.offsetWidth, height: e.offsetHeight } })
+    const c01Veil = await page.getByTestId('sky-board-veil').evaluate((e) => { const s = getComputedStyle(e); return { image: s.backgroundImage, color: s.backgroundColor } })
+    expect(c01Veil.image).toContain('rgba(10, 8, 20, 0.55)')
+    expect(c01Veil.color).toBe('rgba(75, 65, 90, 0.18)')
+    // 둘러보기로 - yaw 0 띠의 원본 사본(0번)이 C01과 같은 자리 · 같은 크기
+    await page.getByTestId('sky-tour-open').click()
+    const tour = page.getByTestId('sky-tour')
+    await seen(tour)
+    await expect(tour).toHaveAttribute('data-mode', 'drag', { timeout: 3000 })
+    await page.getByTestId('sky-guide-ok').click()
+    expect(await tour.getAttribute('data-yaw')).toBe('0.0')
+    const copies = await page.locator('[data-testid="sky-band"] img.skyPano').evaluateAll((imgs) => imgs.map((img) => {
+      const e = img as HTMLImageElement
+      return { left: e.offsetLeft, top: e.offsetTop, width: e.offsetWidth, height: e.offsetHeight, src: e.src }
+    }))
+    expect(copies).toHaveLength(2)
+    expect(copies[1].src).toBe(await win.evaluate((img) => (img as HTMLImageElement).src))
+    for (const k of ['left', 'top', 'width', 'height'] as const) expect(Math.abs(copies[1][k] - c01[k])).toBeLessThanOrEqual(1)
+    // 이음매: 두 사본이 틈 없이 붙고(-1번 오른쪽 끝 = 0번 왼쪽 끝) · 원본 양 끝 열 차이가 옆 열끼리 차이 수준
+    expect(Math.abs(copies[0].left + copies[0].width - copies[1].left)).toBeLessThanOrEqual(1)
+    const seam = await page.locator('[data-testid="sky-band"] img.skyPano').first().evaluate((img) => {
+      const e = img as HTMLImageElement
+      const cv = document.createElement('canvas'); cv.width = e.naturalWidth; cv.height = e.naturalHeight
+      const g = cv.getContext('2d') as CanvasRenderingContext2D; g.drawImage(e, 0, 0)
+      const col = (x: number) => g.getImageData(x, 0, 1, cv.height).data
+      const diff = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return s / (a.length / 4) / 3 }
+      return { ends: diff(col(cv.width - 1), col(0)), neighbours: diff(col(1), col(0)) }
+    })
+    expect(seam.ends).toBeLessThan(2)
+    expect(seam.ends).toBeLessThan(seam.neighbours * 3 + 0.5)
+    const bandVeil = await page.getByTestId('sky-band-veil').evaluate((e) => { const s = getComputedStyle(e); const r = e.getBoundingClientRect(); return { image: s.backgroundImage, color: s.backgroundColor, top: r.top, height: r.height } })
+    expect(bandVeil.image).toContain('rgba(10, 8, 20, 0.55)')
+    expect(bandVeil.image).toContain('150px')
+    expect(bandVeil.color).toBe('rgba(75, 65, 90, 0.18)')
+    expect(Math.round(bandVeil.top)).toBe(0)
+    await check(page, w, 'sky-d7-tour-yaw0')
+    // C01로 돌아옴 - 같은 원본 그대로
+    await page.getByTestId('sky-close').click()
+    await expect(tour).toBeHidden()
+    await expect(win).toBeVisible()
+    expect(await win.evaluate((img) => (img as HTMLImageElement).offsetWidth)).toBe(c01.width)
+  })
+
   test('85- 설정 H01: OUR SKY "별 반짝임" 줄', async ({ page }) => {
     const w = await openAccount(page)
     await tab(page, 'settings')

@@ -144,7 +144,7 @@ describe('89- 2-1 하늘 한 장 - 띠 좌표', () => {
     const hash = (p: string) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')
     const app = hash(path.join(root, 'web/public/img/sky_pano_360.jpg'))
     expect(app).toBe(hash(path.join(root, 'docs/design/nocturne/sky/sky_pano_360.jpg')))
-    expect(app).toBe('4095232c633170af54119a3cf2058e07c1be7559a11d15f4d1388a3e147d887a')
+    expect(app).toBe('adbe927ad3520b0c2d2179d4fbc2ea0e53c196a96ec7bdbff1f7a6f010be86e9') // D7: 묶음 7 합성 원본(사진 0)
   })
 })
 

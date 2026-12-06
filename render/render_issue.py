@@ -451,20 +451,13 @@ def league_output_violations(stem: str, html: str) -> list:
 
 # 2.0-A2 개발 임시 CSS(`DEV_TEMP_CSS_A2_LEAGUE` - 리그 1면 주마다 숫자 줄 높이 · OVR 숫자/글자 겹침, R161-2)는 2.0-D6에서 지웠다:
 # 디자인 v2.1.0이 리그 1면을 한 흐름으로 다시 짜 주마다 숫자 줄은 틀이 맡는다(README §10-v2.1.0 #4 · R170-3).
-#
-# 2.0-D6 개발 임시 CSS(R170-3 정정 · 렌더 PC 겹침 2.3px · 다음 디자인 기회에 틀에서 고치고 제거) - PE 확인(R170-3 "임시 CSS 제거"는 "겹칠 수 없다"가 전제였다).
-# 렌더 PC(Windows Chromium)에서 v2.1.0 `league-board.html` 그대로: OVR 숫자(64px `.ovr` · line-height 1.12)의 글자 상자 아래 끝(327px)이
-# 줄 상자(320.7px) 밖으로 6.3px 나와 아래 "OVR" 글자(`.ol` margin-top 4px · 위 끝 324.7px)와 2.3px 겹친다(카드마다 1건 · 지면 검사 text-overlap).
-# → `.ol` margin-top 4 → 7px(3px 내림). 리그 1면 몸통(`body.lg.sheet`)에만. 작업 폴더 `base.css` 사본 끝에만 붙는다(틀 원본 0).
-DEV_TEMP_CSS_V210_LEAGUE_OVR = (
-    '\n/* V210 개발 임시(R170-3 정정 · 렌더 PC 겹침 2.3px · 다음 디자인 기회에 틀에서 고치고 제거) - league-board .ol */\n'
-    'body.lg.sheet .ol{margin-top:7px}\n'
-)
+
+# 2.0-D6 개발 임시 CSS(`DEV_TEMP_CSS_V210_LEAGUE_OVR` - 리그 1면 "OVR" 글자 `.ol` margin-top 7px · 렌더 PC 겹침 2.3px, R170-3 정정)는 D7에서 지웠다:
+# 디자인 v2.2.0이 "OVR"을 숫자 옆 같은 기준선으로 옮겨(README §10-v2.2.0 G2) 겹칠 자리가 없다(R177-1). 작업 폴더 `base.css`는 틀 그대로다.
 
 
 def prepare_work(work: Path) -> None:
-    """작업 폴더에 스타일·테마·폰트를 복사한다. **견본 사진(images/)은 복사하지 않는다.** 틀은 그대로 복사하고,
-    `base.css` 사본 끝에만 V210 개발 임시 CSS(`DEV_TEMP_CSS_V210_LEAGUE_OVR` - 리그 1면 "OVR" 글자 한 줄)를 붙인다."""
+    """작업 폴더에 스타일·테마·폰트를 복사한다. **견본 사진(images/)은 복사하지 않는다.** 틀은 바이트 그대로 복사한다(개발 임시 CSS 0 - D7)."""
     if work.exists():
         shutil.rmtree(work)
     (work / 'pages').mkdir(parents=True)
@@ -475,8 +468,6 @@ def prepare_work(work: Path) -> None:
             shutil.copytree(src, work / name)
         else:
             shutil.copy2(src, work / name)
-    with open(work / 'base.css', 'a', encoding='utf-8', newline='\n') as fh:
-        fh.write(DEV_TEMP_CSS_V210_LEAGUE_OVR)
 
 
 COVER_QUOTE_MAX_LINES = 2   # README v1.2.3 §11 ⑫ - 표지 이 달의 말은 두 줄까지(넘으면 줄째 지운다 - 원문을 자르지 않는다, R136-2 ③)

@@ -47,6 +47,9 @@ CFG = {
  "colophon-two": {"page":"colophon","variant":"two"},
  "colophon-errata-none":{"page":"colophon-errata","variant":"none"},
 
+ # v2.2.0 · 데이트 아카이브 지역이 많을 때(G5) — 가장 긴 이름 6자 × 4곳 + "외 20곳". 사진 · 활자 두 변형
+ "da-opener-many":{"page":"da-opener","variant":"with-photo","src":{"@da.openerPhoto":1},"text":{"@da.regionLine":"가나다라마바 · 사아자차카타 · 파하가나다라 · 마바사아자차 외 20곳 · 2026년 8월"}},
+ "da-opener-many-type":{"page":"da-opener","variant":"type-only","text":{"@da.regionLine":"가나다라마바 · 사아자차카타 · 파하가나다라 · 마바사아자차 외 20곳 · 2026년 8월"}},
 }
 
 async def main():

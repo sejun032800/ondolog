@@ -1,5 +1,5 @@
 import sys; sys.dont_write_bytecode = True  # tools/ 에 __pycache__ 를 남기지 않는다
-"""높이 실측 — README §12의 표(`measure.json`)를 만든다. v1.2.3 · v2.0.0(새 지면 원문 칸 `v2`) · v2.0.1(판 이름 v2.0.1 · 인터뷰 근거 줄 `basis` 따로) · v2.1.0(정오 2면 `colophon-errata` · 판 이름 v2.1.0)
+"""높이 실측 — README §12의 표(`measure.json`)를 만든다. v1.2.3 · v2.0.0(새 지면 원문 칸 `v2`) · v2.0.1(판 이름 v2.0.1 · 인터뷰 근거 줄 `basis` 따로) · v2.1.0(정오 2면 `colophon-errata` · 판 이름 v2.1.0) · v2.2.0(판 이름만)
 
 지면을 **실제 틀 그대로** 채워(개발의 `render/slot_fill.py`) Chromium에서 잰다. 규칙 문장이 아니라 이 결과가 원본이다(#5).
 
@@ -419,7 +419,7 @@ def main() -> int:
         b = p.chromium.launch()
         page = b.new_context(viewport={'width': 794, 'height': 1123}).new_page()
         try:
-            m = {'version': 'v2.1.0', 'conditions': {
+            m = {'version': 'v2.2.0', 'conditions': {
                      'engine': 'Chromium (Playwright) · 794x1123 @96dpi · 글꼴 render/issue/fonts (Pretendard · MaruBuri otf)',
                      'timelineMemo': 'MaruBuri 16.7px / 29px · 폭 545px', 'timelineCaption': 'Pretendard 10.9px / 1.6 · 폭 545px',
                      'timelinePlace': 'Pretendard 11.5px · 폭 68px', 'quoteTurn': 'MaruBuri 12.5px / 1.75 · 폭 446px(홀수 턴) · 404px(짝수 턴)',
@@ -428,7 +428,8 @@ def main() -> int:
                      'samples': '글자 수 칸마다 견본 문장 여러 개의 최대 줄 수(위 덮개). 줄바꿈은 줄 하나로 따로 센다',
                      'v2': 'v2.0.0 새 지면 원문 칸 — 틀의 견본 항목 글자만 바꿔 잼(README §13-3)',
                      'v2.0.1': 'v2.0.1 — setlog 열 반복 · one 변형 사진 168px(entryOne 다시 잼) · interview 근거 줄 칸(basis). 나머지 값은 v2.0.0과 같음',
-                     'v2.1.0': 'v2.1.0 — 정오를 2면으로(v2.colophon → v2.colophon-errata) · 발행 노트 목록 줄 간격(v2.note) · 리그 2면 한 흐름(v2.league-report.room). 나머지 값은 v2.0.1과 같음'},
+                     'v2.1.0': 'v2.1.0 — 정오를 2면으로(v2.colophon → v2.colophon-errata) · 발행 노트 목록 줄 간격(v2.note) · 리그 2면 한 흐름(v2.league-report.room). 나머지 값은 v2.0.1과 같음',
+                     'v2.2.0': 'v2.2.0 — 리그 1면 OVR 기준선(높이 칸 아님) · 발행 노트 견본 글 · 지역 줄 요약 꼴(높이 칸 아님). 높이 칸 값은 v2.1.0과 같음'},
                  'timeline': timeline(page), 'quotes': quotes(page), 'article': article(page), 'v2': v2(page)}
             m['validation'] = validate(page, m)
         finally:

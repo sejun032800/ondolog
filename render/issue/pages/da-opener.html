@@ -22,7 +22,10 @@
     <!-- v1.2.3 확정(55-3b) — "Date Archive / 지역 · 월" 작은 줄은 사진 변형에만 둔다. 활자 변형은 큰 활자가 같은 글자를 이미 보인다 -->
     <div class="ab col" style="top:591px;display:flex;justify-content:space-between;align-items:baseline">
       <span class="kk">Date Archive</span>
-      <span class="lbl" data-slot="@da.regionLine">연남동, 성수동 · 2026년 8월</span>
+      <!-- v2.2.0 (묶음 7 G5 · R173-2 · R173-4) 지역 줄 요약 꼴 — 지역은 " · "로 잇고 **4곳까지**만 적는다. 5곳 이상이면 "앞 4곳 외 N곳"
+           (예: "연희 · 망원 · 수원 · 강릉 외 20곳 · 2026년 8월"). 앞에 오는 순서는 @da.lead와 같다(그달 데이트가 많은 순 · 같으면 먼저 간 순).
+           수용: 이 줄 **1줄**(가장 긴 이름 6자 × 4곳 + "외 99곳" + 달 = 370px · 1줄) · 활자 변형 3줄(지역 2 + 달 1). README §10-v2.2.0 -->
+      <span class="lbl" data-slot="@da.regionLine">연남동 · 성수동 · 2026년 8월</span>
     </div>
   </div>
   <div data-variant="type-only">
@@ -31,7 +34,7 @@
     <div class="ab col" style="top:350px">
       <span class="kk" style="color:var(--acc)">Date Archive</span>
       <div class="h-display" style="margin-top:22px;font-size:46px;line-height:62px;
-           font-weight:200;color:var(--ink)" data-slot="@da.regionLine">연남동, 성수동<br>2026년 8월</div>
+           font-weight:200;color:var(--ink)" data-slot="@da.regionLine">연남동 · 성수동<br>2026년 8월</div>
     </div>
   </div>
 

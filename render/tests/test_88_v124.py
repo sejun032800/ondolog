@@ -91,11 +91,12 @@ class NoteBarSpacing(unittest.TestCase):
             work = Path(d) / 'work'
             r.prepare_work(work)
             # 2.0-D(F2) - 틀 사본 그대로. 92- 개발 임시 CSS(`DEV_TEMP_CSS_92`)는 틀 v2.0.0이 `overflow-wrap:anywhere`를 맡아 지웠다
-            # 2.0-D6(R170-3 정정) - 덧붙는 것은 리그 1면 "OVR" 글자 임시 한 줄뿐(A2 블록은 지움 · 다음 디자인 기회에 틀에서 고치고 제거)
-            self.assertEqual((work / 'base.css').read_bytes(), (r.ISSUE_DIR / 'base.css').read_bytes() + r.DEV_TEMP_CSS_V210_LEAGUE_OVR.encode('utf-8'))
+            # D7(R177-1) - 리그 1면 "OVR" 임시 한 줄(`DEV_TEMP_CSS_V210_LEAGUE_OVR`)도 v2.2.0 틀이 맡아 지웠다 - 사본 = 틀 바이트 그대로
+            self.assertEqual((work / 'base.css').read_bytes(), (r.ISSUE_DIR / 'base.css').read_bytes())
         self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_A2_LEAGUE'))
         self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_84G'))
         self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_92'))
+        self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_V210_LEAGUE_OVR'))
         self.assertIn('overflow-wrap:anywhere', (r.ISSUE_DIR / 'base.css').read_text(encoding='utf-8'))
         self.assertIn('word-break:keep-all', (r.ISSUE_DIR / 'base.css').read_text(encoding='utf-8'))
 

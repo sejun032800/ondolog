@@ -163,58 +163,72 @@ class LeagueSheet(unittest.TestCase):
         self.assertNotIn('data-slot="payload.current.cards[0].ovrDeltaText"', board)
 
 
-class TempCssA2(unittest.TestCase):
-    """R161-2 → R170-3: A2 임시 CSS(`DEV_TEMP_CSS_A2_LEAGUE` 두 줄)는 v2.1.0 한 흐름 틀로 지웠다. 렌더 PC에서 남는 OVR 숫자/글자 겹침(2.3px)만
-    V210 임시 한 줄(`DEV_TEMP_CSS_V210_LEAGUE_OVR` - 사람 확인 · 다음 디자인 기회에 틀에서 고치고 제거)."""
+THEMES = ('basic', 'hip', 'lovely', 'neon', 'night', 'ondol')
 
-    def test_old_block_gone_and_one_rule_left(self):
-        self.assertFalse(hasattr(r, 'DEV_TEMP_CSS_A2_LEAGUE'))
-        css = r.DEV_TEMP_CSS_V210_LEAGUE_OVR
-        self.assertIn('다음 디자인 기회에 틀에서 고치고 제거', css)
-        rules = [ln for ln in css.splitlines() if '{' in ln]
-        self.assertEqual(rules, ['body.lg.sheet .ol{margin-top:7px}'])
-        bodies = {stem: re.search(r'<body class="([^"]*)"', html).group(1) for stem, html in r.load_templates().items() if re.search(r'<body class="', html)}
-        self.assertEqual([s for s, cls in bodies.items() if {'lg', 'sheet'} <= set(cls.split())], ['league-board'])
+# 글자 상자(글꼴 ascent · descent 높이 - 줄 상자가 아니다) = 그 글자 노드를 감싼 Range의 사각형. 카드마다 숫자 · "OVR" · 이름.
+OVR_BOX_JS = r"""
+() => [...document.querySelectorAll('.lg .fc')].map((card) => {
+  const box = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); const b = rg.getBoundingClientRect(); return {l: b.left, r: b.right, t: b.top, b: b.bottom} }
+  return {num: box(card.querySelector('.ovr')), ovr: box(card.querySelector('.ol')), name: box(card.querySelector('.fn'))}
+})
+"""
 
-    def test_prepare_work_appends_once_and_template_unchanged(self):
+
+def league_board_ovr_boxes(theme: str, league: str = 'four') -> list:
+    """리그 1면을 `theme`으로 채워 Chromium(렌더 PC)에서 카드마다 숫자 · "OVR" · 이름 글자 상자를 잰다(px · A4 794 폭)."""
+    import dataclasses
+    import tempfile
+    from playwright.sync_api import sync_playwright
+    comp = dataclasses.replace(comp_of(league=league), theme=theme)
+    idx = [i for i, p in enumerate(comp.pages) if p.stem == 'league-board']
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / 'work'
+        r.prepare_work(work)
+        files = r.build_pages(comp, r.load_templates(), work, fx.ISSUE_ROW, lambda d: fx.png(1200, 1600))
+        findings = [x['findings'] for x in r.render_pages([files[i] for i in idx])]
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            try:
+                page = browser.new_page(viewport=r.VIEWPORT)
+                page.goto(files[idx[0]].as_uri(), wait_until='networkidle')
+                cards = page.evaluate(OVR_BOX_JS)
+            finally:
+                browser.close()
+    for c in cards:
+        c['gapX'] = round(c['ovr']['l'] - c['num']['r'], 2)      # "OVR" 왼쪽 - 숫자 오른쪽
+        c['gapY'] = round(c['name']['t'] - c['num']['b'], 2)     # 이름 위 - 숫자 아래
+    return [{'findings': findings, 'cards': cards}]
+
+
+class LeagueOvrBaselineD7(unittest.TestCase):
+    """R177-1: v2.2.0 틀이 "OVR"을 숫자 옆 같은 기준선으로 옮겼다 → 개발 임시 CSS(`DEV_TEMP_CSS_V210_LEAGUE_OVR`)를 지웠다.
+    렌더 PC 실측 - 테마 6종 모두 숫자 · "OVR" · 이름 글자 상자가 겹치지 않고(여유 > 0) 지면 검사 0."""
+
+    def test_temp_css_gone_and_work_copy_is_template(self):
         import tempfile
+        for gone in ('DEV_TEMP_CSS_A2_LEAGUE', 'DEV_TEMP_CSS_V210_LEAGUE_OVR'):
+            self.assertFalse(hasattr(r, gone), gone)
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp) / 'work'
             r.prepare_work(work)
-            src = (ROOT / 'render' / 'issue' / 'base.css').read_text(encoding='utf-8')
-            self.assertEqual((work / 'base.css').read_text(encoding='utf-8'), src + r.DEV_TEMP_CSS_V210_LEAGUE_OVR)
+            self.assertEqual((work / 'base.css').read_bytes(), (ROOT / 'render' / 'issue' / 'base.css').read_bytes())
+        board = r.load_templates()['league-board']
+        self.assertIn('.lg .ov{display:flex;align-items:baseline;gap:8px}', board)
 
-    def test_without_the_rule_the_template_overlaps_on_this_pc(self):
-        # 다음 디자인 정정이 들어오면 이 시험이 "겹침 0"으로 바뀌어 알린다 - 그때 임시 한 줄을 지운다
-        import tempfile
-        from unittest import mock
-        comp = comp_of(league='four')
-        idx = [i for i, p in enumerate(comp.pages) if p.stem == 'league-board']
-        with mock.patch.object(r, 'DEV_TEMP_CSS_V210_LEAGUE_OVR', ''), tempfile.TemporaryDirectory() as tmp:
-            work = Path(tmp) / 'work'
-            r.prepare_work(work)
-            files = r.build_pages(comp, r.load_templates(), work, fx.ISSUE_ROW, lambda d: fx.png(1200, 1600))
-            res = r.render_pages([files[i] for i in idx])
-        self.assertEqual(sorted(f['k'] for f in res[0]['findings']), ['text-overlap', 'text-overlap'])
-
-    def test_other_pages_render_bytes_unchanged(self):
-        # 다른 지면(리그 2면 · 발행 노트 · 판권)은 임시 한 줄이 있든 없든 그린 결과(PNG)가 바이트 같다
-        import tempfile
-        from unittest import mock
-        comp = comp_of(league='four')
-        idx = [i for i, p in enumerate(comp.pages) if p.stem in ('league-report', 'note', 'colophon')]
-
-        def draw(css: str) -> list:
-            with mock.patch.object(r, 'DEV_TEMP_CSS_V210_LEAGUE_OVR', css), tempfile.TemporaryDirectory() as tmp:
-                work = Path(tmp) / 'work'
-                r.prepare_work(work)
-                files = r.build_pages(comp, r.load_templates(), work, fx.ISSUE_ROW, lambda d: fx.png(1200, 1600))
-                return [x['png'] for x in r.render_pages([files[i] for i in idx], with_png=True)]
-
-        self.assertEqual(draw(r.DEV_TEMP_CSS_V210_LEAGUE_OVR), draw(''))
+    def test_six_themes_no_overlap(self):
+        for theme in THEMES:
+            (res,) = league_board_ovr_boxes(theme)
+            self.assertEqual(res['findings'], [[]], theme)
+            self.assertEqual(len(res['cards']), 2, theme)
+            for c in res['cards']:
+                self.assertGreater(c['gapX'], 0, (theme, c))
+                self.assertGreater(c['gapY'], 0, (theme, c))
+                # 같은 기준선 - "OVR" 글자 상자는 숫자 글자 상자 세로 범위 안
+                self.assertGreaterEqual(c['ovr']['t'], c['num']['t'], (theme, c))
+                self.assertLessEqual(c['ovr']['b'], c['num']['b'], (theme, c))
 
     def test_league_board_renders_clean(self):
-        # 리그 1면(▲▼ 있음 · 첫 호 · 채팅 반영 전)이 지면 검사(넘침 · 겹침 · 판면 밖) 0 - A2 임시 CSS 없이 · V210 한 줄로
+        # 리그 1면(▲▼ 있음 · 첫 호 · 채팅 반영 전)이 지면 검사(넘침 · 겹침 · 판면 밖) 0 - 임시 CSS 없이 틀 그대로
         import tempfile
         for key in ('four', 'deltas', 'prior4'):
             comp = comp_of(league=key)
