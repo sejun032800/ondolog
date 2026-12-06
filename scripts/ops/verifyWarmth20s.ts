@@ -1,5 +1,5 @@
 /**
- * 2.0-S A6(ROADMAP r173 R173-3) 원격 확인 - 커플은 messages.warmth_score를 INSERT · UPDATE로 쓰지 못하고, 앱 동작(보내기 · 읽음)은 그대로.
+ * 2.0-S A6(ROADMAP r173 R173-3 · r174 R174-4) 원격 확인 - 커플은 messages.warmth_score · sentiment를 INSERT · UPDATE로 쓰지 못하고, 앱 동작(보내기 · 읽음)은 그대로.
  * 원격 **개발** DB · Deno 전용. 사람이 `20261206120000_m20s_warmth_score_write_block.sql` push 뒤 실행한다. 앱 · web은 부르지 않는다.
  *
  * 규칙은 `verifyInterview20b.ts` · `verifyGuest20c.ts`와 같다: 개발 프로젝트 확인(`connectOps`) · 시험 계정은 service_role로 **만들기만**
@@ -13,7 +13,8 @@
  *   W1 a 보내기(앱 칸 couple_id · sender_id · body · media_path · client_msg_id) 통과
  *   W2 a · b가 warmth_score 고치기 = 42501 · W3 warmth_score를 정해 보내기 = 42501(null을 적어도)
  *   W4 b 읽음 표시(read_at) 통과 · 1행
- *   W5 a가 읽은 그 행 warmth_score = null(바뀌지 않음) · read_at 있음
+ *   S1 a · b가 sentiment 고치기 = 42501 · S2 sentiment를 정해 보내기 = 42501
+ *   W5 a가 읽은 그 행 warmth_score · sentiment = null(바뀌지 않음) · read_at 있음
  *   W6 다른 커플 c는 a·b 메시지 읽기 0행 · 읽음 갱신 0행
  *   W7 anon 보내기 거부
  *
@@ -124,13 +125,20 @@ async function main(): Promise<void> {
   const insNull = await A.from('messages').insert({ couple_id: coupleAB, sender_id: ids.a, body: '가', client_msg_id: crypto.randomUUID(), warmth_score: null })
   check('W3', 'warmth_score 정해 보내기 오류 코드(값 · null)', [code(insHigh.error), code(insNull.error)], ['42501', '42501'])
 
+  // ── S1 · S2 sentiment 쓰기(R174-4) ─────────────────────────────────────────────────────
+  const sA = await A.from('messages').update({ sentiment: { k: 1 } }).eq('id', msgId).select('id')
+  const sB = await B.from('messages').update({ sentiment: { k: 1 } }).eq('id', msgId).select('id')
+  check('S1', 'sentiment 고치기 오류 코드(a · b)', [code(sA.error), code(sB.error)], ['42501', '42501'])
+  const sIns = await A.from('messages').insert({ couple_id: coupleAB, sender_id: ids.a, body: '가', client_msg_id: crypto.randomUUID(), sentiment: { k: 1 } })
+  check('S2', 'sentiment 정해 보내기 오류 코드', code(sIns.error), '42501')
+
   // ── W4 읽음(앱 칸 그대로 - markMessagesRead) ──────────────────────────────────────────
   const read = await B.from('messages').update({ read_at: new Date().toISOString() }).eq('couple_id', coupleAB).neq('sender_id', ids.b).is('read_at', null).select('id')
   check('W4', 'b 읽음 표시 오류 · 행', [code(read.error), (read.data ?? []).length], ['오류 없음', 1])
 
   // ── W5 값 그대로 ─────────────────────────────────────────────────────────────────────
-  const row = await A.from('messages').select('warmth_score, read_at').eq('id', msgId).single()
-  check('W5', 'warmth_score null · read_at 있음', [row.data?.warmth_score ?? null, row.data?.read_at !== null], [null, true])
+  const row = await A.from('messages').select('warmth_score, sentiment, read_at').eq('id', msgId).single()
+  check('W5', 'warmth_score null · sentiment null · read_at 있음', [row.data?.warmth_score ?? null, row.data?.sentiment ?? null, row.data?.read_at !== null], [null, null, true])
   const count = await A.from('messages').select('id').eq('couple_id', coupleAB)
   check('W5b', 'a·b 메시지 행(거부된 보내기 0)', (count.data ?? []).length, 1)
 

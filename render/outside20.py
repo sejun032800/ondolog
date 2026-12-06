@@ -69,6 +69,9 @@ import heights  # noqa: E402
 import measured  # noqa: E402
 
 GUEST_MAX_PAGES = 2            # 계약 special_guest pages.max
+# R174-2 - 어림이 한 단을 넘는 글은 처음에 한 단 높이로 놓고(한 단에 혼자) Chromium 실측에 맡긴다. 실제로 한 단을 넘으면(되받기가 잰 값)
+# 그 글 자신을 통째로 뺀다 - 어림만 넘고 실제로는 들어가는 글은 빼지 않는다(거짓 실패 0). 자르기 0.
+GUEST_ROOM_FLOOR = int(heights.GUEST_ROOM)
 GUEST_COLUMNS = 2              # 틀 `.gb .gw{column-count:2}`
 SPONSOR_LABEL = '협찬'          # 표기 - 빠질 수 없다(기획서 2절 12 · DB CHECK)
 # 지면 출력(원문을 뺀 글자)에 0이어야 하는 낱말 - 어깨너머는 견주기 · 순위 · 판정 0(17-2 · R158-9)
@@ -101,7 +104,9 @@ def _pack_columns(hs: list, room: float, cols: int = GUEST_COLUMNS) -> Optional[
 
 class GuestPages:
     """특별 게스트 1 ~ 2면(`guest.html`). 두 사람 모두 고른 글만(파이프라인 `guestPagePayload`가 고름). 글째 다음 면으로(F4 `gs:{n}`).
-    2면을 넘으면 뒤 글부터 글째 빼고 발행 노트 "특별 게스트 — 두 사람이 고른 글 n개 중 m개 실음"."""
+    2면을 넘으면 뒤 글(늦게 답한 글)부터 글째 빼고 발행 노트 "특별 게스트 — 두 사람이 고른 글 n개 중 m개 실음".
+    R174-2 - 실측으로 한 단보다 큰 글은 자리와 상관없이 그 글 자신을 글째 뺀다(`GUEST_ROOM_FLOOR` 주석). 하나도 실리지 않으면 면 0 ·
+    노트 "특별 게스트 — 두 사람이 고른 글 n개 모두 싣지 않음"."""
 
     def __init__(self, b: Any, PageSpec: Any, content: dict) -> None:
         self.b, self.PageSpec, self.c = b, PageSpec, content
@@ -116,20 +121,23 @@ class GuestPages:
         resp = [as_dict(r) for r in as_list(p.get('responses')) if isinstance(r, dict)]
         self.total = len(resp)
         texts = [[as_dict(a).get('text') or '' for a in as_list(r.get('answers'))][:len(questions)] for r in resp]
-        hs = [measured.bump(f'gs:{i}', heights.guest_card_height(t)) for i, t in enumerate(texts)]
-        k = len(resp)
+        # 어림이 한 단을 넘으면 한 단 높이로 놓는다(실측 전 · 빼지 않음) - 되받기가 잰 값이 한 단을 넘으면 `bump`가 그 값을 돌려준다
+        hs = [measured.bump(f'gs:{i}', min(heights.guest_card_height(t), GUEST_ROOM_FLOOR)) for i, t in enumerate(texts)]
+        fit = [i for i, h in enumerate(hs) if h <= heights.GUEST_ROOM]   # 실측으로 한 단보다 큰 글 = 그 글 자신을 뺀다
+        k = len(fit)
         packed = None
         while k > 0:
-            packed = _pack_columns(hs[:k], heights.GUEST_ROOM)
-            if packed is None:
+            packed = _pack_columns([hs[i] for i in fit[:k]], heights.GUEST_ROOM)
+            if packed is None:   # fit 안의 글은 모두 한 단 이하 - 일어나지 않는다
                 from compose import ComposeError  # noqa: E402
                 raise ComposeError('특별 게스트 - 글 하나가 한 단보다 크다(원문을 자르지 않는다)')
             if len(packed) <= max_pages:
                 break
-            k -= 1
+            k -= 1   # 2면을 넘으면 늦게 답한 글부터
         self.shown = k
         if k == 0:
             return []
+        packed = [[fit[j] for j in ids] for ids in packed]   # 실을 차례 번호 → 원래 글 번호(열쇠 gs:{n} 그대로)
         header = as_dict(self.c.get('header'))
         out = []
         for ids in packed:
@@ -145,7 +153,11 @@ class GuestPages:
         return out
 
     def not_used_line(self) -> list:
-        return [f'특별 게스트 — 두 사람이 고른 글 {self.total}개 중 {self.shown}개 실음'] if 0 < self.shown < self.total else []
+        if self.total == 0 or self.shown == self.total:
+            return []
+        if self.shown == 0:   # R174-2 - 하나도 실리지 않음(면 0)
+            return [f'특별 게스트 — 두 사람이 고른 글 {self.total}개 모두 싣지 않음']
+        return [f'특별 게스트 — 두 사람이 고른 글 {self.total}개 중 {self.shown}개 실음']
 
 
 def over_shoulder_pages(b: Any, PageSpec: Any, content: dict) -> list:

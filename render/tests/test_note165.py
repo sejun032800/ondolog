@@ -130,14 +130,21 @@ class WorstCase(unittest.TestCase):
                 note = self._worst_note(recalled, extra)
                 self.assertEqual(c.fit_note_lists(note), note['emptyCorners'])
 
-    def test_eleven_lines_fail_without_cutting(self):
-        # 11줄(서로 다른 이유 - 묶어도 줄지 않음) → 렌더 실패(자르기 0)
+    def test_eleven_lines_group_material_reasons(self):
+        # R174-3 - 11줄 → 재료 없음 이유(글자가 달라도)는 "재료가 모이지 않아 빠진 코너 — …" 한 줄로 묶여 통과(자르기 0)
         for recalled in (False, True):
             note = self._worst_note(recalled, OPEN_BUT_EMPTY_EXTRA)
-            note['notUsed'] = note['notUsed'] + ['우리 사이 — 3회차 중 2회차 실음']
+            note['notUsed'] = note['notUsed'] + ['특별 게스트 — 두 사람이 고른 글 3개 중 2개 실음']
             self.assertEqual(len(note['notUsed']) + len(note['emptyCorners']), 11)
-            with self.assertRaises(ComposeError):
-                c.fit_note_lists(note)
+            out = c.fit_note_lists(note)
+            self.assertEqual(out[0], f'{c.NOTE_MATERIAL_GROUP_HEAD} — 이달의 우리 · 얼렁뚱땅 어림짐작 · 우리 사이 · 특별 게스트 · 어깨너머')
+            self.assertLessEqual(len(note['notUsed']) + len(out), c.NOTE_LIST_MAX_LINES)
+
+    def test_eleven_lines_that_cannot_be_grouped_fail_without_cutting(self):
+        # 묶을 수 없는 줄(싣지 않은 것)만으로 11줄 → 렌더 실패(자르기 0) - 코너 상태 조합에서는 나오지 않는다(test_m20s_prestart.WorstTable)
+        note = {'recalledPhotosLine': 'x', 'notUsed': [f'코너{i} — 싣지 않은 것 {i}' for i in range(11)], 'emptyCorners': []}
+        with self.assertRaises(ComposeError):
+            c.fit_note_lists(note)
 
     def test_over_capacity_groups_same_reason_only_then_fails_without_cutting(self):
         same = c.SKIP20_NO_PERSONALITY

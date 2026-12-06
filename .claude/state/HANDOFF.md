@@ -11,15 +11,42 @@
 HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이나 새 섹션에 넣는다.
 > **HANDOFF는 사람이 덮어쓰지 않는다**(R112-4) — 메인 세션이 고친 것을 커밋만.
 
-## `2.0-S` 실제 커플 시작 전 작은 묶음 (메인 세션, 2026-12-06, 위임 `phase-7/m20-s-dispatch-prestart.md` · ROADMAP r173 R173-3 · R173-6 · R173-7) - **⑨-1 멈춤 · PM 결정(R1 · R2) 대기** (미커밋 · db push 전)
+## 마이그레이션 위임서 체크 항목 (상시 · R174-5 - 마이그레이션 위임서를 만들 때 이 목록을 확인한다)
+- [ ] 새 표는 같은 파일에 RLS 정책(CLAUDE.md 절대 규칙 5)
+- [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
+- [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
+
+## `2.0-S` 실제 커플 시작 전 작은 묶음 (메인 세션, 2026-12-06, 위임 `phase-7/m20-s-dispatch-prestart.md` · ROADMAP r173 R173-3 · R173-6 · R173-7 · r174 R174-2 ~ R174-6) - **⑨-2 끝 보고 · 커밋 · db push(사람) 대기** (⑨-1은 `d760082`로 커밋됨 · ⑨-2 미커밋 · db push 전)
 
 시작 확인: ROADMAP `2026-12-06-r173` · MASTER `2026-12-06-r88` · `32a9c35 fix(2.0-P): article caps 75/120/250 (r173)` 있음 - 통과. LLM 0 · 원격 0 · 새 패키지 0 · 설정 0 · 앱 0 · 디자인 틀 0 · 커밋 0.
+
+### ⑨-2 (ROADMAP r174 R174-2 ~ R174-6 · LLM 0 · 원격 쓰기 0 · 커밋 0 · db push 0)
+- **R1(R174-2) 게스트 글 (나)** `render/outside20.py:74` `GUEST_ROOM_FLOOR` · `:125-137` `GuestPages.pages` · `:156-160` 노트 줄
+  - 어림이 한 단을 넘는 글은 한 단 높이로 놓고(한 단에 혼자) Chromium 실측(되받기 `gs:{n}`)에 맡긴다 → 실측으로 한 단보다 큰 글만 **그 글 자신**을 뺀다. 2면을 넘으면 지금처럼 늦게 답한 글부터. 넓은 틀 · 줄바꿈 상한 · 자르기 0.
+  - 노트: 한 편이라도 실리면 "특별 게스트 — 두 사람이 고른 글 n개 중 m개 실음" · m = 0이면 "… n개 모두 싣지 않음" + 면 0 · 쪽 수 다시.
+  - 계약 `docs/magazine-2-0/contracts/special_guest.json` `decided_m20s`(decided_m20c "넘침"의 렌더 실패 조건을 바꿈).
+  - 재현(실제 렌더 경로 `render_volume`): 긴 낱말 864px · 줄바꿈 8개 · "가+줄바꿈" 3548px = 그 글만 빠짐(1편 호는 면 0 · m = 0 줄) · 줄바꿈 2개 520px(어림 706 거짓 실패) = 실림. 높이는 테마 6종 같음(±2px).
+- **R2(R174-3) 노트 줄** `render/compose.py:79` `NOTE_MATERIAL_GROUP_HEAD` · `:1205` `legacy_not_used_lines(facts, absent)` · `:1263` `material_reasons` · `:1270` `group_material_reasons` · `:1297` `fit_note_lists` · `:1325` `_note_values`
+  - 빠진 코너는 빠짐 줄 하나만(옛 date_archive · sweet_words가 빠질 때 "싣지 않은 …" 줄 0). 10줄을 넘을 때만 묶기: 재료 없음 이유(글자가 달라도 · 둘 이상일 때) → "재료가 모이지 않아 빠진 코너 — 이름 · 이름 …" 한 줄 → 그다음 같은 글자끼리 묶기(그대로). 실패(싣지 못함) · 성격 정보 없음은 재료 없음에 넣지 않음.
+  - 최악 줄 수 표(코너 상태 조합 전체 · `test_m20s_prestart.WorstTable` 고정) - (쪽 수 줄, LLM 실패 포함): 묶기 전 → 묶은 뒤
+    | 쪽 수 줄 | 실패 | ⑨-1 지금 규칙 | 코너당 한 줄 | 묶은 뒤 |
+    |---|---|---|---|---|
+    | 없음 | 없음 | 10 | 10 | 10 |
+    | 없음 | 있음 | 11 | 10 | 10 |
+    | 있음 | 없음 | 11 | 11 | 10 |
+    | 있음 | 있음 | 12 | 11 | 10 |
+    → 10줄 넘는 조합 0. 가장 긴 묶은 줄 88자(⑨-1 97자는 옛 3코너가 모두 빠지는 꼴 - 호를 만들지 않으므로 나오지 않음) · 지면 두 줄(33px) · 최악 목록 + 그 줄을 vol9c 노트에 넣어 테마 6종 남는 자리 ≥ 0(`GroupedLineMeasured`).
+  - 바이트: 로컬 27권 584면 HEAD 대비 바뀐 면 0(옛 코너가 빠진 권 없음). 렌더러 밖 합성 시나리오(`test_facts.SCENARIOS`)에서 노트 줄이 바뀐 것은 `skipped`(다정한 말들 빠짐) 하나 - "다정한 말들 — 싣지 않은 대화 120개 / 1000개" 줄이 빠짐(코너당 한 줄 규칙 그대로). `test_facts.NoteEquation`은 빠진 코너 재료 줄을 정합 대상 밖으로(싣지 않은 줄 0 확인).
+- **sentiment(R174-4)** 같은 마이그레이션 파일(미푸시)에서 다시 주는 칸에서 sentiment 뺌(10칸) · 칸 주석 · PGlite 시험 8(UPDATE · INSERT 42501 · 앱 동작 7 그대로 · service_role 통과 · 권한 표) · `verifyWarmth20s.ts` S1(a · b 고치기 42501) · S2(정해 보내기 42501) · W5 sentiment null.
+- **주의 줄(R174-5)** 아래 "끝낸 것" A6 · 이 파일 맨 위 "마이그레이션 위임서 체크 항목"(위임서 체크리스트가 따로 없어 HANDOFF 마이그레이션 칸으로 - ORCHESTRATION · agents 에 체크 목록 없음).
+- 시험: 새 `render/tests/test_m20s_prestart.py`(GuestDropRule 6 · GuestCardMeasured 2 · GuestRenderPath 1 · OneLinePerCorner 3 · MaterialGrouping 3 · WorstTable 3 · GroupedLineMeasured 2) · 고침 `test_m20c.py`(한 단보다 큰 어림 = 실측에 맡김) · `test_note165.py`(11줄 묶기 · 묶을 수 없는 11줄 실패) · `test_facts.py`(위).
+- 검증: 렌더 전체 단독 606 OK(43분 · 실제 Chromium 포함) · jest 단독 156 / 2729 · 루트 tsc 0 · 함수 tsc 0 · deno check `verifyWarmth20s.ts` 0.
 
 ### 끝낸 것
 - **A6** `supabase/migrations/20261206120000_m20s_warmth_score_write_block.sql` - 칸 단위 권한(026 · 027과 같은 꼴): `messages` 테이블 단위 INSERT · UPDATE 회수(anon · authenticated) → authenticated에 warmth_score를 뺀 11칸만 INSERT · UPDATE. 정책 · 트리거 · SELECT · DELETE · service_role 그대로. 이유: 그 칸을 이름으로 쓰면 42501로 드러나 거부되고(트리거처럼 조용히 무시하지 않음) 앱이 보내는 칸은 그대로 통과.
   - 앱이 쓰는 칸: INSERT couple_id · sender_id · body · media_path · client_msg_id(`src/services/chatCore.ts` sendMessage) · UPDATE read_at(`src/services/chatApi.ts` · `web/src/features/chat/chatApi.ts` markMessagesRead). 앱은 warmth_score · sentiment를 보내지 않는다(같은 파일 머리 주석) - 앱 변경 0.
   - 서버 쪽 warmth_score 쓰는 곳 0(엔진 · Edge Function · ops · SQL 함수 - 해제 함수의 `delete from public.messages`만). sentiment도 쓰는 곳 0 · 커플이 지금처럼 고칠 수 있음(PM 결정 범위 밖 - 고치지 않음).
-  - 주의: messages에 칸을 새로 더하면 authenticated INSERT · UPDATE grant를 따로 해야 한다(마이그레이션 머리 주석).
+  - **주의(R174-5): messages에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501** (마이그레이션 머리 주석 · 아래 "마이그레이션 위임서 체크 항목")
   - 시험 `__tests__/db/warmthScoreBlock20s.test.ts` 7(PGlite): UPDATE · INSERT로 warmth_score 쓰기 42501(null 포함) · 앱 동작 7가지가 이 마이그레이션 **전 DB와 같은 결과** · 남의 커플 0 · service_role 통과 · 칸 권한 표.
     - 기존 동작으로 확인된 것(바뀌지 않음): 커플이 `deleted_at`을 채우는 UPDATE는 전에도 42501(SELECT 정책 `deleted_at is null`이 새 행에 걸림) · DELETE는 정책이 없어 0행. 앱은 메시지를 지우지 않는다.
   - 원격 확인 `scripts/ops/verifyWarmth20s.ts`(push 뒤 · 시험 계정 4 · service_role은 계정 만들기만 · W1 ~ W7 · 출력 `scripts/ops/out/20s-warmth-rls.txt`). deno check 0.

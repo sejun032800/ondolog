@@ -90,7 +90,13 @@ class NoteEquation(unittest.TestCase):
         note = pages(comp, 'note')[0].computed['note']
         eq = note_equation(note)
         self.assertTrue(eq, where)
+        # R174-3 - 빠진 코너는 빠짐 줄 하나만(코너당 한 줄) - 그 코너의 재료 줄은 "싣지 않은" 줄 없이 빠짐 줄이 말한다(정합 대상 밖)
+        absent = {x.split(' — ')[0] for x in note['emptyCorners']}
+        owner = {'데이트': '데이트 아카이브', '사진': '데이트 아카이브', '메모': '데이트 아카이브', '대화': '다정한 말들'}
         for label, (collected, used, not_used) in eq.items():
+            if owner[label] in absent:
+                self.assertEqual(not_used, 0, f'{where} {label}: 빠진 코너에 싣지 않은 줄')
+                continue
             self.assertEqual(collected - used, not_used, f'{where} {label}: 모은 양 {collected} - 게재 {used} != 싣지 않은 것 {not_used}')
         return eq
 

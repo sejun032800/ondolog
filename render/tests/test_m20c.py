@@ -56,12 +56,13 @@ class Guest(unittest.TestCase):
         self.assertIn(f'특별 게스트 — 두 사람이 고른 글 10개 중 {len(shown)}개 실음', note['notUsed'])
         self.assertTrue(all(p.corner['payload']['responderCount'] == len(shown) for p in gs))
 
-    def test_card_taller_than_a_column_fails_without_cutting(self):
+    def test_card_estimated_taller_than_a_column_is_left_to_chromium(self):
+        # R174-2 - 어림만으로는 빼지 않는다(한 단에 혼자 놓고 실측에 맡긴다 · 자르기 0). 실측으로 빼는 길은 test_m20s_prestart.py
         sc = fx.m20c_scenario('basic', guest='four')
         row = next(x for x in sc['corners'] if x['corner_type'] == 'special_guest')
         row['content']['payload']['responses'][0]['answers'] = [{'text': '가' * 4000}]
-        with self.assertRaises(ComposeError):
-            comp_of(sc)
+        shown = [x['nickname'] for p in pages(comp_of(sc), 'guest') for x in p.corner['payload']['responses']]
+        self.assertEqual(shown, [f'시험 친구 {i}' for i in range(1, 5)])
 
     def test_not_open_month_has_no_page_and_no_line(self):
         comp = comp_of(fx.m20c_scenario('basic', guest=None))

@@ -27,7 +27,7 @@ from typing import Any, Optional
 sys.dont_write_bytecode = True
 
 from romanize import romanize_place  # noqa: E402
-from compose20 import LABELS20, SKIP20_NO_PERSONALITY, Pages20, is_issue20  # noqa: E402  (2.0-A1 새 지면 - appendix가 있는 호만)
+from compose20 import LABELS20, SKIP20_LITTLE_CHAT, SKIP20_NO_PERSONALITY, Pages20, is_issue20  # noqa: E402  (2.0-A1 새 지면 - appendix가 있는 호만)
 import league20  # noqa: E402  (2.0-A2 연애리그 별지 - 2.0 호에서 league_monthly가 ready일 때만)
 import participation20  # noqa: E402  (2.0-B 각자의 하루 · 우리 사이 - 2.0 호에서 그 행이 ready일 때만)
 import outside20  # noqa: E402  (2.0-C 특별 게스트 · 어깨너머 · 협찬 - 빠짐 줄 판정 R166-2)
@@ -75,6 +75,8 @@ REDUCTION_NOTE_LABELS = {'photo_break': '사진 한 장', 'colophon': '판권', 
 # R171-4 ⑦ - 데이트 기사 줄이기 차례: 재료(사진 + 기록 + 구간)가 적은 기사부터. 재료가 같으면 날짜가 늦은 기사부터 뺀다(상수 - 시험이 고정)
 DATE_DROP_TIE_LATER_FIRST = True
 REDUCTION_NOTE_HEAD = '쪽 수에 맞추어 줄인 것'
+# R174-3 - 발행 노트 목록이 10줄을 넘을 때 재료 없음 이유로 빠진 코너를 한 줄로 묶는 머리(사실 · 판정 0)
+NOTE_MATERIAL_GROUP_HEAD = '재료가 모이지 않아 빠진 코너'
 # R164-5 - 발행 노트 목록(싣지 않은 것 + 빠진 코너)이 한 면에 들어가는 줄 수. v2.1.0(묶음 6 #2 · R165-3 · R166-3 · R170-3)부터
 # 재소환 사진 줄이 있어도 없어도 10줄(grid 변형 · 재료 표 9줄 · 문장 출처 막대 · 한 줄 목록 · 두 목록 머리 모두 있음 - 렌더 PC 실측은
 # `render/tests/test_note165.py` `CapacityMeasured`가 Chromium으로 고정). 넘치면 이유가 같은 빠진 코너끼리만 한 줄로 묶고, 그래도 넘치면
@@ -1200,8 +1202,9 @@ def timeline_totals(lead_f: Any) -> str:
     return ' · '.join(pieces)
 
 
-def legacy_not_used_lines(facts: IssueFacts) -> list:
-    """R165-1 - 옛 3코너의 '싣지 않은 것'을 코너마다 한 줄. 숫자는 호의 사실(`facts.rows` · `facts.info`)의 합 그대로 - 그달 실제로 남은 종류만(0인 종류 0) ·
+def legacy_not_used_lines(facts: IssueFacts, absent: frozenset = frozenset()) -> list:
+    """R165-1 - 옛 3코너의 '싣지 않은 것'을 코너마다 한 줄. R174-3 - 빠진 코너(`absent` - 행이 있는데 실리지 않은 코너)는 빠짐 줄 하나만 쓰므로
+    이 줄을 만들지 않는다(코너당 한 줄 R164-4 · R165-1). 재료 표(모은 양 · 게재)는 그대로. 숫자는 호의 사실(`facts.rows` · `facts.info`)의 합 그대로 - 그달 실제로 남은 종류만(0인 종류 0) ·
     정책 설명("한 구간에 3장까지" 등) 0. 종류 이름은 옛 줄의 종류 그대로(날 → 데이트 · 사진 · 메모 · 구간 · 장소 · 그림 · 대화).
       - 데이트 아카이브 — 싣지 않은 데이트 2 · 사진 49장 · 메모 31개 · 장소 27곳 (· 구간 n곳 · 그림 n개)
       - 다정한 말들 — 싣지 않은 대화 114개
@@ -1215,9 +1218,9 @@ def legacy_not_used_lines(facts: IssueFacts) -> list:
              (stops, '구간 {}곳'), (int(info.get('drawings') or 0), '그림 {}개')]
     out = []
     kinds = [fmt.format(v) for v, fmt in parts if v > 0]
-    if kinds:
+    if kinds and 'date_archive' not in absent:
         out.append(f"{CORNER_LABELS['date_archive']} — 싣지 않은 {' · '.join(kinds)}")
-    if n('messages') > 0:
+    if n('messages') > 0 and 'sweet_words' not in absent:
         out.append(f"{CORNER_LABELS['sweet_words']} — 싣지 않은 대화 {n('messages')}개")
     return out
 
@@ -1257,14 +1260,41 @@ def note_list_capacity(note: dict) -> int:
     return NOTE_LIST_MAX_LINES if note.get('recalledPhotosLine') else NOTE_LIST_MAX_LINES_NO_RECALLED
 
 
+def material_reasons() -> frozenset:
+    """R174-3 - "재료가 모이지 않아 빠진" 이유 글자(코너마다 문장이 다르다) - 옛 3코너 insufficient_input · 각자의 하루 · 우리 사이 ·
+    특별 게스트 · 어깨너머 · 대화가 적은 어림짐작 · 연애리그. 성격 정보 없음 · 싣지 못함(실패)은 재료 없음이 아니라 여기 들지 않는다."""
+    return frozenset(list(SKIP_REASON_KO.values()) + [participation20.SKIP_SETLOG, participation20.SKIP_INTERVIEW, outside20.SKIP_GUEST,
+                                                       outside20.SKIP_OVER_SHOULDER, SKIP20_LITTLE_CHAT, league20.SKIP_LEAGUE_LITTLE_CHAT])
+
+
+def group_material_reasons(lines: list) -> list:
+    """R174-3 - 재료 없음 이유(글자가 달라도)는 한 줄 "재료가 모이지 않아 빠진 코너 — 이름 · 이름" - 그 줄은 처음 나온 재료 없음 줄 자리.
+    재료 없음 줄이 둘 이상일 때만 묶는다. 그 밖의 줄은 그대로(같은 글자끼리 묶기는 `group_same_reason`)."""
+    reasons = material_reasons()
+    names: list = []
+    out: list = []
+    for line in lines:
+        name, sep, reason = line.partition(' — ')
+        if sep and reason in reasons:
+            if not names:
+                out.append(None)
+            names.append(name)
+        else:
+            out.append(line)
+    if len(names) < 2:   # 하나뿐이면 묶을 것이 없다 - 그 코너의 이유 문장 그대로
+        return list(lines)
+    return [f"{NOTE_MATERIAL_GROUP_HEAD} — {' · '.join(names)}" if x is None else x for x in out]
+
+
 def fit_note_lists(note: dict) -> list:
     """R164-5 - 목록 줄 수(싣지 않은 것 + 빠진 코너)가 수용량을 넘으면 빠진 코너를 이유끼리 묶는다. 그래도 넘치면 멈춘다(줄 자르기 0).
+    R174-3 - 묶기(10줄을 넘을 때만): 재료 없음 이유는 글자가 달라도 한 줄("재료가 모이지 않아 빠진 코너 — …") · 그 밖은 같은 글자끼리.
     돌려주는 것 = 빠진 코너 목록(넘치지 않으면 그대로)."""
     cap = note_list_capacity(note)
     empty = list(note['emptyCorners'])
     if len(note['notUsed']) + len(empty) <= cap:
         return empty
-    empty = group_same_reason(empty)
+    empty = group_same_reason(group_material_reasons(empty))
     total = len(note['notUsed']) + len(empty)
     if total > cap:
         raise ComposeError(f'발행 노트 목록이 {total}줄 - 한 면 {cap}줄을 넘는다(이유가 같은 빠진 코너를 묶어도 넘침 · 줄을 자르지 않는다 R164-5)')
@@ -1291,7 +1321,9 @@ def _note_values(b: _Builder, pages: list) -> dict:
     for r in facts.rows:
         label, unit, used_label = NOTE_ROW_LABELS[r['key']]
         rows.append({'label': label, 'collected': f"{r['collected']}{unit}", 'used': used_label.format(n=r['used'])})
-    not_used.extend(legacy_not_used_lines(facts))   # R165-1 코너마다 한 줄 · 비면 목록째 빠진다(R165-2 - 빈 자리 문구 0)
+    # R165-1 코너마다 한 줄 · 비면 목록째 빠진다(R165-2 - 빈 자리 문구 0) · R174-3 빠진 코너는 아래 빠짐 줄 하나만
+    absent = frozenset(t for t in CORNER_ORDER if b.corner_rows.get(t) is not None and t not in b.ready)
+    not_used.extend(legacy_not_used_lines(facts, absent))
 
     empty = []
     for t in CORNER_ORDER:
