@@ -16,6 +16,43 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `2.0-Z` 시작 전 마지막 작은 묶음 - 공용 하늘 = 새 원본 · 온보딩 스모크 기다림 (메인 세션, 2026-12-07, 위임 `phase-7/m20-z-dispatch-shared-sky-smoke.md` · ROADMAP r178 R178-3 · R178-6 · R178-7) - **끝 보고 · 커밋(사람) 대기** (미커밋)
+
+시작 확인: ROADMAP `2026-12-07-r178` · `716cad0 design(D7): import batch7 v2.2.0` 있음 - 통과. LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0 · RN · `tokens.json` · 렌더러 · 엔진 · DB · 원본 그림 · C01 · 투어 변경 0. (중간에 VS Code가 꺼져 다음 세션이 검증 · 기록을 이어 함.)
+
+### ① 공용 하늘 = 360° 원본 0°~45° 구간(R178-6)
+- `web/src/ui.tsx:7` 가져오기 · `:45` `sharedSkyBottomPt` · `:49-66` `SkyLayer` - 그림 `C01_PANO.src`(= `PANO_SRC` `./img/sky_pano_360.jpg`) · 폭 `C01_PANO.widthCqw` · 높이 `C01_PANO.heightCqw`(C01과 같은 상수 · 같은 파일 · 같은 크기, `tourMath.ts:13 · :20 · :24 · :29 · :34`). 잘라 둔 새 파일 0.
+- 미리 읽기: `web/index.html:13` `<link rel="preload" href="./img/sky_pano_360.jpg">` · `web/src/App.tsx:145` `img.src = PANO_SRC`(같은 주소 - 두 번 받지 않음). C01 · 둘러보기도 같은 파일이라 하늘 그림 요청은 앱 전체 한 파일.
+- 화면별 맞춤: 옛 그림(390×2000pt)의 화면별 높이 `viewOffsetPt`를 원본의 남는 세로 폭에 순서대로 옮김 - `sky`(620) → 원본 844pt 줄이 화면 아래 끝(= C01 자리 `BAND_BOTTOM_PT`) · `main`(1156, 지평선 시점) → 원본 맨 아래 908.8pt · 사이(`pullStart` 1040 ≈ 894.8)는 같은 비율 · 바깥은 두 끝에 묶음. 그림은 폭에 맞춘 원래 비율 그대로(늘리기 · 찌그러뜨리기 0) · 세로 자리만 `translateY(min(0px, calc(100cqh - …cqw)))`.
+  - 짧은 화면(390×660 · 인앱 브라우저 꼴): 아래 끝 기준 그대로 - 지평선 쪽 보임.
+  - 긴 화면(390×950 > 908.8pt): 위 끝을 화면 위에 묶음(위 빈칸 0) · 아래 약 41pt는 바탕색(`#0A0814`) + 아래 막. 가로 비율이 다른 화면은 cqw라 폭에 맞춰 같은 꼴.
+  - 인트로 A01 → A02 올려다보기 이동 폭: 옛 그림 116pt → 새 원본 약 14pt(원본 세로 여유가 64.8pt뿐). 이동 시간 6.2초 그대로.
+- 덮는 층: 보드에 공용 하늘 값이 따로 없어 **지금 값 그대로** - `web/src/App.tsx:44`(intro .3 / .42 · 아래 막) · `:46`(brief .7) · `:49`(share-card .12) · `:52`(auth · callback 0 · 아래 막) · `:55`(main .42 · 아래 막) · 막 색 `web/src/styles.css:51` `.sky .veil` var(--ink) · 아래 막 `:55`. C01 보드 막(`styles.css:54` `.veil.board`)은 공용 하늘에 쓰지 않음.
+- 바뀐 화면(공용 하늘을 쓰는 곳 = `App.tsx:225` `SkyLayer`): 온보딩 인트로 A01 · A02 · 브리핑(brief) · 공유 카드 A09 · 로그인(auth) · 콜백 · 메인 탭(B). C01 · 둘러보기 0(D7 그대로 - `C01Sky.tsx` 변경 0).
+- 시험: `web/src/features/sky/sharedSky2z.vitest.tsx`(자리 함수 · 같은 파일 · 크기 · 덮는 층) · `skyD7.vitest.tsx:44`(공용 SkyLayer 기대값을 새 원본으로) · smoke `2.0-Z 공용 하늘`(`web/smoke/screens.smoke.ts:366` - 메인 = 원본 3896px · C01과 같은 offset 크기 1px 이내 · 비율 · 위 -64.8 · 막 .42 · 660 / 950 화면 · sky_world 요청 0 · 원격 0).
+
+### ①-2 sky_world 읽는 곳 0
+- 시험: vitest `2.0-Z 웹앱이 옛 하늘 그림을 읽는 곳 0(R178-6)`(`sharedSky2z.vitest.tsx` - 소스 · CSS · index.html 주석 밖 0 · public 사본 0 · 미리 읽기 두 곳 같은 주소) + 빌드 결과물: `web/smoke/markers.mjs:44` `OLD_SKY_MARKERS` · `web/smoke/run.mjs:98-104`(앱 출시 빌드 글 · 파일 0 + 새 원본 있음 = 검사가 살아 있음).
+- 지운 사본: `web/public/img/sky_world.jpg`(웹 전용 사본 - RN `assets/sky_world.jpg`와 내용은 같은 blob `f7c542d`이지만 다른 파일. RN 파일은 그대로).
+- 목록만(고치지 않음): RN `src/components/nocturne/SkyBackground.tsx:17` · `src/theme/sky.ts:6`(주석) · `src/theme/tokens.json:68` · 디자인 문서 `docs/design/nocturne/N-R17-Our-Sky-2.dc.html` · `N-R17b-Our-Sky-3.dc.html:116` · `tools/make_sky_pano.py:4`(이력 글). `web/android/app/build/` 옛 빌드 중간물에도 남아 있음 - 다음 빌드(사람)에서 새로 만들어짐.
+
+### ② 온보딩 스모크 기다림(R178-3)
+- 상수: `web/src/app/introTiming.ts` `INTRO_MS`(dotOn 1900 · orbit 2500 · start 5300 · skyMove 6200 - 값 그대로 옮김 · 연출 변화 0). 쓰는 곳 `web/src/screens.tsx:67-69` 타이머 · `web/src/App.tsx:44` 하늘 이동.
+- 기다림: `web/smoke/screens.smoke.ts:114-115` `INTRO_START_WAIT_MS = INTRO_MS.start + INTRO_BOOT_MARGIN_MS`(5300 + 3000 = 8.3초) · `:119`. 버튼은 A02 전환(`start` 5.3초)에 그려지므로 하늘 이동 6.2초가 아니라 `start`를 기준으로 함. 여유 3초 = 인트로 전 첫 부팅(묶음 읽기 · 하늘 그림 · 글꼴 = `App.tsx` `ready`) 몫 - 코어 전부 부하 첫 그림 약 1.2초(D2-b)의 2배 남짓, 그보다 늦으면 부팅이 느린 것이라 실패로 남김. 다른 smoke 기다림 그대로.
+- 전후(WebKit · iPhone 14 Pro · `--repeat-each 20` · 부하 = 코어 18개 바쁨 루프):
+  | 조건 | 전(6초) | 후(8.3초) |
+  |---|---|---|
+  | 단독 | 20/20(D2-b 기록) | 20/20(한 회 15.6 ~ 23.9초) |
+  | 코어 반(9) | 1/20 실패(D2 기록) | 20/20(19.3 ~ 39.6초) |
+  | 코어 전부(18) - D2 · D2-b 기록 | 19/20 실패 | - |
+  | 코어 전부(18) - 이번 같은 부하 · 같은 시각 대조 | 20/20 실패(시작하기 기다림 3 · 시험 전체 45초 한도 17) | 20/20 실패(**시작하기 기다림 0** · 시험 전체 45초 한도 20) |
+  - 이번 세션의 코어 전부 부하는 D2 때보다 무거움(전에도 대부분 뒤 단계에서 넘침). 같은 부하 대조에서 "시작하기" 실패는 3 → 0. 남은 실패는 모두 그 뒤 MBTI 단계(`screens.smoke.ts:133 · :134` - `.letterBtn` 클릭이 "보이고 · 멈춘" 상태를 기다리다 시험 전체 45초 한도(`playwright.config.ts` `timeout`)에 걸림) - 범위 밖이라 **기록만**(PM).
+
+### 검증
+- `npm run gate` 단독 2회 녹색: 312.5초(web tsc 25.1 · Vitest 83 파일 1347 + 건너뜀 1 · 법무 8 · smoke 50) · 255.2초(tsc 15.1 · Vitest 36.5 · smoke Playwright 138.5). D7 177.5초보다 김 - web tsc(변경과 무관)부터 느려 기계 상태 몫이 큼 · 새 smoke 2건(하늘 이동 6.2초 기다림 × 화면 2)이 더함.
+- jest 단독 156 / 2729(50.8초) · 루트 tsc 0 · web tsc 0.
+- 폰 확인 항목 추가(F와 함께): ⑫ 메인 · 시작 화면 · 로그인 하늘이 새 원본(C01과 같은 그림)으로 보이고 지평선 쪽이 잘리지 않는지 ⑬ 하늘 밝기(덮는 층 그대로 - 원본이 옛 그림보다 밝거나 어두워 글자가 덜 읽히는지) · 인트로 올려다보기가 짧아진 것이 어색한지.
+
 ## `D7` 디자인 묶음 7 반입 v2.2.0 · 임시 CSS 0 · 지역 줄 요약 · C01 = 360° 원본 (메인 세션, 2026-12-06 ~ 12-07, 위임 `phase-7/m20-d7i-dispatch-design-batch7-import.md` · ROADMAP r177 R177-1 ~ R177-5) - **끝 보고 · 커밋(사람) 대기** (미커밋)
 
 LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0. 중간에 VS Code가 꺼져 한 번 끊겼다가 이어서 함(작업 트리 그대로).

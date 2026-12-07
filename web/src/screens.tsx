@@ -45,6 +45,7 @@ import {
   useAfter, useInView, useToast,
 } from './ui'
 
+import { INTRO_MS } from './app/introTiming'
 export type { Nav, ScreenName } from './navigation'
 import type { Nav } from './navigation'
 
@@ -63,9 +64,9 @@ export function IntroScreen({ nav, onPhase }: { nav: Nav; onPhase: (p: 'splash' 
   useEffect(() => {
     if (introPlayed) return
     const T = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms))
-    T(1900, () => setDotOn(true))
-    T(2500, () => setOrbit(true))
-    T(5300, () => { setPhase('start'); introPlayed = true })
+    T(INTRO_MS.dotOn, () => setDotOn(true))
+    T(INTRO_MS.orbit, () => setOrbit(true))
+    T(INTRO_MS.start, () => { setPhase('start'); introPlayed = true })
     return () => timers.current.forEach(clearTimeout)
   }, [])
 

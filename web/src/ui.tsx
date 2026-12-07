@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBackHandler } from './platform/backStack'
+import { BAND_BOTTOM_PT, C01_PANO, PANO_HEIGHT_PT, WINDOW_PT } from './features/sky/tourMath'
 
 /* ── 하늘 (SkyBackground + sky.ts) ───────────────────────────── */
 export const WORLD_HEIGHT_RATIO = 2.37
@@ -33,21 +34,33 @@ export interface SkyState {
 }
 
 /**
- * 화면 비율이 기기마다 달라도(특히 툴바가 있는 모바일 인앱 브라우저) 지평선·산이 잘리지 않게,
- * 앱의 오프셋(390×844 기준, 세계 2000pt)을 "이미지 아래끝에서 얼마나 올라왔나"로 바꿔 순수 CSS로 맞춘다.
- * 이미지는 폭에 맞춰 원래 비율 그대로 두고, 컨테이너 단위(cqw/cqh)로 위치를 잡는다 — JS 높이 측정이 필요 없다.
+ * 2.0-Z(R178-6): 공용 하늘 그림 = C01과 같은 360° 원본(`sky_pano_360.jpg`)의 0°~45° 구간 - 같은 파일 · 같은 크기(`tourMath.ts` `C01_PANO` · 화면 폭 390pt = 100cqw).
+ * 잘라 둔 파일 없이 같은 파일을 자리로 잘라 보인다. 그림은 폭에 맞춘 원래 비율 그대로(늘리기 · 찌그러뜨리기 0) · 아래 끝 기준으로 세로 자리만 바꾼다.
+ * 옛 그림(2000pt 높이)의 화면별 높이(`viewOffsetPt`)는 원본의 남는 세로 폭(844 ~ 908.8pt)에 순서대로 옮긴다 - `sharedSkyBottomPt`.
  */
-const DESIGN_WORLD = DESIGN_HEIGHT * WORLD_HEIGHT_RATIO // ≈ 2000
+/**
+ * 화면 아래 끝에 오는 원본 줄(pt, 원본 맨 위 = 0). `sky`(620 - patch10 C01 자리) = C01과 같은 자리(`BAND_BOTTOM_PT` 844) ·
+ * `main`(1156 - 옛 그림 맨 아래 = 지평선 시점) = 원본 맨 아래(`PANO_HEIGHT_PT` 908.8). 그 사이는 같은 비율 · 바깥은 두 끝에 묶는다(원본 밖 빈칸 0).
+ */
+export function sharedSkyBottomPt(offset: number): number {
+  const t = (offset - viewOffsetPt.sky) / (viewOffsetPt.main - viewOffsetPt.sky)
+  return BAND_BOTTOM_PT + Math.min(1, Math.max(0, t)) * (PANO_HEIGHT_PT - BAND_BOTTOM_PT)
+}
 export function SkyLayer({ sky }: { sky: SkyState; height?: number }) {
-  const fromBottom = Math.max(0, DESIGN_WORLD - DESIGN_HEIGHT - sky.offset)
+  const bottomCqw = (sharedSkyBottomPt(sky.offset) / WINDOW_PT) * 100
   return (
     <div className="sky" style={{ opacity: sky.visible ? 1 : 0 }}>
       <img
-        src="./img/sky_world.jpg"
+        src={C01_PANO.src}
         alt=""
         draggable={false}
+        data-testid="shared-sky-pano"
         style={{
-          transform: `translateY(calc(-100% + 100cqh + ${(fromBottom / 390) * 100}cqw))`,
+          width: `${C01_PANO.widthCqw}cqw`,
+          height: `${C01_PANO.heightCqw}cqw`,
+          maxWidth: 'none',
+          // 위 끝이 화면 위로 내려오지 않게(세로로 긴 화면) 0에서 멈춘다 - 그때는 아래 끝이 원본보다 조금 더 위.
+          transform: `translateY(min(0px, calc(100cqh - ${bottomCqw}cqw)))`,
           transition: `transform ${sky.moveMs}ms ${sky.ease ?? 'cubic-bezier(.45,.05,.35,1)'}`,
         }}
       />

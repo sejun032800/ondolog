@@ -17,7 +17,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ENTRY_MARKERS, PREVIEW_MARKERS, scanForMarkers } from './markers.mjs'
+import { ENTRY_MARKERS, OLD_SKY_MARKERS, PREVIEW_MARKERS, scanForMarkers } from './markers.mjs'
 
 const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const root = process.env.ONDOLOG_SMOKE_ROOT ?? path.join(os.tmpdir(), 'ondolog-smoke')
@@ -81,8 +81,13 @@ step('앱 출시 빌드(미리 보기 새지 않음 검사용 · 임시 폴더)'
   { VITE_SUPABASE_URL: 'https://release-check.invalid', VITE_SUPABASE_ANON_KEY: 'release-check-only' })
 const previewLeaks = scanForMarkers(releaseOut, PREVIEW_MARKERS)
 const releaseSmokeLeaks = scanForMarkers(releaseOut, [...ENTRY_MARKERS])   // 92-(R154-5) - 스모크 진입 파일이 운영 번들에 없다
+const releaseOldSky = scanForMarkers(releaseOut, OLD_SKY_MARKERS)   // 2.0-Z(R178-6) - 옛 하늘 그림을 읽는 곳 · 사본 0
+const releaseHasPano = fs.existsSync(path.join(releaseOut, 'img', 'sky_pano_360.jpg')) && fs.readFileSync(path.join(releaseOut, 'index.html'), 'utf8').includes('sky_pano_360.jpg')
+const releaseOldSkyFiles = fs.readdirSync(path.join(releaseOut, 'img')).filter((n) => OLD_SKY_MARKERS.some((m) => n.includes(m)))
 fs.rmSync(releaseOut, { recursive: true, force: true })
 if (previewLeaks.length > 0) { console.error('[smoke] 앱 출시 빌드에 시험판 미리 보기가 있어요:', previewLeaks); process.exit(1) }
+if (releaseOldSky.length > 0 || releaseOldSkyFiles.length > 0) { console.error('[smoke] 앱 출시 빌드가 옛 하늘 그림을 읽거나 담고 있어요:', releaseOldSky, releaseOldSkyFiles); process.exit(1) }
+if (!releaseHasPano) { console.error('[smoke] 앱 출시 빌드에서 360° 원본(sky_pano_360.jpg) 미리 읽기 · 파일을 못 찾았어요 - 검사가 죽었어요'); process.exit(1) }
 if (releaseSmokeLeaks.length > 0) { console.error('[smoke] 앱 출시 빌드에 스모크 진입 파일(entry.tsx)이 들어 있어요:', releaseSmokeLeaks); process.exit(1) }
 const previewMissing = PREVIEW_MARKERS.filter((m) => !previewInTrial.has(m))
 if (previewMissing.length > 0) { console.error('[smoke] 시험 빌드에서 미리 보기 표지를 못 찾았어요 - 검사가 죽었어요:', previewMissing); process.exit(1) }

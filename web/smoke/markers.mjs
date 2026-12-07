@@ -37,6 +37,12 @@ export const ENTRY_MARKERS = [
   '__ONDOLOG_SMOKE_RPC__', // entry.tsx - RPC 기록(80-)
 ]
 
+/**
+ * 2.0-Z(R178-6): 웹앱이 읽지 않아야 하는 옛 하늘 그림 이름. 앱 출시 빌드 · 스모크 결과물에 하나도 없어야 한다(`smoke/run.mjs`).
+ * 소스 · CSS · `index.html` · `public`은 `src/features/sky/sharedSky2z.vitest.tsx`가 본다.
+ */
+export const OLD_SKY_MARKERS = ['sky_world']
+
 /** 폴더 안 글 파일(.js · .css · .html · .json · .map)에서 표지를 찾는다. 돌려주는 값: [{ file, marker }]. */
 export function scanForMarkers(dir, markers = SMOKE_MARKERS) {
   const hits = []

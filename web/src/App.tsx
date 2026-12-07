@@ -1,6 +1,8 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { SkyLayer, viewOffsetPt, type SkyState } from './ui'
+import { INTRO_MS } from './app/introTiming'
+import { PANO_SRC } from './features/sky/tourMath'
 import { useAppNav, type Nav } from './navigation'
 import { handleHardwareBack } from './platform/backStack'
 import { callbackInbox, hasExchanged, isCallbackUrl, parseCallback } from './auth/callback'
@@ -39,7 +41,7 @@ function skyFor(screen: ScreenName | null, introPhase: 'splash' | 'start', panne
   switch (screen) {
     case 'intro':
       // A01 → A02: 지평선(main)에서 고개를 들어 밤하늘 쪽으로 천천히 올려다본다.
-      return { visible: true, offset: panned ? viewOffsetPt.pullStart : viewOffsetPt.main, veil: introPhase === 'start' ? 0.42 : 0.3, bottomVeil: introPhase === 'start', moveMs: 6200 }
+      return { visible: true, offset: panned ? viewOffsetPt.pullStart : viewOffsetPt.main, veil: introPhase === 'start' ? 0.42 : 0.3, bottomVeil: introPhase === 'start', moveMs: INTRO_MS.skyMove }
     case 'brief':
       return { visible: true, offset: viewOffsetPt.sky, veil: 0.7, bottomVeil: false, moveMs: 1800 }
     case 'share-card':
@@ -140,7 +142,7 @@ function Shell({ bridge }: { bridge: NativeBridge }) {
     const go = () => { if (!done) { done = true; setReady(true) } }
     const img = new Image()
     const imgP = new Promise<void>((r) => { img.onload = () => r(); img.onerror = () => r() })
-    img.src = './img/sky_world.jpg'
+    img.src = PANO_SRC   // 2.0-Z(R178-6): 공용 하늘 · C01 · 둘러보기가 같이 쓰는 360° 원본 한 파일(index.html 미리 읽기와 같은 주소)
     const imgDecoded = imgP.then(() => (img.decode ? img.decode().catch(() => {}) : undefined))
     Promise.all([imgDecoded, document.fonts?.ready ?? Promise.resolve()]).then(go)
     const fallback = setTimeout(go, 6000)

@@ -41,7 +41,7 @@ describe('D7 C01 = 원본 0°~45°(둘러보기 yaw 0과 같은 원천 · 구간
     }
   })
 
-  it('C01Sky: 원본 한 장(sky_world 0) · 보드 덮는 층(진한 ink 막 0) · 공용 SkyLayer는 그대로(sky_world · 막 opacity)', () => {
+  it('C01Sky: 원본 한 장(sky_world 0) · 보드 덮는 층(진한 ink 막 0) · 공용 SkyLayer는 같은 원본(2.0-Z R178-6) · 막 opacity 그대로', () => {
     const { container } = render(<C01Sky />)
     const img = screen.getByTestId('sky-pano-window') as HTMLImageElement
     expect(img.getAttribute('src')).toBe(PANO_SRC)
@@ -50,7 +50,8 @@ describe('D7 C01 = 원본 0°~45°(둘러보기 yaw 0과 같은 원천 · 구간
     expect(screen.getByTestId('sky-board-veil').getAttribute('style')).toBeNull()   // opacity 0.3 막 아님
     cleanup()
     const other = render(<SkyLayer sky={{ visible: true, offset: 1156, veil: 0.42, bottomVeil: true, moveMs: 0 }} />)
-    expect(other.container.querySelectorAll('img[src="./img/sky_world.jpg"]')).toHaveLength(1)
+    expect(other.container.querySelectorAll('img[src*="sky_world"]')).toHaveLength(0)
+    expect(other.container.querySelectorAll(`img[src="${PANO_SRC}"]`)).toHaveLength(1)
     expect(other.container.querySelector('.veil')?.getAttribute('style')).toContain('opacity: 0.42')
   })
 })

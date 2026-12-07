@@ -8,6 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { COUPLE, METEOR_TEXT, PREVIEW_LONG_TEXT, YOU } from './seed'
+import { INTRO_MS } from '../src/app/introTiming'
 
 const ROOT = process.env.ONDOLOG_SMOKE_ROOT ?? path.join(os.tmpdir(), 'ondolog-smoke')
 const SHOTS = path.join(ROOT, 'shots')
@@ -105,9 +106,17 @@ async function touchDrag(target: Locator, fromY: number, toY: number, steps = 8)
   }, { fromY, toY, steps })
 }
 
+/**
+ * 2.0-Z(R178-3): 첫 화면 [시작하기] 기다림 = 인트로 연출(`INTRO_MS.start` - 시작 화면으로 바뀌며 버튼이 그려지는 때) + 여유.
+ * 여유 3초 = 인트로가 그려지기 전 첫 부팅(묶음 읽기 · 하늘 그림 · 글꼴 준비 = `App.tsx` `ready`) 몫. 단독 약 0.3초 · 코어 전부 부하에서 첫 그림 약 1.2초(D2-b)의
+ * 2배 남짓 - 이보다 늦으면 연출이 아니라 부팅이 느린 것이라 실패로 남긴다. 연출 시간이 바뀌면 기다림이 따라간다.
+ */
+const INTRO_BOOT_MARGIN_MS = 3000
+const INTRO_START_WAIT_MS = INTRO_MS.start + INTRO_BOOT_MARGIN_MS
+
 /** 온보딩 첫 화면 -> 이름 · 성별 · 생년월일 -> MBTI(알아요 ENFP) -> 성격 검사 첫 문항이 보일 때까지. */
 async function toQuiz(page: Page, w: Watch, shots: boolean): Promise<void> {
-  await expect(page.getByRole('button', { name: '시작하기' })).toBeVisible({ timeout: 6000 })
+  await expect(page.getByRole('button', { name: '시작하기' })).toBeVisible({ timeout: INTRO_START_WAIT_MS })
   if (shots) await check(page, w, 'onboarding-intro')
   await page.getByRole('button', { name: '시작하기' }).click()
   const name = page.getByPlaceholder('이름')
@@ -352,6 +361,56 @@ test.describe('79- 화면 스모크', () => {
     await expect(tour).toBeHidden()
     await expect(win).toBeVisible()
     expect(await win.evaluate((img) => (img as HTMLImageElement).offsetWidth)).toBe(c01.width)
+  })
+
+  test('2.0-Z 공용 하늘: 메인 · 시작 화면 = C01과 같은 360° 원본 · 같은 크기(sky_world 요청 0) · 비율 그대로 · 짧은 / 긴 화면에서도 위 빈칸 0', async ({ page }) => {
+    const skyRequests: string[] = []
+    page.on('request', (r) => { if (/sky_(world|pano_360)/.test(r.url())) skyRequests.push(new URL(r.url()).pathname) })
+    await page.setViewportSize({ width: 390, height: 844 })
+    const w = await openAccount(page)
+    await seen(page.getByTestId('main-days'))
+    const shared = page.getByTestId('shared-sky-pano')
+    await expect.poll(() => shared.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBe(3896)
+    expect(await shared.evaluate((img) => (img as HTMLImageElement).src.endsWith('/img/sky_pano_360.jpg'))).toBe(true)
+    expect(await page.locator('img[src*="sky_world"]').count()).toBe(0)
+    // 자리(화면 기준): 메인 = 원본 맨 아래가 화면 아래 끝(위로 64.8pt 넘침) · 폭 3116.8 · 높이 908.8(원본 비율 그대로)
+    const rectOf = () => shared.evaluate((img) => {
+      const r = img.getBoundingClientRect(); const box = (img.parentElement as HTMLElement).getBoundingClientRect()
+      return { top: r.top - box.top, bottom: r.bottom - box.top, width: r.width, height: r.height, boxH: box.height }
+    })
+    await expect.poll(async () => Math.round((await rectOf()).top * 10) / 10, { timeout: 4000 }).toBeCloseTo(-64.8, 0)
+    const main = await rectOf()
+    expect(main.width).toBeCloseTo(3116.8, 0)
+    expect(main.height).toBeCloseTo(908.8, 0)
+    expect(main.width / main.height).toBeCloseTo(3896 / 1136, 3)
+    expect(Math.abs(main.bottom - main.boxH)).toBeLessThanOrEqual(1)
+    await expect.poll(() => page.locator('.sky > .veil').first().evaluate((e) => getComputedStyle(e).opacity), { timeout: 3000 }).toBe('0.42')   // 메인 덮는 층 그대로(App.tsx skyFor main · 막 전환 900ms 뒤)
+    await check(page, w, 'shared-sky-main')
+    // C01 그림과 같은 크기(같은 파일 · 같은 cqw) - C01은 그 위에 1.08배 흐름이 있어 레이아웃 값(offset)으로 대조
+    const sharedLayout = await shared.evaluate((img) => ({ width: (img as HTMLElement).offsetWidth, height: (img as HTMLElement).offsetHeight }))
+    await touchDrag(page.locator('.mainScroll'), 120, 320)
+    await seen(page.getByTestId('sky-screen'))
+    const win = page.getByTestId('sky-pano-window')
+    const c01 = await win.evaluate((img) => ({ width: (img as HTMLElement).offsetWidth, height: (img as HTMLElement).offsetHeight }))
+    expect(Math.abs(c01.width - sharedLayout.width)).toBeLessThanOrEqual(1)
+    expect(Math.abs(c01.height - sharedLayout.height)).toBeLessThanOrEqual(1)
+    // 짧은 화면(툴바 있는 인앱 브라우저 꼴) · 긴 화면: 폭에 맞춘 비율 그대로 · 위 끝이 화면 위 밑으로 내려오지 않음
+    await page.getByTestId('sky-close').click().catch(() => undefined)
+    for (const h of [660, 950]) {
+      await page.setViewportSize({ width: 390, height: h })
+      await page.goto('./?world=account')
+      await seen(page.getByTestId('main-days'))
+      await expect.poll(async () => Math.round((await rectOf()).boxH)).toBe(h)
+      await expect.poll(async () => Math.round((await rectOf()).top), { timeout: INTRO_MS.skyMove + 2000 }).toBe(Math.round(Math.min(0, h - 908.8)))   // 하늘 이동이 끝난 자리(첫 부팅 화면 크기 변화는 인트로 이동 시간 6.2초로 옮겨 간다)
+      const r = await rectOf()
+      expect(r.width / r.height).toBeCloseTo(3896 / 1136, 3)
+      expect(r.width).toBeCloseTo(3116.8, 0)
+      expect(r.top).toBeLessThanOrEqual(0.5)
+      if (h === 660) expect(Math.abs(r.bottom - r.boxH)).toBeLessThanOrEqual(1)   // 짧은 화면: 아래 끝 기준 그대로(지평선 쪽 보임)
+      else expect(r.top).toBeGreaterThanOrEqual(-0.5)                              // 긴 화면(950 > 908.8): 위 끝 = 화면 위 · 아래 41pt는 바탕색
+    }
+    expect(skyRequests.filter((u) => u.includes('sky_world'))).toEqual([])
+    expect(w.external).toEqual([])
   })
 
   test('85- 설정 H01: OUR SKY "별 반짝임" 줄', async ({ page }) => {
