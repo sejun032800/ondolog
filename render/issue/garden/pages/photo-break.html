@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="R">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 사진 한 장</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 19쪽 — 틀 없는 사진 한 장 + 아래 한 줄. 변형 land(가로 사진) · port(세로 사진). 쪽 수 맞춤용이라 0 ~ 2면(렌더러).
+       시안 위의 큰 날짜(09.25)는 원천 필드가 없어 그리지 않았다(질문 README §12) — 캡션 줄(payload.caption)이 날짜 · 장소를 싣는다 */
+    .pb .ph{position:absolute}
+    .pb [data-variant="land"] .ph{left:var(--ml);right:var(--mr);top:40mm;height:150mm}
+    .pb [data-variant="port"] .ph{left:calc(var(--ml) + 12mm);right:calc(var(--mr) + 12mm);top:22mm;height:212mm}
+    .pb .foot{bottom:31mm;display:flex;justify-content:space-between;align-items:baseline;gap:8mm;border-top:1.6pt solid var(--ink);padding-top:3mm}
+    .pb .foot .cp{font:700 13pt/1.4 var(--f-sans)}
+  </style>
+</head>
+<body class="pb">
+  <div data-variant="land">
+    <div class="ab ph"><img data-src="payload.photo.path" data-grade="grade" src="../images/sample/pb_land.jpg" alt=""></div>
+  </div>
+  <div data-variant="port">
+    <div class="ab ph"><img data-src="payload.photo.path" data-grade="grade" src="../images/sample/pb_port.jpg" alt=""></div>
+  </div>
+  <div class="ab col foot"><span class="cp" data-slot="payload.caption">09.25 · 이름을 남기지 않은 곳</span><span class="kick" style="white-space:nowrap">One Photo — 사진 한 장</span></div>
+  <div class="ab folio"><span class="n" data-slot="@page">1 9</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

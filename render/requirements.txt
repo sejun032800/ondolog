@@ -7,3 +7,6 @@ beautifulsoup4==4.15.0
 pypdf==6.21.2
 # Pillow: downsizes page photos to slot size x digital DPI and strips metadata (74-h5b, R86-1 - the one approved new package, exact version pinned).
 pillow==12.3.0
+# numpy: garden photo grade stage (H3+H2, R181-10 - approved for the render venv only, exact version pinned).
+#   Grain noise uses numpy's Generator; the same photo gives the same bytes only with these exact numpy and Pillow versions.
+numpy==2.4.6

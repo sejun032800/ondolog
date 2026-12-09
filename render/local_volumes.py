@@ -18,7 +18,10 @@
 각 권: issue.pdf · page-NN.jpg · audit.json(개발 검사 + 디자인 `tools/audit.py` 검사 나란히) · compose.json · report.txt(요약 · safe 분류표 · 사실 확인)
 
 사용 (저장소 루트에서):
-    render/.venv/Scripts/python.exe render/local_volumes.py [출력 폴더]
+    render/.venv/Scripts/python.exe render/local_volumes.py [출력 폴더] [--theme garden]
+
+H3 `--theme garden`: 같은 27권을 garden 틀로(시나리오 테마만 garden으로 바꿈 · 데이터 같음). garden 검사(테마 판면 · 하한 10mm · 6.45pt · 질감 대비 ·
+글자 상자 겹침 · 끼임) · `data-fit` · 사진 보정(H2 · 디지털 150DPI)까지 실제 렌더 길 그대로. 결과 표 `garden_table.txt`(권 × 넘침 · 잘림 · 판면 밖 · 겹침 · 끼임 · 6.45pt).
 """
 
 from __future__ import annotations
@@ -113,6 +116,7 @@ def classify_safe(finding: dict) -> str:
 
 
 SAFE_NOTES = {
+    'garden': 'garden 판면(measure.json theme.safePx - 쪽 짝마다 안쪽 18 · 바깥 13 · 위 14 · 아래 16mm) 밖',
     'bottom-margin': '하단 한 줄이 지면 HTML의 bottom:62px 등에 있어 판면 하단(1047px)을 넘는다 - 지면 HTML 값이라 디자인 확인 필요',
     'top': '판면 위 60px 밖',
     'side': '판면 좌우 68px 밖',
@@ -120,8 +124,20 @@ SAFE_NOTES = {
 }
 
 
+LOCAL_DIGITAL_DPI = 150.0   # H3 garden 권만 사진 맞춤 · 보정을 돈다 - MASTER 9-5 `digital` 프로필(실제 렌더는 app_config에서 읽는다)
+
+
+def folio_text(folio: Any, garden: bool) -> str:
+    """폴리오 쪽 번호 글자. garden 폴리오는 쪽 번호(`.n`) + 'ONDOLOG — 9월호' 띠라 번호 칸만 본다(H3 Q9 - 값은 지금처럼 "04")."""
+    if garden:
+        n = folio.find(class_='n')
+        return n.get_text(strip=True) if n is not None else ''
+    return folio.get_text(strip=True)
+
+
 def facts_check(comp: Any, html_by_page: list) -> list:
     """지면에 찍힌 표시가 데이터와 같은지 확인한다(3-7 '사실과 다른 표시' 점검 중 기계가 할 수 있는 부분). 어긋남 목록을 돌려준다."""
+    garden = comp.theme == r.GARDEN_THEME
     bad: list = []
     texts = [BeautifulSoup(h, 'html.parser') for h in html_by_page]
     sheet_no = 0
@@ -129,18 +145,19 @@ def facts_check(comp: Any, html_by_page: list) -> list:
         body = soup.get_text(' ', strip=True)
         if re.search(r'\bVol\b|Vol\.|발행일', body):
             bad.append(f'{n}쪽 {spec.stem}: Vol 또는 발행일이 찍혔다')
-        folio = soup.find(class_='folio')
+        # garden 다정한 말들 첫 면(사진 있음)은 폴리오가 사진 위(`folio-ph`) - 틀 그대로
+        folio = soup.find(class_=['folio', 'folio-ph']) if garden else soup.find(class_='folio')
         if spec.stem in ('league-board', 'league-report'):   # 2.0-A2 별지 - 폴리오 "별지 N"(본지 쪽 번호 밖)
             sheet_no += 1
-            got = folio.get_text(strip=True) if folio is not None else None
+            got = folio_text(folio, garden) if folio is not None else None
             if got != f'별지 {sheet_no}':
                 bad.append(f'{n}쪽 {spec.stem}: 별지 폴리오 {got} (기대 별지 {sheet_no})')
             bad.extend(league_facts(n, spec, soup))
             continue
         if folio is not None:
             want = f'{n - 1:02d}'
-            if folio.get_text(strip=True) != want:
-                bad.append(f'{n}쪽 {spec.stem}: 폴리오 {folio.get_text(strip=True)} (기대 {want})')
+            if folio_text(folio, garden) != want:
+                bad.append(f'{n}쪽 {spec.stem}: 폴리오 {folio_text(folio, garden)} (기대 {want})')
         elif spec.stem not in ('cover-photo', 'cover-type', 'back'):
             bad.append(f'{n}쪽 {spec.stem}: 폴리오가 없다')
         if spec.stem in ('cover-photo', 'cover-type', 'back') and folio is not None:
@@ -172,13 +189,24 @@ def facts_check(comp: Any, html_by_page: list) -> list:
     if da is not None:
         i = comp.pages.index(da)
         want_variant = 'with-photo' if da.computed['da']['openerPhoto'] else 'type-only'
-        got = [el['data-variant'] for el in texts[i].find_all(attrs={'data-variant': True})]
-        if got != [want_variant]:
-            bad.append(f'데이트 아카이브 오프너: 변형 {got} (기대 {want_variant})')
+        if garden:   # H3 ② - garden 오프너는 꼴(spread-1 · spread-2 · single) 안에 사진 변형. 펼침이면 두 면 모두 본다
+            for k, (spec_, soup_) in enumerate(zip(comp.pages, texts), 1):
+                if spec_.stem != 'da-opener':
+                    continue
+                got = [el['data-variant'] for el in soup_.find_all(attrs={'data-variant': True})]
+                want = [spec_.computed.get('daShape'), want_variant]
+                if got != want:
+                    bad.append(f'{k}쪽 데이트 아카이브 오프너: 변형 {got} (기대 {want})')
+                if {'spread-1': 'L', 'spread-2': 'R'}.get(spec_.computed.get('daShape'), spec_.side) != spec_.side:   # 펼침은 왼쪽 면에서 시작
+                    bad.append(f'{k}쪽 오프너 펼침 짝이 어긋났다 ({spec_.computed.get("daShape")} · {spec_.side})')
+        else:
+            got = [el['data-variant'] for el in texts[i].find_all(attrs={'data-variant': True})]
+            if got != [want_variant]:
+                bad.append(f'데이트 아카이브 오프너: 변형 {got} (기대 {want_variant})')
         articles = da.corner['payload']['articles']
         fi = next(k for k, a in enumerate(articles) if a.get('featured') is True)
         ordinal = ['One', 'Two', 'Three', 'Four', 'Five'][fi]
-        if f'Article {ordinal}' not in texts[i].get_text(' ', strip=True):
+        if not garden and f'Article {ordinal}' not in texts[i].get_text(' ', strip=True):   # garden 오프너에는 Article 순번 자리가 없다(틀 그대로)
             bad.append(f'오프너 Article {ordinal}가 없다')
         # R172-3 - 첫 문장 지역 요약 "수원 · 강릉 등 24곳"의 숫자 = 호의 사실 지역 수(regionCount)
         lead_el = texts[i].find(attrs={'data-slot': '@da.lead'})
@@ -268,24 +296,33 @@ class GateStop(r.StopError):
         self.timeline = timeline
 
 
-def render_volume(name: str, scenario: dict, out_root: Path, say) -> dict[str, Any]:
+def render_volume(name: str, scenario: dict, out_root: Path, say, theme: Any = None, fetch: Any = None, work_dir: Any = None) -> dict[str, Any]:
+    """`fetch`(H4 나 - 로컬 사진 렌더만): 목적지 경로 -> 사진 바이트. 없으면 합성 그림(지금처럼).
+    `work_dir`(H4 나): 작업 폴더(보정본 포함)를 임시 폴더 대신 여기 남긴다. 없으면 임시 폴더(지금처럼)."""
     out = out_root / name
     out.mkdir(parents=True, exist_ok=True)
-    couple = {**fx.COUPLE_ROW, 'magazine_theme': scenario['theme']}
-    templates = r.load_templates()
+    couple = {**fx.COUPLE_ROW, 'magazine_theme': theme or scenario['theme']}
+    garden = r.is_garden(couple['magazine_theme'])
+    templates = r.load_templates(r.pages_dir_for(couple['magazine_theme']))
     with tempfile.TemporaryDirectory() as tmp:
-        work = Path(tmp) / 'work'
+        work = Path(work_dir) if work_dir is not None else Path(tmp) / 'work'
+        get = fetch or (lambda dest: fx.png(1200, 1600, hue=sum(map(ord, dest)) % 80))
         box: dict[str, Any] = {}
 
         def compose_fn() -> Any:
             return compose_issue(fx.ISSUE_ROW, couple, NAMES, scenario['corners'], scenario.get('materials', MATERIALS))
 
         def draw(c: Any) -> tuple:
-            r.prepare_work(work)
+            r.prepare_work(work, c.theme)
             box['cover'] = r.settle_cover(c, templates, work, say)
-            fs = r.build_pages(c, templates, work, fx.ISSUE_ROW, lambda dest: fx.png(1200, 1600, hue=sum(map(ord, dest)) % 80))
+            fs = r.build_pages(c, templates, work, fx.ISSUE_ROW, get)
             box['html'] = [f.read_text(encoding='utf-8') for f in fs]
-            res = r.render_pages(fs, with_png=True)   # R50-7 쪽 그림 - PNG도 같은 렌더 결과에서
+            if garden:   # H3 - data-fit · 사진 보정(H2)까지 실제 렌더 길 그대로
+                box['fit'] = r.garden_page.apply_fit(fs, r.VIEWPORT)
+                box['photos'] = r.fit_photos(fs, work, LOCAL_DIGITAL_DPI, graded=True)
+                res = r.render_pages(fs, with_png=True, sides=[p.side for p in c.pages])
+            else:
+                res = r.render_pages(fs, with_png=True)   # R50-7 쪽 그림 - PNG도 같은 렌더 결과에서
             box['timeline'] = measure_timeline(c, fs)
             return fs, res, r.audit_summary(c, res, name)
 
@@ -314,7 +351,7 @@ def render_volume(name: str, scenario: dict, out_root: Path, say) -> dict[str, A
     for page in audit['pages']:
         for f in page['findings']:
             if f['k'] == 'safe':
-                kind = classify_safe(f)
+                kind = 'garden' if garden else classify_safe(f)
                 safe_rows.append({'n': page['n'], 'stem': page['stem'], 'text': f['t'], 'box': f['box'], 'kind': kind})
     lines = [f'== {name} (테마 {comp.theme}) ==',
              f'PDF: {out / "issue.pdf"}  ({len(results)}쪽, {len(pdf)} bytes)',
@@ -350,7 +387,25 @@ def render_volume(name: str, scenario: dict, out_root: Path, say) -> dict[str, A
     say('\n'.join(lines))
     return {'name': name, 'pages': len(results), 'totals': audit['totals'], 'originalClipped': len(audit['originalClipped']), 'originalOverset': len(audit['originalOverset']),
             'designSame': audit['designAuditSame'], 'safe': safe_rows, 'facts': facts, 'pdf': str(out / 'issue.pdf'),
-            'timeline': timeline, 'audit': audit, 'composition': comp, 'measureEnvWarnings': env_warn}
+            'timeline': timeline, 'audit': audit, 'composition': comp, 'measureEnvWarnings': env_warn,
+            'garden': garden_row(audit, results, comp) if garden else None,
+            'photos': box.get('photos'), 'fit': box.get('fit')}
+
+
+GARDEN_TABLE_KINDS = (('넘침', ('overflow', 'overset')), ('잘림', ('clipped', 'hidden')), ('판면 밖', ('safe',)), ('하한', ('floor',)),
+                      ('겹침', ('overlap',)), ('끼임', ('leak',)), ('6.45pt', ('tiny',)), ('대비', ('contrast',)), ('깨진 그림', ('broken-image',)))
+
+
+def garden_row(audit: dict, results: list, comp: Any) -> dict:
+    """H3 ⑤ - garden 권 한 줄: 종류별 수 · 쪽 짝 · 오프너 꼴 · 실패 길(blocked) · 디자인 상수 대조."""
+    counts = {label: sum(audit['totals'].get(k, 0) for k in kinds) for label, kinds in GARDEN_TABLE_KINDS}
+    shapes = [p.computed.get('daShape') for p in comp.pages if p.stem == 'da-opener']
+    fonts: dict = {}
+    for x in results:
+        for k, v in (x.get('fontsUsed') or {}).items():
+            fonts[k] = fonts.get(k, 0) + v
+    return {'counts': counts, 'blocked': len(audit['blocked']), 'feedbackLeft': len(audit['feedbackLeft']),
+            'designSame': audit['designAuditSame'], 'opener': shapes, 'sides': ''.join(p.side or '-' for p in comp.pages), 'fontsUsed': fonts}
 
 
 def timeline_under(timeline: list) -> list:
@@ -365,6 +420,14 @@ def timeline_under(timeline: list) -> list:
 
 def main(argv: list) -> int:
     sys.stdout.reconfigure(encoding='utf-8')
+    theme = None
+    if '--theme' in argv:   # H3 - `--theme garden`만
+        k = argv.index('--theme')
+        theme = argv[k + 1] if k + 1 < len(argv) else ''
+        if theme != r.GARDEN_THEME:
+            print('--theme는 garden만 받는다', file=sys.stderr)
+            return 2
+        argv = argv[:k] + argv[k + 2:]
     out_root = Path(argv[0]).resolve() if argv else OUT_DEFAULT
     out_root.mkdir(parents=True, exist_ok=True)
     summary = []
@@ -372,17 +435,19 @@ def main(argv: list) -> int:
     for name, build in VOLUMES:
         try:
             t0 = time.perf_counter()
-            res = render_volume(name, build(), out_root, print)
+            res = render_volume(name, build(), out_root, print, theme)
             res['seconds'] = round(time.perf_counter() - t0, 1)   # 84-d 보고 - 권마다 걸린 시간(합성 사진 · 표지 확인 · 렌더 · 타임라인 재기 포함)
             summary.append(res)
-        except r.StopError as e:      # 통과해야 하는 권이 멈추면 그대로 알린다(시험 데이터를 바꾸지 않는다)
-            stopped.append({'name': name, 'reason': str(e)})
+        except (r.StopError, ComposeError) as e:      # 통과해야 하는 권이 멈추면 그대로 알린다(시험 데이터를 바꾸지 않는다)
+            if isinstance(e, ComposeError) and not theme:
+                raise                         # 지금 판 길은 지금처럼(짜기 실패는 그대로 터진다)
+            stopped.append({'name': name, 'reason': str(e)})   # H3 garden - 짜기 실패(한 면을 넘는 대화 등)도 멈춘 권으로 표에 남긴다
             print(f'== {name} ==\n!! 렌더가 멈췄다: {e}')
     # ③ 실패 권 - 한 면을 넘는 대화 하나로 렌더가 멈춰야 한다. 사유를 남긴다.
     name, build = FAIL_VOLUME
     sc = build()
     try:
-        compose_issue(fx.ISSUE_ROW, {**fx.COUPLE_ROW, 'magazine_theme': sc['theme']}, NAMES, sc['corners'], MATERIALS)
+        compose_issue(fx.ISSUE_ROW, {**fx.COUPLE_ROW, 'magazine_theme': theme or sc['theme']}, NAMES, sc['corners'], MATERIALS)
     except ComposeError as e:
         reason = f'지면을 짤 수 없다: {e}'
         (out_root / name).mkdir(parents=True, exist_ok=True)
@@ -394,6 +459,15 @@ def main(argv: list) -> int:
     # v1.2.3(D13) - vol4는 통과 권이다. 넘침은 '타임라인 면마다 어림 >= 실제'로 본다(README §12)
     for s_ in summary:
         s_['timelineUnder'] = timeline_under(s_['timeline'])
+    if theme:
+        rows = ['권 | 쪽 | ' + ' | '.join(label for label, _ in GARDEN_TABLE_KINDS) + ' | 실패 길 | 되받기 남음 | 사실 | 디자인 대조 | 오프너 | 쪽 짝']
+        for s_ in summary:
+            g = s_['garden']
+            rows.append(f"{s_['name']} | {s_['pages']} | " + ' | '.join(str(g['counts'][label]) for label, _ in GARDEN_TABLE_KINDS)
+                        + f" | {g['blocked']} | {g['feedbackLeft']} | {len(s_['facts'])} | {'같음' if g['designSame'] else '다름'} | {','.join(g['opener']) or '-'} | {g['sides']}")
+        rows += [f"!! {x['name']} 멈춤: {x['reason'][:300]}" for x in stopped]
+        (out_root / 'garden_table.txt').write_text('\n'.join(rows) + '\n', encoding='utf-8')
+        print('\n'.join(rows))
     summary = [{k: v for k, v in s.items() if k not in ('audit', 'composition')} for s in summary]
     (out_root / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     bad = [s for s in summary if s['originalClipped'] or s['originalOverset'] or s['facts'] or not s['designSame'] or s['safe'] or s['timelineUnder']]

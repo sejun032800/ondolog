@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="R">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 표지 · 사진</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 1쪽. 사진 한 장이 종이 전체 — 글자는 모두 사진 상자(.ph) 안(README §6 사진 위 글자) · 재단 하한 10mm 안쪽.
+       빼거나 바꾼 것: 스티커 3장 0 · 바코드 숫자 0(장식 막대만) · "Issue 03 — 2026.09" → "N월호"(R21-3) · 코너 목록 0(쪽 번호 필드 질문 — README §12) */
+    .cover .ph{left:0;top:0;width:210mm;height:297mm}
+    .cover .shade{position:absolute !important;inset:0;z-index:2;
+      background:linear-gradient(to bottom,rgba(26,31,20,.30),rgba(26,31,20,0) 26%,rgba(26,31,20,0) 42%,rgba(26,31,20,.72) 100%)}
+    /* 제호 — 고정 글자라 data-fit(R181-7). 줄 높이 1 = 글자 상자(서체판 ascent 88 + descent 12) → 위 하한 10mm를 넘지 않는다 */
+    .cover .top{position:absolute !important;left:11mm;right:11mm;top:11mm;z-index:3;color:var(--white);display:flex;flex-direction:column;gap:2.6mm}
+    .cover .mast{font:700 46pt/1 var(--f-wide);--fit-max:52pt}
+    .cover .strap{display:flex;justify-content:space-between;align-items:baseline;padding:0 .5mm}
+    .cover .strap .mo{font:700 10pt/1 var(--f-sans);letter-spacing:.04em}
+    /* 표제 블록 — 아래에서 위로 쌓는다(bottom 고정). 표제 3줄 · 이 달의 말 2줄(폭 지정 120mm)이 와도 바닥 줄과 겹치지 않는다 */
+    .cover .head{position:absolute !important;left:11mm;width:150mm;bottom:40mm;z-index:3;color:var(--white);display:flex;flex-direction:column;gap:3.4mm}
+    .cover .hl{font-size:46pt;line-height:1.2;text-wrap:balance}
+    .cover .hl.clamp3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+    .cover .by{font:600 9pt/1.3 var(--f-sans);letter-spacing:.02em;color:var(--pinkL)}
+    .cover .qt{width:120mm;font:300 12pt/1.55 var(--f-serif)}
+    .cover .qt .who{font:600 7.5pt/1 var(--f-sans);letter-spacing:.04em;margin-left:1.6mm;color:var(--pinkL)}
+    .cover .tmp{font:600 8pt/1.3 var(--f-sans);letter-spacing:.04em;color:var(--pinkL)}
+    .cover .foot{position:absolute !important;left:11mm;right:11mm;bottom:12mm;z-index:3;display:flex;justify-content:space-between;align-items:flex-end;color:var(--white)}
+    .cover .foot .who2{font:700 9pt/1.3 var(--f-sans)} .cover .foot .who2 span{font-weight:500;opacity:1;color:var(--pinkL);margin-left:1.4mm}
+    .cover .bars{display:block;width:34mm;height:11mm}
+  </style>
+</head>
+<body class="cover">
+  <div class="ab ph">
+    <img data-src="@cover.photo" data-grade="grade" src="../images/sample/cover.jpg" alt="">
+    <div class="shade"></div>
+    <div class="top">
+      <div class="mast" data-fit>ONDOLOG</div>
+      <div class="strap"><span class="kick">The Couple Magazine</span><span class="mo" data-slot="@issue.month">9월호</span></div>
+    </div>
+    <div class="head">
+      <span class="disp hl clamp3" data-slot="@cover.headline">연남동을 자주 걸은 달</span>
+      <!-- 이달의 우리가 빠진 호 — 표제가 이 달의 말이 되면 이 줄만 남고 인용 줄은 빈 값(README v2 §11 ⑭) -->
+      <span class="by" data-optional>이 달의 말 · <span data-slot="@cover.headlineBy">서영</span></span>
+      <!-- 이 달의 말 — 폭 120mm 지정 · 두 줄까지(넘으면 렌더러가 줄째 지운다 · v2 §11 ⑫) -->
+      <span class="qt" data-optional>&ldquo;<span data-slot="@cover.quote">오늘 비 온대. 우산 챙겼어?</span>&rdquo;<span class="who" data-slot="@cover.quoteBy">세준</span></span>
+      <span class="tmp" data-optional>우리의 온도 <span data-slot="@cover.temperature"></span></span>
+    </div>
+    <div class="foot">
+      <span class="who2"><span style="margin:0;color:var(--white);font-weight:700" data-slot="@issue.nickname">늘봄</span><span data-slot="@issue.names">세준 · 서영</span></span>
+      <!-- 바코드 — 장식 막대만 · 숫자 0(R181-8) -->
+      <svg class="bars" viewBox="0 0 34 11" preserveAspectRatio="none" aria-hidden="true"><rect width="34" height="11" fill="#FFFFFF"/><g fill="#1A1F14"><rect x="2" y="1.5" width=".35" height="8"/><rect x="2.7" y="1.5" width=".7" height="8"/><rect x="3.8" y="1.5" width=".35" height="8"/><rect x="4.9" y="1.5" width="1.05" height="8"/><rect x="6.3" y="1.5" width=".35" height="8"/><rect x="7.4" y="1.5" width=".7" height="8"/><rect x="8.5" y="1.5" width=".35" height="8"/><rect x="9.6" y="1.5" width="1.05" height="8"/><rect x="11" y="1.5" width=".35" height="8"/><rect x="11.7" y="1.5" width=".7" height="8"/><rect x="13.1" y="1.5" width=".35" height="8"/><rect x="13.8" y="1.5" width="1.05" height="8"/><rect x="15.6" y="1.5" width=".35" height="8"/><rect x="16.3" y="1.5" width=".7" height="8"/><rect x="17.7" y="1.5" width=".35" height="8"/><rect x="18.4" y="1.5" width=".35" height="8"/><rect x="19.5" y="1.5" width="1.05" height="8"/><rect x="20.9" y="1.5" width=".7" height="8"/><rect x="22.3" y="1.5" width=".35" height="8"/><rect x="23" y="1.5" width=".7" height="8"/><rect x="24.4" y="1.5" width="1.05" height="8"/><rect x="25.8" y="1.5" width=".35" height="8"/><rect x="26.5" y="1.5" width=".7" height="8"/><rect x="27.9" y="1.5" width=".35" height="8"/><rect x="28.6" y="1.5" width="1.05" height="8"/><rect x="30" y="1.5" width=".35" height="8"/><rect x="31" y="1.5" width=".7" height="8"/></g></svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -20,7 +20,16 @@ from typing import Any
 sys.dont_write_bytecode = True
 
 MEASURE_PATH = Path(__file__).resolve().parent / 'issue' / 'measure.json'
+# H3(R182-5) - garden 틀은 제 높이표를 가진다(키 이름 · 식이 같다 - 틀 README §10). 테마가 garden인 호만 이 표를 읽는다(`activate`)
+GARDEN_THEME = 'garden'
+GARDEN_MEASURE_PATH = Path(__file__).resolve().parent / 'issue' / 'garden' / 'measure.json'
 MEASURE: dict = json.loads(MEASURE_PATH.read_text(encoding='utf-8'))
+ACTIVE_PATH: Path = MEASURE_PATH
+
+
+def measure_path_for(theme: Any) -> Path:
+    """테마의 높이표 - garden만 `issue/garden/measure.json`, 그 밖(지금 판 6테마)은 `issue/measure.json`."""
+    return GARDEN_MEASURE_PATH if theme == GARDEN_THEME else MEASURE_PATH
 
 # 88-(ROADMAP R149-5 · README v1.2.4 §12) 칸 종류별로 줄 수 표의 어느 열을 쓸지 - 이 설정 한 곳에서만 정한다(디자인 도구 · `measure.json` 모양은 그대로).
 #   'lines'        = 디자인 `measure.py`가 여유 1줄(`SAFETY_LINES`)을 더해 적은 열(여유 있음)
@@ -234,3 +243,57 @@ def guest_card_height(answers: list) -> int:
     h = GUEST['card']['oneAnswer'] + GUEST['card']['perAnswer'] * (len(texts) - 1)
     h += sum(GUEST['answer']['perLine'] * (table_lines(GS_ANSWER, t) - 1) for t in texts)
     return ceil_px(h)
+
+
+# ---------------------------------------------------------------------------
+# H3 - 테마별 높이표 고르기. 위 모듈 값(`TIMELINE_CAPACITY_PX` 등)을 그 표로 다시 계산한다. 지금 판 테마는 처음 읽은 값 그대로다.
+# ---------------------------------------------------------------------------
+
+def _derive() -> None:
+    g = globals()
+    m = MEASURE
+    g['TIMELINE'] = m['timeline']
+    g['TL_MEMO'] = line_table('timeline.memoLines')
+    g['TL_CAPTION'] = line_table('timeline.captionLines')
+    g['TL_PLACE'] = line_table('timeline.placeLines')
+    g['TIMELINE_CAPACITY_PX'] = m['timeline']['capacity']
+    g['QUOTES'] = m['quotes']
+    g['QUOTE_CAPACITY'] = m['quotes']['capacity']
+    g['Q_CONTEXT'] = line_table('quotes.contextLines')
+    g['Q_TURN'] = {'odd': line_table('quotes.turnLines.odd'), 'even': line_table('quotes.turnLines.even')}
+    g['ARTICLE'] = m['article']
+    g['ARTICLE_STOPS_CAPACITY'] = m['article']['stopsCapacity']
+    g['ART_STOP_MEMO'] = line_table('article.stopMemoLines')
+    g['ART_PHOTO_MEMO'] = {n: line_table(f'article.photoCaption.{n}.memoLines') for n in ('1', '2', '3')}
+    lr = m['v2']['league-report']
+    g['LEAGUE_REPORT'] = lr
+    g['LEAGUE_REPORT_ROOM'] = lr['room']
+    g['LG_EXPLANATION'] = {'chars': lr['explanationLines']['chars'], 'lines': lr['explanationLines'][LEAGUE_LINE_COLUMN]}
+    g['LG_EXCERPT'] = {'chars': lr['excerptLines']['chars'], 'lines': lr['excerptLines'][LEAGUE_LINE_COLUMN]}
+    sl = m['v2']['setlog']
+    g['SETLOG'] = sl
+    g['SETLOG_ROOM'] = sl['room']
+    g['SL_TWO'] = {'chars': sl['entryTwoLines']['chars'], 'lines': sl['entryTwoLines'][P20B_LINE_COLUMN]}
+    g['SL_ONE'] = {'chars': sl['entryOneLines']['chars'], 'lines': sl['entryOneLines'][P20B_LINE_COLUMN]}
+    iv = m['v2']['interview']
+    g['INTERVIEW'] = iv
+    g['INTERVIEW_ROOM'] = iv['room']
+    g['IV_QUESTION'] = {'chars': iv['questionLines']['chars'], 'lines': iv['questionLines'][P20B_LINE_COLUMN]}
+    g['IV_OWN'] = {'chars': iv['ownLines']['chars'], 'lines': iv['ownLines'][P20B_LINE_COLUMN]}
+    g['IV_PREDICTED'] = {'chars': iv['predictedLines']['chars'], 'lines': iv['predictedLines'][P20B_LINE_COLUMN]}
+    gs = m['v2']['guest']
+    g['GUEST'] = gs
+    g['GUEST_ROOM'] = gs['room']
+    g['GS_ANSWER'] = {'chars': gs['answerLines']['chars'], 'lines': gs['answerLines'][P20B_LINE_COLUMN]}
+
+
+def activate(theme: Any) -> Path:
+    """이 호의 테마가 쓰는 높이표로 모듈 값을 바꾼다(이미 그 표면 그대로). `compose.compose_issue`가 호를 짤 때마다 부른다 -
+    그 호의 지면 나누기 · 되받기 · 판권 '조판' 줄이 같은 표를 읽는다. 돌려주는 것 = 읽은 표 경로."""
+    global MEASURE, ACTIVE_PATH
+    path = measure_path_for(theme)
+    if path != ACTIVE_PATH:
+        MEASURE = json.loads(path.read_text(encoding='utf-8'))
+        ACTIVE_PATH = path
+        _derive()
+    return path

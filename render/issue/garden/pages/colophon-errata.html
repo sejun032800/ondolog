@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="L">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 정오</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 23쪽 아래 — 정오(판권과 정오 2면). 변형 list(errata 1 ~ 5) / none(판권 여백 · "바로잡을 내용은 없습니다") + 창구.
+       정오가 넘치면 지면 검사 실패(자르기 0 · R152-2). 높이 = measure.json v2.colophon-errata */
+    .ce .k{top:16mm}
+    .ce .ttl{top:22mm;display:flex;align-items:baseline;gap:6mm}
+    .ce .ttl h1{margin:0;font:400 33pt/1.2 var(--f-title)}
+    .ce .ttl .cap{color:var(--ink2)}
+    .ce .lst{top:46mm;bottom:52mm}
+    .ce .ers{border-top:1.6pt solid var(--ink)}
+    .ce .er{display:grid;grid-template-columns:44mm 1fr;column-gap:5mm;align-items:start;padding:3mm 0 2.6mm;border-bottom:.4pt solid var(--rule)}
+    .ce .ep{font:700 8.5pt/1.5 var(--f-sans);color:var(--forest)}
+    .ce .et{font:500 9.5pt/1.6 var(--f-sans)}
+    .ce .nn{padding:4mm 0 3.4mm;border-bottom:.4pt solid var(--rule);font:500 9.5pt/1.5 var(--f-sans)}
+    .ce .foot{bottom:31mm;width:140mm;border-top:.4pt solid var(--rule);padding-top:3mm}
+    .ce .foot p{font:500 9pt/1.6 var(--f-sans);color:var(--ink2)}
+  </style>
+</head>
+<body class="ce">
+  <div class="ab run"><b>판권과 정오</b><span data-slot="@colophon.issueLabel">2026년 9월호</span></div>
+  <div class="tab t6"></div>
+  <div class="ab col k"><span class="kick">Errata</span></div>
+  <div class="ab col ttl"><h1>정오</h1><span class="cap">지난 호에 실린 것을 바로잡습니다.</span></div>
+  <div class="ab col lst" data-variant="list">
+    <div class="ers" data-repeat="payload.errata">
+      <div class="er"><span class="ep" data-slot=".where">8월호 14쪽 · 데이트 아카이브</span><p class="et" data-slot=".text">"연남동 카페 오월"은 "연남동 카페 오월길"이 맞습니다.</p></div>
+      <div class="er"><span class="ep">8월호 21쪽 · 다정한 말들</span><p class="et">8월 12일 대화의 보낸 사람이 바뀌어 실렸습니다. 서영이 보낸 말이 맞습니다.</p></div>
+    </div>
+  </div>
+  <div class="ab col lst" data-variant="none">
+    <div class="ers"><p class="nn">이번 호에서 바로잡을 내용은 없습니다.</p></div>
+  </div>
+  <div class="ab foot" style="left:var(--ml)"><p data-slot="payload.correction">잘못 실린 문장이나 사진이 있으면 앱의 설정 › 문의로 알려 주십시오.</p></div>
+  <div class="ab folio"><span class="n" data-slot="@page">2 4</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

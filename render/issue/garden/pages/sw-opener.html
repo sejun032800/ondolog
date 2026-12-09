@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="R">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 다정한 말들 첫 면</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 11쪽 — 전면 듀오톤(GDNN) 사진 + 딥 그린 덮개 · 큰 제목. 변형 with-photo / type-only(사진 없음 → 딥 그린 면).
+       사진 위 글자는 모두 사진 상자 안(README §6) · 덮개 위라 아이보리 · 연핑크 */
+    .swo .ph{left:0;top:0;width:210mm;height:297mm}
+    .swo .ph .shade{position:absolute !important;left:0;right:0;top:150mm;bottom:0;z-index:2;background:linear-gradient(to bottom,rgba(72,94,48,0),rgba(72,94,48,.9) 55%)}
+    .swo .ph .shade2{position:absolute !important;left:0;right:0;top:0;height:40mm;z-index:2;background:linear-gradient(to bottom,rgba(26,31,20,.35),rgba(26,31,20,0))}
+    .swo .k{position:absolute !important;left:var(--ml);top:16mm;z-index:3;color:var(--ivory)}
+    .swo .tt{position:absolute !important;left:var(--ml);right:var(--mr);bottom:40mm;z-index:3;color:var(--ivory)}
+    .swo .tt h1{margin:0;font-size:54pt;line-height:1.1;letter-spacing:-.02em}
+    .swo .tt .meta{display:flex;flex-wrap:wrap;gap:2mm 6mm;margin-top:7mm;font:700 8.5pt/1.2 var(--f-sans);letter-spacing:.06em;color:var(--pinkL)}
+    .swo .fol{position:absolute !important;left:var(--ml);right:var(--mr);bottom:10.6mm;z-index:3;display:flex;justify-content:space-between;align-items:baseline;color:var(--ivory)}
+    html[data-side="R"] .swo .fol{flex-direction:row-reverse}
+    .swo .fol .n{font:700 10.5pt/1 var(--f-narrow)} .swo .fol .m{font:400 7.5pt/1 var(--f-wide);letter-spacing:.16em}
+    .swo .fol .m .ko{font-family:var(--f-sans);font-weight:700;letter-spacing:.04em}
+    .swo .tonly{left:var(--ml);right:var(--mr);bottom:40mm}
+    .swo .tonly h1{margin:0;font-size:54pt;line-height:1.1;letter-spacing:-.02em}
+    .swo .tonly .meta{display:flex;flex-wrap:wrap;gap:2mm 6mm;margin-top:7mm;font:700 8.5pt/1.2 var(--f-sans);letter-spacing:.06em;color:var(--pinkL)}
+  </style>
+</head>
+<body class="swo dark">
+  <div class="tab t1"></div>
+  <div data-variant="with-photo">
+    <div class="ab ph">
+      <img data-src="@sw.openerPhoto" data-grade="gdnn" src="../images/sample/sw_open_gdnn.jpg" alt="">
+      <div class="shade2"></div><div class="shade"></div>
+      <div class="k kick">Sweet Words</div>
+      <div class="tt">
+        <h1 class="disp" data-slot="header.title">다정한 말들</h1>
+        <div class="meta"><span data-slot="header.periodLabel">2026년 9월</span><span>원문 그대로</span><span data-optional>다정 지수 <span data-slot="payload.warmthIndex">72</span></span></div>
+      </div>
+      <!-- 사진 위 쪽 번호 — 사진 상자 안(밝은 잉크) -->
+      <div class="fol folio-ph"><span class="n" data-slot="@page">1 1</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+    </div>
+  </div>
+  <div data-variant="type-only">
+    <div class="ab kick" style="left:var(--ml);top:16mm;color:var(--ivory)">Sweet Words</div>
+    <div class="ab tonly" style="color:var(--ivory)">
+      <h1 class="disp" data-slot="header.title">다정한 말들</h1>
+      <div class="meta"><span data-slot="header.periodLabel">2026년 9월</span><span>원문 그대로</span><span data-optional>다정 지수 <span data-slot="payload.warmthIndex">72</span></span></div>
+    </div>
+    <div class="ab folio"><span class="n" data-slot="@page">1 1</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+  </div>
+</body>
+</html>

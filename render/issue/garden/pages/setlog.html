@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="L">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 각자의 하루</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 새로 그림(A3 ②) — 만나지 않은 날, 한 사람 = 한 열. 변형 two(두 열) / one(한쪽만 기록 · 빈 열을 그리지 않음).
+       1 ~ 2면: 조각째 다음 면으로(렌더러 · measure.json v2.setlog). 시각 = 큰 숫자(가는 꼴 · 딥 그린) · 기록 글 = 두 사람의 메모 → 손글씨.
+       사진 틀 높이 두 변형 같음(한 면 3조각 · 한 열 6조각 = 2면 규칙) */
+    .sl .hd{top:16mm}
+    .sl .hd .row{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;margin-top:1.6mm;padding-bottom:2.4mm;border-bottom:1.6pt solid var(--ink)}
+    .sl .hd h1{margin:0;font:400 34pt/1.2 var(--f-title)}
+    .sl .hd .cap{text-align:right;color:var(--ink2)}
+    .sl .ov{display:block;margin-top:2mm;font:700 8.5pt/1.3 var(--f-sans);color:var(--forest)}
+    .sl .body{top:52mm;bottom:31mm}
+    .sl .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm}
+    .sl .one{grid-template-columns:110mm;justify-content:center}
+    .sl .who{display:block;font:400 17pt/1.2 var(--f-title);padding-bottom:2mm;border-bottom:.6pt solid var(--ink)}
+    .sl .en{padding:3.2mm 0 1.2mm}
+    .sl .tm{display:block;font:300 20pt/1 var(--f-narrow);color:var(--forest)}
+    .sl .sp{position:relative;margin-top:2mm;height:41mm;border-radius:2mm}
+    .sl .tx{margin-top:2.4mm;font:400 13pt/1.5 var(--f-hand)}
+  </style>
+</head>
+<body class="sl">
+  <div class="ab run"><b>각자의 하루</b><span data-slot="header.periodLabel">2026년 9월</span></div>
+  <div class="tab t2"></div>
+  <div class="ab col hd">
+    <span class="kick">Our Separate Days</span>
+    <div class="row"><h1 data-slot="payload.dayText">9월 17일 수요일</h1><span class="cap">만나지 않은 날,<br>각자 남긴 하루</span></div>
+    <span class="ov" data-optional><span data-slot="@setlog.overlapLine">같은 시간대 · 08:20 · 19:40</span></span>
+  </div>
+  <div class="ab col body">
+    <div data-variant="two" class="cols" data-repeat="payload.columns">
+      <div class="cl">
+        <span class="who" data-slot=".name">세준</span>
+        <div class="es" data-repeat=".entries">
+          <div class="en"><span class="tm" data-slot=".time">08:20</span><div class="ph sp"><img data-src=".photo.path" data-grade="grade" src="../images/sample/da_02.jpg" alt=""></div><p class="mb tx" data-slot=".text">지하철에서 책 읽는 중. 오늘은 앉아서 갔다</p></div>
+          <div class="en"><span class="tm">12:40</span><div class="ph sp"><img src="../images/sample/da_04.jpg" alt=""></div><p class="mb tx">점심은 회사 앞 국수</p></div>
+          <div class="en"><span class="tm">19:40</span><div class="ph sp"><img src="../images/sample/da_06.jpg" alt=""></div><p class="mb tx">퇴근길 하늘이 분홍색이었다</p></div>
+        </div>
+      </div>
+      <div class="cl">
+        <span class="who">서영</span>
+        <div class="es">
+          <div class="en"><span class="tm">08:20</span><div class="ph sp"><img src="../images/sample/da_03.jpg" alt=""></div><p class="mb tx">출근 전 커피 한 잔</p></div>
+          <div class="en"><span class="tm">15:10</span><div class="ph sp"><img src="../images/sample/da_05.jpg" alt=""></div><p class="mb tx">오후 회의 끝나고 창밖</p></div>
+          <div class="en"><span class="tm">19:40</span><div class="ph sp"><img src="../images/sample/tm_01.jpg" alt=""></div><p class="mb tx">같은 하늘 보고 있었으려나</p></div>
+        </div>
+      </div>
+    </div>
+    <div data-variant="one" class="cols one" data-repeat="payload.columns">
+      <div class="cl">
+        <span class="who" data-slot=".name">세준</span>
+        <div class="es" data-repeat=".entries">
+          <div class="en"><span class="tm" data-slot=".time">08:20</span><div class="ph sp"><img data-src=".photo.path" data-grade="grade" src="../images/sample/da_02.jpg" alt=""></div><p class="mb tx" data-slot=".text">지하철에서 책 읽는 중. 오늘은 앉아서 갔다</p></div>
+          <div class="en"><span class="tm">19:40</span><div class="ph sp"><img src="../images/sample/da_06.jpg" alt=""></div><p class="mb tx">퇴근길 하늘이 분홍색이었다</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ab folio"><span class="n" data-slot="@page">1 2</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

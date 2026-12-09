@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="L">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 특별 게스트</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 새로 그림(A3 ④) — 기념일 방명록. 큰 기념일 이름 · 질문 ①②③ · 글 카드 두 단(글째 다음 단 · 면으로 · 1 ~ 2면 · measure.json v2.guest).
+       게스트 글은 사람의 말이라 명조 · 고치지 않음 · 서명 "— 닉네임". 글이 모두 빠지면 면째 빠짐(렌더러) */
+    .gb .hd{top:16mm;text-align:center}
+    .gb .ms{display:block;margin-top:2mm;font:400 46pt/1.2 var(--f-title);color:var(--forest)}
+    .gb .hd .cap{color:var(--ink2);margin-top:1mm}
+    .gb .gqs{list-style:none;margin:4mm auto 0;padding:2.6mm 0 0;border-top:.4pt solid var(--rule);counter-reset:gq;display:flex;flex-direction:column;gap:1.2mm;width:150mm;font:600 9pt/1.4 var(--f-sans);text-align:left}
+    .gb .gqs li{counter-increment:gq;display:flex;gap:2mm}
+    .gb .gqs li::before{content:counter(gq);flex:none;width:4.6mm;height:4.6mm;border-radius:50%;background:var(--forest);color:var(--ivory);font:700 8pt/4.6mm var(--f-narrow);text-align:center}
+    .gb .body{top:84mm;bottom:31mm}
+    .gb .gw{column-count:2;column-gap:7mm;column-fill:auto;height:100%}
+    .gb .gc{break-inside:avoid;padding:4.6mm 5mm 4mm;margin-bottom:5mm;background:var(--paper);border-radius:3mm}
+    .gb .ga{margin:0 0 2mm;font:300 11.5pt/1.65 var(--f-serif);padding-left:5mm;text-indent:-5mm}
+    .gb .gq{display:inline-block;width:5mm;text-indent:0;font:700 9pt/1 var(--f-narrow);color:var(--forest)}
+    .gb .sig{display:block;text-align:right;font:500 11pt/1.3 var(--f-serif);color:var(--ink2)}
+    .gb .foot{bottom:20mm;text-align:center;color:var(--ink2)}
+  </style>
+</head>
+<body class="gb">
+  <div class="ab run"><b>특별 게스트</b><span data-slot="header.periodLabel">2026년 9월</span></div>
+  <div class="tab t3"></div>
+  <div class="ab col hd">
+    <span class="kick">Guest Book</span>
+    <span class="ms" data-slot="payload.milestone.label">500일</span>
+    <div class="cap">두 사람의 <span data-slot="payload.milestone.label">500일</span>에 <span data-slot="payload.responderCount">4</span>명이 글을 남겼습니다</div>
+    <ol class="gqs" data-repeat="payload.questions"><li data-slot=".text">두 사람을 처음 함께 봤을 때 어땠어요?</li><li>두 사람 하면 떠오르는 장면이 있나요?</li><li>둘에게 해 주고 싶은 말이 있다면요?</li></ol>
+  </div>
+  <div class="ab col body">
+    <div class="gw" data-repeat="payload.responses">
+      <div class="gc"><p class="ga" data-optional><span class="gq">①</span><span data-slot=".answers[0].text">처음부터 편해 보였어요. 둘이 같이 있으면 말을 안 해도 대화하는 것 같았어요.</span></p><p class="ga" data-optional><span class="gq">②</span><span data-slot=".answers[1].text">둘이 비 오는 날 우산 하나로 걷던 거요.</span></p><p class="ga" data-optional><span class="gq">③</span><span data-slot=".answers[2].text"></span></p><span class="sig">— <span data-slot=".nickname">예시 동기</span></span></div>
+      <div class="gc"><p class="ga"><span class="gq">①</span><span>솔직히 처음엔 둘이 안 어울린다고 생각했는데, 지금은 둘 말고 다른 그림이 안 그려져요.</span></p><span class="sig">— <span>고등학교 짝꿍</span></span></div>
+      <div class="gc"><p class="ga"><span class="gq">②</span><span>점심시간마다 전화하면서 웃던 얼굴이요. 축하해요!</span></p><span class="sig">— <span>회사 옆자리</span></span></div>
+      <div class="gc"><p class="ga"><span class="gq">①</span><span>언니가 이렇게 많이 웃는 거 처음 봤어.</span></p><span class="sig">— <span>동생</span></span></div>
+    </div>
+  </div>
+  <div class="ab col foot cap">링크를 받은 분들이 남긴 글을 두 사람이 함께 골라 실었습니다 · 글은 고치지 않았습니다</div>
+  <div class="ab folio"><span class="n" data-slot="@page">1 4</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

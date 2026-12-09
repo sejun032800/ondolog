@@ -270,6 +270,7 @@ def recorded_clipped(findings: list, extra_original_slots: Any = ()) -> list:
 
 OVERSET_KINDS = ('overflow', 'safe', 'overset', 'overlap', 'text-overlap', 'clipped', 'hidden')
 ROUTES = ('feedback', 'fail', 'shrink')
+GARDEN_FAIL_KINDS = ('floor', 'leak')   # H3 - garden 검사(`garden_page`)만 내는 종류. 늘 실패
 # 발행 노트 출처 막대 칸(note.html - 좁은 막대에서 글자를 숨기는 틀 규칙)
 NOTE_BAR_WIDTHS = frozenset({'@note.ratioPeopleWidth', '@note.ratioOndologWidth'})
 
@@ -277,8 +278,12 @@ NOTE_BAR_WIDTHS = frozenset({'@note.ratioPeopleWidth', '@note.ratioOndologWidth'
 def route(finding: dict, movable: bool, extra_original_slots: Any = ()) -> str | None:
     """검사 결과 하나의 처리 길 - 'feedback' | 'fail' | 'shrink'. 넘침 · 잘림 · 겹침이 아니면 None(대비 · 활자 크기 · 깨진 그림은 이 위임 밖).
 
-    `movable`: 이 지면에 옮길 수 있는 항목이 있다(`render_feedback.has_items`). 판정은 순수하다(같은 입력 -> 같은 결과)."""
+    `movable`: 이 지면에 옮길 수 있는 항목이 있다(`render_feedback.has_items`). 판정은 순수하다(같은 입력 -> 같은 결과).
+    H3(garden만 나오는 종류): `floor`(재단 하한 10mm 안 글자) · `leak`(시스템 대체 서체) · `tiny` 중 `hard`(6.45pt 미만)는 늘 실패 -
+    옮겨서 풀 수 있는 넘침이 아니다. 지금 판의 `tiny`(7.2px 미만 · hard 없음)는 지금처럼 기록(None)."""
     k = finding.get('k')
+    if k in GARDEN_FAIL_KINDS or (k == 'tiny' and finding.get('hard') is True):
+        return 'fail'
     if k not in OVERSET_KINDS:
         return None
     originals = ORIGINAL_SLOTS | frozenset(extra_original_slots)

@@ -21,6 +21,7 @@ from typing import Any
 sys.dont_write_bytecode = True
 
 from facts import as_dict, as_list  # noqa: E402
+import garden_fields  # noqa: E402  (H3 필드 9)
 
 CORNER20_ORDER = ('love_dna', 'rough_guess', 'appendix')
 # 2.0-B(위임 m20-b · R158-6): 각자의 하루 · 우리 사이 + 부속 제 행. **옛 호(2.0-B 전)는 부속이 `appendix` 행 안**이다 -
@@ -227,7 +228,9 @@ class Pages20:
             'estimates': estimates,
             'measured': {'reply': pair('reply_speed', False), 'talkFirst': pair('talk_first', True), 'emoji': pair('emoji_more', True)},
             'busiestDay': {'dateText': _md(day.get('date')), 'line': day.get('line') or ''},
-            'monthlyTopic': {'title': topic.get('title'), 'text': as_dict(topic.get('item')).get('line')},
+            # H3 Q4 - 08 숫자 = 문장 안 퍼센트와 같은 값일 때만(사실 대조 · 문장은 "쯤" 그대로)
+            'monthlyTopic': {'title': topic.get('title'), 'text': as_dict(topic.get('item')).get('line'),
+                             'percentText': garden_fields.topic_percent(as_dict(topic.get('item')))},
         }
         b.say('ondolog', 'roughGuess', 'rough_guess.busiestDay.line', day.get('line'))   # 7번 한 줄(LLM)만 - 1~6 · 8번 줄은 계산 결과(집계 수치)
         n = len(items) + (1 if day else 0) + (1 if topic else 0)
@@ -288,6 +291,8 @@ class Pages20:
         days = calendar.monthrange(y, mo)[1]
         sundays = sum(1 for d in range(1, days + 1) if _dt.date(y, mo, d).weekday() == 6)
         computed = {'next': {'monthNum': str(mo), 'monthLine': f'{y}년 {mo}월 · {days}일 · 일요일 {sundays}번',
+                             # H3 Q3 - 다음 달 숫자 셋(일수 · 일요일 수 · 관계 기념일 수) - monthLine과 같은 계산 · 기념일 = 이 지면에 싣는 목록 수
+                             **garden_fields.next_numbers(days, sundays, len(miles)),
                              # 기념일 · 열 코너가 모두 없을 때만(README §2) - 지금은 기념일이 없으면 면째 빠지므로 늘 빈 값
                              'emptyLine': '' if (miles or opening) else '다음 달에는 표시할 기념일이 없습니다'}}
         self.toc.append(('next_month', f'기념일 {len(miles)}'))
@@ -307,9 +312,9 @@ class Pages20:
         정정 창구는 1면이면 판권 면 · 2면이면 정오 면 아래(틀이 정함). 정오 목록이 넘치면 지면 검사 실패(자르기 0 · R152-2)."""
         c = as_dict(self.appendix.get('colophon'))
         corr = as_dict(c.get('correction'))
-        number = c.get('editionNumber')
-        # R158-3의 6 - "○○○○년 ○월호 · 제 n호"만(발행일은 찍지 않는다). 호 번호가 없으면 호 라벨만(지어내지 않음)
-        issue_label = f"{c.get('editionLabel')}" + (f' · 제 {number}호' if isinstance(number, int) else '')
+        # H3 ⑥(R181-8 · R158-3 정정) - 판권 줄은 "○○○○년 ○월호"만. 호 번호 · 발행일은 어느 지면에도 찍지 않는다(R21-3 - 번호는 발행 순서로
+        # 정해지고 앱이 VolBadge로 얹는다). content의 `editionNumber`는 읽지 않는다(지금 판 · garden 모두)
+        issue_label = f"{c.get('editionLabel')}"
         computed = {'colophon': {
             'issueLabel': issue_label,
             'names': ' · '.join(x for x in [c.get('nickname'), c.get('names')] if x),
@@ -346,7 +351,8 @@ class Pages20:
             if x.get('captionSource') == 'note':
                 self.b.say('people', 'photoBreak', 'appendix.photoBreaks.caption', x.get('caption'))   # 사용자 원문
             # corner_type 없음 - 쉼 지면은 목차에 들지 않는다. 변형 land/port는 사진 비율(compose.choose_variant)
-            payload = {'photo': {'path': photo['path'], 'width': photo.get('width'), 'height': photo.get('height')}, 'caption': x.get('caption')}
+            payload = {'photo': {'path': photo['path'], 'width': photo.get('width'), 'height': photo.get('height')}, 'caption': x.get('caption'),
+                       'date': garden_fields.kst_mmdd(photo.get('capturedAt'))}   # H3 Q5 - 그 사진의 기록 날짜 MM.DD(없으면 빈 값 - 큰 날짜째 빠짐)
             pages.append(self.PageSpec('photo-break', self._corner(payload), {}, {}, None))
         return pages
 

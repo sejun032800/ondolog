@@ -1,0 +1,14 @@
+/* 서체판 — OFL 대체판(기본 · 지금 배포하는 판). README §4
+   REATIC(리틱인더스트리)은 서면 허락 전이라 파일을 넣지 않는다(R181-3). 이 판은 그 자리를 OFL 서체로 채운다.
+   - Garden Narrow(숫자 · 영문 · 좁은 폭) = Saira Garden — Saira(OFL 1.1, Omnibus-Type) 가변 서체에서 폭 112.5 · 굵기 250/350/480을 뽑은 고정 판
+     (tools/make_ofl_instances.py). REATIC Narrow와 숫자 열 폭이 0.98배로 같고, 세 굵기 모두 가볍게 맞췄다
+   - Garden Wide(제호 · 킥커 · 띠 · 넓은 폭) = Michroma(OFL 1.1, Vernon Adams) 한 굵기. 700 자리에도 같은 파일을 걸어 가짜 굵게(합성)를 막는다
+   - 세로 글자 상자: 두 서체 모두 ascent 88% · descent 12%로 고정 — REATIC과 같은 값이라 두 판의 줄 상자 · 큰 숫자 글자 상자 자리가 같다 */
+@font-face{font-family:"Garden Narrow";font-weight:300;src:url(fonts/SairaGarden-Light.ttf) format("truetype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:"Garden Narrow";font-weight:400;src:url(fonts/SairaGarden-Regular.ttf) format("truetype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:"Garden Narrow";font-weight:700;src:url(fonts/SairaGarden-Bold.ttf) format("truetype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:"Garden Wide";font-weight:400;src:url(fonts/Michroma-Regular.ttf) format("truetype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:"Garden Wide";font-weight:700;src:url(fonts/Michroma-Regular.ttf) format("truetype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+:root{--fontset:"ofl"}
+/* 판권 서체 줄 — 서체판에 따라 한 줄만 보인다(링크 한 줄로 서체와 출처 줄이 함께 바뀐다 · README §4) */
+.fs-reatic{display:none !important}

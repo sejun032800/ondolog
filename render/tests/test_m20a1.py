@@ -303,7 +303,7 @@ class Compose20(unittest.TestCase):
         templates = r.load_templates()
         comp = compose20()
         col = [p for p in comp.pages if p.stem == 'colophon'][0]
-        self.assertEqual(col.computed['colophon']['issueLabel'], '2026년 9월호 · 제 3호')   # 발행일 없음 - 호 라벨 · 호 번호만
+        self.assertEqual(col.computed['colophon']['issueLabel'], '2026년 9월호')   # 발행일 · 호 번호 없음 - 호 라벨만(H3 ⑥ · R181-8)
         text = r.output_visible_text(r.fill_page(col, 'basic', templates))
         self.assertIn('판권과 정오', text)   # 러닝헤드(R158-3의 6)
         self.assertNotIn('판권 · 정오', text)

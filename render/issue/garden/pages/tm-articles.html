@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="R">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 이달의 우리 소기사</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 15쪽 — 소기사를 위아래로 쌓고, 사진이 있는 칸은 원 · 아치 사진이 좌우로 번갈아 선다.
+       변형 grid-2 · grid-3 · grid-4(기사 수 · 렌더러가 고른다). 사진은 근거가 사진인 기사에만(R44) — 없는 칸은 글이 판면 폭을 받는다.
+       **빈 사진 자리 0**(시안의 "PHOTO · 사진 자리"는 뺐다 · R181-11). 본문 상한 75 · 120 · 250자(R173-1)가 칸에 들어가게 잼 */
+    .tma .arts{top:17mm;bottom:42mm}
+    .tma .arts > div{height:100%;display:flex;flex-direction:column}
+    .tma .art{flex:1 1 0;min-height:0;display:flex;gap:7mm;align-items:flex-start;border-top:1.6pt solid var(--ink);padding-top:4mm}
+    .tma .art:nth-child(even){flex-direction:row-reverse}
+    .tma .art-top{flex:none;position:relative}
+    .tma .art-top:not(:has(.art-ph)){display:none}
+    .tma .art-ph{position:relative;width:58mm;height:58mm;border-radius:50%}
+    .tma .art:nth-child(even) .art-ph{border-radius:999mm 999mm 0 0;height:62mm}
+    .tma .art-cap{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:6mm 3mm 2.4mm;color:var(--white);text-align:center;
+      background:linear-gradient(to bottom,rgba(26,31,20,0),rgba(26,31,20,.6));font:500 8pt/1.35 var(--f-sans)}
+    .tma .art-cap .t1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tma .tx{flex:1;min-width:0}
+    .tma .seq{display:block;font:700 26pt/1 var(--f-narrow);color:var(--forest)}
+    .tma .art-title{margin:2.4mm 0 0;font:400 16pt/1.3 var(--f-title)}
+    .tma .art-title.clamp2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+    .tma .art-body{margin-top:2.4mm}
+    .tma .art-ev{display:block;margin-top:2.4mm;font:600 8pt/1.4 var(--f-sans);color:var(--ink2);border-top:.4pt solid var(--rule);padding-top:1.4mm}
+    .tma .art-ev b{color:var(--forest);margin-right:1.4mm}
+    /* 기사 수가 많을수록 사진 · 숫자를 줄인다 */
+    .tma [data-variant="grid-3"] .art-ph{width:52mm;height:52mm}
+    .tma [data-variant="grid-3"] .art:nth-child(even) .art-ph{height:56mm}
+    .tma [data-variant="grid-4"] .art-ph{width:42mm;height:42mm}
+    .tma [data-variant="grid-4"] .art:nth-child(even) .art-ph{height:44mm}
+    .tma [data-variant="grid-4"] .tx{display:grid;grid-template-columns:auto 1fr;column-gap:3mm;align-items:baseline}
+    .tma [data-variant="grid-4"] .tx > :not(.seq):not(.art-title){grid-column:1 / -1}
+    .tma [data-variant="grid-4"] .seq{font-size:18pt}
+    .tma [data-variant="grid-4"] .art-title{font-size:13pt;margin-top:0}
+    .tma [data-variant="grid-4"] .art{padding-top:3mm}
+    .tma [data-variant="grid-4"] .ai-t{font-size:9pt;line-height:1.6}
+    .tma .closing{bottom:28.5mm;border-top:1.6pt solid var(--ink);padding-top:3.4mm}
+    .tma .closing p{font:700 12pt/1.45 var(--f-sans)}
+  </style>
+</head>
+<body class="tma">
+  <div class="ab run"><b>이달의 우리</b><span>소기사 <span data-slot="payload.articles.length">3</span>편</span></div>
+  <div class="tab t2"></div>
+  <div class="ab col arts">
+    <div data-variant="grid-2" data-repeat="payload.articles">
+      <div class="art">
+        <div class="art-top">
+          <div class="ph art-ph" data-optional><img data-src=".photo" data-grade="grade" src="../images/sample/tm_01.jpg" alt="">
+            <div class="art-cap" data-optional><span class="t1"><span data-slot=".photoAiCaption">비가 그친 뒤 골목에서 찍은 한 장</span></span></div></div>
+        </div>
+        <div class="tx">
+          <span class="seq" data-slot=".seq">01</span>
+          <h3 class="art-title clamp2" data-slot=".title">같은 동네, 여러 곳</h3>
+          <p class="ai-t art-body"><span class="ai">AI 정리</span><span data-slot=".body">연남동에서 보낸 날은 이번 달 데이트 기록에 한 번 있었고, 그 경유지는 세 곳이었습니다.</span></p>
+          <span class="art-ev"><b>근거</b><span data-slot=".evidence">“연남동 또 가자” · 09.12</span></span>
+        </div>
+      </div>
+    </div>
+    <div data-variant="grid-3" data-repeat="payload.articles">
+      <div class="art">
+        <div class="art-top">
+          <div class="ph art-ph" data-optional><img data-src=".photo" data-grade="grade" src="../images/sample/tm_01.jpg" alt="">
+            <div class="art-cap" data-optional><span class="t1"><span data-slot=".photoAiCaption">비가 그친 뒤 골목에서 찍은 한 장</span></span></div></div>
+        </div>
+        <div class="tx">
+          <span class="seq" data-slot=".seq">01</span>
+          <h3 class="art-title clamp2" data-slot=".title">같은 동네, 여러 곳</h3>
+          <p class="ai-t art-body"><span class="ai">AI 정리</span><span data-slot=".body">연남동에서 보낸 날은 이번 달 데이트 기록에 한 번 있었고, 그 경유지는 세 곳이었습니다.</span></p>
+          <span class="art-ev"><b>근거</b><span data-slot=".evidence">“연남동 또 가자” · 09.12</span></span>
+        </div>
+      </div>
+    </div>
+    <div data-variant="grid-4" data-repeat="payload.articles">
+      <div class="art">
+        <div class="art-top">
+          <div class="ph art-ph" data-optional><img data-src=".photo" data-grade="grade" src="../images/sample/tm_01.jpg" alt="">
+            <div class="art-cap" data-optional><span class="t1"><span data-slot=".photoAiCaption">비가 그친 뒤 골목에서 찍은 한 장</span></span></div></div>
+        </div>
+        <div class="tx">
+          <span class="seq" data-slot=".seq">01</span>
+          <h3 class="art-title clamp2" data-slot=".title">같은 동네, 여러 곳</h3>
+          <p class="ai-t art-body"><span class="ai">AI 정리</span><span data-slot=".body">연남동에서 보낸 날은 이번 달 데이트 기록에 한 번 있었고, 그 경유지는 세 곳이었습니다.</span></p>
+          <span class="art-ev"><b>근거</b><span data-slot=".evidence">“연남동 또 가자” · 09.12</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ab col closing" data-optional>
+    <p><span class="ai">AI 정리</span><span data-slot="payload.closing">연남동의 장소가 가장 많이 나온 달이었습니다.</span></p>
+  </div>
+  <div class="ab folio"><span class="n" data-slot="@page">1 5</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

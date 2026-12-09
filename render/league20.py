@@ -133,7 +133,9 @@ class LeaguePages:
         season = as_dict(p.get('season'))
         board = {'header': header, 'payload': {'season': {'label': season.get('label'), 'weekCount': season.get('weekCount')},
                                                'current': {'cards': cards}, 'weeklyCards': weekly,
-                                               'normVersion': p.get('normVersion'), 'coeffVersion': p.get('coeffVersion')}}
+                                               'normVersion': p.get('normVersion'), 'coeffVersion': p.get('coeffVersion'),
+                                               # H3 ③ - garden 틀 변형 chat / chat-pending을 고르는 값(지금 판 틀은 이 칸을 읽지 않는다 - 대체표 `board_fix` 그대로)
+                                               'chatApplied': applied}}
         board_fix = [] if applied else [list(x) for x in BOARD_NOTE_PENDING]
 
         mr = as_dict(p.get('matchReport'))

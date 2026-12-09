@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="R">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 데이트 아카이브 정류장</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 6–7쪽(정류장)을 흐름으로. 시안은 3곳을 손으로 놓았다 — 정류장 수는 가변이고 사진 0 · 1 · 2 · 3장 꼴(README §3).
+       한 정류장 = 왼쪽 단(큰 시각 · 장소 · 사진 수) + 오른쪽 단(사진 + 메모 손글씨 또는 AI 정리). 높이는 measure.json timeline
+       (= max(왼쪽, 오른쪽) + 아래 여백) — 지금 렌더러 식 그대로. 넘치면 렌더러가 면을 나눈다 · 한 구간이 가용 높이를 넘으면 실패 */
+    .dat .stops{top:19mm;bottom:31mm}
+    .dat .stop{display:flex;gap:6mm;padding:0 0 9mm;border-top:1.6pt solid var(--ink)}
+    .dat .stop .l{width:38mm;flex:none;padding-top:3mm}
+    .dat .stop .l .t{display:block;font:300 30pt/1 var(--f-narrow);color:var(--forest)}
+    .dat .stop .l .pl{display:block;font:400 14pt/1.3 var(--f-title);margin-top:2.4mm}
+    .dat .stop .l .lab{display:block;margin-top:2mm}
+    .dat .stop .r{flex:1;padding-top:4mm;min-width:0}
+    .dat .ph{position:relative}
+    .dat [data-variant="photos-1"]{height:78mm}
+    .dat [data-variant="photos-2"]{display:flex;gap:3.5mm;height:62mm}
+    .dat [data-variant="photos-2"] .ph{flex:1}
+    .dat [data-variant="photos-2"] .ph:first-child{border-radius:50% 50% 2mm 2mm / 40% 40% 2mm 2mm}
+    .dat [data-variant="photos-3"] .big{height:46mm}
+    .dat [data-variant="photos-3"] .sm{display:flex;gap:3.5mm;height:31mm;margin-top:3.5mm}
+    .dat [data-variant="photos-3"] .sm .ph{flex:1}
+    .dat [data-variant="photos-3"] .sm .ph:first-child{border-radius:999mm}
+    /* 메모 = 두 사람이 쓴 글 → 손글씨(강원교육 현옥샘). 자르지 않는다 */
+    .dat .memo{margin-top:5mm}
+    .dat .memo p{font:400 16pt/1.5 var(--f-hand);color:var(--ink)}
+    .dat .memo .who{display:block;margin-top:2mm;color:var(--ink2)}
+    .dat .aic{margin-top:5mm}
+    .dat .foot{bottom:18.5mm;display:flex;justify-content:space-between;gap:6mm;align-items:baseline}
+    .dat .foot .route{font:600 8pt/1.4 var(--f-sans);color:var(--ink2)}
+    .dat .foot .tot{font:600 8pt/1.4 var(--f-sans);color:var(--ink2);white-space:nowrap}
+  </style>
+</head>
+<body class="dat">
+  <div class="ab run"><b>데이트 아카이브 · 기사 <span data-slot="@da.articleNo">01</span></b><span><span data-slot="@da.startTime">14:20</span> – <span data-slot="@da.endTime">19:00</span></span></div>
+  <div class="tab t0"></div>
+  <div class="ab col stops" data-repeat="payload.articles[i].stops">
+    <div class="stop">
+      <div class="l">
+        <span class="t" data-slot=".time">14:20</span>
+        <span class="pl" data-optional><span data-slot=".placeName">홍대입구역</span></span>
+        <!-- "사진 3 / 4" = 실린 수 / 전체 수. 0이면 라벨째 빠진다 -->
+        <span class="lab" data-optional>사진 <span data-slot=".photoLabel">3 / 4</span></span>
+      </div>
+      <div class="r">
+        <div data-variant="photos-0"></div>
+        <div class="ph" data-variant="photos-1"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_01.jpg" alt=""></div>
+        <div data-variant="photos-2">
+          <div class="ph"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_02.jpg" alt=""></div>
+          <div class="ph"><img data-src=".photos[1].path" data-grade="grade" src="../images/sample/da_03.jpg" alt=""></div>
+        </div>
+        <div data-variant="photos-3">
+          <div class="ph big"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_04.jpg" alt=""></div>
+          <div class="sm">
+            <div class="ph"><img data-src=".photos[1].path" data-grade="grade" src="../images/sample/da_05.jpg" alt=""></div>
+            <div class="ph"><img data-src=".photos[2].path" data-grade="grade" src="../images/sample/da_06.jpg" alt=""></div>
+          </div>
+        </div>
+        <!-- 메모가 있으면 aiCaption은 null(§2-2) — 둘을 함께 그리지 않는다 -->
+        <div class="memo" data-if=".userNotes">
+          <p class="mb hand" data-slot=".userNotes[0].text">역 앞에서 만났다.<br>우산이 하나뿐이었다.</p>
+          <span class="cap who">— <span data-slot=".userNotes[0].authorName">세준</span>의 메모</span>
+        </div>
+        <div class="aic" data-if=".aiCaption">
+          <p class="ai-t"><span class="ai">AI 정리</span><span data-slot=".aiCaption">저녁을 먹은 식당</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ab col foot">
+    <span class="route" data-slot="@da.route">홍대입구역 → 연남동 카페 → 연남동 식당</span>
+    <span class="tot" data-slot="@da.totals">사진 6 / 7장 · 메모 2</span>
+  </div>
+  <div class="ab folio"><span class="n" data-slot="@page">0 6</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

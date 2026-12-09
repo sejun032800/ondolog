@@ -26,6 +26,12 @@ ISSUE_DIR = Path(__file__).resolve().parent / 'issue'
 MEASURE_PATH = ISSUE_DIR / 'measure.json'
 ENV_PATH = ISSUE_DIR / 'measure.env.json'
 FONTS_DIR = ISSUE_DIR / 'fonts'
+# H3(R182-5) - garden 틀은 제 높이표 · 환경 기록 · 글꼴(OTF + TTF)을 가진다. 지금 판 값(위 셋)은 그대로다
+GARDEN_DIR = ISSUE_DIR / 'garden'
+GARDEN_MEASURE_PATH = GARDEN_DIR / 'measure.json'
+GARDEN_ENV_PATH = GARDEN_DIR / 'measure.env.json'
+GARDEN_FONTS_DIR = GARDEN_DIR / 'fonts'
+GARDEN_THEME = 'garden'
 COMPARED = ('os', 'osRelease', 'chromium', 'fonts', 'measureJson')   # 줄 수를 바꿀 수 있는 것 + 표 파일 자체
 LABELS = {'os': 'OS', 'osRelease': 'OS 판', 'chromium': 'Chromium(Playwright) 판', 'fonts': '글꼴 파일', 'measureJson': '높이 표 파일(measure.json)'}
 
@@ -52,14 +58,23 @@ def playwright_version() -> str:
         return 'unknown'
 
 
-def current_env() -> dict[str, Any]:
+def paths_for(theme: Any) -> tuple:
+    """(높이표, 환경 기록, 글꼴 폴더, 글꼴 패턴) - garden만 `issue/garden/`(OTF + TTF), 그 밖은 지금 판 그대로(OTF)."""
+    if theme == GARDEN_THEME:
+        return GARDEN_MEASURE_PATH, GARDEN_ENV_PATH, GARDEN_FONTS_DIR, ('*.otf', '*.ttf')
+    return MEASURE_PATH, ENV_PATH, FONTS_DIR, ('*.otf',)
+
+
+def current_env(theme: Any = None) -> dict[str, Any]:
     """지금 환경 - 비교하는 칸(`COMPARED`)과 참고 칸(platform 전체 문자열 · Playwright 판)."""
+    measure_path, _, fonts_dir, patterns = paths_for(theme)
+    fonts = sorted({p for pat in patterns for p in fonts_dir.glob(pat)}, key=lambda p: p.name)
     return {
         'os': platform.system(),
         'osRelease': platform.release(),
         'chromium': chromium_version(),
-        'fonts': {p.name: sha256_of(p) for p in sorted(FONTS_DIR.glob('*.otf'))},
-        'measureJson': hashlib.sha256(MEASURE_PATH.read_bytes().replace(b'\r\n', b'\n')).hexdigest(),   # 줄끝(git autocrlf)과 무관하게
+        'fonts': {p.name: sha256_of(p) for p in fonts},
+        'measureJson': hashlib.sha256(measure_path.read_bytes().replace(b'\r\n', b'\n')).hexdigest(),   # 줄끝(git autocrlf)과 무관하게
         'info': {'platform': platform.platform(), 'machine': platform.machine(), 'playwright': playwright_version()},
     }
 
@@ -92,8 +107,14 @@ def env_warnings(recorded: Optional[dict] = None, current: Optional[dict] = None
     return out
 
 
-def write_env(path: Path = ENV_PATH, note: str = '') -> dict:
-    env = current_env()
+def env_warnings_for(theme: Any) -> list:
+    """H3 - 그 호 테마의 높이표 · 환경 기록으로 `env_warnings`(지금 판 테마는 지금과 같은 파일)."""
+    _, env_path, _, _ = paths_for(theme)
+    return env_warnings(current=current_env(theme), path=env_path)
+
+
+def write_env(path: Path = ENV_PATH, note: str = '', theme: Any = None) -> dict:
+    env = current_env(theme)
     env['note'] = note or ('render/issue/tools/measure.py(디자인 도구, 고치지 않음)를 이 환경에서 그대로 돌린 표의 환경. '
                            '렌더가 다른 환경(서버)으로 옮겨 가면 그곳에서 다시 재고 이 파일을 다시 쓴다(R138-2 ③ · M4)')
     path.write_text(json.dumps(env, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
@@ -102,7 +123,11 @@ def write_env(path: Path = ENV_PATH, note: str = '') -> dict:
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    if sys.argv[1:] == ['--write']:
-        print(json.dumps(write_env(), ensure_ascii=False, indent=1))
+    args = sys.argv[1:]
+    theme = GARDEN_THEME if '--garden' in args else None   # H3 - `--garden`: garden 틀의 높이표 · 환경 기록
+    if '--write' in args:
+        note = ('render/issue/garden/tools/measure.py(디자인 도구, 고치지 않음)를 이 환경에서 `--grow 0`(렌더 PC 흉내 끔 - 틀 README §10)으로 '
+                '돌린 표의 환경. 렌더가 다른 환경(서버)으로 옮겨 가면 그곳에서 다시 재고 이 파일을 다시 쓴다(R138-2 ③ · M4)') if theme else ''
+        print(json.dumps(write_env(paths_for(theme)[1], note, theme), ensure_ascii=False, indent=1))
     else:
-        print('\n'.join(env_warnings()) or '같은 환경 - 경고 0')
+        print('\n'.join(env_warnings_for(theme)) or '같은 환경 - 경고 0')

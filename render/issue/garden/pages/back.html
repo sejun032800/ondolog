@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="L">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 뒤표지</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 26쪽 — 딥 그린 면 + 전면 듀오톤(GDNN) 사진(없으면 사진 틀째 빠지고 딥 그린 면만) · 맺음 문장(명조 · 고정 문구) · 제호 · 별명 · 이름.
+       호 번호 · 날짜 줄 0(R181-8 · 시안의 "No.03 · 2026.09" 뺌). 다음 호를 약속하는 문장 0 */
+    .bk .ph{left:0;top:0;width:210mm;height:297mm}
+    .bk .ph .shade{position:absolute !important;inset:0;z-index:2;background:linear-gradient(to bottom,rgba(26,31,20,.25),rgba(26,31,20,.1) 40%,rgba(26,31,20,.55))}
+    .bk .cl{top:92mm;text-align:center}
+    .bk .cl p{font:300 23pt/1.55 var(--f-serif);color:var(--ivory)}
+    .bk .cl p.clamp2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+    .bk .ft{bottom:31mm;text-align:center;color:var(--ivory)}
+    .bk .ft .wm{display:block;font:700 22pt/1 var(--f-wide);letter-spacing:.06em}
+    .bk .ft .who{display:block;margin-top:3mm;font:600 8pt/1.4 var(--f-sans);letter-spacing:.06em;color:var(--pinkL)}
+  </style>
+</head>
+<body class="bk dark">
+  <div class="ab ph" data-optional><img data-src="@back.photo" data-grade="gdnn" src="../images/sample/back_gdnn.jpg" alt=""><div class="shade"></div></div>
+  <div class="ab col cl"><p class="clamp2" data-slot="@back.closing">9월의 온도를<br>여기에 두고 갑니다</p></div>
+  <div class="ab col ft"><span class="wm">ONDOLOG</span><span class="who"><span data-slot="@issue.nickname">늘봄</span> · <span data-slot="@issue.names">세준 · 서영</span></span></div>
+</body>
+</html>

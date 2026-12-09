@@ -66,9 +66,9 @@ class RouteSummary(unittest.TestCase):
 
 class SameKind(unittest.TestCase):
     def test_records_line(self):
-        self.assertEqual(records_line(2, 1), '남긴 기록 · 메모 2 · AI 캡션 1')
+        self.assertEqual(records_line(2, 1), '남긴 기록 · 메모 2 · AI 정리 1')   # H3(R180-6) 표식 낱말
         self.assertEqual(records_line(1, 0), '남긴 기록 · 메모 1')
-        self.assertEqual(records_line(0, 1), '남긴 기록 · AI 캡션 1')      # 전 "남긴 기록 · 메모 0 · AI 캡션 1"
+        self.assertEqual(records_line(0, 1), '남긴 기록 · AI 정리 1')      # 전 "남긴 기록 · 메모 0 · AI 캡션 1" (H3 표식 낱말 AI 정리)
         self.assertEqual(records_line(0, 0), '')
 
     def test_not_used_dropped_stops_without_photos(self):

@@ -157,7 +157,7 @@ class Batch4(unittest.TestCase):
         self.assertNotIn('메모', opener['lead'])
         self.assertNotIn(' 0', opener['lead'])
         self.assertRegex(opener['lead'], r'^9월에 두 사람이 함께 보낸 날은 2번이었습니다\. \d+곳을 거치며 남긴 \d+장의 사진을 그대로 실었습니다\.$')
-        self.assertEqual(opener['records'], '남긴 기록 · AI 캡션 2')       # 메모 0 조각 없음(대표 기사 AI 캡션 2)
+        self.assertEqual(opener['records'], '남긴 기록 · AI 정리 2')       # 메모 0 조각 없음(대표 기사 AI 캡션 2 · 표식 낱말은 H3 R180-6 "AI 정리")
         places = next(p for p in self.comp.pages if p.stem == 'da-places').computed['da']
         self.assertRegex(places['routeSummary'], r'^\d+개 장소$')       # 지역 0 -> 조각째 없음
         _, html = page_text(self.comp, 'note')

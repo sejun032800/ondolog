@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="R">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 부록 엽서</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 21쪽 — 재단선 안 엽서. **148 × 105mm**(시안 148 × 100 → R181 정정) · 1 ~ 2장(0장이면 면째 빠짐 · 렌더러).
+       사진 위 캡션(날짜 · 장소)은 사진 상자 안 · 아래 덮개 위 흰 글자. 둥근 딱지는 CSS 원(그림 0) · 엽서 번호는 CSS 카운터 */
+    .apo .hd{top:16mm}
+    .apo .hd .cap{margin-top:1.6mm;color:var(--ink2)}
+    .apo .pcs{left:24mm;width:162mm;top:31mm;display:flex;flex-direction:column;gap:0;counter-reset:c}
+    .apo .pc{position:relative;width:162mm;height:119mm;counter-increment:c}
+    .apo .pc::before{content:"";position:absolute;inset:7mm;border:.6pt dashed var(--ink2)}
+    .apo .cm{position:absolute;width:6mm;height:6mm;border-color:var(--ink);border-style:solid;border-width:0}
+    .apo .cm.tl{left:0;top:0;border-right-width:.5pt;border-bottom-width:.5pt}
+    .apo .cm.tr{right:0;top:0;border-left-width:.5pt;border-bottom-width:.5pt}
+    .apo .cm.bl{left:0;bottom:0;border-right-width:.5pt;border-top-width:.5pt}
+    .apo .cm.br{right:0;bottom:0;border-left-width:.5pt;border-top-width:.5pt}
+    .apo .pp{position:absolute;inset:11mm;border-radius:2mm}
+    .apo .pp .shade{position:absolute !important;left:0;right:0;bottom:0;height:34mm;z-index:2;background:linear-gradient(to bottom,rgba(26,31,20,0),rgba(26,31,20,.55))}
+    .apo .pp .pcap{position:absolute !important;left:5mm;right:30mm;bottom:4.5mm;z-index:3;color:var(--white);font:700 15pt/1.2 var(--f-narrow)}
+    .apo .stk{position:absolute;right:14mm;top:14mm;z-index:4;width:22mm;height:22mm;border-radius:50%;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(10deg);font:800 6.6pt/1.15 var(--f-sans);letter-spacing:.06em;text-align:center}
+    .apo .stk::after{content:"";position:absolute;inset:1.2mm;border-radius:50%;border:.6pt solid var(--ink)}
+    .apo .stk b{font:700 9.5pt/1 var(--f-narrow);margin-top:.6mm}
+    .apo .stk b::before{content:counter(c,decimal-leading-zero)}
+  </style>
+</head>
+<body class="apo">
+  <div class="ab run"><b>부록</b><span data-slot="header.periodLabel">2026년 9월</span></div>
+  <div class="tab t5"></div>
+  <div class="ab col hd"><div class="kick">Appendix · Postcards</div><div class="cap">이번 달 사진으로 만든 엽서입니다. 재단선을 따라 잘라 쓰세요. 148 × 105 mm</div></div>
+  <div class="ab pcs" data-repeat="@appendix.postcards">
+    <div class="pc"><i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
+      <div class="ph pp"><img data-src=".path" data-grade="grade" src="../images/sample/pc_01.jpg" alt=""><div class="shade"></div><span class="pcap" data-slot=".caption">09.12 · 연남동 식당</span></div>
+      <div class="stk">POST<br>CARD<b></b></div></div>
+  </div>
+  <div class="ab folio"><span class="n" data-slot="@page">2 1</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

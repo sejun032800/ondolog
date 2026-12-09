@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="R">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 데이트 아카이브 두 번째 기사</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 변형 셋(README §3) — hero-photo(시안 9쪽) · hero-none(사진 0 · 구간 목록) · recalled(시안 10쪽 그때 그 시절 · 재소환 기사에 사진이 있을 때)
+       시안 9쪽의 한 글자씩 흩뜨린 제목은 3글자 전제라 → 제목 상한 20자가 왼쪽 단에서 다섯 줄 안에 흐르는 꼴로.
+       숫자 칸 라벨 "AI 캡션" → "AI 정리"(R180-6). 0인 칸은 칸째 빠진다 */
+    .daa .cells{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;column-gap:9mm;border-top:1.6pt solid var(--ink);padding-top:2mm}
+    .daa .cell .num{font-size:24pt;display:block}
+    .daa .cell .lab{color:var(--ink2)}
+    .daa .badge{display:inline-block;font:800 8pt/1 var(--f-sans);letter-spacing:.06em;color:var(--ivory);background:var(--forest);padding:1.4mm 2.2mm;border-radius:1mm}
+    .daa .rt{font:700 11pt/1.45 var(--f-sans);margin-top:1.5mm}
+    /* hero-photo — 사진은 바깥 가장자리로 붙는다(좌우 면 거울) */
+    .daa .hero{top:0;width:138mm;height:160mm}
+    html[data-side="R"] .daa .hero{right:0} html[data-side="L"] .daa .hero{left:0}
+    .daa .side{top:18mm;width:47mm;display:flex;flex-direction:column;gap:3.4mm}
+    html[data-side="R"] .daa .side{left:var(--ml)} html[data-side="L"] .daa .side{right:var(--mr)}
+    .daa .side .ttl{font-size:24pt;line-height:1.25}
+    .daa .side .num{font-size:16pt;font-weight:400}
+    .daa .mid{top:168mm;display:grid;grid-template-columns:1fr auto;column-gap:8mm;align-items:start}
+    .daa .pics{top:192mm;bottom:31mm}
+    .daa .pics .lab{display:block;margin-bottom:2.4mm}
+    .daa .art-photos{display:flex;gap:4mm}
+    .daa .art-photo{flex:1;min-width:0}
+    .daa .art-photo .ph{position:relative;height:34mm}
+    .daa .cap.memo{display:block;margin-top:2mm;font:400 12pt/1.4 var(--f-hand);color:var(--ink)}
+    .daa .cap.memo .by{display:block;margin-top:1mm;font:500 8pt/1.4 var(--f-sans);color:var(--gray)}
+    .daa .cap.ai{display:block;margin-top:2mm}
+    .daa .cap.ai .ai-t{font-size:9pt;line-height:1.55}
+    /* AI 정리 캡션 — 온도록 문장이라 세 줄 안전망(높이로 자름 · 시안 표식이 줄 안에 남게 -webkit-box를 쓰지 않는다) */
+    .daa .c3{display:block;max-height:4.65em;overflow:hidden}
+    .daa .clamp3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+    .daa .clamp5{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+    /* hero-none — 사진 없이 구간 목록이 지면을 받는다 */
+    .daa .nh{top:17mm;display:flex;flex-direction:column;gap:3mm}
+    .daa .nh .ttl{font-size:34pt;line-height:1.18}
+    .daa .nm{top:60mm;display:grid;grid-template-columns:1fr auto;column-gap:8mm;align-items:start}
+    .daa .art-stops{top:96mm;bottom:31mm}
+    .daa .art-stop{display:flex;gap:6mm;padding:4.5mm 0 5.5mm;border-top:.6pt solid var(--ink)}
+    .daa .art-stop-l{width:38mm;flex:none}
+    .daa .art-stop-l .t{display:block;font:300 22pt/1 var(--f-narrow);color:var(--forest)}
+    .daa .art-stop-l .p{display:block;font:400 12pt/1.3 var(--f-title);margin-top:2mm}
+    .daa .art-stop-r{flex:1;min-width:0}
+    .daa .memo-txt{font:400 15pt/1.5 var(--f-hand)}
+    .daa .art-stop-r .who{display:block;margin-top:1.6mm}
+    /* recalled — 시안 10쪽: 듀오톤(GDN) 사진을 세로 띠 여섯으로 자른다 · 큰 날짜 */
+    .daa .strips{top:16mm;height:182mm;width:132mm}
+    html[data-side="R"] .daa .strips{left:var(--ml)} html[data-side="L"] .daa .strips{left:var(--ml)}
+    .daa .strip{position:absolute;top:0;width:21mm;height:170mm}
+    .daa .strip img{position:absolute;top:0;left:0;width:136mm;height:186mm;max-width:none}
+    .daa .strip:nth-child(1){left:0;top:0} .daa .strip:nth-child(1) img{left:0;top:0}
+    .daa .strip:nth-child(2){left:23mm;top:8mm} .daa .strip:nth-child(2) img{left:-23mm;top:-8mm}
+    .daa .strip:nth-child(3){left:46mm;top:-4mm} .daa .strip:nth-child(3) img{left:-46mm;top:4mm}
+    .daa .strip:nth-child(4){left:69mm;top:10mm} .daa .strip:nth-child(4) img{left:-69mm;top:-10mm}
+    .daa .strip:nth-child(5){left:92mm;top:2mm} .daa .strip:nth-child(5) img{left:-92mm;top:-2mm}
+    .daa .strip:nth-child(6){left:115mm;top:-6mm} .daa .strip:nth-child(6) img{left:-115mm;top:6mm}
+    .daa .strips .strip{height:164mm;margin-top:6mm}
+    .daa .strips{overflow:visible}
+    .daa .rside{top:18mm;width:40mm;display:flex;flex-direction:column;gap:2.4mm}
+    html[data-side="R"] .daa .rside{right:var(--mr)} html[data-side="L"] .daa .rside{right:var(--mr)}
+    .daa .rside .big{font:700 17pt/1 var(--f-narrow);color:var(--forest);white-space:nowrap}
+    .daa .rside .kr{font:800 8.5pt/1.4 var(--f-sans);color:var(--forest)}
+    .daa .rttl{top:198mm;width:96mm;font-size:30pt;line-height:1.18;left:var(--ml)}
+    .daa .rinfo{top:200mm;width:78mm;right:var(--mr)}
+    .daa .rinfo .g{display:grid;grid-template-columns:22mm 1fr;row-gap:2.4mm;border-top:1.6pt solid var(--ink);padding-top:2.4mm;align-items:baseline}
+    .daa .rinfo .g .lab{color:var(--ink2)}
+    .daa .rinfo .g .v{font:800 9.5pt/1.35 var(--f-sans)}
+    .daa .rinfo .g .v b{font:700 15pt/1 var(--f-narrow)}
+  </style>
+</head>
+<body class="daa">
+  <div class="ab run"><b>데이트 아카이브 · 기사 <span data-slot="@da.articleNo">02</span></b><span data-if="payload.articles[i].recalled">그때 그 시절</span></div>
+  <div class="tab t0"></div>
+
+  <!-- ═══ hero-photo ═══ -->
+  <div data-variant="hero-photo">
+    <div class="ab ph hero" data-optional><img data-src="@da.articleHero" data-grade="grade" src="../images/sample/da_03.jpg" alt=""></div>
+    <div class="ab side">
+      <span data-if="payload.articles[i].recalled"><span class="badge">그때 그 시절</span></span>
+      <span class="kick">Article <span data-slot="@da.articleOrdinalEn">Two</span></span>
+      <span class="num" data-slot="@da.articleDate">2026.09.21</span>
+      <h1 class="disp ttl clamp5" style="margin:0" data-slot="payload.articles[i].title">성수동에서 걸은 하루</h1>
+      <span data-optional><span class="lab" style="display:block">다시 실은 이유</span><span class="h" style="font-size:9.5pt" data-slot="payload.articles[i].recallReason">1년 전 이맘때</span></span>
+    </div>
+    <div class="ab col mid">
+      <div><div class="lab" style="color:var(--ink2)">그날 거친 곳</div><div class="rt" data-slot="@da.articleRoute">성수동 서점 → 이름을 남기지 않은 곳</div></div>
+      <div class="cells" data-optional>
+        <span class="cell" data-optional><span class="num" data-slot="@da.articlePhotoCount">3</span><span class="lab">사진</span></span>
+        <span class="cell" data-optional><span class="num" data-slot="@da.articleNoteCount">1</span><span class="lab">메모</span></span>
+        <span class="cell" data-optional><span class="num" data-slot="@da.articleStopCount">2</span><span class="lab">경유지</span></span>
+        <span class="cell" data-optional><span class="num" data-slot="@da.articleCaptionCount">1</span><span class="lab">AI 정리</span></span>
+      </div>
+    </div>
+    <!-- 그날 남은 사진 상위 3장 — 캡션은 그 사진이 속한 구간의 첫 사진에만: 메모(손글씨) 또는 AI 정리 하나 -->
+    <div class="ab col pics" data-optional>
+      <span class="lab" data-slot="@da.articlePhotoNote">그날 남은 사진 3장</span>
+      <div class="art-photos" data-repeat="@da.articlePhotos">
+        <div class="art-photo">
+          <div class="ph"><img data-src=".path" data-grade="grade" src="../images/sample/da_04.jpg" alt=""></div>
+          <span class="cap memo" data-optional><span data-slot=".caption">오래 걸었다.</span>
+            <span class="by" data-optional>— <span data-slot=".authorName">세준</span>의 메모</span></span>
+          <span class="cap ai" data-optional><span class="ai-t c3"><span class="ai">AI 정리</span><span data-slot=".aiCaption">서점에서 책을 골랐다</span></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ hero-none ═══ -->
+  <div data-variant="hero-none">
+    <div class="ab col nh">
+      <div style="display:flex;gap:3mm;align-items:center"><span data-if="payload.articles[i].recalled"><span class="badge">그때 그 시절</span></span>
+        <span class="kick">Article <span data-slot="@da.articleOrdinalEn">Two</span> · <span data-slot="@da.articleDate">2025.08.20</span></span></div>
+      <h1 class="disp ttl clamp2" style="margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden" data-slot="payload.articles[i].title">메모만 남은 하루</h1>
+    </div>
+    <div class="ab col nm">
+      <div>
+        <span data-optional><span class="lab" style="display:block">다시 실은 이유</span><span class="h" style="font-size:9.5pt;display:block;margin-bottom:2.4mm" data-slot="payload.articles[i].recallReason">1년 전 이맘때</span></span>
+        <div class="lab" style="color:var(--ink2)">그날 거친 곳</div><div class="rt" data-slot="@da.articleRoute">망원동 → 합정</div>
+        <div class="cap" style="margin-top:1.6mm">이날은 사진 없이 기록만 남았습니다.</div>
+      </div>
+      <div class="cells" data-optional>
+        <span class="cell" data-optional><span class="num" data-slot="@da.articleStopCount">2</span><span class="lab">경유지</span></span>
+        <span class="cell" data-optional><span class="num" data-slot="@da.articleNoteCount">2</span><span class="lab">메모</span></span>
+        <span class="cell" data-optional><span class="num" data-slot="@da.articleCaptionCount">1</span><span class="lab">AI 정리</span></span>
+      </div>
+    </div>
+    <div class="ab col art-stops" data-repeat="@da.articleStops">
+      <div class="art-stop">
+        <div class="art-stop-l"><span class="t" data-slot=".time">13:10</span><span class="p" data-optional><span data-slot=".placeName">망원시장</span></span></div>
+        <div class="art-stop-r">
+          <div data-if=".userNotes"><p class="mb memo-txt" data-slot=".userNotes[0].text">시장 끝까지 걸어가서 떡볶이를 먹었다.<br>생각보다 매웠다.</p>
+            <span class="cap who">— <span data-slot=".userNotes[0].authorName">서영</span>의 메모</span></div>
+          <div data-if=".aiCaption"><p class="ai-t"><span class="ai">AI 정리</span><span data-slot=".aiCaption">시장 골목을 지나 강가까지 걸은 오후</span></p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ recalled(그때 그 시절 · 사진 있음) ═══ -->
+  <div data-variant="recalled">
+    <div class="ab strips">
+      <div class="ph strip"><img data-src="@da.articleHero" data-grade="gdn" src="../images/sample/recall_gdn.jpg" alt=""></div>
+      <div class="ph strip"><img data-src="@da.articleHero" data-grade="gdn" src="../images/sample/recall_gdn.jpg" alt=""></div>
+      <div class="ph strip"><img data-src="@da.articleHero" data-grade="gdn" src="../images/sample/recall_gdn.jpg" alt=""></div>
+      <div class="ph strip"><img data-src="@da.articleHero" data-grade="gdn" src="../images/sample/recall_gdn.jpg" alt=""></div>
+      <div class="ph strip"><img data-src="@da.articleHero" data-grade="gdn" src="../images/sample/recall_gdn.jpg" alt=""></div>
+      <div class="ph strip"><img data-src="@da.articleHero" data-grade="gdn" src="../images/sample/recall_gdn.jpg" alt=""></div>
+    </div>
+    <div class="ab rside">
+      <span class="kick">Article <span data-slot="@da.articleOrdinalEn">Three</span></span>
+      <span class="big" data-slot="@da.articleDate">2025.09.20</span>
+      <span class="kr">그때 그 시절</span>
+      <span class="lab" style="color:var(--ink2)">데이트 아카이브 · 기사 <span data-slot="@da.articleNo">03</span></span>
+    </div>
+    <h1 class="ab disp rttl clamp3" style="margin:0" data-slot="payload.articles[i].title">합정동 공원의 오후</h1>
+    <div class="ab rinfo">
+      <div class="g">
+        <span style="display:contents" data-optional><span class="lab">다시 실은 이유</span><span class="v" data-slot="payload.articles[i].recallReason">1년 전 이맘때</span></span>
+        <span class="lab">그날 거친 곳</span><span class="v" data-slot="@da.articleRoute">합정동 공원</span>
+        <span class="lab">그날의 기록</span><span class="v"><span data-optional><b data-slot="@da.articlePhotoCount">1</b> 사진 &nbsp;</span><span data-optional><b data-slot="@da.articleStopCount">1</b> 경유지 &nbsp;</span><span data-optional><b data-slot="@da.articleNoteCount">1</b> 메모 &nbsp;</span><span data-optional><b data-slot="@da.articleCaptionCount">1</b> AI 정리</span></span>
+      </div>
+    </div>
+  </div>
+  <div class="ab folio"><span class="n" data-slot="@page">0 9</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

@@ -60,8 +60,9 @@ from page_audit import (  # noqa: E402
 )
 from slot_fill import fill  # noqa: E402
 from promise_check import promise_violations  # noqa: E402
-from measure_env import env_warnings  # noqa: E402
-from photo_fit import PhotoFitError, fit_photo, load_config as load_render_config, metadata_found, summarize  # noqa: E402
+from measure_env import env_warnings, env_warnings_for  # noqa: E402
+import garden_page  # noqa: E402  (H3 - garden 틀의 렌더러 일. 지금 판 길은 부르지 않는다)
+from photo_fit import GRADES, PhotoFitError, fit_photo, load_config as load_render_config, metadata_found, summarize  # noqa: E402
 
 from bs4 import BeautifulSoup  # noqa: E402
 
@@ -382,8 +383,20 @@ def ascii_name(name: str) -> str:
 # 지면 만들기 (채움 -> 작업 폴더)
 # ---------------------------------------------------------------------------
 
+GARDEN_THEME = 'garden'   # H3 - 고를 수 있는 테마(기본 아님 · R182-5). 틀 묶음이 따로다(`render/issue/garden/`)
+
+
+def is_garden(theme: Any) -> bool:
+    return theme == GARDEN_THEME
+
+
+def pages_dir_for(theme: Any) -> Path:
+    return garden_page.GARDEN_PAGES_DIR if is_garden(theme) else PAGES_DIR
+
+
 def load_templates(pages_dir: Path = PAGES_DIR) -> dict[str, str]:
     # 2.0-D: 2.0-A1 임시 틀(`render/temp_pages/`)은 디자인 v2.0.0 틀로 바꾸고 폴더째 지웠다 - 틀은 `render/issue/pages/` 한 곳
+    # H3: garden 테마 호는 `pages_dir_for('garden')`(= `render/issue/garden/pages/`)을 넘긴다
     return {p.stem: p.read_text(encoding='utf-8') for p in sorted(pages_dir.glob('*.html'))}
 
 
@@ -421,6 +434,13 @@ def fill_page(spec: PageSpec, theme: str, templates: dict[str, str]) -> str:
     html, n = re.subn(r'(<html\b[^>]*\bdata-theme=")[^"]*(")', rf'\g<1>{theme}\g<2>', html, count=1)
     if n != 1:
         raise StopError(f'지면에 <html data-theme>가 없다 ({spec.stem})')
+    if is_garden(theme):
+        # H3 ③ - garden 틀은 리그 1면 chat / chat-pending 변형이 문구를 스스로 가진다 - 지금 판 R178-4 대체표(`templateText`)를 쓰지 않는다
+        # H3 ② · ⑤ - 쪽 짝(`html[data-side]`) · 서체판 링크(늘 OFL)
+        try:
+            return garden_page.set_fontset(garden_page.set_side(html, spec.side))
+        except garden_page.GardenError as e:
+            raise StopError(f'garden 지면을 채울 수 없다 ({spec.stem}): {e}') from None
     # 2.0-A2: 틀 고정 문구 대체 - v2.1.0(묶음 6)부터 리그 1면 "채팅 반영 전" 두 줄만(`league20.BOARD_NOTE_PENDING` · `chatApplied` false 시험 경로).
     # ATT · DEF 이름 · OVR 안내는 틀이 스스로 가져 대체표를 지웠다(R170-3). 자리가 없으면 멈춘다(틀이 바뀌었으면 표를 지운다)
     for old, new in (spec.computed.get('templateText') or []):
@@ -456,14 +476,16 @@ def league_output_violations(stem: str, html: str) -> list:
 # 디자인 v2.2.0이 "OVR"을 숫자 옆 같은 기준선으로 옮겨(README §10-v2.2.0 G2) 겹칠 자리가 없다(R177-1). 작업 폴더 `base.css`는 틀 그대로다.
 
 
-def prepare_work(work: Path) -> None:
-    """작업 폴더에 스타일·테마·폰트를 복사한다. **견본 사진(images/)은 복사하지 않는다.** 틀은 바이트 그대로 복사한다(개발 임시 CSS 0 - D7)."""
+def prepare_work(work: Path, theme: Any = None) -> None:
+    """작업 폴더에 스타일·테마·폰트를 복사한다. **견본 사진(images/)은 복사하지 않는다.** 틀은 바이트 그대로 복사한다(개발 임시 CSS 0 - D7).
+    H3: garden은 `garden.css` · `fonts-ofl.css` · `fonts/` · `textures/`(REATIC 서체판 CSS · 도구 · 견본 0)."""
     if work.exists():
         shutil.rmtree(work)
     (work / 'pages').mkdir(parents=True)
     (work / 'photos').mkdir()
-    for name in ASSETS:
-        src = ISSUE_DIR / name
+    root, assets = (garden_page.GARDEN_DIR, garden_page.GARDEN_ASSETS) if is_garden(theme) else (ISSUE_DIR, ASSETS)
+    for name in assets:
+        src = root / name
         if src.is_dir():
             shutil.copytree(src, work / name)
         else:
@@ -520,6 +542,18 @@ COVER_PROBE_JS = r"""
 """
 
 
+COVER_SAFE_LINE = 'const SAFE = {left: 68 - 0.5, right: 794 - 68 + 0.5, top: 60 - 0.5, bottom: 1123 - 76 + 0.5};'
+
+
+def cover_probe_js(theme: Any = None, side: Any = None) -> str:
+    """표지 검사 JS. 지금 판은 지금 그대로(바이트 같음). H3 garden은 판면을 테마 값(measure.json `theme.safePx[side]`)으로."""
+    js = COVER_PROBE_JS.replace('COVER_QUOTE_MAX_LINES', str(COVER_QUOTE_MAX_LINES))
+    if is_garden(theme):
+        sp = garden_page.theme_values()['safePx'][side or 'R']
+        js = js.replace(COVER_SAFE_LINE, f"const SAFE = {{left: {sp['left']} - 0.5, right: {sp['right']} + 0.5, top: {sp['top']} - 0.5, bottom: {sp['bottom']} + 0.5}};")
+    return js
+
+
 def settle_cover(composition: Composition, templates: dict[str, str], work: Path, say: Callable[[str], None] = lambda s: None) -> dict[str, Any]:
     """표지를 한 번 열어 보고 원문이 잘리거나 규격에 안 들어가는 자리를 정리한다 (55-3 범위 4-④, README §12). 작업 폴더가 준비된 뒤에 부른다.
 
@@ -541,7 +575,7 @@ def settle_cover(composition: Composition, templates: dict[str, str], work: Path
         probe_file.write_text(fill_page(spec, composition.theme, templates), encoding='utf-8', newline='\n')
         page.goto(probe_file.as_uri(), wait_until='networkidle')
         page.evaluate('document.fonts.ready.then(() => true)')
-        return page.evaluate(COVER_PROBE_JS.replace('COVER_QUOTE_MAX_LINES', str(COVER_QUOTE_MAX_LINES)))
+        return page.evaluate(cover_probe_js(composition.theme, spec.side))
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -576,7 +610,7 @@ def settle_cover(composition: Composition, templates: dict[str, str], work: Path
 def note_measure_env(composition: Composition, say: Callable[[str], None] = print) -> list:
     """84-d2(R138-2 ①) - 높이 표(`measure.json`)를 잰 환경과 지금 환경이 다르면 **경고만** 남긴다(로그 + `composition.report['measureEnvWarnings']`
     -> compose.json · 렌더 결과 요약). 멈추지 않는다 - 넘친 지면은 렌더 뒤 지면 검사(`gate_failure`)가 따로 막는다."""
-    warnings = env_warnings()
+    warnings = env_warnings_for(composition.theme) if is_garden(composition.theme) else env_warnings()   # H3 - garden은 제 표 · 제 기록
     for w in warnings:
         say(f'경고: {w}')
     composition.report['measureEnvWarnings'] = warnings
@@ -662,17 +696,21 @@ def read_digital_dpi(api: Any) -> float:
 IMG_BOX_JS = r"""
 () => Array.from(document.querySelectorAll('img')).map((img) => {
   const r = img.getBoundingClientRect();
-  return {src: img.getAttribute('src') || '', w: r.width, h: r.height, fit: getComputedStyle(img).objectFit};
+  return {src: img.getAttribute('src') || '', w: r.width, h: r.height, fit: getComputedStyle(img).objectFit, grade: img.getAttribute('data-grade')};
 })
 """
 IMG_SRC_RE = re.compile(r'(<img\b[^>]*\bsrc=")([^"]*)(")')
 
 
-def fit_photos(page_files: list[Path], work: Path, dpi: float, quality: int = PHOTO_JPEG_QUALITY) -> dict[str, Any]:
+def fit_photos(page_files: list[Path], work: Path, dpi: float, quality: int = PHOTO_JPEG_QUALITY, graded: bool = False) -> dict[str, Any]:
     """지면마다 사진이 놓이는 칸을 재고(Chromium, 렌더와 같은 뷰포트), 칸마다 `칸 크기 × DPI`로 줄인 메타데이터 없는 JPEG를 만들어 그 지면의 `src`를 바꾼다.
 
     같은 사진이 크기가 다른 칸(표지 · 히어로 · 썸네일)에 놓이면 칸마다 다른 파일이 된다(같은 크기면 한 파일). 다 바꾼 뒤 받아 둔 원본 파일은 지운다 -
-    PDF와 쪽 이미지에 원본(메타데이터 포함)이 들어갈 길이 남지 않는다. 결과: 보고용 숫자(파일 수 · 바이트 · 가장 큰 파일)."""
+    PDF와 쪽 이미지에 원본(메타데이터 포함)이 들어갈 길이 남지 않는다. 결과: 보고용 숫자(파일 수 · 바이트 · 가장 큰 파일).
+
+    H2(`graded` - garden 호만): 칸마다 틀의 `data-grade`(grade · gdn · gdnn · none)로 줄인 뒤 보정한다(`photo_fit.apply_grade`).
+    같은 사진 · 같은 크기라도 보정 종류가 다르면 다른 파일이다. 사진 id = 작업 폴더의 파일 이름(목적지 경로의 끝 · 이 호 안에서 하나).
+    보정본은 이 작업 폴더에만 있다(원본은 지운다 - 지금 판과 같다)."""
     from playwright.sync_api import sync_playwright
 
     photos = work / 'photos'
@@ -696,15 +734,22 @@ def fit_photos(page_files: list[Path], work: Path, dpi: float, quality: int = PH
                     name = b['src'].rsplit('/', 1)[-1]
                     if not b['src'].startswith('../photos/') or name not in originals:
                         raise StopError(f'채운 지면의 이미지 경로가 작업 폴더의 사진이 아니다 ({f.name}: {b["src"]})')
+                    grade = None
+                    if graded:
+                        grade = b.get('grade')
+                        if grade not in GRADES:
+                            raise StopError(f'garden 사진 칸의 보정 종류가 틀의 넷 밖이다 ({f.name}: {grade!r})')
                     try:
-                        data, (w, h) = fit_photo((photos / name).read_bytes(), (b['w'], b['h']), dpi, quality, b['fit'])
+                        data, (w, h) = fit_photo((photos / name).read_bytes(), (b['w'], b['h']), dpi, quality, b['fit'],
+                                                 grade=grade, photo_id=name if graded else '')
                     except PhotoFitError as e:
                         raise StopError(f'사진을 지면에 맞출 수 없다 ({f.name}: {e})') from None
                     if metadata_found(data):
                         raise StopError(f'줄인 사진에 메타데이터가 남았다 ({f.name}: {metadata_found(data)})')
-                    key = (name, w, h)
+                    key = (name, w, h) if grade is None else (name, w, h, grade)
                     if key not in made:
-                        made[key] = ascii_name(f'{name.rsplit(".", 1)[0]}-fit-{w}x{h}.jpg')
+                        made[key] = ascii_name(f'{name.rsplit(".", 1)[0]}-fit-{w}x{h}.jpg' if grade is None
+                                               else f'{name.rsplit(".", 1)[0]}-fit-{w}x{h}-{grade}.jpg')
                         (photos / made[key]).write_bytes(data)
                         sizes.append((w, h, len(data)))
                     new_srcs.append(f'../photos/{made[key]}')
@@ -737,12 +782,16 @@ def assert_pdf_within_limit(pdf: bytes, limit_mb: float = DIGITAL_PDF_MAX_MB) ->
 # ---------------------------------------------------------------------------
 
 def render_pages(page_files: list[Path], image_width: int = IMAGE_WIDTH_PX, jpeg_quality: int = JPEG_QUALITY,
-                 with_png: bool = False) -> list[dict[str, Any]]:
+                 with_png: bool = False, sides: Optional[list] = None) -> list[dict[str, Any]]:
     """지면마다: 검사 -> PDF 한 쪽 -> 이미지 한 장. 검사 결과는 렌더를 실패시키지 않는다.
 
-    `with_png`이면 같은 렌더 결과(같은 페이지 · 같은 배율)에서 PNG도 한 장 더 찍는다(R50-7 쪽 그림 - 새 의존성 없이 Playwright 그대로)."""
+    `with_png`이면 같은 렌더 결과(같은 페이지 · 같은 배율)에서 PNG도 한 장 더 찍는다(R50-7 쪽 그림 - 새 의존성 없이 Playwright 그대로).
+    H3 `sides`(garden 호만 - 지면마다 쪽 짝): garden 검사(`garden_page.audit_garden` - 테마 판면 · 하한 10mm · 6.45pt · 질감 대비 · 글자 상자 겹침)
+    + 지금 판 검사의 깨진 그림 · 잘림 · 숨김 + 끼임 검사(`leak`). 디자인 대조는 디자인 상수(check.py)로 같은 JS를 한 번 더."""
     from playwright.sync_api import sync_playwright
 
+    if sides is not None:
+        return _render_pages_garden(page_files, sides, image_width, jpeg_quality, with_png)
     design_js = design_audit_js(TOOLS_DIR)
     results: list[dict[str, Any]] = []
     with sync_playwright() as p:
@@ -764,6 +813,43 @@ def render_pages(page_files: list[Path], image_width: int = IMAGE_WIDTH_PX, jpeg
                 png = page.locator('body').screenshot(type='png') if with_png else None
                 page.close()
                 results.append({'file': f.name, 'pdf': pdf, 'image': image, 'png': png, 'findings': findings, 'design': compare})
+        finally:
+            browser.close()
+    return results
+
+
+GARDEN_EXTRA_KINDS = ('broken-image', 'clipped', 'hidden')   # 지금 판 EXTRA_JS에서 garden에도 거는 것(판면 · 글자 겹침은 garden 검사가 맡는다)
+
+
+def _render_pages_garden(page_files: list[Path], sides: list, image_width: int, jpeg_quality: int, with_png: bool) -> list[dict[str, Any]]:
+    from playwright.sync_api import sync_playwright
+    from page_audit import EXTRA_JS
+
+    if len(sides) != len(page_files):
+        raise StopError(f'쪽 짝 수({len(sides)})와 지면 수({len(page_files)})가 다르다')
+    theme = garden_page.theme_values()
+    audit_js = garden_page.designer_audit_js()
+    results: list[dict[str, Any]] = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        try:
+            context = browser.new_context(viewport=VIEWPORT, device_scale_factor=image_width / A4_WIDTH_CSS_PX)
+            for f, side in zip(page_files, sides):
+                page = context.new_page()
+                page.goto(f.as_uri(), wait_until='networkidle')
+                findings = garden_page.audit_garden(page, side, theme, audit_js)
+                compare = garden_page.compare_with_designer(page, side, audit_js, findings)
+                findings += [x for x in page.evaluate(EXTRA_JS) if x['k'] in GARDEN_EXTRA_KINDS]
+                fonts = garden_page.leak_check(page)
+                findings += [{'k': 'leak', 't': name} for name in fonts['leaks']]
+                mark_original_overset(page, findings)
+                pdf = page.pdf(width='210mm', height='297mm', print_background=True,
+                               margin={'top': '0', 'right': '0', 'bottom': '0', 'left': '0'}, prefer_css_page_size=True)
+                image = page.locator('body').screenshot(type='jpeg', quality=jpeg_quality)
+                png = page.locator('body').screenshot(type='png') if with_png else None
+                page.close()
+                results.append({'file': f.name, 'pdf': pdf, 'image': image, 'png': png, 'findings': findings, 'design': compare,
+                                'fontsUsed': fonts['used'], 'side': side})
         finally:
             browser.close()
     return results
@@ -879,7 +965,7 @@ def connect() -> tuple[Api, str, list[str]]:
 
 
 def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, image_width: int = IMAGE_WIDTH_PX,
-                     jpeg_quality: int = JPEG_QUALITY, say=print) -> dict[str, Any]:
+                     jpeg_quality: int = JPEG_QUALITY, say=print, theme: Optional[str] = None) -> dict[str, Any]:
     """읽기 + 지면 짜기 + 그리기(되받기 포함) + 로컬 파일. **원격에 쓰지 않는다**(`api`에서 select · select_all · storage_get만 부른다).
     `allow_published`는 88-b `--local-only`만 참 - 다른 모드의 "이미 발행된 호" 거부는 그대로다."""
     issues = api.select('issues', f'select=*&id=eq.{urllib.parse.quote(issue_id)}')
@@ -890,6 +976,12 @@ def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, 
     if not couples:
         raise StopError(f"호의 커플이 없다 ({issue['couple_id']})")
     couple = couples[0]
+    if theme is not None:
+        # H3 - garden은 고를 수 있는 테마일 뿐(기본 전환은 H4 PM 승인 뒤 · DB `magazine_theme` 값 범위는 바꾸지 않는다 - 마이그레이션 0).
+        # 읽기 전용 로컬 렌더(`--local-only --theme garden`)에서만 이 호를 garden으로 짠다(행 변경 0)
+        if theme != GARDEN_THEME or not allow_published:
+            raise StopError('--theme는 garden만, 읽기 전용 로컬 렌더(--local-only)에서만 받는다')
+        couple = {**couple, 'magazine_theme': theme}
     if not has_test_mark(couple.get('nickname')):
         raise StopError(f"렌더 명령은 시험 커플에만 돈다 - couples.nickname에 '{TEST_MARK}'가 없다 (couple {couple['id']})")
     if issue.get('published_at') is not None and not allow_published:
@@ -906,18 +998,21 @@ def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, 
     materials = collect_materials(api, issue, couple)
 
     work = out / 'work'
-    templates = load_templates()
+    templates = load_templates(pages_dir_for(couple.get('magazine_theme')))
     photo_box: dict[str, Any] = {}
 
     def compose_fn() -> Composition:
         return compose_issue(issue, couple, names, corners, materials)
 
     def draw(comp: Composition) -> tuple:
-        prepare_work(work)
+        garden = is_garden(comp.theme)
+        prepare_work(work, comp.theme)
         settle_cover(comp, templates, work, say)
         files = build_pages(comp, templates, work, issue, lambda dest: api.storage_get(MAGAZINE_BUCKET, dest))
-        photo_box['report'] = fit_photos(files, work, dpi)
-        results = render_pages(files, image_width, jpeg_quality)
+        if garden:
+            photo_box['fit'] = garden_page.apply_fit(files, VIEWPORT)   # H3 ④ - data-fit(고정 글자)를 재서 HTML에 쓴다
+        photo_box['report'] = fit_photos(files, work, dpi, graded=garden)   # H2 - garden만 보정
+        results = render_pages(files, image_width, jpeg_quality, sides=[p.side for p in comp.pages] if garden else None)
         return files, results, audit_summary(comp, results, issue_id)
 
     try:
@@ -1040,7 +1135,7 @@ def local_summary(drawn: dict[str, Any], seconds: float) -> dict[str, Any]:
 
 
 def render_local(api: ReadOnlyApi, issue_id: str, out: Path, image_width: int = IMAGE_WIDTH_PX, jpeg_quality: int = JPEG_QUALITY,
-                 say=print) -> dict[str, Any]:
+                 say=print, theme: Optional[str] = None) -> dict[str, Any]:
     """88-b 읽기 전용 로컬 렌더 - 발행된 호도 받는다 · 업로드 0 · 행 변경 0 · 출력은 저장소 밖 `out`만. `upload_render`를 부르지 않는다."""
     import time as _time
 
@@ -1050,7 +1145,7 @@ def render_local(api: ReadOnlyApi, issue_id: str, out: Path, image_width: int = 
     out.mkdir(parents=True, exist_ok=True)
     t0 = _time.monotonic()
     drawn = compose_and_draw(api, issue_id, out, allow_published=True, image_width=image_width, jpeg_quality=jpeg_quality,
-                             say=lambda s: None)   # 중간 줄(표지 정리 등)도 화면에 내지 않는다 - 숫자 요약만
+                             say=lambda s: None, theme=theme)   # 중간 줄(표지 정리 등)도 화면에 내지 않는다 - 숫자 요약만
     summary = local_summary(drawn, _time.monotonic() - t0)
     say(json.dumps(summary, ensure_ascii=False))
     return summary
@@ -1085,9 +1180,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--jpeg-quality', type=int, default=JPEG_QUALITY)
     parser.add_argument('--local-only', action='store_true', help='88-b 읽기 전용 로컬 렌더(발행된 호도 받음 · 업로드 0 · 행 변경 0)')
     parser.add_argument('--out', help='--local-only 출력 폴더(저장소 밖만)')
+    parser.add_argument('--theme', choices=[GARDEN_THEME], help='H3 - --local-only에서만: 이 호를 garden 틀로 짠다(행 변경 0 · 기본 테마 전환 아님)')
     args = parser.parse_args(argv)
     if args.local_only and not args.out:
         parser.error('--local-only에는 --out(저장소 밖 폴더)이 필요하다')
+    if args.theme and not args.local_only:
+        parser.error('--theme는 --local-only에서만 받는다(올리는 렌더는 couples.magazine_theme 그대로)')
     sys.stdout.reconfigure(encoding='utf-8')
     sys.stderr.reconfigure(encoding='utf-8')
     secrets: list[str] = []
@@ -1097,7 +1195,7 @@ def main(argv: list[str]) -> int:
         if args.local_only:
             # 88-b - 읽기 함수 셋만 가진 감싸개만 넘긴다(쓰는 경로 `upload_render`는 이 갈래에 없다)
             render_local(ReadOnlyApi(api), args.issue_id, Path(args.out), args.image_width, args.jpeg_quality,
-                         say=lambda s: print(redact(s, secrets)))
+                         say=lambda s: print(redact(s, secrets)), theme=args.theme)
         else:
             render_issue(api, args.issue_id, args.image_width, args.jpeg_quality, say=lambda s: print(redact(s, secrets)))
     except StopError as e:

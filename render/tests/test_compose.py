@@ -327,7 +327,7 @@ class Lead(unittest.TestCase):
         da = page(comp, 'da-opener').computed['da']
         self.assertEqual(da['stopCount'], 3)
         self.assertEqual(da['photoCount'], 7)  # 1 + 4 + 2 (상한을 적용하지 않는 합 - README §9-②)
-        self.assertEqual(da['records'], '남긴 기록 · 메모 2 · AI 캡션 1')
+        self.assertEqual(da['records'], '남긴 기록 · 메모 2 · AI 정리 1')   # H3(R180-6) 표식 낱말
         self.assertEqual(da['startTime'], '14:20')
         self.assertEqual(da['endTime'], '19:00')
         self.assertEqual(da['featuredDate'], '2026.09.12')

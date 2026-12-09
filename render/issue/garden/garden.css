@@ -1,0 +1,123 @@
+/* ONDOLOG 매거진 틀 garden v3.0.0 — 힙 시안(v5 green3)을 슬롯 틀로
+   기준: 디자이너 시안 ondolog_hip_v5_green3(DESIGN_SPEC_hip.md · hip.css · build.py) · 요청 design-8-request(R180 · R181)
+   단위: 배치는 mm(시안 좌표계 그대로), 글자는 pt. 도구는 px @96dpi로 잰다(1mm = 3.7795px).
+   서체 다섯 겹: 제목 BM 도현 · 숫자/영문 "Garden Narrow"/"Garden Wide"(서체판 파일이 정한다) · 본문/라벨 Pretendard ·
+                 대화 원문 KoPub 바탕 · 메모 원문 강원교육 현옥샘
+   **서체판은 링크 한 줄이 정한다** — 지면 머리의 <link data-fontset href="../fonts-ofl.css">를 fonts-reatic.css로 바꾸면 REATIC판(README §4) */
+
+/* 세로 글자 상자를 글꼴 값으로 못 박는다(ascent · descent-override) — 렌더 PC(Windows)와 디자인 환경의 글자 상자 차이(묶음 7 G2)를 없앤다. 값 = 각 글꼴 hhea */
+@font-face{font-family:"Pretendard";font-weight:400;src:url(fonts/Pretendard-Regular.otf) format("opentype");ascent-override:95.2%;descent-override:24.1%;line-gap-override:0%}
+@font-face{font-family:"Pretendard";font-weight:500;src:url(fonts/Pretendard-Medium.otf) format("opentype");ascent-override:95.2%;descent-override:24.1%;line-gap-override:0%}
+@font-face{font-family:"Pretendard";font-weight:600;src:url(fonts/Pretendard-SemiBold.otf) format("opentype");ascent-override:95.2%;descent-override:24.1%;line-gap-override:0%}
+@font-face{font-family:"Pretendard";font-weight:700;src:url(fonts/Pretendard-Bold.otf) format("opentype");ascent-override:95.2%;descent-override:24.1%;line-gap-override:0%}
+@font-face{font-family:"Pretendard";font-weight:800;src:url(fonts/Pretendard-ExtraBold.otf) format("opentype");ascent-override:95.2%;descent-override:24.1%;line-gap-override:0%}
+@font-face{font-family:"BM DoHyeon";font-weight:400;src:url(fonts/BMDoHyeon.ttf) format("truetype");ascent-override:80%;descent-override:40%;line-gap-override:0%}
+@font-face{font-family:"KoPub Batang";font-weight:300;src:url(fonts/KoPubBatang-Light.ttf) format("truetype");ascent-override:85%;descent-override:25%;line-gap-override:0%}
+@font-face{font-family:"KoPub Batang";font-weight:500;src:url(fonts/KoPubBatang-Medium.ttf) format("truetype");ascent-override:85%;descent-override:25%;line-gap-override:0%}
+@font-face{font-family:"Hyeonok";font-weight:400;src:url(fonts/GangwonEduHyeonokTMedium.ttf) format("truetype");ascent-override:100%;descent-override:14.5%;line-gap-override:0%}
+
+:root{
+  /* ── 색: 아이보리 · 먹 + 가든 팔레트(DESIGN_SPEC_hip §2) ── */
+  --ivory:#ECE0DA; --paper:#F4EDE9; --ink:#1A1F14; --ink2:#3A4032;
+  --gray:#6F6962;    /* 시안 #857F77 → 질감 층 최악 낱알을 넣은 대비 3.0 이상으로 한 단 진하게(README §7) */
+  --rule:#D6CBC4; --forest:#485E30; --olive:#7E8C69; --sagec:#9CAD8C; --pinkL:#F1C8CB; --pinkM:#F6B0BB; --white:#FFFFFF;
+  --onDark:#ECE0DA; --onDark2:#DCD8CC;  /* 어두운 면의 본문 · 보조 */
+  --gDark:linear-gradient(175deg,#485E30 0%,#4F6636 50%,#566F40 100%);  /* 시안 green3(#56703C → #8A9876)은 밝은 끝에서 아이보리 글자 대비 2.3 → 질감 최악 낱알을 넣고도 연핑크 · 아이보리 글자 대비 3.0 이상인 쪽으로 당김(README §7) */
+  --gBand:linear-gradient(90deg,#9CAD8C 0%,#C6BEA9 45%,#F1C8CB 75%,#F6B0BB 100%);
+  --gGuess:linear-gradient(135deg,#F6DEDD 0%,#F1C8CB 55%,#F6B0BB 100%);
+  --gCount:linear-gradient(135deg,#E6EADD 0%,#CDD6C1 55%,#B4C2A4 100%);
+  --gPill:linear-gradient(90deg,#485E30 0%,#566B3D 55%,#5E7244 100%);  /* 시안 끝색 #7E8C69 → #5E7244(아이보리 글자 대비) */
+
+  /* ── 판면(테마 값 · README §6) — 시안 안쪽 18 · 바깥 13 · 위 14 · 아래 16mm. 좌우는 html[data-side]가 정한다 ── */
+  --in:18mm; --out:13mm; --top:14mm; --bot:16mm;
+  --ml:var(--in); --mr:var(--out);           /* 기본 = 오른쪽 면(R) */
+  --floor:10mm;                               /* 렌더러 상수 — 재단 안전 하한(바깥 · 위 · 아래). 틀은 이 안에 글자 0 */
+  --tw:179mm;                                 /* 판면 폭 = 210 − 18 − 13 */
+
+  /* ── 서체 역할 — 이름만 여기서. 실제 글꼴 파일은 서체판(fonts-*.css)이 같은 이름으로 건다 ── */
+  --f-title:"BM DoHyeon","Pretendard",sans-serif;
+  --f-narrow:"Garden Narrow","Pretendard",sans-serif;
+  --f-wide:"Garden Wide","Pretendard",sans-serif;
+  --f-sans:"Pretendard",sans-serif;
+  --f-serif:"KoPub Batang","Pretendard",serif;
+  --f-hand:"Hyeonok","Pretendard",sans-serif;
+  --grain:url(textures/grain.png); --grain-size:60mm; --grain-opacity:.9;
+}
+html[data-side="L"]{--ml:var(--out);--mr:var(--in)}
+html[data-side="R"]{--ml:var(--in);--mr:var(--out)}
+
+@page{size:210mm 297mm;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{width:210mm;height:297mm;position:relative;overflow:hidden;background:var(--ivory);color:var(--ink);
+  font-family:var(--f-sans);font-size:9.5pt;line-height:1.6;
+  word-break:keep-all;overflow-wrap:anywhere;line-break:strict;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* 질감 층 — **모든 글자 아래**(z 0). 사진 위에는 사진 상자 안의 덮개(.ph::after)로 한 번 더. README §7 */
+body::before{content:"";position:absolute;inset:0;background:var(--grain) 0 0/var(--grain-size) var(--grain-size);
+  opacity:var(--grain-opacity);pointer-events:none;z-index:0}
+p{margin:0}
+
+/* ── 배치 ── */
+.ab{position:absolute;z-index:1}
+.col{left:var(--ml);right:var(--mr)}
+.tw{width:var(--tw)}
+
+/* ── 쪽 머리 · 쪽 번호 · 엄지 탭 — 판면 밖이 정위치(README §6 허용 요소) · 재단 하한 10mm 안쪽 ── */
+.run{top:10.6mm;left:var(--ml);right:var(--mr);display:flex;justify-content:space-between;align-items:baseline;
+  font:600 7.5pt/1 var(--f-sans);letter-spacing:.06em;color:var(--gray)}
+.run b{font-weight:800;color:var(--ink)}
+html[data-side="R"] .run{flex-direction:row-reverse}
+.folio{bottom:10.6mm;left:var(--ml);right:var(--mr);display:flex;justify-content:space-between;align-items:baseline;color:var(--ink)}
+html[data-side="R"] .folio{flex-direction:row-reverse}
+.folio .n{font:700 10.5pt/1 var(--f-narrow);letter-spacing:.02em}
+.folio .m{font:400 7.5pt/1 var(--f-wide);letter-spacing:.16em;color:var(--ink2)}
+.folio .m .ko{font-family:var(--f-sans);font-weight:700;letter-spacing:.04em}
+/* 엄지 탭 — 섹션 묶음마다 자리 하나(README §8 대응표). 글자 없는 막대: 재단 하한(10mm) 안에 글자를 둘 수 없어서다.
+   바깥 가장자리 0 ~ 9mm · 높이 26mm · 28mm 간격. 묶음 자리는 지면마다 박혀 있어 코너가 빠져도 어긋나지 않는다 */
+.tab{position:absolute;top:0;width:9mm;height:26mm;z-index:3;background:var(--tab-c,var(--ink))}
+html[data-side="L"] .tab{left:0} html[data-side="R"] .tab{right:0}
+.tab.t0{top:40mm;--tab-c:var(--forest)} .tab.t1{top:68mm;--tab-c:var(--ink)} .tab.t2{top:96mm;--tab-c:var(--olive)}
+.tab.t3{top:124mm;--tab-c:var(--pinkM)} .tab.t4{top:152mm;--tab-c:var(--sagec)} .tab.t5{top:180mm;--tab-c:#B7A79C}
+.tab.t6{top:208mm;--tab-c:var(--ink2)}
+.dark .tab.t1{--tab-c:var(--pinkL)}
+
+/* ── 글자 ── */
+.kick{font:400 7.5pt/1.3 var(--f-wide);letter-spacing:.2em;text-transform:uppercase}
+.kick-ko{font:700 8pt/1.3 var(--f-sans);letter-spacing:.04em}
+.lab{font:600 7.5pt/1.4 var(--f-sans);letter-spacing:.03em;color:var(--gray)}
+.cap{font:500 8pt/1.5 var(--f-sans);color:var(--gray)}
+.h{font:800 12.5pt/1.3 var(--f-sans)}
+.disp{font-family:var(--f-title);font-weight:400;line-height:1.12;letter-spacing:-.005em;text-wrap:balance}
+.num{font-family:var(--f-narrow);font-weight:700;line-height:.9;font-feature-settings:"tnum" 1}
+.unit{font-family:var(--f-sans);font-weight:700;letter-spacing:0;margin-left:.06em}
+.serif,.mb{font-family:var(--f-serif)}
+.hand{font-family:var(--f-hand);font-weight:400}
+.wide{font-family:var(--f-wide)} .narrow{font-family:var(--f-narrow)}
+.ac{color:var(--forest)}
+/* 온도록이 쓴 문장 = 고딕 + "AI 정리" 표식(시안 원칙 · R180-6). 두 사람의 말 = 명조 · 메모 손글씨 */
+.ai-t{font:500 9.5pt/1.7 var(--f-sans);color:var(--ink2)}
+.ai{display:inline-block;font:800 7.5pt/1 var(--f-sans);letter-spacing:.08em;border:.5pt solid currentColor;
+  padding:.6mm .9mm .5mm;margin-right:1.4mm;vertical-align:1pt;border-radius:1mm;white-space:nowrap}
+.rule{height:0;border-top:.4pt solid var(--rule)}
+.rule-k{height:0;border-top:1.6pt solid var(--ink)}
+
+/* ── 사진 — 틀은 사각 · 원 · 아치 · 테두리는 0.9mm 한 줄만(시안 §4). 보정 종류는 <img data-grade>(README §9) ── */
+.ph{overflow:hidden;background:#D9D2C7}
+.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.ph::after{content:"";position:absolute;inset:0;background:var(--grain) 0 0/var(--grain-size) var(--grain-size);
+  opacity:var(--grain-opacity);pointer-events:none;z-index:1}
+.ph > :not(img){position:relative;z-index:2}
+.ph.circle{border-radius:50%} .ph.arch{border-radius:999mm 999mm 0 0}
+.ph.ring{outline:.9mm solid var(--ring,var(--forest));outline-offset:0}
+
+/* ── 어두운 면(딥 그린) — 강조 글자는 연핑크 ── */
+.dark{background:var(--forest);color:var(--onDark)}
+.dark .run,.dark .folio .m{color:var(--onDark2)} .dark .run b,.dark .folio{color:var(--onDark)}
+.dark .ac{color:var(--pinkL)} .dark .lab,.dark .cap{color:var(--onDark2)} .dark .ai-t{color:var(--onDark)}
+
+/* ── 번호 — 스키마에 없는 순번은 CSS 카운터(v2 그대로) ── */
+.cnt{counter-reset:c} .cnt > *{counter-increment:c}
+.cno::before{content:counter(c,decimal-leading-zero)}
+/* 색 면(띠 · 별지 바탕) — z −1: 질감 층(body::before) 아래에 깔려 종이 질감이 색 면 위에도 얹힌다 */
+.field{z-index:-1}

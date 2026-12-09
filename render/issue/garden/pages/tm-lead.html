@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="L">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 이달의 우리 첫 면</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 14쪽 — 큰 표제(BM 도현) · AI 정리 한 줄 · 아래 큰 숫자(signals). 시안은 숫자 2칸 고정 → 가변(1 ~ 4칸 · 칸 수에 따라 숫자 크기 · 세 자리 수가 칸에 들어가는 크기 140 · 100 · 62 · 44pt — REATIC판 숫자 폭 기준)
+       큰 숫자는 줄 높이 1(= 글자 상자)로 둬서 글자 상자가 줄 밖으로 나오지 않는다(R171-1 · README §10) */
+    .tml .hd{top:17mm}
+    .tml h1{margin:3mm 0 0;font-size:38pt;line-height:1.3;width:150mm}
+    .tml h1.clamp3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+    .tml .lead{width:130mm;border-top:1.6pt solid var(--ink);padding-top:3mm;margin-top:9mm}
+    .tml .lead .ai-t{font-size:10.5pt}
+    .tml .sig{bottom:30mm;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));column-gap:8mm;align-items:end}
+    .tml .sg{border-bottom:1.6pt solid var(--ink);min-width:0}
+    .tml .sg .num{display:block;font-size:140pt;line-height:1;color:var(--forest);white-space:nowrap}
+    .tml .sg:nth-child(even) .num{color:var(--ink)}
+    .tml .sg .h{display:block;font-size:10.5pt;margin:2mm 0 2mm}
+    .tml .sig:has(> :nth-child(2)) .num{font-size:100pt}
+    .tml .sig:has(> :nth-child(3)) .num{font-size:62pt}
+    .tml .sig:has(> :nth-child(4)) .num{font-size:44pt}
+  </style>
+</head>
+<body class="tml">
+  <div class="ab run"><b>이달의 우리</b><span data-slot="header.periodLabel">2026년 9월</span></div>
+  <div class="tab t2"></div>
+  <div class="ab col hd">
+    <div class="kick">This Month</div>
+    <h1 class="disp clamp3" data-slot="payload.theme.headline">연남동을 자주 걸은 달</h1>
+    <div class="lead"><p class="ai-t"><span class="ai">AI 정리</span><span data-slot="payload.theme.lead">이번 달 두 사람이 남긴 기록에는 같은 동네의 장소가 여러 번 나왔습니다.</span></p></div>
+  </div>
+  <!-- 요약 수치 = theme.signals(테마를 뽑은 근거를 그대로 숫자로) — 칸 수 가변 -->
+  <div class="ab col sig" data-repeat="payload.theme.signals">
+    <div class="sg"><span class="num" data-slot=".count">3</span><span class="h" data-slot=".value">연남동에서 보낸 날</span></div>
+  </div>
+  <div class="ab folio"><span class="n" data-slot="@page">1 4</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

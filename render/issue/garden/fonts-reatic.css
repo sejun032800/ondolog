@@ -1,0 +1,12 @@
+/* 서체판 — REATIC판(리틱인더스트리 서면 허락 뒤에만). README §4
+   **이 압축에는 REATIC 서체 파일이 없다.** 허락이 오면 fonts/ 에 아래 5개만 넣고, 지면 머리 링크 한 줄을 이 파일로 바꾼다.
+   실제 쓰는 5개: NarrowLight · Narrow · NarrowBold · Wide · WideBold (시안이 선언만 하고 안 쓰는 Light · Regular · Bold · WideLight는 뺌)
+   세로 글자 상자: REATIC 글꼴 값 그대로(hhea 0.88 / 0.12 · 줄 간격 0.25 → 0). OFL판과 같은 값이다 */
+@font-face{font-family:"Garden Narrow";font-weight:300;src:url(fonts/REATIC-NarrowLight.otf) format("opentype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:"Garden Narrow";font-weight:400;src:url(fonts/REATIC-Narrow.otf) format("opentype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:"Garden Narrow";font-weight:700;src:url(fonts/REATIC-NarrowBold.otf) format("opentype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:"Garden Wide";font-weight:400;src:url(fonts/REATIC-Wide.otf) format("opentype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:"Garden Wide";font-weight:700;src:url(fonts/REATIC-WideBold.otf) format("opentype");ascent-override:88%;descent-override:12%;line-gap-override:0%}
+:root{--fontset:"reatic"}
+/* 판권 서체 줄 — 서체판에 따라 한 줄만 보인다 */
+.fs-ofl{display:none !important}

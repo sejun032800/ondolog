@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="R">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 표지 · 활자</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 새로 그림(A3 ①) — 사진 없는 호의 표지(대표 사진이 없거나 짧은 변 1170px 미만). 시안 언어: 딥 그린 면 · 제호(고정 글자 · data-fit) ·
+       BM 도현 큰 표제 · 연핑크 강조 · 이 달의 말(명조). 바코드 장식 막대(숫자 0) · 호 번호 · 날짜 0 */
+    .ctp .top{left:11mm;right:11mm;top:11mm;display:flex;flex-direction:column;gap:2.6mm;color:var(--ivory)}
+    .ctp .mast{font:700 46pt/1 var(--f-wide);--fit-max:52pt}
+    .ctp .strap{display:flex;justify-content:space-between;align-items:baseline;padding:0 .5mm}
+    .ctp .strap .mo{font:700 10pt/1 var(--f-sans);letter-spacing:.04em;color:var(--pinkL)}
+    .ctp .band{left:0;width:210mm;top:52mm;height:3mm;background:var(--gBand)}
+    .ctp .hl{top:78mm;font-size:56pt;line-height:1.2;color:var(--ivory)}
+    .ctp .hl.clamp3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+    .ctp .bar{left:var(--ml);top:190mm;width:30mm;height:1.6pt;background:var(--pinkL)}
+    .ctp .qb{top:198mm;display:flex;flex-direction:column;gap:2.4mm;color:var(--ivory)}
+    .ctp .qb .lab{color:var(--pinkL);font-weight:700}
+    .ctp .qb .q{width:140mm;font:300 17pt/1.5 var(--f-serif)}
+    .ctp .qb .by{font:600 9pt/1.3 var(--f-sans);color:var(--onDark2)}
+    .ctp .foot{left:11mm;right:11mm;bottom:12mm;display:flex;justify-content:space-between;align-items:flex-end;color:var(--ivory)}
+    .ctp .who2{font:700 9pt/1.3 var(--f-sans)} .ctp .who2 span + span{font-weight:500;color:var(--pinkL);margin-left:1.4mm}
+    .ctp .bars{display:block;width:34mm;height:11mm}
+  </style>
+</head>
+<body class="ctp dark">
+  <div class="ab top" data-margin>
+    <div class="mast" data-fit>ONDOLOG</div>
+    <div class="strap"><span class="kick">The Couple Magazine</span><span class="mo" data-slot="@issue.month">9월호</span></div>
+  </div>
+  <div class="ab band bleed"></div>
+  <h1 class="ab col disp hl clamp3" style="margin:0" data-slot="@cover.headline">비가 와도 우리는 걸었다</h1>
+  <div class="ab bar"></div>
+  <!-- 표제가 이 달의 말로 바뀐 호: 인용 블록은 비어 빠지고 이 한 줄이 같은 자리에서 말한 사람을 밝힌다(v1.2.4 #h) -->
+  <div class="ab col qb" data-optional><span class="lab">이 달의 말 · <span data-slot="@cover.headlineBy">서영</span></span></div>
+  <div class="ab col qb" data-optional>
+    <span class="lab">이 달의 말</span>
+    <span class="q">“<span data-slot="@cover.quote">천천히 와도 돼</span>”</span>
+    <span class="by" data-slot="@cover.quoteBy">서영</span>
+  </div>
+  <div class="ab foot" data-margin>
+    <span class="who2"><span data-slot="@issue.nickname">늘봄</span><span data-slot="@issue.names">세준 · 서영</span></span>
+    <svg class="bars" viewBox="0 0 34 11" preserveAspectRatio="none" aria-hidden="true"><rect width="34" height="11" fill="#ECE0DA"/><g fill="#1A1F14"><rect x="2" y="1.5" width=".35" height="8"/><rect x="2.7" y="1.5" width=".7" height="8"/><rect x="3.8" y="1.5" width=".35" height="8"/><rect x="4.9" y="1.5" width="1.05" height="8"/><rect x="6.3" y="1.5" width=".35" height="8"/><rect x="7.4" y="1.5" width=".7" height="8"/><rect x="8.5" y="1.5" width=".35" height="8"/><rect x="9.6" y="1.5" width="1.05" height="8"/><rect x="11" y="1.5" width=".35" height="8"/><rect x="11.7" y="1.5" width=".7" height="8"/><rect x="13.1" y="1.5" width=".35" height="8"/><rect x="13.8" y="1.5" width="1.05" height="8"/><rect x="15.6" y="1.5" width=".35" height="8"/><rect x="16.3" y="1.5" width=".7" height="8"/><rect x="17.7" y="1.5" width=".35" height="8"/><rect x="18.4" y="1.5" width=".35" height="8"/><rect x="19.5" y="1.5" width="1.05" height="8"/><rect x="20.9" y="1.5" width=".7" height="8"/><rect x="22.3" y="1.5" width=".35" height="8"/><rect x="23" y="1.5" width=".7" height="8"/><rect x="24.4" y="1.5" width="1.05" height="8"/><rect x="25.8" y="1.5" width=".35" height="8"/><rect x="26.5" y="1.5" width=".7" height="8"/><rect x="27.9" y="1.5" width=".35" height="8"/><rect x="28.6" y="1.5" width="1.05" height="8"/><rect x="30" y="1.5" width=".35" height="8"/><rect x="31" y="1.5" width=".7" height="8"/></g></svg>
+  </div>
+</body>
+</html>

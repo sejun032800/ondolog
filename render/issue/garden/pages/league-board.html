@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="L">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 연애리그 별지 1</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 24쪽 — 별지(--gDark 면) · OVR 카드 2장 · 여섯 가지 스탯 막대 · 주마다. 게임 문법(OVR · 영문 약어 · ▲▼ · 카드)은 별지에만.
+       주마다 칸: 시안 4칸 고정 → weeklyCards 4 · 5칸(격자가 칸 수를 따른다). 카드 이름은 아래 줄 전체 폭(오른쪽 안내와 겹치지 않음).
+       "OVR" 글자는 숫자 옆 같은 기준선(v2.2.0 G2). 변형 chat / chat-pending(payload.chatApplied) — 머리 줄 · 바닥 줄 문장이 변형마다(R178-4 문구 대체표를 틀로).
+       별지 꼬리표는 글자 없는 막대(재단 하한 10mm 안에 글자 0) · 쪽 번호 "별지 1" */
+    body.lg{background:var(--forest)}
+    .lg .field{left:0;top:0;width:210mm;height:297mm;background:var(--gDark)}
+    .lg .stab{position:absolute;top:40mm;width:9mm;height:60mm;background:var(--pinkL);z-index:3}
+    html[data-side="L"] .lg .stab{left:0} html[data-side="R"] .lg .stab{right:0}
+    .lg .hd{top:16mm;color:var(--ivory)}
+    .lg .hd h1{margin:1.6mm 0 0;font:400 46pt/1.2 var(--f-title)}
+    .lg .hd .sub{font:500 8.5pt/1.5 var(--f-sans);margin-top:1mm}
+    .lg .flow{top:58mm;bottom:31mm;display:flex;flex-direction:column;gap:6mm;color:var(--ivory)}
+    .lg .cards{display:grid;grid-template-columns:1fr 1fr;column-gap:5mm}
+    .lg .fc{border-radius:3mm;padding:4.6mm 5mm 4.4mm;color:var(--ink);display:flex;flex-direction:column;gap:5mm;min-height:52mm;justify-content:space-between}
+    .lg .fa{background:var(--ivory)} .lg .fb{background:var(--pinkL)}
+    .lg .ft{display:flex;justify-content:space-between;align-items:flex-start;gap:3mm}
+    .lg .ov{display:flex;align-items:baseline;gap:2mm}
+    .lg .ovr{font:700 56pt/1 var(--f-narrow)}
+    .lg .ol{font:700 14pt/1 var(--f-narrow)}
+    .lg .on{font:600 7.5pt/1.4 var(--f-sans);text-align:right;flex:none}
+    .lg .fn{font:400 20pt/1.2 var(--f-title)}
+    .lg .sh{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.6pt solid var(--ivory);padding-bottom:2mm}
+    .lg .sh .t{font:400 17pt/1.1 var(--f-title)}
+    .lg .legend{display:flex;gap:5mm;font:700 7.5pt/1 var(--f-sans)}
+    .lg .legend i{display:inline-block;width:6mm;height:2.4mm;border-radius:1mm;margin-right:1.4mm;vertical-align:-.3mm}
+    .lg .ka{background:var(--ivory)} .lg .kb{background:var(--pinkL)}
+    .lg .br{display:grid;grid-template-columns:36mm 1fr;column-gap:4mm;align-items:center;border-bottom:.4pt solid rgba(236,224,218,.3);padding:1.6mm 0}
+    .lg .sk{font:700 9pt/1.2 var(--f-sans)} .lg .sk b{font:700 12pt/1 var(--f-narrow);margin-right:2mm;letter-spacing:.04em}
+    .lg .bl{display:flex;align-items:center;gap:1.6mm;height:4.4mm}
+    .lg .bl .trk{flex:0 0 100mm;height:2.6mm}
+    .lg .bar{display:block;height:2.6mm;border-radius:0 1.3mm 1.3mm 0}
+    .lg .bar.a{background:var(--ivory)} .lg .bar.b{background:var(--pinkL)}
+    .lg .bv{font:700 10.5pt/1 var(--f-narrow)}
+    .lg .bl + .bl .bv{color:var(--pinkL)}
+    .lg .dl{font:700 7.5pt/1 var(--f-sans)}
+    .lg .wk{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+    .lg .wc{padding:2.4mm 0 2mm 3mm;border-right:.4pt solid rgba(236,224,218,.35)}
+    .lg .wc:first-child{padding-left:0} .lg .wc:last-child{border-right:none}
+    .lg .wc .lab{color:var(--ivory)}
+    .lg .wo{display:block;margin-top:1.6mm;font:700 18pt/1 var(--f-narrow);white-space:nowrap}
+    .lg .wo i{font-style:normal;margin:0 1mm} .lg .wo .b{color:var(--pinkL)}
+    .lg .foot{bottom:18.5mm;font:500 7.5pt/1.5 var(--f-sans);color:var(--ivory)}
+    .lg .folio,.lg .folio .m{color:var(--ivory)}
+    .lg .run{color:var(--ivory)} .lg .run b{color:var(--ivory)}
+  </style>
+</head>
+<body class="lg dark">
+  <div class="ab field bleed"></div>
+  <div class="stab"></div>
+  <div class="ab run"><b>연애리그 · 별지</b><span data-slot="payload.season.label">2026년 9월</span></div>
+  <div class="ab col hd">
+    <span class="kick">Love League · Season Review</span>
+    <h1>연애리그</h1>
+    <p class="sub"><span data-slot="payload.season.label">2026년 9월</span> 시즌 · <span data-slot="payload.season.weekCount">4</span>주 · <span data-variant="chat">성격 검사로 시작해 이번 달 대화로 고친 값</span><span data-variant="chat-pending">성격 검사로 정한 값 · 이번 달 대화는 아직 반영하지 않았습니다</span></p>
+  </div>
+  <div class="ab col flow">
+    <!-- 시즌 마지막 주 카드 2장 — OVR은 사전값 고정(R161-5) · 이름은 아래 줄 전체 폭 -->
+    <div class="cards">
+      <div class="fc fa"><div class="ft"><span class="ov"><span class="ovr" data-slot="payload.current.cards[0].ovr">110</span><span class="ol">OVR</span></span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
+        <span class="fn" data-slot="payload.current.cards[0].name">세준</span></div>
+      <div class="fc fb"><div class="ft"><span class="ov"><span class="ovr" data-slot="payload.current.cards[1].ovr">40</span><span class="ol">OVR</span></span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
+        <span class="fn" data-slot="payload.current.cards[1].name">서영</span></div>
+    </div>
+    <!-- 여섯 가지 스탯 — 막대 폭 = 값(data-width) · ▲▼ = 지난 호 대비(0 · 첫 호면 칸째 빠짐) -->
+    <div>
+      <div class="sh"><span class="t">여섯 가지 스탯</span><span class="legend"><span><i class="ka"></i><span data-slot="payload.current.cards[0].name">세준</span></span><span><i class="kb"></i><span data-slot="payload.current.cards[1].name">서영</span></span></span></div>
+      <div class="br"><span class="sk"><b>PUS</b>연애 추진력</span><div>
+        <div class="bl"><span class="trk"><span class="bar a" data-width="payload.current.cards[0].stats.pus"></span></span><span class="bv" data-slot="payload.current.cards[0].stats.pus">81</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.pus">▲3</span></span></div>
+        <div class="bl"><span class="trk"><span class="bar b" data-width="payload.current.cards[1].stats.pus"></span></span><span class="bv" data-slot="payload.current.cards[1].stats.pus">18</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.pus"></span></span></div></div></div>
+      <div class="br"><span class="sk"><b>EMP</b>감정 공감력</span><div>
+        <div class="bl"><span class="trk"><span class="bar a" data-width="payload.current.cards[0].stats.emp"></span></span><span class="bv" data-slot="payload.current.cards[0].stats.emp">69</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.emp">▼2</span></span></div>
+        <div class="bl"><span class="trk"><span class="bar b" data-width="payload.current.cards[1].stats.emp"></span></span><span class="bv" data-slot="payload.current.cards[1].stats.emp">67</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.emp"></span></span></div></div></div>
+      <div class="br"><span class="sk"><b>ATT</b>애정 확인</span><div>
+        <div class="bl"><span class="trk"><span class="bar a" data-width="payload.current.cards[0].stats.att"></span></span><span class="bv" data-slot="payload.current.cards[0].stats.att">34</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.att"></span></span></div>
+        <div class="bl"><span class="trk"><span class="bar b" data-width="payload.current.cards[1].stats.att"></span></span><span class="bv" data-slot="payload.current.cards[1].stats.att">25</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.att"></span></span></div></div></div>
+      <div class="br"><span class="sk"><b>DEF</b>마음의 탄력</span><div>
+        <div class="bl"><span class="trk"><span class="bar a" data-width="payload.current.cards[0].stats.def"></span></span><span class="bv" data-slot="payload.current.cards[0].stats.def">69</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.def"></span></span></div>
+        <div class="bl"><span class="trk"><span class="bar b" data-width="payload.current.cards[1].stats.def"></span></span><span class="bv" data-slot="payload.current.cards[1].stats.def">42</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.def"></span></span></div></div></div>
+      <div class="br"><span class="sk"><b>TAC</b>밀당 지능</span><div>
+        <div class="bl"><span class="trk"><span class="bar a" data-width="payload.current.cards[0].stats.tac"></span></span><span class="bv" data-slot="payload.current.cards[0].stats.tac">36</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.tac"></span></span></div>
+        <div class="bl"><span class="trk"><span class="bar b" data-width="payload.current.cards[1].stats.tac"></span></span><span class="bv" data-slot="payload.current.cards[1].stats.tac">61</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.tac"></span></span></div></div></div>
+      <div class="br"><span class="sk"><b>REA</b>현실 타협력</span><div>
+        <div class="bl"><span class="trk"><span class="bar a" data-width="payload.current.cards[0].stats.rea"></span></span><span class="bv" data-slot="payload.current.cards[0].stats.rea">59</span><span class="dl" data-optional><span data-slot="payload.current.cards[0].statDeltas.rea"></span></span></div>
+        <div class="bl"><span class="trk"><span class="bar b" data-width="payload.current.cards[1].stats.rea"></span></span><span class="bv" data-slot="payload.current.cards[1].stats.rea">58</span><span class="dl" data-optional><span data-slot="payload.current.cards[1].statDeltas.rea"></span></span></div></div></div>
+    </div>
+    <!-- 주마다 — 4 · 5주(칸 수를 따른다) -->
+    <div>
+      <div class="sh"><span class="t">주마다</span></div>
+      <div class="wk" data-repeat="payload.weeklyCards">
+        <div class="wc"><span class="lab" data-slot=".weekLabel">9월 1주차</span><span class="wo"><b data-slot=".cards[0].ovr">110</b><i>·</i><b class="b" data-slot=".cards[1].ovr">40</b></span></div>
+        <div class="wc"><span class="lab">9월 2주차</span><span class="wo"><b>110</b><i>·</i><b class="b">40</b></span></div>
+        <div class="wc"><span class="lab">9월 3주차</span><span class="wo"><b>110</b><i>·</i><b class="b">40</b></span></div>
+        <div class="wc"><span class="lab">9월 4주차</span><span class="wo"><b>110</b><i>·</i><b class="b">40</b></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ab col foot">
+    <span data-variant="chat">스탯은 성격 검사 5문항에서 시작하고 이번 달 대화로 고칩니다.</span><span data-variant="chat-pending">스탯은 성격 검사 5문항으로 정했습니다. 이번 달 대화는 아직 반영하지 않았습니다.</span>
+    ▲▼는 지난 호와 견준 값입니다(첫 호에는 없습니다). OVR은 성격 검사 기준 6각 스탯을 합성 규준(<span data-slot="payload.normVersion">norm-synthetic-v3</span>)의 백분위로 옮긴 값입니다 · 계산 기준 <span data-slot="payload.coeffVersion">league_v0</span></div>
+  <div class="ab folio"><span class="n" data-slot="@page">별지 1</span><span class="m">ONDOLOG — LOVE LEAGUE</span></div>
+</body>
+</html>

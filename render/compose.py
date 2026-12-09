@@ -34,6 +34,7 @@ import outside20  # noqa: E402  (2.0-C 특별 게스트 · 어깨너머 · 협�
 from page_plan import BODY_PAGE_CAP, REDUCE_ORDER, plan_pages  # noqa: E402  (2.0-A1 쪽 수 규칙)
 from promise_check import promise_violations, visible_strings  # noqa: E402  (R157-7 약속 문장 금지)
 import measured  # noqa: E402  (88-b 렌더 되받기 - 그린 결과로 잰 높이)
+import garden_fields  # noqa: E402  (H3 필드 9 - 이미 실린 값에서 계산)
 import heights  # noqa: E402  (README v1.2.3 §12 - 높이의 원본은 실측 표 `measure.json`이다. 값을 여기 옮겨 적지 않는다)
 from facts import (  # noqa: E402  (호의 사실 - 지면의 수치 · 목록은 모두 여기서 한 번 계산한다. 아래 이름은 compose에서도 쓸 수 있게 다시 내보낸다)
     ARTICLE_PHOTOS, PHOTOS_PER_STOP, PLACES_CAP, UNNAMED_PLACE, FactsError, IssueFacts, article_photo_view, article_photos, article_stops_view,
@@ -42,6 +43,10 @@ from facts import (  # noqa: E402  (호의 사실 - 지면의 수치 · 목록�
 )
 
 THEMES = ('basic', 'hip', 'neon', 'lovely', 'night', 'ondol')
+# H3(R182-5 · R181-11) - garden 틀(`render/issue/garden/`)은 고를 수 있는 테마로만 더한다. 기본은 지금 판(v2.2.0) 그대로 -
+# 기본 전환은 H4에서 PM 승인 뒤. 6테마 목록(`THEMES`)은 지금 판 테마 그대로 두고(시험 · 앱 값), 렌더러가 받는 이름만 하나 더한다.
+GARDEN_THEME = heights.GARDEN_THEME
+SELECTABLE_THEMES = THEMES + (GARDEN_THEME,)
 CORNER_ORDER = ('date_archive', 'sweet_words', 'this_month')  # CORNER_LAYOUT §6 (연애 DNA·연애리그 없음)
 CORNER_LABELS = {'date_archive': '데이트 아카이브', 'sweet_words': '다정한 말들', 'this_month': '이달의 우리'}
 
@@ -87,6 +92,11 @@ NOTE_LIST_MAX_LINES_NO_RECALLED = 10
 TEMPLATE_VERSION = str(heights.MEASURE.get('version') or '')
 
 
+def template_version() -> str:
+    """H3 ⑦ - 그 호 테마의 높이표가 적은 틀 판(지금 판 "v2.2.0" · garden "garden v3.0.0" → 판권 '조판' 줄 "틀 garden v3.0.0")."""
+    return str(heights.MEASURE.get('version') or '')
+
+
 class ComposeError(Exception):
     """호를 짤 수 없다 - 재료가 계약을 어긴다(예: featured 기사가 없다). 고치지 않고 알린다.
 
@@ -106,6 +116,7 @@ class PageSpec:
     bind: dict = field(default_factory=dict)   # `[i]`·`[featured]`
     corner_type: Optional[str] = None
     widths: dict = field(default_factory=dict)  # `data-width` 경로 -> 숫자 폭(0~100). 디자인 `resolve.js`의 `cfg.width`와 같은 역할 - 글자(`34%`)와 따로 맡긴다 (R48-6)
+    side: Optional[str] = None                  # H3 Q7 - 쪽 짝 'L' / 'R'(본지 장 번호 홀수 = R). garden 틀만 `html[data-side]`로 받는다(지금 판 틀은 자리 없음)
 
 
 @dataclass
@@ -223,12 +234,12 @@ def pack_quotes(sizes: list, sub_count: int, names: Optional[list] = None) -> li
     """
     names = names or [f'{i + 1}번째 대화' for i in range(len(sizes))]
     for i, h in enumerate(sizes):
-        if h > QUOTE_MAX_CAPACITY_PX:
-            raise ComposeError(f'{names[i]}이(가) 한 면을 넘는다 (높이 {h}px, 가용 {QUOTE_MAX_CAPACITY_PX}px) - 한 대화를 두 면에 쪼개지 않는다')
+        if h > heights.quote_capacity(0):   # H3 - 그 호 테마의 높이표(`heights.activate`) - 지금 판은 `QUOTE_MAX_CAPACITY_PX`와 같은 값
+            raise ComposeError(f'{names[i]}이(가) 한 면을 넘는다 (높이 {h}px, 가용 {heights.quote_capacity(0)}px) - 한 대화를 두 면에 쪼개지 않는다')
     pages: list = [[]]
     used = 0
     for i, h in enumerate(sizes):
-        if pages[-1] and used + h > QUOTE_MAX_CAPACITY_PX:
+        if pages[-1] and used + h > heights.quote_capacity(0):
             pages.append([])
             used = 0
         pages[-1].append(i)
@@ -289,10 +300,11 @@ def split_timeline(stops: list) -> tuple:
     dropped: list = []
     for stop in stops:
         h = stop_height(stop)
-        if h > TIMELINE_CAPACITY_PX:
+        cap = heights.TIMELINE_CAPACITY_PX   # H3 - 그 호 테마의 높이표 - 지금 판은 `TIMELINE_CAPACITY_PX`와 같은 값
+        if h > cap:
             raise ComposeError(f"타임라인의 한 구간({stop.get('time')} {stop.get('placeName') or '장소 없음'})이 한 면을 넘는다 "
-                               f'(높이 {h}px, 가용 {TIMELINE_CAPACITY_PX}px) - 구간을 두 면에 쪼개지 않는다')
-        if pages[-1] and used + h > TIMELINE_CAPACITY_PX:
+                               f'(높이 {h}px, 가용 {cap}px) - 구간을 두 면에 쪼개지 않는다')
+        if pages[-1] and used + h > cap:
             if len(pages) >= TIMELINE_MAX_PAGES:
                 dropped.append(stop)
                 continue
@@ -307,7 +319,7 @@ def split_timeline(stops: list) -> tuple:
         best = None
         for k in range(1, len(seq)):
             a, b = sum(hs[:k]), sum(hs[k:])
-            if a <= TIMELINE_CAPACITY_PX and b <= TIMELINE_CAPACITY_PX and (best is None or abs(a - b) < best[0]):
+            if a <= heights.TIMELINE_CAPACITY_PX and b <= heights.TIMELINE_CAPACITY_PX and (best is None or abs(a - b) < best[0]):
                 best = (abs(a - b), k)
         if best:
             pages = [seq[:best[1]], seq[best[1]:]]
@@ -404,9 +416,14 @@ def route_summary(region_count: int, place_count: int) -> str:
     return ' · '.join(pieces)
 
 
+# H3 ⑥(R180-6 · R181-11) - AI 표식은 "AI 정리" 하나. `@da.records`는 렌더러가 조립하는 글자라 지금 판(v2.2.0)과 garden 모두 바꾼다
+RECORDS_AI_LABEL = 'AI 정리'
+
+
 def records_line(memos_total: int, ai_captions: int) -> str:
-    """`@da.records` - `남긴 기록 · 메모 2 · AI 캡션 1`. 0인 조각은 뺀다(`메모 0 · AI 캡션 1` -> `AI 캡션 1`). 둘 다 0이면 빈 글자(칸째 빠짐 - 틀 data-optional)."""
-    pieces = [t for n, t in ((memos_total, f'메모 {memos_total}'), (ai_captions, f'AI 캡션 {ai_captions}')) if n > 0]
+    """`@da.records` - `남긴 기록 · 메모 2 · AI 정리 1`. 0인 조각은 뺀다(`메모 0 · AI 정리 1` -> `AI 정리 1`). 둘 다 0이면 빈 글자(칸째 빠짐 - 틀 data-optional).
+    숫자는 지면에 실린 AI 캡션 수(R50-4) 그대로 - 표식 낱말만 "AI 정리"(R180-6)."""
+    pieces = [t for n, t in ((memos_total, f'메모 {memos_total}'), (ai_captions, f'{RECORDS_AI_LABEL} {ai_captions}')) if n > 0]
     return ('남긴 기록 · ' + ' · '.join(pieces)) if pieces else ''
 
 
@@ -431,8 +448,8 @@ class _Builder:
         self.names = names
         self.materials = materials or {}
         self.theme = couple.get('magazine_theme') or 'basic'
-        if self.theme not in THEMES:
-            raise ComposeError(f'테마가 6종 밖이다 ({self.theme})')
+        if self.theme not in SELECTABLE_THEMES:
+            raise ComposeError(f'테마가 6종 + garden 밖이다 ({self.theme})')
 
         by_type = {}
         for c in corners:
@@ -471,6 +488,7 @@ class _Builder:
         return {
             'month': f'{self.end_month}월호',
             'period': f'{self.start_month}월 {self.start_day}일 ~ {self.end_month}월 {self.end_day}일',
+            'monthEn': garden_fields.month_en(self.end_year, self.end_month),   # H3 Q1 - 호의 달(발행일 아님 · R21-3 밖)
             'nickname': self.couple.get('nickname') or '',
             'names': ' · '.join(n for n in self.names if n),
         }
@@ -572,7 +590,7 @@ class _Builder:
         self.say('ondolog', 'fixedFrame', '@da.lead', lead)
         self.say('ondolog', 'fixedFrame', '@da.routeHeadline', route_headline)
 
-        records = records_line(lead_f.memos_total, lead_f.ai_captions_shown)   # 84-h: `메모 0 · AI 캡션 1` -> `AI 캡션 1`
+        records = records_line(lead_f.memos_total, lead_f.ai_captions_shown)   # 84-h: `메모 0 · AI 정리 1` -> `AI 정리 1`
 
         places = facts.places[:PLACES_CAP]
         self.omitted_places = len(facts.places) - len(places)
@@ -591,6 +609,7 @@ class _Builder:
             'stopCount': lead_f.stop_count,
             'photoCount': lead_f.photos_total or '',   # 0이면 빈 값 -> 칸째 뺀다 (R51-5)
             'records': records,
+            'route': lead_f.route,   # H3 - garden 오프너 오른쪽 면 "그날 거친 곳"(타임라인 `@da.route`와 같은 값 · 지금 판 오프너에는 자리 없음)
         }
 
         # 보기 사본 - 원본 content는 건드리지 않는다
@@ -698,6 +717,8 @@ class _Builder:
             main_view = copy.deepcopy(main_slice)
             for m in main_view:   # 출처 날짜 = 근거 날짜 규칙 (R50-2 #9, R48-3 ④ 임시값을 대체)
                 att = as_dict(m.get('attribution'))
+                # H3 Q8 - 큰 시각 = 12시간 "h:mm" + 시간대 낱말(단위 자리) · 24시간 표기 0(R134-2) · 출처 줄과 같은 시각(`attribution.at`)
+                m['clock'] = garden_fields.clock12(att.get('at'))
                 att['display'] = quote_display(att.get('display'), att.get('at'), self.end_year, recalled_days)
                 m['attribution'] = att
             v['payload']['main'] = main_view
@@ -883,6 +904,8 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
                   _date_drop: tuple = ()) -> Composition:
     """호 하나를 지면 목록으로 짠다. `corners`는 `corners` 행(corner_type · status · content · skip_reason · last_error).
     `_date_drop`은 R171-4 ⑦이 한 번 더 부를 때만(36쪽을 넘어 뺀 데이트 기사 dateId) - 호출부가 넘기지 않는다."""
+    # H3 - 이 호 테마의 높이표(garden = `issue/garden/measure.json` · 그 밖 = 지금 판 표). 지면 나누기 · 되받기 · 판권 '조판' 줄이 같은 표를 읽는다
+    heights.activate(as_dict(couple).get('magazine_theme'))
     region_articles = None
     if _date_drop:
         region_articles = [a for c in corners if c.get('corner_type') == 'date_archive' and isinstance(c.get('content'), dict)
@@ -894,6 +917,8 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
 
     # 코너별 지면 (대체 지면을 만들지 않는다 - skipped·미완 코너는 지면과 목차에서 빠진다, §4)
     da_pages = b.date_archive_pages() if 'date_archive' in b.ready else []
+    if b.theme == GARDEN_THEME and da_pages:
+        da_pages[0].computed['daShape'] = 'single'   # H3 ② - garden 오프너 꼴(펼침이 되면 `spread_opener`가 spread-1 · spread-2로 바꾼다)
     # 이달의 우리 소기사 사진(v1.2.3 D6) - 지면 순서상 데이트 아카이브 뒤(다정한 말들은 사진이 없다). 뒤표지 사진의 집합(실린 사진)에 든다(R136-2 ②).
     # 데이트 아카이브가 없는 호도 같다 - 근거가 사진인 소기사의 사진은 실린 사진이다
     if 'this_month' in b.ready:
@@ -927,6 +952,8 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
     # 2.0-A1(위임 m20-a1 ⑦ ⑧) · 2.0-D(디자인 v2.0.0 틀): `appendix` 코너가 ready인 호만 - 새 지면 · 쪽 수 규칙(4의 배수 · 36쪽).
     # 그 밖의 호는 이 가지를 지나지 않는다.
     p20 = Pages20(b) if is_issue20(b) else None
+    if p20 is None and opener_spread_possible(b.theme, da_pages):
+        spread_opener(da_pages)   # H3 - 쪽 수 규칙(36쪽 · 4의 배수)이 없는 옛 호는 왼쪽 면이면 늘 펼침(다음 면이 늘 남는다)
     plan = None
     league = None
     league_pages: list = []
@@ -957,6 +984,16 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         plan = plan_pages(base_count, len(p20.photo_break_candidates()), n_next, n_postcards, colophon_split_ok=not has_errata,
                           each_day_pages=len(sl_pages), between_us_pages=len(iv_pages),
                           date_article_pages=sum(1 for p_ in da_pages if p_.stem == 'da-article'))
+        if opener_spread_possible(b.theme, da_pages):
+            # H3 ②(R181-6 · garden README §3) - 오프너가 왼쪽 면에서 시작하고 **다음 면이 남으면** 펼침(1면 → 2면). "남는다" =
+            # 한 면을 더해도 36쪽 안이라 줄이는 순서(R158-5)를 하나도 쓰지 않고, 4의 배수 모자람(`short`)도 1면일 때보다 늘지 않는다.
+            # 아니면 `single`(지금 판과 같은 1쪽) - 펼침 때문에 다른 지면이 줄거나 빈 쪽 모자람이 생기지 않는다
+            plan2 = plan_pages(base_count + 1, len(p20.photo_break_candidates()), n_next, n_postcards, colophon_split_ok=not has_errata,
+                               each_day_pages=len(sl_pages), between_us_pages=len(iv_pages),
+                               date_article_pages=sum(1 for p_ in da_pages if p_.stem == 'da-article'))
+            if plan2.over == 0 and not plan2.reductions and plan2.short <= plan.short:
+                plan = plan2
+                spread_opener(da_pages)
         # R171-4 ⑦ - 36쪽을 넘어 데이트 기사 면을 줄여야 하면 기사째 빼고 처음부터 다시 짠다(한 번만 - 다시 짠 호는 ⑦을 다시 부르지 않는다)
         n_da_article = sum(1 for p_ in da_pages if p_.stem == 'da-article')
         if plan.date_article_pages < n_da_article and not _date_drop:
@@ -986,7 +1023,7 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         appx = p20.appendix_pages(postcards=not plan.drop_postcards)
         nxt = [] if plan.drop_next_month else p20.next_month_pages()
         breaks = p20.photo_break_pages(plan.photo_breaks)
-        colophon = p20.colophon_pages(b.theme, p20.coeff_versions(), TEMPLATE_VERSION, margin_page=plan.colophon_split)
+        colophon = p20.colophon_pages(b.theme, p20.coeff_versions(), template_version(), margin_page=plan.colophon_split)
         # 지면 순서(기획서 3절): … 이달의 우리 → [사진 한 장] → 두 사람의 결 → 어림짐작 → [사진 한 장] → 부록 → 다음 달 → 판권과 정오 → 뒤표지
         # 2.0-B: 이달의 우리 → 각자의 하루 → 우리 사이 → [사진 한 장] → 두 사람의 결 … (두 코너가 없는 호는 지금과 같다)
         # 2.0-C: 우리 사이 → 특별 게스트 → [사진 한 장] → 두 사람의 결 → 어림짐작 → 어깨너머 → 협찬 → [사진 한 장] → 부록 …
@@ -1008,14 +1045,17 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
     iv = b.issue_values()
     cover = _cover_values(b, cover_photo_used if cover_is_photo else None)
     toc = []
+    toc_keys = []   # H3 Q2 - 목차 줄과 같은 차례의 corner_type(썸네일을 그 코너에서 찾는다 · 지면 출력 0)
     for t in ordered:
         payload = as_dict(b.ready[t].get('payload'))
         header = as_dict(b.ready[t].get('header'))
         toc.append({'title': header.get('cornerName') or CORNER_LABELS[t], 'desc': toc_desc(b, t, payload, header),
                     'page': f'{first_page[t]:02d}'})
+        toc_keys.append(t)
     if p20 is not None:
         for key, desc in p20.toc:
             toc.append({'title': LABELS20[key][0], 'desc': desc, 'page': f'{first_page[key]:02d}'})
+            toc_keys.append(key)
 
     closing = f'{b.end_month}월의 온도를\n여기에 두고 갑니다'
     b.say('ondolog', 'fixedFrame', '@back.closing', closing.replace('\n', ' '))
@@ -1023,7 +1063,8 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
     base = {'issue': iv, 'toc': toc}
     pages: list = []
     cover_stem = 'cover-photo' if cover_is_photo else 'cover-type'
-    cover_computed = {**base, 'cover': cover['photo' if cover_is_photo else 'type']}
+    cover_computed = {**base, 'cover': {**cover['photo' if cover_is_photo else 'type'],
+                                        'corners': garden_fields.cover_corners(toc)}}   # H3 Q6 - 최종 목차(줄이기 뒤)의 앞 4코너 + 쪽 번호
     pages.append(PageSpec(cover_stem, None, cover_computed, {}, None))
     pages.append(PageSpec('contents', None, {**base, 'contents': {'photo': contents_photo or ''}}, {}, None))
     note_index = len(pages)
@@ -1038,9 +1079,14 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         if n > 1:
             p.computed['page'] = f'{n - 1:02d}'
     assert len(pages) == len(stems)
+    for n, p in enumerate(pages, 1):   # H3 Q7 - 쪽 짝(표지 = 1장 = 오른쪽 면). garden 틀만 받는다(`render_issue.fill_page`)
+        p.side = garden_fields.side_of(n)
+    # H3 Q2 - 목차 줄 썸네일 = 그 코너에 실린 첫 사진(최종 지면 · 줄이기 뒤). 없으면 빈 값(자리째 빠짐)
+    garden_fields.toc_with_thumbs(toc, toc_keys, garden_fields.toc_thumbs(pages, b.shown))
     # 2.0-A2 별지 2면은 뒤표지 뒤(기획서 3절 "본지 + 별지") - 폴리오는 "별지 1 · 2"(쪽 번호 · 목차 밖)
-    for p_ in league_pages:
+    for k, p_ in enumerate(league_pages, 1):
         p_.computed.setdefault('issue', iv)
+        p_.side = garden_fields.side_of(k)   # H3 Q7 - 별지는 따로 한 장(앞면 R · 뒷면 L)
     pages.extend(league_pages)
 
     note = _note_values(b, pages)
@@ -1391,8 +1437,40 @@ def this_month_layout(articles: list) -> str:
     return 'photo-' + tm_grid_variant(len(arts))
 
 
+# H3 ②(R181-6) - 데이트 아카이브 오프너의 본지 장 번호. 표지(1) · 목차(2) · 발행 노트(3) 다음이 늘 첫 코너이고, 데이트 아카이브는 첫 코너다(`CORNER_ORDER`)
+OPENER_SHEET = 4
+GARDEN_OPENER_SHAPES = frozenset({'spread-1', 'spread-2', 'single'})
+
+
+def opener_spread_possible(theme: Any, da_pages: list) -> bool:
+    """garden이고 오프너가 왼쪽 면(짝수 장)에서 시작하면 펼침을 따져 본다(다음 면이 남는지는 호출부 - 쪽 수 규칙)."""
+    return (theme == GARDEN_THEME and bool(da_pages) and da_pages[0].stem == 'da-opener'
+            and garden_fields.side_of(OPENER_SHEET) == 'L')
+
+
+def spread_opener(da_pages: list) -> None:
+    """오프너 1면을 펼침 2면(`spread-1` 왼쪽 · `spread-2` 오른쪽)으로 - 같은 데이터 · 같은 사진(420mm를 두 면에 나눔). 목록을 그 자리에서 바꾼다."""
+    first = da_pages[0]
+    first.computed['daShape'] = 'spread-1'
+    second = PageSpec('da-opener', copy.deepcopy(first.corner), {**copy.deepcopy(first.computed), 'daShape': 'spread-2'},
+                      dict(first.bind), first.corner_type)
+    da_pages.insert(1, second)
+
+
 def choose_variant(page: PageSpec, names: frozenset, scope: Any) -> Optional[str]:
     """`data-variant` 형제 중 하나를 고른다 - AI가 아니라 개수가 정한다(README §3, CORNER_LAYOUT §3-1·§3-4)."""
+    # H3 ③ garden 변형 셋(틀 README §3) - 지금 판 틀에는 이 이름 묶음이 없다
+    if names == GARDEN_OPENER_SHAPES:   # 데이트 오프너 꼴 - 펼침(spread-1 · spread-2) / 1면(single)
+        return str(as_dict(page.computed).get('daShape') or 'single')
+    if names == frozenset({'hero-photo', 'hero-none', 'recalled'}):   # garden da-article - 재소환 + 사진 있음 = recalled · 사진 0 = hero-none
+        i = as_dict(page.bind).get('i')
+        arts = as_list(as_dict(as_dict(page.corner).get('payload')).get('articles'))
+        art = as_dict(arts[i]) if isinstance(i, int) and 0 <= i < len(arts) else {}
+        if not has_photo(art):
+            return 'hero-none'
+        return 'recalled' if art.get('recalled') is True else 'hero-photo'
+    if page.stem == 'league-board' and names == frozenset({'chat', 'chat-pending'}):   # garden 리그 1면 - chatApplied false면 chat-pending
+        return 'chat' if as_dict(as_dict(page.corner).get('payload')).get('chatApplied') is True else 'chat-pending'
     if names == frozenset({'photos-0', 'photos-1', 'photos-2', 'photos-3'}):
         return f"photos-{min(len(as_list(as_dict(scope).get('photos'))), PHOTOS_PER_STOP)}"
     if names == frozenset({'grid-2', 'grid-3', 'grid-4'}):

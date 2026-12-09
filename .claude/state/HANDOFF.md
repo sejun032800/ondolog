@@ -16,6 +16,12 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `H3 + H2` garden v3.0.0 반입 · 렌더러 일 · 필드 9 · 사진 보정 (메인 세션, 2026-12-09, 위임 `phase-7/m20-h3-dispatch-garden-import-photo-stage.md` · ROADMAP r182) - **끝 보고 · 미커밋**
+- 기본 테마는 지금 판(v2.2.0) 그대로. garden은 `compose.SELECTABLE_THEMES`로만 받는다(`THEMES` 6종 그대로) · 실제 호는 `render_issue --local-only --theme garden`만.
+- 새 파일: `render/garden_fields.py`(필드 9 순수 함수) · `render/garden_page.py`(쪽 짝 · OFL · data-fit · garden 검사 · 끼임) · `render/h4_garden.py`(H4 (가) rerender · (나) photos · delete) · `render/tests/test_h3_garden.py` · `render/issue/garden/`.
+- 높이표는 호마다 `heights.activate(theme)`(compose_issue 첫 줄) - garden = `issue/garden/measure.json`.
+- 열린 항목(PM · 디자인): ① garden 발행 노트 `grid` 값 칸이 2.0 재료 값("관측 0주 · 채팅 반영 전" · "엽서 2장 · 사진 한 장 2장")을 못 담음 - 2.0 견본 14권 멈춤(틀 고침 필요) ② garden 인용 면 가용 949px - vol3(4턴 × 160자) 대화 995px 멈춤 ③ garden PDF 질감(grain.png) 쪽마다 ~0.77MB - 36쪽이면 디지털 30MB 한도 위험 ④ 필드 Q1~Q6 · Q8은 값만 계산(틀에 자리 없음) ⑤ R134-2 시간대 경계(아침 06)와 지면 출처 줄 함수(아침 05) 다름 - Q8은 출처 줄 함수 표를 따름 ⑥ 인쇄 300DPI 렌더는 아직 없음(보정은 dpi만 바꿔 같은 순서 - 시험만).
+
 ## `2.0-Z` 시작 전 마지막 작은 묶음 - 공용 하늘 = 새 원본 · 온보딩 스모크 기다림 (메인 세션, 2026-12-07, 위임 `phase-7/m20-z-dispatch-shared-sky-smoke.md` · ROADMAP r178 R178-3 · R178-6 · R178-7) - **끝 보고 · 커밋(사람) 대기** (미커밋)
 
 시작 확인: ROADMAP `2026-12-07-r178` · `716cad0 design(D7): import batch7 v2.2.0` 있음 - 통과. LLM 0 · 원격 0 · 마이그레이션 0 · 새 패키지 0 · 설정 파일 0 · RN · `tokens.json` · 렌더러 · 엔진 · DB · 원본 그림 · C01 · 투어 변경 0. (중간에 VS Code가 꺼져 다음 세션이 검증 · 기록을 이어 함.)

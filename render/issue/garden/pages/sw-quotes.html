@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="L">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 다정한 말들 인용면</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 12–13쪽 — 딥 그린 면 · 대화 원문 KoPub 바탕(명조 = 두 사람의 말) · 정황은 고딕 + AI 정리(온도록의 말).
+       시안은 턴 2개 · 원문 28pt · 짧은 말 블록이 고정 좌표라 긴 원문이 오면 겹쳤다 → 대화는 위에서 흐르고(payload.main 반복 · 턴 가변),
+       짧은 말(sub)은 바닥에 붙는 묶음(0개면 묶음째 빠짐). 넘치면 렌더러가 면을 나눈다(measure.json quotes) · 한 대화가 가용 높이를 넘으면 실패.
+       원문 크기 15pt(시안 28pt → 400자 원문 · 여러 턴을 받는 크기). 시안의 큰 시각 숫자(09:20)는 대화마다 시각 필드가 없어 질문(README §12) */
+    .swq .flow{top:18mm;width:var(--tw)}
+    .swq .flow{left:var(--ml)}
+    .swq .conv{padding-bottom:12mm}
+    .swq .ctx{font:500 10pt/1.55 var(--f-sans);color:var(--ivory)}
+    .swq .ctx .ai{color:var(--pinkL)}
+    .swq .src{display:block;margin-top:1.4mm;font:600 8pt/1.4 var(--f-sans);color:var(--onDark2)}
+    .swq .turns{margin-top:7mm}
+    .swq .turn{margin-bottom:6.4mm}
+    .swq .turns > *:nth-child(even){margin-left:18mm}
+    .swq .sp{display:block;font:700 8pt/1.3 var(--f-sans);letter-spacing:.04em;color:var(--pinkL)}
+    .swq .tx{margin-top:1.6mm;font:300 15pt/1.6 var(--f-serif);color:var(--ivory)}
+    .swq .rl{border-top:.6pt solid rgba(236,224,218,.3)}
+    .swq .subs{bottom:28mm;border-top:.6pt solid rgba(236,224,218,.3);padding-top:3mm}
+    .swq .subs .lab{color:var(--onDark2);display:block;margin-bottom:2.4mm}
+    .swq .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:3.4mm 6mm}
+    .swq .sq{font:500 12pt/1.45 var(--f-serif);color:var(--ivory)}
+    .swq .sq .by{display:block;margin-top:1mm;font:600 7.5pt/1.3 var(--f-sans);color:var(--onDark2)}
+    .swq .note{bottom:20mm;font:500 7.5pt/1.3 var(--f-sans);color:var(--onDark2)}
+  </style>
+</head>
+<body class="swq dark">
+  <div class="ab run"><b>다정한 말들</b><span>원문 그대로</span></div>
+  <div class="tab t1"></div>
+  <!-- 대화 — 들여쓰기로 주고받음(말풍선 · 따옴표 그림 0). turns[].text는 원문 그대로 -->
+  <div class="ab flow" data-repeat="payload.main">
+    <div class="conv">
+      <p class="ctx"><span class="ai">AI 정리</span><span data-slot=".context">아침 출근길에 오간 대화</span></p>
+      <span class="src">— <span data-slot=".attribution.display">2026.09.22 09:20, 아침 대화 중</span></span>
+      <div class="turns" data-repeat=".turns">
+        <div class="turn"><span class="sp" data-slot=".speaker">세준</span><p class="mb tx" data-slot=".text">오늘 비 온대. 우산 챙겼어?</p></div>
+      </div>
+      <div class="rl"></div>
+    </div>
+  </div>
+  <!-- 그 밖의 짧은 말 — 마지막 인용면에만(렌더러). 0개면 묶음째 빠진다 -->
+  <div class="ab col subs" data-optional>
+    <span class="lab">그 밖의 짧은 말</span>
+    <div class="sg" data-repeat="payload.sub">
+      <p class="sq">“<span data-slot=".text">오늘 고생했어 진짜</span>”<span class="by"><span data-slot=".speaker">서영</span> · <span data-slot=".attribution.at">09.11 23:40</span></span></p>
+    </div>
+  </div>
+  <div class="ab col note">인용은 모두 원문 그대로입니다. 요약하거나 다듬지 않았습니다.</div>
+  <div class="ab folio"><span class="n" data-slot="@page">1 2</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

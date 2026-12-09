@@ -6,10 +6,18 @@
   - EXIF 방향을 픽셀에 반영한 뒤 다시 압축한다(JPEG). 결과 파일에는 **메타데이터가 없다** - EXIF · GPS · XMP(APP1) · ICC(APP2) · IPTC(APP13) · 주석(COM) 모두 쓰지 않는다 (R85-2 · R76-4).
     색 프로필이 있는 사진은 sRGB로 바꾼 뒤 프로필을 뺀다(프로필만 빼면 넓은 색역 사진의 색이 바랜다).
   - 인쇄용 프로필은 이 모듈을 쓰지 않는다 - 줄인 사진은 디지털 렌더의 작업 폴더에만 있다.
+
+H2 보정 단계(위임 m20-h3 ③ · R181-10) - **garden 틀만**(`grade` 인자를 넘길 때만). 넘기지 않으면 위 길 그대로(지금 판 사진 바이트 같음).
+  순서: sRGB → 칸 크기로 줄이기(키우지 않음) → 보정(`data-grade` = grade · gdn · gdnn · none) → 저장(품질 85 · 메타데이터 0).
+  값은 시안 `scripts/photos.py`의 코드 값(틀 README §8 - 검정 22 · 흰 240 · 채도 0.8 · 따뜻함 R 1.03 · B 0.94 · 대비 1.06 · 잡티 σ5 / 듀오톤 σ6).
+  잡티 시드 = sha256(사진 id + 보정 종류 + 결과 크기) - 같이 쓰는 난수 0(사진 차례와 무관). 원본은 바꾸지 않는다(바이트를 받아 새 바이트를 낸다).
+  인쇄(300DPI · R85-2)는 원본에서 같은 순서로 따로(`dpi`만 다름) - 지금 렌더러는 디지털 하나만 그린다.
+  시안의 "긴 변 1700px"은 시안 사진 크기였다 - 여기서는 칸 크기 × DPI가 크기다(R85-2).
 """
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import math
@@ -25,6 +33,19 @@ CSS_PX_PER_INCH = 96
 CONFIG_FILE = Path(__file__).resolve().parent / 'render_config.json'
 CONFIG_KEYS = ('pageImageWidthPx', 'pageImageJpegQuality', 'photoJpegQuality', 'digitalPdfMaxMb')
 SHRINK_FITS = ('contain', 'scale-down')   # 칸 안에 다 들어가야 하는 방식 - 더 작은 배율
+
+# H2 보정 값 - 시안 `scripts/photos.py` 코드 값 그대로(틀 README §8 · A9). 바꾸면 디자인 승인이 필요하다
+GRADES = ('grade', 'gdn', 'gdnn', 'none')
+GRADE_SAT = 0.80                    # 채도
+GRADE_BLACK, GRADE_WHITE = 22, 240  # 검정 들기 · 흰 낮추기(규격서 14 · 236은 틀림 - 코드 값이 기준)
+GRADE_WARM = (1.03, 1.0, 0.94)      # 따뜻함 R · G · B
+GRADE_CONTRAST = 1.06
+GRADE_GRAIN = 5                     # 잡티 σ(보정)
+DUO_GRAIN = 6                       # 잡티 σ(듀오톤)
+DUO_LIFT, DUO_SPAN = 0.04, 0.92     # 듀오톤 밝기 늘이기 (a - 0.04) / 0.92
+GDN = ((0, '#1A1F14'), (0.42, '#485E30'), (0.7, '#9CAD8C'), (0.9, '#F1C8CB'), (1, '#ECE0DA'))    # 그때 그 시절 띠
+GDNN = ((0, '#1A1F14'), (0.5, '#485E30'), (0.8, '#7E8C69'), (0.93, '#F6B0BB'), (1, '#F1C8CB'))  # 다정한 말들 첫 면 · 뒤표지
+DUOTONES = {'gdn': GDN, 'gdnn': GDNN}
 
 
 class PhotoFitError(Exception):
@@ -77,8 +98,49 @@ def _to_srgb_rgb(im: Image.Image) -> Image.Image:
     return im
 
 
-def fit_photo(data: bytes, box: tuple, dpi: float, quality: int, fit: str = 'cover') -> tuple:
-    """사진 하나를 칸에 맞춘다 -> (JPEG 바이트, (가로, 세로)). 결과에 메타데이터가 없다."""
+def grade_seed(photo_id: str, grade: str, size: tuple) -> int:
+    """잡티 시드 = sha256(사진 id + 보정 종류 + 결과 크기)의 앞 8바이트. 같은 사진 · 같은 칸이면 같은 잡티(차례 · 다른 사진과 무관)."""
+    digest = hashlib.sha256(f'{photo_id}{grade}{size[0]}x{size[1]}'.encode('utf-8')).digest()
+    return int.from_bytes(digest[:8], 'big')
+
+
+def _hex_rgb(h: str) -> list:
+    h = h.lstrip('#')
+    return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+
+
+def apply_grade(im: Image.Image, grade: str, seed: int) -> Image.Image:
+    """보정 하나(시안 `photos.py`의 `grade` · `duo`와 같은 계산 · 잡티만 사진마다 제 시드). `none`은 그대로."""
+    if grade not in GRADES:
+        raise PhotoFitError(f'사진 보정 종류가 틀의 넷 밖이다 ({grade!r})')
+    if grade == 'none':
+        return im
+    import numpy as np   # garden 보정에서만 - 지금 판 길은 numpy를 읽지 않는다
+    rng = np.random.default_rng(seed)
+    if grade == 'grade':
+        a = np.asarray(im.convert('RGB'), float)
+        lum = a @ [0.299, 0.587, 0.114]
+        a = lum[..., None] + (a - lum[..., None]) * GRADE_SAT
+        a = GRADE_BLACK + a * (GRADE_WHITE - GRADE_BLACK) / 255
+        a = a * np.array(GRADE_WARM)
+        a = np.clip((a - 128) * GRADE_CONTRAST + 128, 0, 255)
+        sigma = GRADE_GRAIN
+    else:
+        stops = DUOTONES[grade]
+        g = np.asarray(im.convert('L'), float) / 255
+        g = np.clip((g - DUO_LIFT) / DUO_SPAN, 0, 1)
+        pos = np.array([p for p, _ in stops])
+        cols = np.array([_hex_rgb(c) for _, c in stops], float)
+        a = np.stack([np.interp(g, pos, cols[:, k]) for k in range(3)], -1)
+        sigma = DUO_GRAIN
+    a = np.clip(a + rng.normal(0, sigma, a.shape[:2])[..., None], 0, 255)
+    return Image.fromarray(a.astype('uint8'), 'RGB')
+
+
+def fit_photo(data: bytes, box: tuple, dpi: float, quality: int, fit: str = 'cover',
+              grade: Optional[str] = None, photo_id: str = '') -> tuple:
+    """사진 하나를 칸에 맞춘다 -> (JPEG 바이트, (가로, 세로)). 결과에 메타데이터가 없다.
+    `grade`(garden만)를 넘기면 줄인 뒤 보정한다 - 잡티 시드는 `photo_id` · `grade` · 결과 크기(`grade_seed`)."""
     try:
         with Image.open(io.BytesIO(data)) as src:
             src.load()
@@ -91,6 +153,10 @@ def fit_photo(data: bytes, box: tuple, dpi: float, quality: int, fit: str = 'cov
     size = target_size(im.size, box, dpi, fit)
     if size != im.size:
         im = im.resize(size, Image.Resampling.LANCZOS)
+    if grade is not None:
+        if not photo_id:
+            raise PhotoFitError('보정할 사진의 id가 없다 - 잡티 시드를 정할 수 없다')
+        im = apply_grade(im, grade, grade_seed(photo_id, grade, im.size))
     clean = Image.new('RGB', im.size)   # 픽셀만 옮긴다 - info(exif · icc · xmp · comment 등)를 하나도 넘기지 않는다
     clean.paste(im)
     out = io.BytesIO()

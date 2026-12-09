@@ -307,7 +307,7 @@ class ArticleCell(unittest.TestCase):
         self.assertEqual(facts.articles[1].ai_captions_shown, shown_ai)
         self.assertEqual(shown_ai, 1)
         timeline_ai = sum(1 for s in [s for sp in pages(comp, 'da-timeline') for s in sp.corner['payload']['articles'][0]['stops']] if s.get('aiCaption'))
-        self.assertIn(f'AI 캡션 {timeline_ai}', pages(comp, 'da-opener')[0].computed['da']['records'])
+        self.assertIn(f'AI 정리 {timeline_ai}', pages(comp, 'da-opener')[0].computed['da']['records'])   # H3(R180-6) 표식 낱말 - 숫자는 실린 AI 캡션 수 그대로
 
     def test_article_memo_sits_under_its_own_stops_first_photo_with_the_authors_name(self):
         # v1.2.3(D4, README §10 ①): 기사의 첫 사진이 아니라 **그 메모가 남은 구간의 첫 사진** 아래. 다른 구간의 메모를 끌어오지 않는다(사진과 메모가 어긋나 보였다)

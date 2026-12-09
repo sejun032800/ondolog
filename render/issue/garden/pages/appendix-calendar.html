@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="L">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 부록 달력</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 20쪽 — 재단선(점선 · 네 귀 표시) 안의 다음 달 달력. 재단 크기 A5 세로(148 × 210mm · 종이 가운데) · 6주 달까지(주 줄 높이 24mm).
+       일요일 시작 · 일요일 숫자 딥 그린 · 관계 기념일만 원 + 이름. 사귄 날이 없으면 안내 한 줄(@calendar.noStartNote) */
+    .apc .hd{top:16mm}
+    .apc .hd .cap{margin-top:1.6mm;color:var(--ink2)}
+    .apc .cutf{left:24mm;width:162mm;top:37mm;height:224mm}
+    .apc .cut{position:absolute;inset:7mm;border:.6pt dashed var(--ink2);border-radius:3mm;background:var(--paper)}
+    .apc .cm{position:absolute;width:6mm;height:6mm;border-color:var(--ink);border-style:solid;border-width:0}
+    .apc .cm.tl{left:0;top:0;border-right-width:.5pt;border-bottom-width:.5pt}
+    .apc .cm.tr{right:0;top:0;border-left-width:.5pt;border-bottom-width:.5pt}
+    .apc .cm.bl{left:0;bottom:0;border-right-width:.5pt;border-top-width:.5pt}
+    .apc .cm.br{right:0;bottom:0;border-left-width:.5pt;border-top-width:.5pt}
+    .apc .cin{position:absolute;inset:8mm 8mm 6mm}
+    .apc .ch{display:flex;align-items:flex-end;gap:4mm}
+    .apc .mo{font:700 64pt/1 var(--f-narrow);color:var(--forest)}
+    .apc .ml{padding-bottom:1.6mm}
+    .apc .ml .en{display:block;font:700 13pt/1 var(--f-wide);letter-spacing:.04em}
+    .apc .ml .yr{display:block;font:400 12pt/1 var(--f-narrow);color:var(--ink2);margin-top:1.6mm}
+    .apc .ms{margin-left:auto;text-align:right;padding-bottom:1.6mm;max-width:46mm}
+    .apc .ms .h{font-size:10pt;color:var(--forest);margin-top:1mm}
+    .apc .dw,.apc .wk{display:grid;grid-template-columns:repeat(7,1fr)}
+    .apc .dw{margin-top:5mm;font:800 7.5pt/1 var(--f-sans);padding-bottom:1.6mm;border-bottom:1.6pt solid var(--ink)}
+    .apc .dw span:first-child{color:var(--forest)}
+    .apc .dc{height:24mm;border-bottom:.5pt solid var(--ink);padding-top:2.2mm;position:relative}
+    .apc .dn{display:inline-flex;align-items:center;justify-content:center;font:400 15pt/1 var(--f-narrow);min-width:8mm;height:8mm;margin-left:-1.2mm}
+    .apc .dc:first-child .dn{color:var(--forest)}
+    .apc .dc:has(.mk) .dn{background:var(--forest);color:var(--ivory);border-radius:50%}
+    .apc .mk{display:block;margin-top:1mm;font:800 7.5pt/1.2 var(--f-sans);color:var(--forest)}
+    .apc .foot{bottom:20mm;color:var(--ink2)}
+  </style>
+</head>
+<body class="apc">
+  <div class="ab run"><b>부록</b><span data-slot="header.periodLabel">2026년 9월</span></div>
+  <div class="tab t5"></div>
+  <div class="ab col hd"><div class="kick">Appendix · Calendar</div><div class="cap">다음 달 달력입니다. 재단선을 따라 잘라 쓰세요. 두 사람의 기념일만 표시했습니다.</div></div>
+  <div class="ab cutf"><i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
+  <div class="cut">
+    <div class="cin">
+      <div class="ch"><span class="mo" data-slot="@calendar.monthNum">10</span><span class="ml"><span class="en" data-slot="@calendar.monthEn">OCTOBER</span><span class="yr" data-slot="@calendar.yearText">2026</span></span>
+        <span class="ms" data-optional><span class="lab">이달의 기념일</span><span class="h" style="display:block" data-slot="@calendar.milestoneLine">10월 13일 · 500일</span></span></div>
+      <div class="dw"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div data-repeat="@calendar.weeks">
+        <div class="wk" data-repeat=".days"><div class="dc"><span class="dn" data-slot=".day"></span><span class="mk" data-optional><span data-slot=".mark"></span></span></div><div class="dc"><span class="dn"></span></div><div class="dc"><span class="dn"></span></div><div class="dc"><span class="dn"></span></div><div class="dc"><span class="dn">1</span></div><div class="dc"><span class="dn">2</span></div><div class="dc"><span class="dn">3</span></div></div>
+        <div class="wk"><div class="dc"><span class="dn">4</span></div><div class="dc"><span class="dn">5</span></div><div class="dc"><span class="dn">6</span></div><div class="dc"><span class="dn">7</span></div><div class="dc"><span class="dn">8</span></div><div class="dc"><span class="dn">9</span></div><div class="dc"><span class="dn">10</span></div></div>
+        <div class="wk"><div class="dc"><span class="dn">11</span></div><div class="dc"><span class="dn">12</span></div><div class="dc"><span class="dn">13</span><span class="mk"><span>500일</span></span></div><div class="dc"><span class="dn">14</span></div><div class="dc"><span class="dn">15</span></div><div class="dc"><span class="dn">16</span></div><div class="dc"><span class="dn">17</span></div></div>
+        <div class="wk"><div class="dc"><span class="dn">18</span></div><div class="dc"><span class="dn">19</span></div><div class="dc"><span class="dn">20</span></div><div class="dc"><span class="dn">21</span></div><div class="dc"><span class="dn">22</span></div><div class="dc"><span class="dn">23</span></div><div class="dc"><span class="dn">24</span></div></div>
+        <div class="wk"><div class="dc"><span class="dn">25</span></div><div class="dc"><span class="dn">26</span></div><div class="dc"><span class="dn">27</span></div><div class="dc"><span class="dn">28</span></div><div class="dc"><span class="dn">29</span></div><div class="dc"><span class="dn">30</span></div><div class="dc"><span class="dn">31</span></div></div>
+      </div>
+    </div>
+  </div>
+  </div>
+  <div class="ab col foot cap">기념일은 두 사람이 사귄 날에서 셉니다(100일 단위 · 해 단위)<span data-optional> · <span data-slot="@calendar.noStartNote">사귄 날을 적으면 기념일이 표시됩니다</span></span></div>
+  <div class="ab folio"><span class="n" data-slot="@page">2 0</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+</body>
+</html>

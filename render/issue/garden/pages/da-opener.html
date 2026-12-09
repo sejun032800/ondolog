@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko" data-theme="garden" data-side="L">
+<head>
+  <meta charset="utf-8">
+  <title>ONDOLOG garden — 데이트 아카이브 첫 면</title>
+  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../garden.css">
+  <style>
+    /* 시안 4–5쪽(펼침) + 1면 변형. 변형 묶음 둘(README §3):
+       꼴   spread-1(펼침 왼쪽 면) · spread-2(펼침 오른쪽 면) · single(짝이 맞지 않을 때 · 지금 판 오프너와 같은 1쪽)
+       사진 with-photo(@da.openerPhoto 있음) · type-only(없음)
+       펼침 사진은 420mm 한 장을 두 면에 나눠 깐다 — 왼쪽 면 left 0 · 오른쪽 면 left −210mm(같은 사진 · 같은 크기).
+       경로는 한 줄 justify(시안) 대신 여러 줄 흐름 · 지역 줄은 요약 꼴(앞 4곳 외 N곳 · v2.2.0 G5) */
+    .dao .ph.sp{top:0;height:186mm;width:420mm}
+    .dao [data-variant="spread-2"] .ph.sp, .dao [data-variant="spread-2"] .band{left:-210mm}
+    .dao [data-variant="spread-1"] .ph.sp, .dao [data-variant="spread-1"] .band{left:0}
+    .dao .band{top:0;height:186mm;width:420mm;background:var(--gBand);z-index:-1}
+    /* 사진 위 글자(README §6) — 사진 상자 안 · 흰 글자 + 위 덮개(먹 30% → 0) 한 겹. 사진이 밝아도 글자가 읽힌다 */
+    .dao .ph .shade{position:absolute !important;left:0;right:0;top:0;height:46mm;z-index:2;background:linear-gradient(to bottom,rgba(26,31,20,.42),rgba(26,31,20,0))}
+    .dao .ph .lt{position:absolute !important;left:var(--ml);top:16mm;color:var(--white);z-index:3}
+    .dao .ph .lt .num{font-size:22pt;margin-top:2mm;font-weight:400}
+    .dao .ttl{font-size:40pt;line-height:1.15;margin:0}
+    .dao .ttl.clamp2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+    .dao .meta{top:194mm;bottom:31mm;display:flex;flex-direction:column;gap:3mm}
+    .dao .meta .lead{width:150mm}
+    .dao .lead{font:500 10pt/1.7 var(--f-sans);color:var(--ink2)}
+    .dao .lead.clamp2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+    /* 이날의 기록 — 숫자 넷(시작 · 종료 · 경유지 · 사진) */
+    .dao .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1.6pt solid var(--ink)}
+    .dao .stats > div{padding:3mm 0 2mm 4mm;border-right:.5pt solid var(--ink)}
+    .dao .stats > div:first-child{padding-left:0} .dao .stats > div:last-child{border-right:none}
+    .dao .stats .num{font-size:32pt}
+    .dao .stats .lab{margin-top:2mm}
+    .dao .route{font:700 9.5pt/1.55 var(--f-sans)}
+    .dao .rec{color:var(--ink2)}
+    /* 펼침 오른쪽 면 — 아래 블록 */
+    .dao [data-variant="spread-2"] .blk{top:198mm;bottom:31mm;display:flex;flex-direction:column;gap:4mm}
+    /* 1면 */
+    .dao [data-variant="single"] .ph.one,.dao [data-variant="single"] .band1{left:0;right:0;top:0;height:108mm}
+    .dao [data-variant="single"] .band1{background:var(--gBand);z-index:-1}
+    .dao [data-variant="single"] .ttl{font-size:34pt}
+    .dao [data-variant="single"] .blk{top:115mm;bottom:31mm;display:flex;flex-direction:column;gap:4mm}
+    .dao .type-region{font-size:26pt;line-height:1.25;margin-top:4mm}
+  </style>
+</head>
+<body class="dao">
+
+  <!-- ═══ 펼침 왼쪽 면 ═══ -->
+  <div data-variant="spread-1">
+    <div data-variant="with-photo">
+      <div class="ab ph sp">
+        <img data-src="@da.openerPhoto" data-grade="grade" src="../images/sample/da_open.jpg" alt="">
+        <div class="shade"></div>
+        <div class="lt"><div class="kick">Date Archive — 함께한 하루</div><div class="num">ARTICLE <span data-slot="@da.featuredDate">2026.09.12</span></div></div>
+      </div>
+    </div>
+    <div data-variant="type-only">
+      <div class="ab band bleed"></div>
+      <div class="ab" style="left:var(--ml);top:16mm"><div class="kick">Date Archive — 함께한 하루</div><div class="num" style="font-size:22pt;margin-top:2mm;font-weight:400">ARTICLE <span data-slot="@da.featuredDate">2026.09.12</span></div>
+        <div class="disp type-region" data-slot="@da.regionLine">연남동 · 성수동 · 2026년 9월</div></div>
+    </div>
+    <div class="ab col meta">
+      <h1 class="disp ttl clamp2" data-slot="payload.articles[featured].title">비 오는 날의 연남동</h1>
+      <span class="lab"><span data-optional><span data-slot="@da.regionEn">YEONNAM-DONG</span> · </span><span data-slot="@da.regionLine">연남동 · 성수동 · 2026년 9월</span></span>
+      <p class="lead clamp2" data-slot="@da.lead">9월에 두 사람이 함께 보낸 날은 3번이었습니다. 연남동, 성수동, 5곳을 거치며 남긴 9장의 사진과 3개의 메모를 그대로 실었습니다.</p>
+    </div>
+    <div class="ab folio"><span class="n" data-slot="@page">0 4</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+  </div>
+
+  <!-- ═══ 펼침 오른쪽 면 ═══ -->
+  <div data-variant="spread-2">
+    <div data-variant="with-photo">
+      <div class="ab ph sp"><img data-src="@da.openerPhoto" data-grade="grade" src="../images/sample/da_open.jpg" alt=""></div>
+    </div>
+    <div data-variant="type-only">
+      <div class="ab band bleed"></div>
+    </div>
+    <div class="tab t0"></div>
+    <div class="ab col blk">
+      <div>
+        <div class="kick-ko" style="margin-bottom:3mm">이날의 기록</div>
+        <div class="stats">
+          <div><div class="num" data-slot="@da.startTime">14:20</div><div class="lab">시작</div></div>
+          <div><div class="num" data-slot="@da.endTime">19:00</div><div class="lab">종료</div></div>
+          <div><div class="num" data-slot="@da.stopCount">3</div><div class="lab">경유지</div></div>
+          <div data-optional><div class="num ac" data-slot="@da.photoCount">7</div><div class="lab">사진</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="lab" style="color:var(--ink2)">그날 거친 곳</div>
+        <div class="route" data-slot="@da.route">홍대입구역 → 연남동 카페 → 연남동 식당</div>
+      </div>
+      <span class="cap rec" data-optional><span data-slot="@da.records">남긴 기록 · 메모 2 · AI 정리 1</span></span>
+    </div>
+    <div class="ab folio"><span class="n" data-slot="@page">0 5</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+  </div>
+
+  <!-- ═══ 1면(짝이 맞지 않을 때) ═══ -->
+  <div data-variant="single">
+    <div data-variant="with-photo">
+      <div class="ab ph one">
+        <img data-src="@da.openerPhoto" data-grade="grade" src="../images/sample/da_open.jpg" alt="">
+        <div class="shade"></div>
+        <div class="lt"><div class="kick">Date Archive — 함께한 하루</div><div class="num">ARTICLE <span data-slot="@da.featuredDate">2026.09.12</span></div></div>
+      </div>
+    </div>
+    <div data-variant="type-only">
+      <div class="ab band1"></div>
+      <div class="ab" style="left:var(--ml);top:16mm"><div class="kick">Date Archive — 함께한 하루</div><div class="num" style="font-size:22pt;margin-top:2mm;font-weight:400">ARTICLE <span data-slot="@da.featuredDate">2026.09.12</span></div>
+        <div class="disp type-region" style="font-size:22pt" data-slot="@da.regionLine">연남동 · 성수동 · 2026년 9월</div></div>
+    </div>
+    <div class="tab t0"></div>
+    <div class="ab col blk">
+      <div style="display:flex;flex-direction:column;gap:2.4mm">
+        <h1 class="disp ttl clamp2" data-slot="payload.articles[featured].title">비 오는 날의 연남동</h1>
+        <span class="lab"><span data-optional><span data-slot="@da.regionEn">YEONNAM-DONG</span> · </span><span data-slot="@da.regionLine">연남동 · 성수동 · 2026년 9월</span></span>
+        <p class="lead clamp2" style="width:150mm" data-slot="@da.lead">9월에 두 사람이 함께 보낸 날은 3번이었습니다. 연남동, 성수동, 5곳을 거치며 남긴 9장의 사진과 3개의 메모를 그대로 실었습니다.</p>
+      </div>
+      <div>
+        <div class="kick-ko" style="margin-bottom:3mm">이날의 기록</div>
+        <div class="stats">
+          <div><div class="num" data-slot="@da.startTime">14:20</div><div class="lab">시작</div></div>
+          <div><div class="num" data-slot="@da.endTime">19:00</div><div class="lab">종료</div></div>
+          <div><div class="num" data-slot="@da.stopCount">3</div><div class="lab">경유지</div></div>
+          <div data-optional><div class="num ac" data-slot="@da.photoCount">7</div><div class="lab">사진</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="lab" style="color:var(--ink2)">그날 거친 곳</div>
+        <div class="route" data-slot="@da.route">홍대입구역 → 연남동 카페 → 연남동 식당</div>
+      </div>
+      <span class="cap rec" data-optional><span data-slot="@da.records">남긴 기록 · 메모 2 · AI 정리 1</span></span>
+    </div>
+    <div class="ab folio"><span class="n" data-slot="@page">0 4</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+  </div>
+</body>
+</html>
