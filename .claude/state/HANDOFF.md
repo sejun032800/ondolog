@@ -16,6 +16,15 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `H3b` garden v3.1.0 교체 · 렌더러 새 일 (메인 세션, 2026-12-23 닫음, 위임 `phase-7/m20-h3b-dispatch-garden-v310.md` · ROADMAP R185 · R189-1) - **닫음**
+- **H3b 코드는 닫기 시험 전에 `5eeb2c9`로 커밋됨**(메시지가 `1223 0044`라 이름으로 찾을 수 없다 · 기록은 고쳐 쓰지 않음). 시험 3개 고침은 뒤이은 커밋.
+- 끝난 일: ① 서체 링크 `fonts.css` 하나 ② 표제 마지막 줄 `.ac` · 낱말 4개 이하 한 줄씩 · 장소 도식 · 사진 없는 코너 원 ③ 서식 span ④ 꼴 고르기(노트 · 판권 · 인용 · 숫자 · 타임라인) ⑤ 필드 Q1 ~ Q9 자리 연결 ⑥ 목차 "N CORNERS + 1 SUPPLEMENT" · 표지 말 옆 "MM.DD" ⑦ 긴 대화 one → compact → 빼고 다음 후보 + 노트 문구 ⑧ 시간대 낱말 표 하나(`garden_fields.time_of_day_word` = 엔진 `timeOfDayLabel.ts`) ⑨ garden 높이표 렌더 PC 재측정.
+- 닫는 조건 셋: 렌더 682 = 679 + 고친 3(전체를 다시 돌린 것이 아니라, 전체 1회의 679 통과 + 고친 세 파일 단독 통과) · jest 156 / 2732 · v2.2.0 바뀐 면 = 시간대 정정 2면(vol3 11쪽 · vol6 9쪽)뿐. gate 녹색.
+- 고친 시험 3(제품 코드 0): `test_compose` · `test_d2_env_unnamed` - 장소에 더한 `region`을 값까지 견줌 / `test_88_v124` - v2.2.0 표 검사는 그대로, garden 표 5개는 garden 높이표에서 따로 검사.
+- 하지 않은 것: garden 27권 렌더 · 300DPI · 36쪽 PDF 용량 → **ink로 옮김**(R189-1).
+- **garden은 쓰지 않음**(R186-1 - 중간판 · 기본 테마로 올리지 않는다). 렌더러 공통 일만 계속 쓴다.
+- garden 발행 노트 · 판권의 `@cover.photo`가 빌 수 있음 - 고치지 않음(garden을 쓰지 않으므로 기록만).
+
 ## `H3 + H2` garden v3.0.0 반입 · 렌더러 일 · 필드 9 · 사진 보정 (메인 세션, 2026-12-09, 위임 `phase-7/m20-h3-dispatch-garden-import-photo-stage.md` · ROADMAP r182) - **끝 보고 · 미커밋**
 - 기본 테마는 지금 판(v2.2.0) 그대로. garden은 `compose.SELECTABLE_THEMES`로만 받는다(`THEMES` 6종 그대로) · 실제 호는 `render_issue --local-only --theme garden`만.
 - 새 파일: `render/garden_fields.py`(필드 9 순수 함수) · `render/garden_page.py`(쪽 짝 · OFL · data-fit · garden 검사 · 끼임) · `render/h4_garden.py`(H4 (가) rerender · (나) photos · delete) · `render/tests/test_h3_garden.py` · `render/issue/garden/`.
