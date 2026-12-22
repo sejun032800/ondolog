@@ -349,7 +349,7 @@ class Lead(unittest.TestCase):
         places = page(comp, 'da-places').computed['da']
         self.assertEqual(places['routeSummary'], '2개 지역 · 5개 장소')   # 재소환 기사의 장소는 이번 달 경로에 넣지 않는다 (R50-3)
         self.assertEqual(places['routeHeadline'], '9월에 두 사람이 그린 지도')
-        self.assertEqual(places['places'][0], {'date': '09.12', 'placeName': '홍대입구역'})
+        self.assertEqual(places['places'][0], {'date': '09.12', 'placeName': '홍대입구역', 'region': '연남동'})
         self.assertEqual([q['type'] for q in page(comp, 'da-places').corner['payload']['articles'][0]['closingQuestions']], ['평가', '회상', '제안'])
         art = page(comp, 'da-article').computed['da']
         self.assertEqual(art['articleNo'], '02')

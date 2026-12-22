@@ -106,7 +106,7 @@ class UnnamedStop(unittest.TestCase):
 
     def test_places_list_and_routes_use_the_same_words(self):
         places = pages(self.comp, 'da-places')[0]
-        self.assertIn({'date': '09.12', 'placeName': UNNAMED_PLACE}, places.computed['da']['places'])
+        self.assertIn({'date': '09.12', 'placeName': UNNAMED_PLACE, 'region': '연남동'}, places.computed['da']['places'])
         self.assertIn(UNNAMED_PLACE, text(places, self.comp))
         tl = pages(self.comp, 'da-timeline')[0].computed['da']
         self.assertEqual(tl['route'], f'홍대입구역 → 연남동 카페 → {UNNAMED_PLACE}')        # 경로 - 이름 없는 구간을 건너뛰지 않는다

@@ -8,6 +8,7 @@
 실행 (저장소 루트에서): render/.venv/Scripts/python.exe -B -m unittest discover -s render/tests
 """
 
+import json
 import os
 import re
 import sys
@@ -32,6 +33,9 @@ TEMPLATES = r.load_templates()
 TABLE_NAMES = ('timeline.memoLines', 'timeline.captionLines', 'timeline.placeLines', 'quotes.turnLines.odd', 'quotes.turnLines.even',
                'quotes.contextLines', 'article.stopMemoLines', 'article.photoCaption.1.memoLines', 'article.photoCaption.2.memoLines',
                'article.photoCaption.3.memoLines')
+# H3b - garden 높이표(`issue/garden/measure.json`)에만 있는 표. v2.2.0 표와 섞지 않고 따로 검사한다
+GARDEN_TABLE_NAMES = ('timeline.lead.memoLines', 'quotes.one.turnLines.odd', 'quotes.one.turnLines.even',
+                      'quotes.compact.turnLines.odd', 'quotes.compact.turnLines.even')
 
 
 def compose(scenario):
@@ -53,12 +57,22 @@ def page_text(comp, stem, theme=None):
 
 class SafetyLines(unittest.TestCase):
     def test_every_configured_table_exists_with_both_columns(self):
-        self.assertEqual(set(heights.LINE_COLUMN), set(TABLE_NAMES))   # R149-5의 아홉 칸(사진 아래 메모는 사진 수별 표 셋)
-        for name, col in heights.LINE_COLUMN.items():
-            self.assertIn(col, ('lines', 'sampledLines'), name)
+        self.assertEqual(set(heights.LINE_COLUMN) - set(GARDEN_TABLE_NAMES), set(TABLE_NAMES))   # R149-5의 아홉 칸(사진 아래 메모는 사진 수별 표 셋)
+        for name in TABLE_NAMES:
+            self.assertIn(heights.LINE_COLUMN[name], ('lines', 'sampledLines'), name)
             t = node(name)
             self.assertEqual(len(t['lines']), len(t['chars']), name)
             self.assertEqual(len(t['sampledLines']), len(t['chars']), name)
+        garden = json.loads(heights.GARDEN_MEASURE_PATH.read_text(encoding='utf-8'))
+        for name in GARDEN_TABLE_NAMES:                                # garden 표 5개 - garden 높이표에서
+            col = heights.LINE_COLUMN[name]
+            self.assertIn(col, ('lines', 'sampledLines'), name)
+            t = garden
+            for k in name.split('.'):
+                t = t[k]
+            self.assertEqual(len(t['lines']), len(t['chars']), name)
+            self.assertEqual(len(t['sampledLines']), len(t['chars']), name)
+            self.assertEqual(heights.line_table(name, garden), {'chars': t['chars'], 'lines': t[col]}, name)
 
     def test_reads_the_chosen_column(self):
         name = 'timeline.memoLines'
