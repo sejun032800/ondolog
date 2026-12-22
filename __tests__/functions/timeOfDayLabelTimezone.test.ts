@@ -34,7 +34,7 @@ function instants(): number[] {
   const start = Date.parse('2026-08-22T00:00:00+09:00')
   const list: number[] = []
   for (let i = 0; i <= 96; i++) list.push(start + i * 30 * 60 * 1000)
-  for (const hour of [5, 11, 17, 21]) {
+  for (const hour of [3, 6, 11, 17, 21]) {
     const boundary = Date.parse(`2026-08-22T${String(hour).padStart(2, '0')}:00:00+09:00`)
     list.push(boundary - 1, boundary)
   }
@@ -88,11 +88,12 @@ describe('timeOfDayLabel - 실행 환경의 시간대에 기대지 않는다 (PM
     for (const { report } of rest) expect(report.labels).toEqual(first.report.labels)
   })
 
-  it('그 라벨 열은 한국 시간 기준이다 - §17-0-7 표와 일치하고 다섯 라벨이 모두 나온다', () => {
+  it('그 라벨 열은 한국 시간 기준이다 - R185-5 표와 일치하고 다섯 라벨이 모두 나온다', () => {
     const expected = epochs.map((ms) => {
       // 시간대와 무관하게 한국 시간의 시를 계산하는 시험용 독립 계산(+09:00을 더해 UTC 시를 읽는다).
       const hour = new Date(ms + 9 * 3600 * 1000).getUTCHours()
-      if (hour < 5) return '새벽'
+      if (hour < 3) return '밤'
+      if (hour < 6) return '새벽'
       if (hour < 11) return '아침'
       if (hour < 17) return '낮'
       if (hour < 21) return '저녁'

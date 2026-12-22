@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>ONDOLOG garden — 이달의 우리 소기사</title>
-  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../fonts.css" data-fontset>
   <link rel="stylesheet" href="../garden.css">
   <style>
     /* 시안 15쪽 — 소기사를 위아래로 쌓고, 사진이 있는 칸은 원 · 아치 사진이 좌우로 번갈아 선다.
@@ -40,11 +40,16 @@
     .tma [data-variant="grid-4"] .ai-t{font-size:9pt;line-height:1.6}
     .tma .closing{bottom:28.5mm;border-top:1.6pt solid var(--ink);padding-top:3.4mm}
     .tma .closing p{font:700 12pt/1.45 var(--f-sans)}
+    /* 시안 15쪽 도형 — 01 원(테 0.9mm 그린) · 02 아치(테 0.9mm 세이지) · 03 물방울(점선 테 · 시안 "사진 자리" 원 자리. 빈 칸 표기 글자는 0 · R181-11) 번갈아 */
+    .tma .art:nth-child(3n+1) .art-ph{outline:.9mm solid var(--forest)}
+    .tma .art:nth-child(3n+2) .art-ph{outline:.9mm solid var(--sagec)}
+    .tma .art:nth-child(3n) .art-ph{border-radius:58% 42% 52% 48% / 46% 56% 44% 54%;outline:.8pt dashed var(--gray-line);outline-offset:1.2mm}
+    .tma .seq{font:700 28pt/1 var(--f-narrow);color:var(--forest)}
   </style>
 </head>
 <body class="tma">
   <div class="ab run"><b>이달의 우리</b><span>소기사 <span data-slot="payload.articles.length">3</span>편</span></div>
-  <div class="tab t2"></div>
+  <div class="tab t2">이달의 우리</div>
   <div class="ab col arts">
     <div data-variant="grid-2" data-repeat="payload.articles">
       <div class="art">
@@ -92,6 +97,6 @@
   <div class="ab col closing" data-optional>
     <p><span class="ai">AI 정리</span><span data-slot="payload.closing">연남동의 장소가 가장 많이 나온 달이었습니다.</span></p>
   </div>
-  <div class="ab folio"><span class="n" data-slot="@page">1 5</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+  <div class="ab folio"><span class="n" data-slot="@page">15</span><span class="m">ONDOLOG — <span data-slot="@issue.monthEn">SEPTEMBER 2026</span></span></div>
 </body>
 </html>

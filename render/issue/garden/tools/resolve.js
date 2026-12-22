@@ -24,7 +24,7 @@ window.__resolve = (cfg) => {
   while ((box = document.querySelector(`[data-repeat]:not([${doneMark}])`))) {
     box.setAttribute(doneMark, "");
     const path = box.dataset.repeat;
-    if ((cfg.keep || []).includes(path)) continue;   // 미리보기 — 견본 항목을 그대로 둔다(달력처럼 견본이 곧 정답인 칸)
+    if ((cfg.keep || []).includes(path) || (cfg.keep || []).includes("*")) continue;   // "*" = 모든 견본 항목 그대로(시안 견본 · garden v3.1.0)   // 미리보기 — 견본 항목을 그대로 둔다(달력처럼 견본이 곧 정답인 칸)
     // v2.1.0 — 글자 목록(값이 글자 하나인 배열 · `@note.notUsed` 등)은 cfg.lists로 항목 글자를 그대로 넣는다(렌더러 slot_fill과 같음)
     const list = cfg.lists?.[path];
     const n = Array.isArray(list) ? list.length : (cfg.repeat?.[path] ?? cfg.repeat?.["*"] ?? 3);
@@ -32,7 +32,7 @@ window.__resolve = (cfg) => {
     if (!tpl) continue;
     while (box.children.length > 1) box.lastElementChild.remove();
     if (Array.isArray(list) && list.length) {
-      list.forEach((t, i) => { const c = i === 0 ? tpl : tpl.cloneNode(true); c.textContent = t; if (i) box.appendChild(c); });
+      list.forEach((t, i) => { const c = i === 0 ? tpl : tpl.cloneNode(true); if (String(t).startsWith("<")) c.outerHTML !== undefined && (c.innerHTML = String(t).replace(/^<[^>]+>|<\/[^>]+>$/g, "")); else c.textContent = t; if (i) box.appendChild(c); });
       continue;
     }
     // v2.0.0 — 빈 배열(0개): 항목 틀까지 지운다 → 둘러싼 data-optional이 비어 상자째 빠진다
@@ -74,6 +74,11 @@ window.__resolve = (cfg) => {
   document.querySelectorAll("[data-slot]").forEach(el => {
     const v = (cfg.text || {})[el.dataset.slot];
     if (v != null) el.textContent = v;
+  });
+  // html — 렌더러가 서식 span을 넣는 칸(숫자 칸 .nu · 표제 줄 .ln/.ac)을 견본에서 그대로 흉내 낸다(garden v3.1.0)
+  document.querySelectorAll("[data-slot]").forEach(el => {
+    const v = (cfg.html || {})[el.dataset.slot];
+    if (v != null) el.innerHTML = v;
   });
 
   // 4. width — 값(0~100)을 width:% 로. optional 다음에 적용한다.

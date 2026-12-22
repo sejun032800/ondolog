@@ -3,107 +3,145 @@
 <head>
   <meta charset="utf-8">
   <title>ONDOLOG garden — 발행 노트</title>
-  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../fonts.css" data-fontset>
   <link rel="stylesheet" href="../garden.css">
   <style>
-    /* 시안 3쪽 — 제목(BM 도현) · 안내(AI 정리) · 재료 표 · 출처 막대 · 목록.
-       A1: 목록 수용 10줄 이상(싣지 않은 것 + 빠진 코너 · "다시 실은 사진" 줄이 있을 때도 · 88자 묶은 줄은 두 줄로 접힘).
-       시안의 "싣지 않은 것" 자리(약 4줄)로는 못 담아, 위 두 블록을 줄이고 목록을 한 흐름의 아래로 둔다(넘치면 overset → 렌더 실패).
-       시안의 원형 사진은 원천 필드가 없어 뺐다 */
-    .note .head{top:15mm;display:grid;grid-template-columns:1fr 78mm;column-gap:8mm;align-items:start}
-    .note .ttl{font-size:24pt;line-height:1.18;margin-top:2.2mm}
-    .note .flow{top:52mm;bottom:31mm;display:flex;flex-direction:column;gap:4.6mm}
-    .note .sec{display:block;margin-bottom:1.8mm}
-    /* 재료 — rows(5줄 이하): 한 표 · grid(6~10줄): 두 단(시안 표 모양) */
-    .note .mt{display:grid;grid-template-columns:1fr 30mm 34mm;column-gap:4mm}
-    .note .mt.two{grid-template-columns:1fr 17mm 21mm 1fr 17mm 21mm;column-gap:3mm}
-    .note .mt > .th{font:700 7.5pt/1 var(--f-sans);letter-spacing:.06em;color:var(--gray);padding:0 0 1.6mm;border-bottom:1.6pt solid var(--ink)}
-    .note .mt.two > .th:nth-child(4){padding-left:6mm}
+    /* 시안 3쪽(build.py p03) 좌표 그대로 — 제목 3줄 · 오른쪽 AI 글 · 원 사진 24mm(테 0.9mm 그린) · 재료 표 = 시안 tbl(4열 짝 표 · 큰 숫자 13.5pt + 단위 7.5pt) ·
+       출처 비율 31pt 숫자 둘 · 막대 5mm(빗금) · 싣지 않은 것 · 정정 요청.
+       숫자 칸(.nu) — 렌더러가 값 문자열을 숫자 덩어리(.n)와 나머지(.u)로 나눠 감싼다(서식만 · 값 그대로 · README §6). 비율 숫자(%)도 같다.
+       밀도 두 꼴(렌더러가 measure.json note 수용량으로 고른다 · README §10):
+         std   = 시안 자리 그대로(표 96mm에서 · 원 사진) — 재료 8칸 · 목록 4줄 정도까지
+         dense = 같은 부품을 조인 꼴(표 64mm에서 · 원 사진 0 · 줄 간격 조임) — 노트 10줄 조건(R166-3 · 묶은 줄 · 다시 실은 사진 줄 포함)과 2.0 재료 최장 값 */
+    .note .ttlbox{left:18mm;top:16mm}
+    html[data-side="L"] .note .ttlbox{left:13mm}
+    .note .ttl{font-size:28pt;line-height:1.22;margin-top:2.4mm}
+    .note .aitx{left:122mm;top:25mm;width:75mm}
+    html[data-side="L"] .note .aitx{left:117mm}
+    .note .ph.circle{left:168mm;top:64mm;width:24mm;height:24mm;outline:.9mm solid var(--forest)}
+    html[data-side="L"] .note .ph.circle{left:163mm}
+    .note .flow{top:96mm;bottom:44mm;display:flex;flex-direction:column;gap:6mm}
+    .note .sec{display:block;margin-bottom:2.5mm}
+    /* 시안 tbl — 머리 7.5pt · 1.6pt 굵은 줄 · 칸 2.1/1.8mm · 숫자 Narrow 13.5pt · 단위 Pretendard 7.5pt */
+    .note .mt{display:grid;grid-template-columns:1fr 24mm 33mm;column-gap:0}
+    .note .mt.two{grid-template-columns:auto auto auto auto auto auto;column-gap:0}   /* 시안 table 자동 폭처럼 — 칸 폭은 내용이 정한다 · 칸 사이는 안쪽 여백(줄이 끊기지 않게) */
+    .note .mt > .th + .th,.note .mr > span + span{padding-left:2mm}
+    .note .mt > .th{font:700 7.5pt/1 var(--f-sans);letter-spacing:.06em;color:var(--gray);padding:0 0 2mm;border-bottom:1.6pt solid var(--ink)}
+    .note .mt.two > .th:nth-child(4){padding-left:7mm}
     .note .mr{display:contents}
-    .note .mr > span{font:500 8.5pt/1.25 var(--f-sans);padding:1.45mm 0 1.25mm;border-bottom:.4pt solid var(--rule)}
-    .note .mt.two .mr:nth-child(even) > span:first-child{padding-left:6mm}
-    .note .r{text-align:right;font:700 10.5pt/1.1 var(--f-narrow) !important;white-space:nowrap}
-    .note .rc{margin-top:1.6mm;color:var(--ink2)}
-    /* 문장의 출처 — 시안 29% · 71% 막대. 글자는 막대 밖(가는 쪽이 아무리 좁아도 숨지 않음 · v2.1.0 규칙 그대로) */
-    .note .bar{display:flex;height:4mm;border:.8pt solid var(--ink);border-radius:2mm;overflow:hidden}
+    .note .mr > span{font:500 9pt/1.2 var(--f-sans);padding:2.1mm 0 1.8mm;border-bottom:.4pt solid var(--rule);align-self:stretch}
+    .note .mt.two .mr:nth-child(even) > span:first-child{padding-left:7mm}
+    .note .mr .r{text-align:right}
+    .note .nu .n{font:700 13.5pt/1 var(--f-narrow)}
+    .note .nu .u{font:700 7.5pt/1 var(--f-sans);margin-left:.4mm;color:var(--ink2)}
+    .note .rc{display:block;margin-top:2mm}
+    /* 출처 비율 — 시안: 31pt 두 숫자(두 사람 굵게 그린 · 온도록 가늘게) · 5mm 막대 · 아래 이름 줄 */
+    .note .rn{display:flex;justify-content:space-between;align-items:flex-end}
+    .note .rn b{font:700 31pt/.9 var(--f-narrow);color:var(--forest)}
+    .note .rn b + b{font-weight:300}
+    .note .rn .u{font:700 .32em/1 var(--f-sans);margin-left:.06em}
+    .note .bar{display:flex;height:5mm;margin-top:2mm;border:.8pt solid var(--ink);border-radius:2.5mm;overflow:hidden}
     .note .bar .bp{background:var(--forest);min-width:0}
     .note .bar .bo{background:repeating-linear-gradient(135deg,var(--ivory) 0 1.2mm,var(--forest) 1.2mm 1.6mm);min-width:0}
-    .note .bl{display:flex;justify-content:space-between;align-items:baseline;margin-top:1.6mm;font:700 8.5pt/1.2 var(--f-sans)}
-    .note .bl b{font:700 15pt/1 var(--f-narrow);color:var(--forest);margin:0 1.2mm}
-    .note .bl .lab{font-weight:600}
-    /* 목록 — 한 줄 = 한 항목 · 넘치면 내어쓰기로 두 줄 */
-    .note .li{display:block;font:500 8.5pt/1.5 var(--f-sans);padding:.9mm 0 .9mm 1em;text-indent:-1em;border-bottom:.4pt solid var(--rule)}
-    .note .lists{display:flex;flex-direction:column;gap:3mm}
-    .note .foot{bottom:18.5mm;display:grid;grid-template-columns:1fr 1fr;column-gap:8mm}
+    .note .bl{display:flex;justify-content:space-between;margin-top:2mm}
+    .note .bl .h{font-size:9.5pt}
+    /* 싣지 않은 것 · 빠진 코너 — 시안 줄(굵은 머리 줄 · 얇은 줄 사이) */
+    .note .lists{display:flex;flex-direction:column;gap:4mm}
+    .note .lists .sec{border-bottom:1.6pt solid var(--ink);padding-bottom:2mm;margin-bottom:0}
+    .note .li{display:block;font:500 9pt/1.4 var(--f-sans);padding:2.4mm 0 2.4mm 1em;text-indent:-1em;border-bottom:.4pt solid var(--rule)}
+    /* 시안 줄 = 코너 이름(굵게 40mm) | 내용 — 렌더러가 줄 문자열을 첫 " — "에서 나눠 <b>이름</b><span>내용</span>으로 감싼다(서식만 · README §6) */
+    .note .li:has(> b){display:grid;grid-template-columns:40mm 1fr;column-gap:0;padding-left:0;text-indent:0}
+    .note .li > b{font:800 10pt/1.3 var(--f-sans);padding-right:3mm}
+    .note .foot{top:256mm;display:grid;grid-template-columns:1fr 1fr;column-gap:8mm}
     .note .foot .cap{color:var(--ink2)}
     .note .foot b{color:var(--forest)}
+    .note .foot,.note .flow{left:18mm;width:179mm} html[data-side="L"] .note .foot,html[data-side="L"] .note .flow{left:13mm}
+    /* dense — 같은 부품 · 조인 간격(최악 수용) */
+    .note:has(.dense) .ph.circle{display:none}
+    .note:has(.dense) .flow{top:61mm;bottom:31mm;gap:3.4mm}
+    .note:has(.dense) .foot{top:auto;bottom:15.5mm}
+    .note:has(.dense) .sec{margin-bottom:1.6mm}
+    .note:has(.dense) .mt.two{grid-template-columns:20mm 19mm 1fr 20mm 19mm 1fr}
+    .note:has(.dense) .mt{grid-template-columns:1fr 30mm 60mm}
+    .note:has(.dense) .mt > .th{padding-bottom:1.4mm}
+    .note:has(.dense) .mr > span{font-size:8.5pt;line-height:1.15;padding:1mm 0 .8mm}
+    .note:has(.dense) .nu .n{font-size:10pt}
+    .note:has(.dense) .nu .u{font-size:7pt}
+    .note:has(.dense) .rc{margin-top:1.2mm}
+    .note:has(.dense) .rn b{font-size:18pt}
+    .note:has(.dense) .bar{height:3.6mm;margin-top:1.2mm}
+    .note:has(.dense) .bl{margin-top:1.2mm}
+    .note:has(.dense) .bl .h{font-size:8.5pt}
+    .note:has(.dense) .lists{gap:2.6mm}
+    .note:has(.dense) .lists .sec{padding-bottom:1.2mm}
+    .note:has(.dense) .li{font-size:8pt;line-height:1.35;padding:.7mm 0 .7mm 1em}
+    .note:has(.dense) .li:has(> b){grid-template-columns:34mm 1fr;padding-left:0}
+    .note:has(.dense) .li > b{font-size:8.5pt}
   </style>
 </head>
 <body class="note">
+  <div class="dens"><i data-variant="std"></i><i data-variant="dense" class="dense"></i></div>
   <div class="ab run"><b>발행 노트</b><span>ONDOLOG · <span data-slot="@issue.nickname">늘봄</span></span></div>
+  <div class="ab ttlbox"><div class="kick">Publication Note</div><div class="disp ttl">이 호는<br>무엇으로<br><span class="ac">만들어졌나</span></div></div>
+  <div class="ab ai-t aitx"><span class="ai">AI 정리</span>수집 기간 <span data-slot="@issue.period">9월 1일 ~ 9월 30일</span>. 두 사람이 남긴 대화, 사진, 기록으로 만들었습니다. 모은 양과 실제로 실은 양을 나란히 적습니다. 두 사람이 쓴 문장과 온도록이 쓴 문장의 비율도 함께 적습니다.</div>
+  <!-- 원 사진 — 이 호의 표지 사진(@cover.photo · 새 필드 0). 없으면 원째 빠짐 -->
+  <div class="ab ph circle" data-optional><img data-src="@cover.photo" data-grade="grade" src="../images/sample/cover.jpg" alt=""></div>
 
-  <div class="ab col head">
-    <div><div class="kick">Publication Note</div><div class="disp ttl">이 호는 무엇으로<br><span class="ac">만들어졌나</span></div></div>
-    <div class="ai-t" style="margin-top:1mm"><span class="ai">AI 정리</span>수집 기간 <span data-slot="@issue.period">9월 1일 ~ 9월 30일</span>. 두 사람이 남긴 대화, 사진, 기록으로 만들었습니다. 모은 양과 실제로 실은 양을 나란히 적습니다. 두 사람이 쓴 문장과 온도록이 쓴 문장의 비율도 함께 적습니다.</div>
-  </div>
-
-  <div class="ab col flow">
+  <div class="ab flow">
     <section>
       <span class="kick-ko sec">수집한 재료</span>
-      <div data-variant="rows">
-        <div class="mt">
-          <span class="th">항목</span><span class="th" style="text-align:right">모은 양</span><span class="th" style="text-align:right">실제 게재</span>
-        </div>
-        <div class="mt" data-repeat="@note.materials">
-          <div class="mr"><span data-slot=".label">대화</span><span class="r" data-slot=".collected">412개</span><span class="r" data-slot=".used">인용 9개</span></div>
-        </div>
-      </div>
       <div data-variant="grid">
         <div class="mt two"><span class="th">항목</span><span class="th" style="text-align:right">모은 양</span><span class="th" style="text-align:right">실제 게재</span><span class="th">항목</span><span class="th" style="text-align:right">모은 양</span><span class="th" style="text-align:right">실제 게재</span></div>
         <div class="mt two" data-repeat="@note.materials">
-          <div class="mr"><span data-slot=".label">대화</span><span class="r" data-slot=".collected">412개</span><span class="r" data-slot=".used">인용 9개</span></div>
-          <div class="mr"><span>사진</span><span class="r">48장</span><span class="r">12장</span></div>
-          <div class="mr"><span>데이트 기록</span><span class="r">6회</span><span class="r">2회</span></div>
-          <div class="mr"><span>메모</span><span class="r">9개</span><span class="r">5개</span></div>
-          <div class="mr"><span>성격 정보</span><span class="r">2명</span><span class="r">2명</span></div>
-          <div class="mr"><span>대화 묶음</span><span class="r">64묶음</span><span class="r">지표 계산</span></div>
-          <div class="mr"><span>셋로그</span><span class="r">5건</span><span class="r">4건</span></div>
-          <div class="mr"><span>인터뷰 답</span><span class="r">32칸</span><span class="r">24칸</span></div>
+          <div class="mr"><span data-slot=".label">데이트</span><span class="r nu" data-slot=".collected"><span class="n">3</span><span class="u">번</span></span><span class="r nu" data-slot=".used"><span class="n">2</span><span class="u">번</span></span></div>
+          <div class="mr"><span>사진</span><span class="r nu"><span class="n">20</span><span class="u">장</span></span><span class="r nu"><span class="n">10</span><span class="u">장</span></span></div>
+          <div class="mr"><span>메모</span><span class="r nu"><span class="n">4</span><span class="u">개</span></span><span class="r nu"><span class="n">3</span><span class="u">개</span></span></div>
+          <div class="mr"><span>대화</span><span class="r nu"><span class="n">120</span><span class="u">개</span></span><span class="r nu"><span class="u">인용 </span><span class="n">6</span><span class="u">개</span></span></div>
+          <div class="mr"><span>성격 정보</span><span class="r nu"><span class="n">2</span><span class="u">명</span></span><span class="r nu"><span class="n">2</span><span class="u">명</span></span></div>
+          <div class="mr"><span>대화 묶음</span><span class="r nu"><span class="n">18</span><span class="u">개</span></span><span class="r nu"><span class="u">지표 </span><span class="n">18</span><span class="u">개</span></span></div>
+          <div class="mr"><span>부록 사진</span><span class="r nu"><span class="n">21</span><span class="u">장</span></span><span class="r nu"><span class="u">엽서 </span><span class="n">2</span><span class="u">장 · 사진 한 장 </span><span class="n">2</span><span class="u">장</span></span></div>
+          <div class="mr"><span>대화가 오간 주</span><span class="r nu"><span class="n">4</span><span class="u">주 중 </span><span class="n">4</span><span class="u">주</span></span><span class="r nu"><span class="u">관측 </span><span class="n">4</span><span class="u">주</span></span></div>
         </div>
       </div>
-      <!-- 재소환 사진 — 표 아래 따로 한 줄(55-3c). 0이면 줄째 빠진다 -->
-      <span class="cap rc" style="display:block" data-optional><span data-slot="@note.recalledPhotosLine">그때 그 시절 · 지난 기록에서 다시 실은 사진 3장</span></span>
+      <div data-variant="rows">
+        <div class="mt"><span class="th">항목</span><span class="th" style="text-align:right">모은 양</span><span class="th" style="text-align:right">실제 게재</span></div>
+        <div class="mt" data-repeat="@note.materials">
+          <div class="mr"><span data-slot=".label">데이트</span><span class="r nu" data-slot=".collected"><span class="n">3</span><span class="u">번</span></span><span class="r nu" data-slot=".used"><span class="n">2</span><span class="u">번</span></span></div>
+          <div class="mr"><span>사진</span><span class="r nu"><span class="n">20</span><span class="u">장</span></span><span class="r nu"><span class="n">10</span><span class="u">장</span></span></div>
+          <div class="mr"><span>메모</span><span class="r nu"><span class="n">4</span><span class="u">개</span></span><span class="r nu"><span class="n">3</span><span class="u">개</span></span></div>
+          <div class="mr"><span>대화</span><span class="r nu"><span class="n">120</span><span class="u">개</span></span><span class="r nu"><span class="u">인용 </span><span class="n">6</span><span class="u">개</span></span></div>
+        </div>
+      </div>
+      <!-- 다시 실은 사진 — 표 아래 따로 한 줄(55-3c). 0이면 줄째 빠진다 -->
+      <span class="cap rc" data-optional><span data-slot="@note.recalledPhotosLine">그때 그 시절 · 지난 기록에서 다시 실은 사진 1장</span></span>
     </section>
 
     <section>
       <span class="kick-ko sec">문장의 출처</span>
+      <div class="rn"><b class="nu" data-slot="@note.ratioPeople">29<span class="u">%</span></b><b class="nu" data-slot="@note.ratioOndolog">71<span class="u">%</span></b></div>
       <div class="bar">
-        <div data-width="@note.ratioPeopleWidth" class="bp" style="width:42%"></div>
-        <div data-width="@note.ratioOndologWidth" class="bo" style="width:58%"></div>
+        <div data-width="@note.ratioPeopleWidth" class="bp" style="width:29%"></div>
+        <div data-width="@note.ratioOndologWidth" class="bo" style="width:71%"></div>
       </div>
-      <div class="bl">
-        <span>두 사람<b data-slot="@note.ratioPeople">42%</b><span class="lab">쓴 문장 <span data-slot="@note.sentencesPeople">31개</span></span></span>
-        <span>온도록<b data-slot="@note.ratioOndolog">58%</b><span class="lab">쓴 문장 <span data-slot="@note.sentencesOndolog">43개</span></span></span>
-      </div>
+      <div class="bl"><span class="h">두 사람 <span class="lab">· 쓴 문장 <span data-slot="@note.sentencesPeople">14개</span></span></span><span class="h">온도록 <span class="lab">· 쓴 문장 <span data-slot="@note.sentencesOndolog">35개</span></span></span></div>
     </section>
 
     <section class="lists">
       <div data-optional>
         <span class="kick-ko sec" style="border-bottom:1.6pt solid var(--ink);padding-bottom:1.4mm;margin-bottom:0">싣지 않은 것</span>
-        <div data-repeat="@note.notUsed"><span class="li">데이트 아카이브 — 싣지 않은 데이트 2 · 사진 49장 · 메모 31개 · 장소 27곳</span></div>
+        <div data-repeat="@note.notUsed"><span class="li"><b>데이트 아카이브</b><span>싣지 않은 데이트 1 · 사진 10장 · 메모 1개</span></span><span class="li"><b>다정한 말들</b><span>싣지 않은 대화 114개</span></span></div>
       </div>
       <div data-optional>
         <span class="kick-ko sec" style="border-bottom:1.6pt solid var(--ink);padding-bottom:1.4mm;margin-bottom:0">빠진 코너</span>
-        <div data-repeat="@note.emptyCorners"><span class="li">각자의 하루 — 이번 달에는 셋로그가 없어 싣지 않았습니다</span><span class="li">연애리그 — 대화가 오간 주가 두 주보다 적어 싣지 않았습니다</span><span class="li">두 사람의 결 — 성격 정보가 아직 없어 싣지 않았습니다</span></div>
+        <div data-repeat="@note.emptyCorners"><span class="li"><b>각자의 하루</b><span>이번 달에는 셋로그가 없어 싣지 않았습니다</span></span><span class="li"><b>연애리그</b><span>대화가 오간 주가 두 주보다 적어 싣지 않았습니다</span></span><span class="li"><b>두 사람의 결</b><span>성격 정보가 아직 없어 싣지 않았습니다</span></span></div>
       </div>
     </section>
   </div>
 
   <!-- 끝 — AI 안내 한 줄(@note.aiNotice · 법무 검토에서 바뀔 수 있어 슬롯) + 정정 요청 -->
-  <div class="ab col foot">
+  <div class="ab foot">
     <p class="cap" data-optional><span data-slot="@note.aiNotice">온도록이 쓴 문장은 두 사람의 기록을 바탕으로 AI가 만들었습니다. 두 사람이 남긴 말과 사진은 고치지 않았습니다.</span></p>
     <p class="cap"><b>정정 요청</b> — 잘못 실린 문장이 있으면 앱의 설정 › 문의로 알려 주십시오.</p>
   </div>
-  <div class="ab folio"><span class="n" data-slot="@page">0 3</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+  <div class="ab folio"><span class="n" data-slot="@page">03</span><span class="m">ONDOLOG — <span data-slot="@issue.monthEn">SEPTEMBER 2026</span></span></div>
 </body>
 </html>

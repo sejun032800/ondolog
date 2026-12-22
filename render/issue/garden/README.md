@@ -1,17 +1,29 @@
-# `render/issue/garden/` v3.0.0 — 매거진 틀 `garden` (힙 시안을 슬롯 틀로)
+# `render/issue/garden/` v3.1.0 — 매거진 틀 `garden` (힙 시안 99% 재현 · 숫자/영문 Michroma)
 
-디자이너 시안 `ondolog_hip_v5_green3`(A4 26쪽 · `build.py`가 9월호 한 권을 mm 좌표로 손 배치한 생성기)을 **지금 판(`render/issue/` v2.2.0) 꼴의 슬롯 틀**로 다시 짠 판이다.
-엔진 · 계약 · 지면 규칙(슬롯 문법 · 변형 고르기 · 넘침 = 되받기 또는 실패)은 그대로이고 **모양만** 바뀐다.
+디자이너 시안 `ondolog_hip_v5_green3`(A4 26쪽)을 지금 판(`render/issue/` v2.2.0) 꼴의 **슬롯 틀**로 짠 판이다. v3.1.0(묶음 9)은 v3.0.0의 슬롯 · 변형 · 넘침 규칙을
+그대로 두고 **모양을 시안 좌표 · 크기 · 색 · 서체 그대로** 되돌렸다. 시안에서 바꾼 것은 R184-3 목록과 §14의 강제 사항뿐이다.
 
-- 기준: 요청 `design-8-request.md`(ROADMAP r180 R180-1 ~ 7 · r181 R181-1 ~ 12 · MASTER r89 · 계획 `ONDOLOG_magazine_hip_plan.md`) · 시안 `DESIGN_SPEC_hip.md` · `hip.css` · `build.py`
-- **지금 판(v2.2.0)은 한 바이트도 바꾸지 않았다.** garden은 `render/issue/garden/` 아래에 따로 있다(H4 PM 승인까지 v2.2.0이 예비)
-- 테마 이름 `garden`(옛 `themes/hip.css`와 겹치지 않게 · R181-11)
-- 전제: 지면에 JS 0(`data-fit`만 · 렌더러가 잰다) · 외부 URL 0 · ASCII 파일명 · A4 210 × 297mm · `@page{margin:0}`
-- 감사: **지면 29종 · 경우 112 × 좌우(펼침 면은 한쪽) × 렌더 PC 흉내 3단(+0 · +3 · +4px/줄) × 서체판 2 = 1,302번 모두 0** · 대체 서체 끼임 0(§11)
+- 기준: PM 요청 `PM_request_design_batch9_2026-12-09.md`(ROADMAP r184 · R184-1 ~ 6) + PE 덧붙임 `design-9-addendum.md`(3가지) · 시안 `build.py` · `hip.css`(mm 좌표 · 글자 크기 · 색이 정답)
+- **지금 판(v2.2.0)은 한 바이트도 바꾸지 않았다.** garden은 `render/issue/garden/` 아래에만 있다
+- 전제: 지면에 JS 0(`data-fit`만 · 고정 글자 ONDOLOG · CONTENTS) · 외부 URL 0 · ASCII 파일명 · A4 · `@page{margin:0}` · 견본 사진 0(사진 칸은 빈 칸 · `--photos`일 때만 합성 그림)
+- 감사: **경우 125 × 좌우 × 렌더 PC 흉내 3단(+0 · +3 · +4px/줄) = 모두 0** · 대체 서체 끼임 0(§11) · 시안 ↔ garden 같은 쪽 비교 도구 `tools/compare.py`
 
 ---
 
-## 0. 묶음 8 요청 대조 (A1 ~ A9 · 3절 22틀 · A3 새 6종)
+## 묶음 9 — 무엇이 바뀌었나 (v3.0.0 → v3.1.0)
+
+| 항목 | v3.1.0 |
+|---|---|
+| 서체(R184-1) | REATIC 자리 전부 = **Michroma**(공식 판 · OFL 1.1). Saira Garden · `fonts-reatic.css` · `measure.reatic.json` · `make_ofl_instances.py` 삭제. 서체 파일 = `fonts.css` 한 개(§4) |
+| 좌표 · 크기 · 색 | 26쪽 모두 `build.py` 좌표로 다시 놓음(쪽별 — §1 각 지면 머리 주석). 색 = 시안 값(gDark · gPill · 회색) — 대비가 모자란 곳은 글자만 고침(§14) |
+| 쪽 머리 · 번호 | 시안 7mm → 10.4mm(재단 하한 밖 가장 가까운 자리) · 띠 "ONDOLOG — SEPTEMBER 2026"(Q1) · 번호 "04"(Q9) · 별지 "ONDOLOG — LOVE LEAGUE" |
+| 엄지 탭 | 시안 세로 글자 탭(7.5pt · 자리 28mm 간격 · 코너 이름). 막대를 판면 끝(13mm)까지 넓혀 글자를 10.4 ~ 12.8mm 띠에 둔다(§5) |
+| 필드(R182-3 Q1 ~ Q9) | §12 표 — 렌더러가 이미 실린 값에서 계산해 넣는 슬롯 이름 |
+| 덧붙임 1 노트 재료 표 | 시안 `tbl`(4열 짝 표 · 큰 숫자 13.5pt + 단위) 되살림. 밀도 두 꼴 std(시안) / dense(최악) — 노트 10줄 · 최장 값 · 최다 행이 dense에 들어간다(감사 `note-10*`) |
+| 덧붙임 2 긴 대화 | 다정한 말들 두 꼴 one(시안 · 턴 28pt) / **compact(턴 10pt · 긴 대화 · 여러 편)** — vol3 길이(약 900자 · 6턴) 한 면 수용 · 수치 §10 |
+| 덧붙임 3 질감 용량 | 한 색 두 층 · 20mm 타일(236px = 300DPI) → 36쪽 견본 질감 합계 **1.54MB**(쪽마다 약 43KB · 같은 그림을 합칠 때 하나로 묶으면 0.04MB) · 보이는 질감은 v3.0.0과 같음(§7) |
+
+## 0. 묶음 8 요청 대조 (A1 ~ A9 · 3절 22틀 · A3 새 6종) — v3.0.0 기록 · 서체 · 질감 · 쪽 머리는 위 묶음 9 표가 이긴다
 
 | # | 요청 | 결과 | 자리 |
 |---|---|---|---|
@@ -74,7 +86,7 @@
 | 새 표시 | 자리 | 뜻 · 렌더러가 할 일 |
 |---|---|---|
 | `html[data-side="L"/"R"]` | 모든 지면 | **쪽 짝**. 왼쪽 면 L(바깥 = 왼쪽) · 오른쪽 면 R. 렌더러가 쪽 번호로 넣는다(H3). 틀의 기본값은 견본용 |
-| `<link data-fontset href="../fonts-ofl.css">` | 모든 지면 머리 | **서체판**. REATIC 허락 뒤 `fonts-reatic.css`로 바꾼다(§4) |
+| `<link data-fontset href="../fonts.css">` | 모든 지면 머리 | **서체 파일**(v3.1.0 한 판 · §4) |
 | `<img data-grade="grade"/"gdn"/"gdnn"/"none">` | 사진 칸마다 | 그 칸의 보정 종류(§8). 보정은 렌더러가 한다(H2) |
 | `data-fit` | 고정 글자 3곳(표지 · 활자 표지 `ONDOLOG` · 목차 `CONTENTS`) | **JS 아님 — 렌더러가 재서 쓴다**(R181-7). ① 한 줄로 두고 글자 폭이 상자 폭에 맞는 크기를 구한다 ② 그 크기가 요소의 `--fit-max`보다 크면 상한으로 두고 남는 폭을 자간으로(글자 수로 나눔) ③ `font-size` · `letter-spacing`을 인라인으로 쓴다. 데이터 칸에는 없다(넘치면 되받기 / 실패) |
 
@@ -93,47 +105,34 @@
 
 ---
 
-## 4. 서체판 — REATIC판 · OFL 대체판 (A4)
+## 4. 서체 — 숫자 · 영문 = Michroma 한 판 (R184-1)
 
-| 역할 | 서체 | 파일 | 라이선스 |
-|---|---|---|---|
-| ① 제목 | BM 도현 | `BMDoHyeon.ttf` | 우아한형제들 글꼴 정책(`LICENSES/BM_DoHyeon_LICENSE.txt`) |
-| ② 숫자 · 영문 좁은 폭 `Garden Narrow` | REATIC Narrow · NarrowBold · NarrowLight **또는** Saira Garden Light · Regular · Bold | REATIC: 압축에 없음 / `SairaGarden-*.ttf` | REATIC: 리틱인더스트리(서면 허락 전) / Saira: **SIL OFL 1.1**(`LICENSES/Saira_OFL.txt`) |
-| ② 숫자 · 영문 넓은 폭 `Garden Wide` | REATIC Wide · WideBold **또는** Michroma | REATIC: 압축에 없음 / `Michroma-Regular.ttf` | Michroma: **SIL OFL 1.1**(`LICENSES/Michroma_OFL.txt`) |
-| ③ 본문 · 라벨 · 온도록의 말 | Pretendard 400 · 500 · 600 · 700 · 800 | `Pretendard-*.otf` | SIL OFL 1.1(`LICENSES/Pretendard_LICENSE.txt`) |
-| ④ 대화 원문 | KoPub바탕 Light · Medium | `KoPubBatang-*.ttf` | KoPub 서체 약관(`LICENSES/KoPub_LICENSE.pdf`) · 고치지 않은 원본 |
-| ⑤ 메모 원문 | 강원교육 현옥샘 | `GangwonEduHyeonokTMedium.ttf` | 강원교육 서체 안내(출처 표기 권장 → 판권 서체 줄에 적음) |
+- `fonts.css`가 같은 파일(`fonts/Michroma-Regular.ttf` · Proteur가 준 공식 판 · OFL 1.1 · `fonts/LICENSES/Michroma_OFL.txt`)을 이름 둘로 건다.
+  - **Garden Wide**(시안 REATIC Wide · 킥커 · 띠 · 제호): `size-adjust:117%` = REATIC 대문자 높이(0.88em). REATIC Wide가 1.85배 넓어서 모자란 폭은 자간 변수 `--wide-track`(.62em)으로 채운다 — 자리 · 크기 · 차지하는 폭이 시안과 같다. 제호 ONDOLOG · CONTENTS는 자간이 아닌 **크기로** 폭을 채운다(data-fit).
+  - **Garden Narrow**(시안 REATIC Narrow · 큰 숫자 · 시각): `size-adjust:80%` = 숫자 "0" 폭이 REATIC Narrow와 같다(0.76em). 줄 상자는 두 이름 모두 ascent 88% · descent 12%(REATIC과 같은 값)가 되게 override를 나눠 적었다.
+  - 한 굵기 서체라 300 · 400 · 700 모두 같은 파일(가짜 굵게 0). 획 모양(REATIC Narrow의 좁고 키 큰 숫자)은 같을 수 없다(R184-3 ⑦).
+- **Michroma 숫자는 모두 같은 폭**(REATIC은 "1"이 0.27em으로 좁다) — 칸 폭은 자릿수로만 정해진다. 그래서 자리마다 다시 잡았다.
+  - 연애리그 카드 "110 OVR": 숫자 59pt와 OVR이 한 줄(줄 꺾임 0) · 메모는 아래 줄로(시안 배치).
+  - 이달의 우리 140pt · 두 사람의 결 190pt: 두 자리까지 시안 크기. **세 자리 이상이면 렌더러가 `num3` 꼴**(100pt · 128pt)을 고른다.
+  - 그 밖의 큰 숫자는 시안 크기 그대로(글자 상자 측정 §10 · 모두 겹침 0).
+- 판권 서체 줄: "숫자 · 영문 Michroma(SIL Open Font License 1.1)" · 강원교육 현옥샘 출처 줄 그대로.
 
-- **판 바꾸기 = 링크 한 줄.** 두 서체판 CSS가 **같은 이름**(`Garden Narrow` · `Garden Wide`)에 파일을 건다. `garden.css`의 역할 변수(`--f-narrow` · `--f-wide`)는 이름만 가리킨다. 판권 서체 줄도 서체판 CSS가 고른다(`.fs-ofl` / `.fs-reatic` 중 하나만 보임).
-- **REATIC은 실제 쓰는 5개만**: NarrowLight · Narrow · NarrowBold · Wide · WideBold(시안이 선언만 한 Light · Regular · Bold · WideLight 제외). 허락 뒤 `fonts/`에 이 5개를 넣고 링크를 바꾼다.
-- **대체 서체 고른 까닭**
-  - Saira(Omnibus-Type) — 둥근 사각 꼴이 REATIC Narrow와 같은 계열. 가변 서체에서 폭 112.5 · 굵기 250 / 350 / 480을 뽑아 고정 판 셋으로(`tools/make_ofl_instances.py` · 원본 google/fonts `ofl/saira`). 숫자 열 폭이 REATIC Narrow의 0.98배이고, REATIC의 세 굵기가 모두 가벼워 그에 맞췄다. Reserved Font Name이 없어 고친 판 배포가 되며, OFL 3조대로 고친 판도 OFL이다(이름 "Saira Garden").
-  - Michroma(Vernon Adams) — 넓은 기하 꼴(제호 · 킥커 · 띠). 한 굵기라 700 자리에도 같은 파일을 걸어 가짜 굵게를 막았다. REATIC Wide보다 좁아 제호는 `data-fit` 자간으로 폭을 채운다.
-  - (검토하고 뺀 것: Syncopate — google/fonts에서 Apache 라이선스라 "OFL만" 조건 밖)
-- **세로 글자 상자를 못 박았다.** 모든 글꼴의 `@font-face`에 `ascent-override` · `descent-override`(각 글꼴 hhea 값 · 두 서체판은 88% / 12%로 같게). 두 판의 줄 상자 · 큰 숫자 글자 상자 자리가 같고, 렌더 PC(Windows)에서 글자 상자가 커지던 일(묶음 7 G2)도 글꼴 값으로 고정된다.
+## 5. 쪽 머리 · 쪽 번호 · 엄지 탭 (A5 · A7 · v3.1.0)
 
----
+- 쪽 머리 `.run` 위 10.4mm · 쪽 번호 띠 `.folio` 아래 10.4mm(시안 7mm → 재단 하한 밖 가장 가까운 자리). 띠 = "ONDOLOG — `@issue.monthEn`"(대문자) · 번호 "04"(Q9) · 별지 "ONDOLOG — LOVE LEAGUE".
+- 엄지 탭 = 시안 세로 글자 탭(Pretendard 700 7.5pt · 먹 바탕 · 높이 26mm · 28mm 간격). 막대를 바깥 가장자리 0 ~ 13mm로 넓혀 글자를 10.4 ~ 12.8mm 띠에 둔다(재단 하한 밖).
+- 자리 = 시안 그대로 + 새 코너는 가까운 묶음에:
 
-## 5. 쪽 머리 · 쪽 번호 · 엄지 탭 (A5 · A7)
-
-- 쪽 머리 `.run`(코너 이름 · 기간) · 쪽 번호 `.folio`(`.n` 번호 + `.m` 띠 "ONDOLOG — N월호") — **지금 판 이름 그대로**(시안 `.rh`). 위 · 아래 **10.6mm**(시안 7mm는 재단 하한 10mm 안이라 옮김). 오른쪽 면은 좌우가 뒤집힌다.
-- 쪽 번호 값은 지금처럼 렌더러의 `@page`("0 4" 꼴 · §11 ⑦). 띠의 영문 달 이름은 필드 질문(§12).
-- **엄지 탭 = 섹션 묶음 7자리**(28mm 간격 · 40 ~ 208mm · 바깥 가장자리 0 ~ 9mm 막대). **글자를 넣지 않았다** — 재단 하한 10mm 안에 글자를 둘 수 없고, 10 ~ 13mm 띠에 두면 판면 글자와 0.3mm로 붙는다. 묶음은 자리 + 색으로 가른다.
-
-| 자리 | 묶음 | 코너 · 지면 | 색 |
-|---|---|---|---|
-| t0 (40mm) | 기록 | 데이트 아카이브(오프너 오른쪽 면 · 1면 · 정류장 · 장소 · 기사) | 딥 그린 |
-| t1 (68mm) | 말 | 다정한 말들(첫 면 · 인용면) | 먹 · 어두운 면에서 연핑크 |
-| t2 (96mm) | 우리 | 이달의 우리(첫 면 · 소기사) · 각자의 하루 · 우리 사이 | 올리브 |
-| t3 (124mm) | 손님 | 특별 게스트 | 핑크 |
-| t4 (152mm) | 결 | 두 사람의 결(두 면) · 어림짐작 · 어깨너머 | 세이지 |
-| t5 (180mm) | 부록 | 부록(달력 · 엽서) | 회갈색 #B7A79C |
-| t6 (208mm) | 끝 | 다음 달 · 판권 · 정오 | 먹 2 |
-| 없음 | — | 표지 2 · 목차 · 발행 노트 · 사진 한 장 · 협찬 · 뒤표지 · 별지(별지 꼬리표가 따로 · 연핑크 막대 40 ~ 100mm) | — |
-
-자리는 지면 파일에 박혀 있다(`<div class="tab t2">`) — 코너가 빠진 호에서도 다른 탭이 움직이지 않는다. 13코너 → 7묶음 대응표는 묶음 8 견본 압축의 `tab_map_batch8.md`에도 있다.
-
----
+| 자리 | 위치 | 지면(탭 글자) |
+|---|---|---|
+| t0 | 40mm | 데이트 오프너 · 정류장(rows) · 장소 · 기사(데이트) — 시안처럼 사진이 바깥 가장자리에 붙는 정류장 lead · 그때 그 시절에는 탭 없음 |
+| t1 | 68mm | 다정한 말들 첫 면 · 인용(다정한 말) |
+| t2 | 96mm | 이달의 우리 · 소기사(이달의 우리) · 각자의 하루 · 우리 사이 · 특별 게스트 |
+| t3 | 124mm | 두 사람의 결 1 · 2면(두 사람의 결) |
+| t4 | 152mm | 어림짐작 · 어깨너머 |
+| t5 | 180mm | 달력 · 엽서(부록) |
+| t6 | 208mm | 다음 달(다음 달) · 판권 · 정오(판권) |
+| — | — | 표지 · 목차 · 발행 노트 · 사진 한 장 · 협찬 · 뒤표지 · 별지(별지는 시안 연핑크 막대) |
 
 ## 6. 판면 · 재단 하한 · 좌우 · 사진 위 글자 (A5 · A6)
 
@@ -151,15 +150,15 @@
 
 ---
 
-## 7. 종이 질감 (A8)
+## 7. 종이 질감 (A8 · 묶음 9 덧붙임 3)
 
-- `textures/grain.png` = `tools/make_grain.py`가 만든다(입력 0 · 시드 고정 · 다시 돌려도 바이트가 같음). 600 × 600px RGBA · 60mm 타일 · 회색 30 ~ 250 · 알파 0 ~ 33(/255) · 낱알 30% 알파 0 · 드문 굵은 잡티(2 × 2).
-- 층: **`body::before` · z 0 — 모든 글자 아래**(시안은 맨 위 z 60). 색 면(띠 · 별지 바탕 · `.field`)은 z −1로 질감 아래. 사진 위에는 사진 상자 안 덮개(`.ph::after`)로 한 번 더 얹는다(사진 위 글자는 대비 검사 밖).
-- 불투명도 0.9 → 실제로 덮는 양은 최대 33/255 × 0.9 = **11.6%**.
-- **대비 검사가 질감을 넣는다**: 바탕 = 글자 아래 실제로 깔린 색(상자 색 · 그라데이션 각 색) 각각에 최악 낱알 둘(회색 30 · 250)을 11.6%로 섞은 색 → 그중 가장 낮은 대비가 3.0 이상이어야 통과(`tools/check.py contrast` · `measure.json theme.grain`). 렌더러 대비 검사에 같은 값을 넣으면 된다.
-- 이 규칙 때문에 바꾼 색: 회색 글자 `#857F77 → #6F6962` · 별지 그라데이션 `--gDark` 밝은 끝 `#8A9876 → #566F40` · 어림짐작 알약 `--gPill` 끝 `#7E8C69 → #5E7244` · 어두운 면 보조 글자 `#DCD8CC`(밝은 낱알을 넣고도 3.0 이상).
-
----
+- `tools/make_grain.py`(입력 0 · 시드 고정 · 같은 바이트)가 `textures/grain-d.png`(어두운 낱알 · RGB 60 한 색) · `grain-l.png`(밝은 낱알 · RGB 250 한 색)를 만든다.
+  236 × 236px = **20mm 타일 · 300DPI에서 낱알 1개 = 인쇄 점 1개**(뭉개짐 · 계단 0 — 캔버스 `B9-04_texture_300dpi.jpg`). 알파 0 ~ 26(/255) 4단.
+- 층 불투명도 0.9 → 최대 덮음 26/255 × 0.9 = **9.2%**. 질감은 **모든 글자 아래**(body::before z 0) · 사진 위는 사진 상자 안 덮개.
+- 용량: 색이 한 값이고 알파가 4단이라 PDF 안에서 쪽마다 두 층 합 약 43KB(v3.0.0 0.77MB). **36쪽 견본 PDF 6.67MB 중 질감 1.54MB**(≤ 3MB · 쪽마다 따로 렌더해 합친 경우). 합칠 때 같은 그림 객체를 하나로 묶으면(예: pypdf `compress_identical_objects`) 질감은 0.04MB.
+- 보이는 질감은 v3.0.0과 같다(300DPI 밝기 평균 225.9 · 표준편차 1.98 — v3.0.0 225.3 · 1.97).
+- **대비 검사가 질감을 넣는다**: 바탕 = 글자 아래 실제 색(상자 색 · 그라데이션 색)에 최악 낱알 둘(회색 60 · 250)을 9.2%로 섞은 색 → 가장 낮은 대비가 3.0 이상(`measure.json theme.grain`).
+  가로(90deg) 그라데이션은 **글자 상자가 놓인 가로 구간의 색만** 본다(시안 알약 · 띠 — v3.1.0 `tools/check.py`).
 
 ## 8. 사진 보정 (A9)
 
@@ -185,17 +184,17 @@
 
 ---
 
-## 10. 높이 — `measure.json`(OFL판) · `measure.reatic.json`(REATIC판)
+## 10. 높이 — `measure.json` (한 판 · 렌더 PC 흉내 +4px/줄 포함)
 
-**키 이름 · 식이 지금 판 `measure.json`과 같다**(`timeline` · `quotes` · `article` · `v2.setlog` · `v2.interview` · `v2.guest` · `v2.league-report` · `v2.note` · `v2.colophon-errata` · `validation`). 렌더러가 읽는 코드를 바꾸지 않고 파일만 바꿔 읽으면 된다. 새로 더한 키: `fontset` · `theme`(판면 · 하한 · 질감) · `conditions.emulation` · `glyphBoxes`.
-
-- 원문 서체가 마루부리 → **KoPub바탕(대화) · 강원교육 현옥샘(메모 · 셋로그)**이라 높이표를 **전부** 다시 쟀다.
-- **렌더 PC 흉내가 값 안에 들어 있다**: 상자 높이를 잴 때마다 글자를 담은 블록마다 줄 수 × **4px**를 더한 뒤 잰다(`--grow 4` · 묶음 6 ~ 7 env3과 같은 방법). 줄 수 표는 줄바꿈만 세므로 흉내와 무관. 흉내 없는 디자인 환경 값(`--grow 0`)은 견본 묶음 `measure_design_grow0.json`.
-- **두 서체판 값이 같은 칸 · 다른 칸**: 원문 칸(KoPub · 현옥샘 · Pretendard)은 두 판이 같고, 숫자 칸만 다르다(두 판의 세로 글자 상자를 88/12로 맞춰 줄 높이는 같음). 비교는 견본 묶음 `measure_compare_batch8.md`.
-- **큰 숫자 글자 상자**(`glyphBoxes` · R171-1): 큰 숫자마다 글자 상자 위 · 아래, 줄 상자, 위 · 아래 가장 가까운 글자까지의 여유, 렌더 PC 차이 3px를 뺀 여유(`margin3`). 모든 큰 숫자를 **줄 높이 1 이상**(= 글자 상자)으로 두어 글자 상자가 줄 밖으로 나오지 않는다. 감사(`overlap`)는 32px 이상 글자의 글자 상자를 위아래 3px 키워 잰다.
-- 렌더 PC에서 다시 잰다: `python render/issue/garden/tools/measure.py`(같은 도구 · 같은 흉내 규칙). 렌더 PC 값이 들어오면 흉내는 `--grow 0`으로 끈다.
-
----
+- 원문 서체(KoPub 바탕 · 강원교육 현옥샘)와 숫자 서체(Michroma)가 바뀌어 **전부 다시** 쟀다. 흉내 없는 값은 캔버스 `measure_design_grow0.json`.
+- `timeline` — 정류장 = 머리 줄 + 사진 꼴(photos-0 ~ 3) + 메모 / AI 정리. `stop[photos-N]`의 base · perLine · `capacity` · `gap` · `lead.memoMaxLines`(lead 꼴 메모 줄 상한).
+- `quotes` — 꼴 둘: `one`(시안) · `compact`(덧붙임 2). 턴 줄 수 표 · 대화 식 · `capacity`(짧은 말 0 · 1 · 2줄) · compact 둘째 대화 머리.
+  - **compact 수용(+4px/줄)**: 짧은 말 0줄 657px · 1 ~ 2줄 517px. 턴 한 줄 24.7px · 턴마다 56.9px. 179mm 폭 10pt 명조 한 줄 약 48자.
+    → 한 면 최장 ≈ **턴 6개 · 약 900자**(감사 `sw-quotes-long`: vol3 첫 대화와 같은 길이 · +4px에서 0). 7턴 · 1,050자는 넘친다(실패).
+  - one 수용: 짧은 말 0줄 604px · 1 ~ 2줄 464px. 턴 한 줄 55.5px(28pt) · 한 줄 약 18자 → 두 턴 합 6 ~ 7줄(약 100자)까지.
+- `forms` — note std/dense · colophon one/two 흐름 상자 높이와 고르는 규칙(시안 꼴을 먼저 그려 overset 0이면 그 꼴).
+- `glyphBoxes` — 큰 숫자 21곳(190pt · 140pt · 90pt 시각 · 76pt 날짜 · 흩뿌린 48pt 글자 등) 글자 상자와 위아래 여유. 렌더 PC 차이 3px를 빼도 **최소 1.9px**(겹침 0).
+- `validation` — 무작위 견본 예측 − 실제: 타임라인 40 · 인용 30 모두 작게 잡은 경우 0.
 
 ## 11. 감사 — `tools/check.py`
 
@@ -211,70 +210,92 @@
 | leak | 실제로 쓰인 글꼴이 웹 글꼴이 아님(시스템 대체 서체 끼임 · CDP `getPlatformFontsForNode` · 지면마다) |
 
 ```
-python3 tools/check.py --leak                                   # OFL판 · 112경우 × L · R × +0 · +3 · +4px/줄
-python3 tools/check.py --fontset reatic --leak                  # REATIC판(허락 뒤 fonts/에 5개를 넣고)
+python3 tools/check.py --leak                                   # 125경우 × L · R(표지는 R만) × +0 · +3 · +4px/줄
+python3 tools/check.py --photos --leak                          # 사진 칸에 합성 그림을 넣고(기본은 사진 0)
 python3 tools/check.py --png _preview note-10 contents-long-18  # 고른 경우 미리보기
 ```
 
 경우 목록은 `tools/cases.py`(최장 · 최다 · 빈 값 · 변형 조합 · 긴 이름 10자 · 3자리 숫자 · 20자 제목 · 상한 글자 수). 렌더러가 **되받기**로 처리하는 넘침(인용 대화가 한 면을 넘음 · 엽서 0장 · 인터뷰 문항이 한 면을 넘음 · 리그 해설 3개가 모두 최장 등)은 경우에 넣지 않고 `measure.json` 식으로 판정한다 — 틀은 "한 면에 들어가는 만큼"이 감사 0이다.
 
-**결과(이 판 · 디자인 환경)**: OFL판 · REATIC판 모두 **0**(판마다 651번) · 대체 서체 끼임 0. 쓰인 글꼴: BM DoHyeon · Pretendard(400 ~ 800) · KoPubBatang · GangwonEduHyeonokT Medium + Saira Garden · Michroma(OFL판) / REATIC Narrow · Narrow Light · Wide(REATIC판).
+**결과(v3.1.0 · 디자인 환경)**: 125경우 모두 **0** · 대체 서체 끼임 0. 쓰인 글꼴: BM DoHyeon · Pretendard(400 ~ 800) · KoPubBatang · GangwonEduHyeonokT Medium · Michroma.
 
 ---
 
-## 12. 렌더러가 할 일 (개발 · H3) 과 필드 질문
+## 12. 렌더러가 할 일 (개발 · H3) 과 필드
 
-### 렌더러 (틀 밖)
-1. `page_audit` safe 판정을 **테마 판면 값 + 좌우**(`measure.json theme.safePx[L|R]`)로 · 재단 하한 10mm 상수(허용 요소 포함 전부) · 글자 하한 6.45pt · 대비 검사에 질감 값(`theme.grain`)
-2. 쪽 짝 계산 → `html[data-side]` 넣기 · 데이트 오프너 꼴 고르기(`spread-1/2` · `single`)
-3. 변형 고르기 셋 더하기: `da-article` `recalled` · `league-board` `chat`/`chat-pending` · `da-opener` 꼴(§3)
-4. `data-fit` 재기(§2) · `data-grade` 보정(H2)
-5. 서체판 링크 고르기(지금은 늘 `fonts-ofl.css`) · 렌더 PC에서 `measure.json` 다시 재기
-6. `@da.records` 문자열의 "AI 캡션" → **"AI 정리"**(R180-6 · 렌더러가 조립하는 문자열 · 틀의 견본 글자는 이미 바꿈)
-7. `@colophon.fonts`는 garden에서 쓰지 않는다(서체 줄은 서체판이 고르는 고정 문구) · `@colophon.typeset` 값을 "틀 garden v3.0.0"으로
+### 필드 (R182-3 Q1 ~ Q9 · 모두 이미 실린 값에서 계산 · 새 원천 0)
 
-### 필드 질문 (그리지 않음)
-| # | 자리 | 질문 |
+| # | 슬롯 | 값 |
 |---|---|---|
-| Q1 | 쪽 번호 띠 · 쪽 머리 | 이번 달 영문 이름(시안 "ONDOLOG — SEPTEMBER 2026") — 렌더러가 `@issue.month`에서 계산할 수 있는가. 지금은 띠 = "ONDOLOG — `@issue.month`"(9월호) |
-| Q2 | 목차 | 줄별 동그라미 썸네일(코너 대표 사진) |
-| Q3 | 다음 달 | 윗줄 숫자 셋(31일 · 일요일 4번 · 기념일 1) — `@next.monthLine`을 나눈 칸 |
-| Q4 | 어림짐작 | 08 이 달의 어림짐작의 숫자(89%)를 문장과 따로 — 지금은 `monthlyTopic.text` 한 문장 |
-| Q5 | 사진 한 장 | 위 큰 날짜(09.25) — 지금은 캡션 줄이 날짜를 싣는다 |
-| Q6 | 표지 | 코너 목록 + 쪽 번호(시안 오른쪽 아래 4줄) |
-| Q7 | 모든 지면 | 쪽 좌우 · 탭 순번 — 렌더러가 계산해 넣을 값(`data-side`는 이 판에서 정함 · 탭 자리는 지면에 박혀 필드 불필요) |
-| Q8 | 다정한 말들 | 대화마다 큰 시각 숫자(시안 09:20 · 18:02) — `attribution.at`을 "09:20" 꼴로 |
-| Q9 | 쪽 번호 | 값 꼴 "0 4"(§11 ⑦) → garden은 "04"가 시안 꼴 — 테마별로 바꿀지 |
+| Q1 | `@issue.monthEn` | 호의 달 영문 + 해 "SEPTEMBER 2026"(쪽 번호 띠 · 표지 스트랩) |
+| Q2 | 목차 줄 `.thumb`(img) · 줄 `data-key`(코너 이름) | 그 코너에 실린 첫 사진 · 없으면 사진 칸째 빠지고 묶음 색 원(R184-5 ④) |
+| Q3 | `@next.yearMonth` · `@next.days` · `@next.sundays` · `@next.anniversaryCount` | `@next.monthLine`을 나눈 값 |
+| Q4 | `payload.monthlyTopic.percent` | 문장 속 퍼센트와 같은 값(문장 끝 "N%쯤" 구절을 이 칸으로 옮겨 쓴다) |
+| Q5 | `payload.photo.dateLabel` | 그 사진의 기록 날짜 MM.DD · 없으면 빠짐 |
+| Q6 | `@cover.toc[]`(`.page` · `.title`) | 최종 쪽 계획(줄이기 뒤)의 앞 4코너 |
+| Q7 | `html[data-side]` · 기사 안 번호 첫 값 `--st0` · `--ph0`(body style) | 렌더러 계산(탭 자리는 지면에 박힘) |
+| Q8 | `payload.main[i].attribution.clock` · `.part` | 12시간 h:mm("9:20") + 시간대 낱말("아침") · 24시간 0 |
+| Q9 | `@page` | garden "04" |
 
----
+### 서식만 하는 일 (값은 그대로 · 렌더러가 span을 넣는다)
 
-## 13. 파일 — 80개
+- 표제 줄 나누기(R184-5 ②): 낱말 4개 이하 = 한 줄에 한 낱말(한 글자 낱말은 앞 낱말과 한 줄) · 넘으면 그대로(balance). 마지막 줄을 `<span class="ac">`(R184-5 ①).
+  자리: 표지 · 이달의 우리 · 데이트 오프너 · 기사 · 다정한 말들 · 그때 그 시절
+- 숫자 칸 `.nu`(노트 재료 표 · 비율 · 다음 달 오른쪽 칸): 숫자 덩어리 `<span class="n">` · 나머지 `<span class="u">`
+- 노트 목록 줄: 첫 " — "에서 나눠 `<b>이름</b><span>내용</span>` · 다음 달 날짜: 마지막 낱말(요일)을 `<span class="wd">`
+- 그때 그 시절 날짜: 해 `<span class="y">` · 월.일 `<span class="d">`
+- 기사 지역 흩뿌림(hero-scatter): 제목이 지역 이름(2 ~ 4자)으로 시작하면 `@da.articleRegionChars[]`(`.char`) + `@da.articleTitleRest` · 아니면 hero-photo
+- 장소 도식: `@da.places`를 지역별로 묶은 `@da.regions[]`(`.name` · `.places[]`) — R184-5 ③
 
-| 자리 | 개수 | 파일 |
+### 꼴 고르기 (렌더러)
+
+- 노트 std → dense · 판권 one → two(+ colophon-errata) · 다정한 말들 one → compact(PM 결정 대기) · 숫자 세 자리 → num3(이달의 우리 · 두 사람의 결)
+- 타임라인: 기사 첫 정류장 = lead(메모 줄 ≤ `timeline.lead.memoMaxLines`) · 이어지는 정류장 = rows(정류장마다 photos-N)
+- 사진 한 장 port / land · 데이트 오프너 spread-1/2 · single(v3.0.0 그대로)
+
+### v3.0.0에서 넘어온 렌더러 일(그대로)
+
+`page_audit` 판면 = 테마 값 + 좌우 · 재단 하한 10mm 상수 · 6.45pt · 대비에 질감 값 · `data-fit` 재기 · `data-grade` 보정 · `@da.records` "AI 정리" — 지난 판 README와 같다.
+
+## 13. 파일 — 75개
+
+| 폴더 | 수 | 내용 |
 |---|---|---|
-| `(루트)` | 6 | `README.md` · `garden.css` · `fonts-ofl.css` · `fonts-reatic.css` · `measure.json` · `measure.reatic.json` |
-| `pages` | 29 | §1 표 |
-| `tools` | 8 | `check.py` · `cases.py` · `measure.py` · `sample.py`(견본 호 PDF) · `resolve.js`(지금 판 그대로) · `make_grain.py` · `make_samples.py` · `make_ofl_instances.py` |
-| `fonts` | 13 | `Pretendard-Regular/Medium/SemiBold/Bold/ExtraBold.otf` · `BMDoHyeon.ttf` · `KoPubBatang-Light/Medium.ttf` · `GangwonEduHyeonokTMedium.ttf` · `SairaGarden-Light/Regular/Bold.ttf` · `Michroma-Regular.ttf` · **REATIC 0** |
-| `fonts/LICENSES` | 6 | `Pretendard_LICENSE.txt` · `BM_DoHyeon_LICENSE.txt` · `KoPub_LICENSE.pdf` · `GangwonEdu_LICENSE.txt` · `Saira_OFL.txt` · `Michroma_OFL.txt` |
-| `textures` | 1 | `grain.png` |
-| `images/sample` | 17 | 합성 견본(§9) |
+| (뿌리) | 4 | `README.md` · `garden.css` · `fonts.css` · `measure.json` |
+| `pages` | 29 | 지면(이름은 지금 판과 같음) |
+| `fonts` | 15 | Pretendard 5 · BM 도현 · KoPub 바탕 2 · 강원교육 현옥샘 · Michroma + `LICENSES/` 5 |
+| `images/sample` | 17 | 합성 견본 그림(`tools/make_samples.py` · 견본 PDF 기본은 쓰지 않음) |
+| `textures` | 2 | `grain-d.png` · `grain-l.png` |
+| `tools` | 8 | `check.py` · `cases.py` · `measure.py` · `sample.py` · `compare.py`(시안 비교 보드) · `resolve.js` · `make_grain.py` · `make_samples.py` |
 
-지금 판에서 쓰지 않게 된 것: 마루부리(원문 서체) · `base.css` · `themes/*`(garden은 테마 하나라 `garden.css` 한 파일).
+REATIC · 시안 사진 · 스티커 · 바코드 숫자 0.
 
----
+## 14. 시안에서 바꾼 것
 
-## 14. 시안에서 일부러 바꾼 것 (디자인 판단)
+### R184-3 목록 (PM이 정한 것)
 
-| 시안 | garden | 까닭 |
-|---|---|---|
-| 쪽 머리 · 쪽 번호 위 · 아래 7mm | 10.6mm | 재단 하한 10mm(R181-4) |
-| 엄지 탭 7 × 26mm + 세로 글자 | 9 × 26mm 막대 · 글자 0 · 묶음 색 | 재단 하한 · 판면 글자와 붙음 |
-| 질감 맨 위(z 60) | 모든 글자 아래 | 대비 검사가 질감을 모름(A8 ①) |
-| 회색 #857F77 · gDark 밝은 끝 · gPill 끝 | 한 단 진하게 | 질감 최악 낱알을 넣은 대비 3.0 |
-| 큰 숫자 줄 높이 .78 ~ .82 | 1 | 글자 상자가 줄 밖으로 나오지 않게(R171-1) |
-| "AI" · "AI 캡션" · "AI 해설" · "AI 질문" | "AI 정리" 하나 | R180-6 |
-| 결정론 고정 문장(데이트 첫 문장 등)에 AI 표식 | 표식 없음(고딕만) | 렌더러 고정 틀 문장이지 AI가 쓴 문장이 아니다 |
-| 제목 강조 줄만 핑크/그린 | 제목 한 색 | 슬롯 값의 줄을 틀이 고를 수 없다(손 줄바꿈 0) |
-| 엽서 148 × 100 | 148 × 105 | R181 |
-| 판권 서체 줄 "REATIC" 고정 | 서체판마다 | A4 |
+1. 호 번호 · 발행일 0 — "ISSUE 03 — 2026.09" → "SEPTEMBER 2026"(Q1) · "No.03" · "제 3호" · 바코드 숫자 0(막대만 40 × 17mm)
+2. 사진 0 — 견본 사진 칸은 빈 칸(사진 자리 바탕색 · 도형 · 테두리는 시안) · 스티커 0
+3. 재단 하한 10mm 안 글자 0 — 쪽 머리 · 쪽 번호 7mm → 10.4mm · 제호 9 → 10.4mm
+4. AI 표식 = "AI 정리"(칩 모양 · 크기 시안)
+5. 다정한 말들 큰 시각 = 12시간 h:mm + 시간대 낱말(Q8 · "9:20 아침")
+6. 일치율 정수
+7. 숫자 · 영문 글자 모양 = Michroma(자리 · 크기 · 차지하는 폭을 맞춤)
+
+### 위 목록을 지키느라 생긴 것 (PM 확인 필요)
+
+| 자리 | 시안 | v3.1.0 | 까닭 |
+|---|---|---|---|
+| 엄지 탭 막대 폭 | 7mm | 13mm(글자 10.4 ~ 12.8mm 띠) | 시안 탭 글자가 재단 하한 안(③). 글자를 하한 밖에 두는 가장 작은 폭 |
+| 회색 글자 | #857F77 | #7A746C(줄 · 테는 #857F77 그대로) | 질감 넣은 아이보리 위 대비 2.65 → 3.0(R184-4 "글자를 고친다") |
+| 어림짐작 08 큰 숫자 | 연핑크 | 흰색 | 알약 밝은 끝(#7E8C69) 위 대비 2.3 → 3.6 |
+| 장소 도식 지역 이름 | #E8E0DC 26pt(옅은 바탕 글자) | 짙은 올리브 18pt | 대비 3.0 · 지도 0이라 도식으로(R184-5 ③) |
+| 다정한 말들 큰 시각 | 위 17mm | 위 23mm | 쪽 머리가 7 → 10mm로 내려와 그 아래 |
+| 데이트 오프너 · 이달의 우리 제목 · 두 사람의 결 숫자 | 판면 밖 1 ~ 3mm | 그대로(`data-margin`) | 시안 자리 유지 · 재단 하한은 지킴 |
+| 다음 달 큰 "10월" | 140mm 고정 | 기념일 1줄이면 140mm · 늘면 아래로 | 시안은 기념일 4줄에서 겹쳤다 |
+| 판권 정오 표 | 쪽 · 잘못 · 바로 | 쪽 · 바로잡을 내용 | 계약 필드(.where · .text)만 |
+| 노트 · 다정한 말들 · 판권 | 한 꼴 | 시안 꼴 + 넘칠 때 꼴(dense · compact · two) | 덧붙임 1 · 2 · R165 |
+| 소기사 03 도형 | 점선 원 "PHOTO · 사진 자리" | 점선 테 물방울(글자 0) | 빈 사진 자리 표기 0(R181-11) |
+| 목차 오른쪽 "8 CORNERS + 1 SUPPLEMENT" | 코너 수 | "The Couple Magazine" | 코너 수 필드 없음 — 필요하면 질문 |
+| 표지 이 달의 말 날짜 "· 09.22" | 있음 | 이름만 | 계약에 날짜 칸 없음 |
+

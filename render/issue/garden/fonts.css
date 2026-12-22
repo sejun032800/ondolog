@@ -1,0 +1,15 @@
+/* 서체판 — v3.1.0 한 판(R184-1). 숫자 · 영문 자리 전부 = Michroma(OFL 1.1 · Vernon Adams · Proteur가 준 공식 판). README §4
+   시안 REATIC 자리를 이름 둘로 나눠 건다 — 같은 파일 · 다른 크기 조정:
+   - Garden Wide  (시안 REATIC Wide · 킥커 · 띠 · 제호): size-adjust 117% = REATIC 대문자 높이(0.88em)와 같게.
+       폭은 REATIC Wide가 1.85배 넓다 → 모자란 폭은 자간 변수 --wide-track(.62em)로 채운다(garden.css .kick 등). 제호 · CONTENTS는 자간이 아닌 크기로 채운다(data-fit)
+   - Garden Narrow(시안 REATIC Narrow · 큰 숫자 · 시각): size-adjust 80% = 숫자 "0" 폭이 REATIC Narrow(0.78em)와 같다(0.76em).
+       Michroma 숫자는 모두 같은 폭이라 칸 폭은 자릿수만으로 정해진다 → 시안보다 좁은 칸(1이 많은 숫자 · 시각)은 자리마다 크기를 따로 잡았다(garden.css · README §4 표)
+   - 줄 상자: 두 이름 모두 ascent 88% · descent 12%(REATIC과 같은 값)가 되게 override를 size-adjust로 나눠 적었다 → 시안의 줄 높이 · 바닥선 자리가 그대로
+   - 한 굵기 서체라 300 · 400 · 700 모두 같은 파일(가짜 굵게 0) */
+@font-face{font-family:"Garden Narrow";font-weight:300;src:url(fonts/Michroma-Regular.ttf) format("truetype");size-adjust:80%;ascent-override:110%;descent-override:15%;line-gap-override:0%}
+@font-face{font-family:"Garden Narrow";font-weight:400;src:url(fonts/Michroma-Regular.ttf) format("truetype");size-adjust:80%;ascent-override:110%;descent-override:15%;line-gap-override:0%}
+@font-face{font-family:"Garden Narrow";font-weight:700;src:url(fonts/Michroma-Regular.ttf) format("truetype");size-adjust:80%;ascent-override:110%;descent-override:15%;line-gap-override:0%}
+@font-face{font-family:"Garden Wide";font-weight:300;src:url(fonts/Michroma-Regular.ttf) format("truetype");size-adjust:117%;ascent-override:75.2%;descent-override:10.3%;line-gap-override:0%}
+@font-face{font-family:"Garden Wide";font-weight:400;src:url(fonts/Michroma-Regular.ttf) format("truetype");size-adjust:117%;ascent-override:75.2%;descent-override:10.3%;line-gap-override:0%}
+@font-face{font-family:"Garden Wide";font-weight:700;src:url(fonts/Michroma-Regular.ttf) format("truetype");size-adjust:117%;ascent-override:75.2%;descent-override:10.3%;line-gap-override:0%}
+:root{--fontset:"michroma"; --wide-track:.62em}

@@ -6,7 +6,9 @@
     6.45pt 미만 글자 = 실패, 대비는 질감 층 최악 낱알(`theme.grain`)을 섞은 바탕. 판정 JS는 디자인 `tools/check.py`의 `AUDIT`을 그대로 읽는다
   2 쪽 짝 - `html[data-side]`(compose가 정한 `PageSpec.side`) · 오프너 꼴은 compose(`spread_opener`)
   4 `data-fit` - 고정 글자(표지 · 활자 표지 ONDOLOG · 목차 CONTENTS)만. 렌더러가 재서 `font-size` · `letter-spacing`을 인라인으로 쓴다(R181-7)
-  5 서체판 링크 - 늘 OFL(`fonts-ofl.css`). REATIC 0(허락 전 - R181-2)
+  5 서체 링크 - v3.1.0은 서체 CSS가 `fonts.css` 하나(R184-1 · H3b ①). 서체판 고르기(OFL · REATIC)는 없앴다 - 틀 링크가 `fonts.css`가 아니면 멈춘다
+  H3b 서식 span(README §12 "서식만 하는 일" · 값은 그대로) · 표제 줄 나누기 + 마지막 줄 `.ac`(R184-5 ① ②) · 목차 줄 열쇠 · 사진 없는 코너 원(④) ·
+       목차 "N CORNERS + 1 SUPPLEMENT"(R185-3 (가)) · 면 첫 번호 `--st0` · `--ph0` · 발행 노트 std → dense(렌더러가 재서)
   끼임 검사 - 실제로 쓰인 글꼴이 웹 글꼴이 아니면(시스템 대체 서체) 실패(R181-11 · CDP `CSS.getPlatformFontsForNode`)
 """
 
@@ -26,9 +28,9 @@ GARDEN_DIR = HERE / 'issue' / 'garden'
 GARDEN_PAGES_DIR = GARDEN_DIR / 'pages'
 GARDEN_TOOLS_DIR = GARDEN_DIR / 'tools'
 GARDEN_MEASURE = GARDEN_DIR / 'measure.json'
-# 작업 폴더로 복사하는 것 - 견본 그림(images/) · 도구 · REATIC 서체판 CSS는 복사하지 않는다. 질감(textures/)은 garden.css가 상대 경로로 읽는다
-GARDEN_ASSETS = ('garden.css', 'fonts-ofl.css', 'fonts', 'textures')
-FONTSET_OFL = 'fonts-ofl.css'   # 5 - 서체판은 지금 늘 OFL(R181-2 · REATIC 서면 확인 전)
+# 작업 폴더로 복사하는 것 - 견본 그림(images/) · 도구는 복사하지 않는다. 질감(textures/)은 garden.css가 상대 경로로 읽는다
+GARDEN_ASSETS = ('garden.css', 'fonts.css', 'fonts', 'textures')
+FONTSET = 'fonts.css'   # H3b ① - v3.1.0 서체 CSS 한 개(Michroma 공식 판 · OFL 1.1)
 FLOOR_MM = 10                   # 1 - 재단 안전 하한(렌더러 상수 · 테마와 무관 · 허용 요소도 예외 없음)
 TINY_PT = 6.45                  # 1 - garden 최소 활자(실패)
 PX_PER_MM = 96 / 25.4
@@ -53,16 +55,14 @@ def set_side(html: str, side: Any) -> str:
     return out
 
 
-def set_fontset(html: str) -> str:
-    """`<link data-fontset>`을 늘 OFL로(틀 값이 이미 OFL이면 바이트 그대로). 자리가 없으면 멈춘다."""
+def check_fontset(html: str) -> str:
+    """H3b ① - `<link data-fontset>`가 하나이고 `../fonts.css`인지만 본다(바이트 그대로 돌려줌). 아니면 멈춘다(서체판 바꿔 끼우기 0)."""
     tags = list(re.finditer(r'<link\b[^>]*\bdata-fontset\b[^>]*>', html))   # 채운 뒤에는 속성 차례가 바뀐다(BeautifulSoup) - 태그째 찾는다
     if len(tags) != 1:
-        raise GardenError(f'지면에 서체판 링크(<link data-fontset>)가 하나가 아니다 ({len(tags)})')
-    tag = tags[0].group(0)
-    new, n = re.subn(r'(\bhref="\.\./)[^"]*(")', rf'\g<1>{FONTSET_OFL}\g<2>', tag, count=1)
-    if n != 1:
-        raise GardenError('서체판 링크에 href="../…"가 없다')
-    return html[:tags[0].start()] + new + html[tags[0].end():]
+        raise GardenError(f'지면에 서체 링크(<link data-fontset>)가 하나가 아니다 ({len(tags)})')
+    if f'href="../{FONTSET}"' not in tags[0].group(0):
+        raise GardenError(f'서체 링크가 ../{FONTSET}가 아니다 - v3.1.0 틀이 아니다')
+    return html
 
 
 # ---------------------------------------------------------------------------
@@ -104,9 +104,43 @@ def write_fit(html: str, values: list) -> str:
     return ''.join(out)
 
 
+# H3b ① - 표제가 낱말 5개 이상이면 balance 그대로 두고 **마지막 줄을 재서** `.ac`로 감싼다(R184-5 ①). 글자(<br> = 1자)의 위치마다 줄 위끝을
+# 재서 마지막 줄 첫 글자 차례를 돌려준다 - 감싸기는 파이썬(`garden_format.wrap_last_line`)이 HTML에 한다(색만 바뀌어 줄바꿈은 그대로)
+AC_JS = r"""() => [...document.querySelectorAll('[data-ac-measure]')].map(el => {
+  const units = []; const walk = n => { n.childNodes.forEach(k => { if (k.nodeType === 3) { for (let i = 0; i < k.data.length; i++) units.push([k, i]); }
+    else if (k.nodeName === 'BR') units.push([null, 0]); else walk(k); }); }; walk(el);
+  const r = document.createRange(); const tops = units.map(([k, i]) => { if (!k || !k.data[i].trim()) return null;
+    r.setStart(k, i); r.setEnd(k, i + 1); const b = r.getClientRects(); return b.length ? b[0].top : null; });
+  const last = Math.max(...tops.filter(t => t !== null)); let start = tops.findIndex(t => t !== null && Math.abs(t - last) < 2);
+  while (start > 0 && units[start - 1][0] && !units[start - 1][0].data[units[start - 1][1]].trim()) start--;   // 줄 앞 공백도 그 줄
+  return start; })"""
+# H3b ④ - 발행 노트 std → dense: std(시안)로 그려 위 · 아래가 박힌 상자(.ab)가 넘치면 dense(README §12 · measure.json forms.rule). 판정은 디자인 AUDIT overset과 같다
+OVERSET_JS = r"""() => [...document.querySelectorAll('.ab')].filter(el => { const st = getComputedStyle(el);
+  return st.bottom !== 'auto' && st.top !== 'auto' && el.scrollHeight - el.clientHeight > 2; }).map(el => el.className)"""
+NOTE_STD = '<i data-variant="std"></i>'
+NOTE_DENSE = '<i class="dense" data-variant="dense"></i>'
+
+
+def wrap_measured_titles(html: str, starts: list) -> str:
+    from bs4 import BeautifulSoup
+    import garden_format
+    soup = BeautifulSoup(html, 'html.parser')
+    els = soup.find_all(attrs={garden_format.AC_MEASURE: True})
+    if len(els) != len(starts):
+        raise GardenError(f'표제 마지막 줄 자리와 잰 값의 수가 다르다 ({len(els)} != {len(starts)})')
+    for el, start in zip(els, starts):
+        if not isinstance(start, int) or start < 0 or not garden_format.wrap_last_line(el, soup, start):
+            raise GardenError('표제 마지막 줄을 찾지 못했다')
+        del el[garden_format.AC_MEASURE]
+    return str(soup)
+
+
 def apply_fit(page_files: list, viewport: dict) -> list:
-    """작업 폴더의 garden 지면 중 `data-fit`이 있는 것만 열어 재고 HTML에 쓴다. 결과: [{file, fits}] - 보고용(고정 글자라 원문 0)."""
-    targets = [f for f in page_files if 'data-fit' in f.read_text(encoding='utf-8')]
+    """작업 폴더의 garden 지면 중 렌더러가 재야 하는 것만 열어 재고 HTML에 쓴다. 결과: [{file, fits?, acLines?, noteForm?}] - 보고용.
+      `data-fit`(고정 글자 · R181-7) · H3b 표제 마지막 줄 `.ac`(낱말 5개 이상) · H3b 발행 노트 std / dense."""
+    def needs(text: str) -> bool:
+        return 'data-fit' in text or 'data-ac-measure' in text or NOTE_STD in text
+    targets = [f for f in page_files if needs(f.read_text(encoding='utf-8'))]
     if not targets:
         return []
     from playwright.sync_api import sync_playwright
@@ -115,12 +149,33 @@ def apply_fit(page_files: list, viewport: dict) -> list:
         browser = p.chromium.launch()
         try:
             page = browser.new_context(viewport=viewport).new_page()
-            for f in targets:
+
+            def load(f: Path) -> None:
                 page.goto(f.as_uri(), wait_until='networkidle')
                 page.evaluate('document.fonts.ready.then(() => true)')
-                values = page.evaluate(FIT_JS)
-                f.write_text(write_fit(f.read_text(encoding='utf-8'), values), encoding='utf-8', newline='\n')
-                report.append({'file': f.name, 'fits': [{'text': v['text'], 'pt': round(v['px'] * 0.75, 1), 'lsPx': v['ls']} for v in values]})
+            for f in targets:
+                row: dict = {'file': f.name}
+                html = f.read_text(encoding='utf-8')
+                if NOTE_STD in html:
+                    load(f)
+                    if page.evaluate(OVERSET_JS):
+                        html = html.replace(NOTE_STD, NOTE_DENSE, 1)
+                        f.write_text(html, encoding='utf-8', newline='\n')
+                        row['noteForm'] = 'dense'
+                    else:
+                        row['noteForm'] = 'std'
+                if 'data-ac-measure' in html:
+                    load(f)
+                    starts = page.evaluate(AC_JS)
+                    html = wrap_measured_titles(html, starts)
+                    f.write_text(html, encoding='utf-8', newline='\n')
+                    row['acLines'] = len(starts)
+                if 'data-fit' in html:
+                    load(f)
+                    values = page.evaluate(FIT_JS)
+                    f.write_text(write_fit(html, values), encoding='utf-8', newline='\n')
+                    row['fits'] = [{'text': v['text'], 'pt': round(v['px'] * 0.75, 1), 'lsPx': v['ls']} for v in values]
+                report.append(row)
         finally:
             browser.close()
     return report
@@ -170,7 +225,7 @@ def audit_args(side: str, theme: dict) -> list:
 
 
 def audit_js_with_grain(js: str, grain_alpha: float) -> str:
-    """질감 덮음 값을 measure.json `theme.grain.effectiveMax`로(디자인 JS의 `33 / 255 * 0.9` = 0.1165와 같은 값이어야 한다)."""
+    """질감 덮음 값을 measure.json `theme.grain.effectiveMax`로(디자인 JS의 `26 / 255 * 0.9` = 0.0918과 같은 값이어야 한다 - v3.1.0)."""
     out, n = re.subn(r'const GA = [^;]*;', f'const GA = {grain_alpha!r};', js, count=1)
     if n != 1:
         raise GardenError('garden 검사 JS에 질감 덮음(GA) 자리가 없다')

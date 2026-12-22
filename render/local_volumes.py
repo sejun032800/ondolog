@@ -47,8 +47,8 @@ from bs4 import BeautifulSoup  # noqa: E402
 import fixtures as fx  # noqa: E402
 import render_issue as r  # noqa: E402
 from facts import as_dict  # noqa: E402
-from compose import ComposeError, compose_issue, stop_height  # noqa: E402
-from render_feedback import render_with_feedback  # noqa: E402
+from compose import ComposeError, compose_issue, garden_stop_height, stop_height  # noqa: E402
+from render_feedback import FeedbackStop, render_with_feedback  # noqa: E402
 
 OUT_DEFAULT = HERE / 'out' / '55-3-local'
 NAMES = [fx.A, fx.B]
@@ -214,6 +214,44 @@ def facts_check(comp: Any, html_by_page: list) -> list:
         want_regions = as_dict(as_dict(comp.report).get('facts')).get('regionCount')
         if m and int(m.group(1)) != want_regions:
             bad.append(f'데이트 아카이브 오프너: 첫 문장 지역 요약 {m.group(1)}곳 != 지역 수 {want_regions}')
+    if garden:
+        bad.extend(garden_facts(comp, texts))
+    return bad
+
+
+def garden_facts(comp: Any, texts: list) -> list:
+    """H3b - 새 필드의 사실 대조(값은 span 밖 · 이어 붙인 글자로).
+      ⑥(가) 목차 "N CORNERS" = 목차 줄 수 · "+ 1 SUPPLEMENT" = 별지가 실렸을 때만 ⑥(나) 표지 "· MM.DD" = 실린 다정한 말들 대화의 날짜 중 하나
+      ⑦ 노트 "한 면보다 긴 대화 n편" = 뺀 수 ③ 표제 span을 이어 붙인 글자 = 값(낱말 그대로) · 숫자 칸 span = 값"""
+    import garden_fields
+    import garden_format
+    bad: list = []
+    toc_rows = len(texts[1].select('.list .row'))
+    kick = ' '.join(k.get_text(strip=True) for k in texts[1].select('.strap .kick'))
+    has_league = any(p.stem == 'league-board' for p in comp.pages)
+    m = re.match(r'^(\d+) CORNERS?( \+ 1 SUPPLEMENT)?$', kick)
+    if not m or int(m.group(1)) != toc_rows or bool(m.group(2)) != has_league:
+        bad.append(f'목차 코너 수 줄 「{kick}」 (목차 줄 {toc_rows} · 별지 {has_league})')
+    days = {garden_fields.kst_mmdd(as_dict(mm.get('attribution')).get('at'))
+            for p in comp.pages if p.stem == 'sw-quotes' for mm in p.corner['payload']['main']}
+    for el in texts[0].select('[data-slot="@cover.quoteBy"], [data-slot="@cover.headlineBy"]'):
+        d = re.search(r' · (\d{2}\.\d{2})$', el.get_text(strip=True))
+        if d and d.group(1) not in days:
+            bad.append(f'표지 「{el.get_text(strip=True)}」 날짜가 실린 대화 날짜 {sorted(days)}에 없다')
+    dropped = comp.report.get('quoteDroppedLong', 0)
+    note_text = ' '.join(texts[i].get_text(' ', strip=True) for i, p in enumerate(comp.pages) if p.stem == 'note')
+    found = [int(x) for x in re.findall(r'한 면보다 긴 대화 (\d+)편', note_text)]
+    if found != ([dropped] if dropped else []):
+        bad.append(f'발행 노트 긴 대화 줄 {found} != 뺀 대화 {dropped}')
+    for n, (spec, soup) in enumerate(zip(comp.pages, texts), 1):
+        for path in garden_format.TITLE_SLOTS.get(spec.stem, ()):
+            for el in soup.find_all(attrs={'data-slot': path}):
+                if el.select_one('.ac') is None and el.get_text(strip=True):
+                    bad.append(f'{n}쪽 {spec.stem}: 표제 {path}에 마지막 줄 .ac가 없다')
+        for el in soup.select('.nu'):
+            n_, u_ = el.select_one('.n'), el.select_one('.u')
+            if n_ is not None and not re.fullmatch(r'\d[\d,.]*', n_.get_text()):
+                bad.append(f'{n}쪽 {spec.stem}: 숫자 칸 .n 「{n_.get_text()}」')
     return bad
 
 
@@ -255,7 +293,7 @@ def league_facts(n: int, spec: Any, soup: Any) -> list:
 
 TIMELINE_PROBE_JS = """
 () => {
-  const c = document.querySelector('body > [data-repeat]');
+  const c = document.querySelector('body > [data-repeat]') || document.querySelector('.rows .stops[data-repeat]');   // H3b - garden rows 면
   if (!c) return null;
   return {client: c.clientHeight, scroll: c.scrollHeight, stops: [...c.children].map(k => Math.round(k.getBoundingClientRect().height))};
 }
@@ -274,11 +312,14 @@ def measure_timeline(comp: Any, files: list) -> list:
             for n, (spec, f) in enumerate(zip(comp.pages, files), 1):
                 if spec.stem != 'da-timeline':
                     continue
+                garden = r.is_garden(comp.theme)
+                if garden and spec.computed.get('daForm') != 'rows':
+                    continue   # H3b - garden lead 면은 정류장 하나(메모 줄 ≤ 3 - 높이 어림 없음 · 넘침은 지면 검사가 본다)
                 stops = [s for a in spec.corner['payload']['articles'] if a.get('featured') is True for s in a['stops']]
                 page.goto(f.as_uri(), wait_until='networkidle')
                 page.evaluate('document.fonts.ready.then(() => true)')
                 got = page.evaluate(TIMELINE_PROBE_JS) or {}
-                est = [stop_height(s) for s in stops]
+                est = [(garden_stop_height if garden else stop_height)(s) for s in stops]   # H3b - garden은 v3.1.0 rows 정류장 식(틈 gap은 따로)
                 actual = got.get('stops', [])
                 rows.append({'n': n, 'estimate': est, 'estimateSum': sum(est), 'actual': actual, 'actualSum': sum(actual),
                              'boxHeight': got.get('client'), 'contentHeight': got.get('scroll')})
@@ -319,15 +360,22 @@ def render_volume(name: str, scenario: dict, out_root: Path, say, theme: Any = N
             box['html'] = [f.read_text(encoding='utf-8') for f in fs]
             if garden:   # H3 - data-fit · 사진 보정(H2)까지 실제 렌더 길 그대로
                 box['fit'] = r.garden_page.apply_fit(fs, r.VIEWPORT)
+                box['html'] = [f.read_text(encoding='utf-8') for f in fs]   # H3b - 표제 마지막 줄 · 노트 꼴을 잰 뒤의 글자로 사실 대조
                 box['photos'] = r.fit_photos(fs, work, LOCAL_DIGITAL_DPI, graded=True)
                 res = r.render_pages(fs, with_png=True, sides=[p.side for p in c.pages])
             else:
                 res = r.render_pages(fs, with_png=True)   # R50-7 쪽 그림 - PNG도 같은 렌더 결과에서
             box['timeline'] = measure_timeline(c, fs)
-            return fs, res, r.audit_summary(c, res, name)
+            box['audit'] = r.audit_summary(c, res, name)
+            return fs, res, box['audit']
 
         # 88-b(R150-3) - 실제 렌더와 같은 되받기(`render_feedback`) - 넘침이 없으면 되받기 0, 한 번 그린 결과 그대로
-        comp, files, results, _audit, feedback = render_with_feedback(compose_fn, draw, say=say)
+        try:
+            comp, files, results, _audit, feedback = render_with_feedback(compose_fn, draw, say=say)
+        except FeedbackStop as e:
+            if not garden or 'audit' not in box:
+                raise
+            raise GateStop(f'되받기로 풀지 못함: {e}', box['audit'], box.get('timeline', [])) from None   # H3b - 멈춘 값 표용(마지막 검사 결과)
         comp.report['renderFeedback'] = feedback
         env_warn = r.note_measure_env(comp, say)   # 84-d2 R138-2 ① - 높이 표를 잰 환경과 다르면 경고(멈춤 아님)
         cover, html_by_page, timeline = box['cover'], box['html'], box['timeline']
@@ -388,7 +436,7 @@ def render_volume(name: str, scenario: dict, out_root: Path, say, theme: Any = N
     return {'name': name, 'pages': len(results), 'totals': audit['totals'], 'originalClipped': len(audit['originalClipped']), 'originalOverset': len(audit['originalOverset']),
             'designSame': audit['designAuditSame'], 'safe': safe_rows, 'facts': facts, 'pdf': str(out / 'issue.pdf'),
             'timeline': timeline, 'audit': audit, 'composition': comp, 'measureEnvWarnings': env_warn,
-            'garden': garden_row(audit, results, comp) if garden else None,
+            'garden': garden_row(audit, results, comp, box.get('fit')) if garden else None,
             'photos': box.get('photos'), 'fit': box.get('fit')}
 
 
@@ -396,8 +444,22 @@ GARDEN_TABLE_KINDS = (('넘침', ('overflow', 'overset')), ('잘림', ('clipped'
                       ('겹침', ('overlap',)), ('끼임', ('leak',)), ('6.45pt', ('tiny',)), ('대비', ('contrast',)), ('깨진 그림', ('broken-image',)))
 
 
-def garden_row(audit: dict, results: list, comp: Any) -> dict:
-    """H3 ⑤ - garden 권 한 줄: 종류별 수 · 쪽 짝 · 오프너 꼴 · 실패 길(blocked) · 디자인 상수 대조."""
+def garden_forms(comp: Any, fit: Any) -> str:
+    """H3b 3절 - 고른 꼴 한 칸: 오프너 · 타임라인(lead/rows) · 기사 · 다정한 말들(one/compact) · num2/3 · 노트(std/dense) · 판권(one/two)."""
+    import compose as c_
+    pick = lambda stem, names: [c_.choose_variant(p, frozenset(names), None) for p in comp.pages if p.stem == stem]  # noqa: E731
+    parts = [('op', [p.computed.get('daShape') for p in comp.pages if p.stem == 'da-opener']),
+             ('tl', [p.computed.get('daForm') for p in comp.pages if p.stem == 'da-timeline']),
+             ('art', pick('da-article', ('hero-scatter', 'hero-photo', 'hero-none', 'recalled'))),
+             ('sw', [p.computed.get('swForm') for p in comp.pages if p.stem == 'sw-quotes']),
+             ('tm', pick('tm-lead', ('num2', 'num3'))), ('dna', pick('dna-figure', ('num2', 'num3'))),
+             ('note', [x.get('noteForm') for x in (fit or []) if x.get('noteForm')]),
+             ('col', pick('colophon', ('one', 'two')))]
+    return ' '.join(f"{k}:{'/'.join(str(v) for v in vs)}" for k, vs in parts if vs)
+
+
+def garden_row(audit: dict, results: list, comp: Any, fit: Any = None) -> dict:
+    """H3 ⑤ - garden 권 한 줄: 종류별 수 · 쪽 짝 · 오프너 꼴 · 실패 길(blocked) · 디자인 상수 대조 · H3b 고른 꼴."""
     counts = {label: sum(audit['totals'].get(k, 0) for k in kinds) for label, kinds in GARDEN_TABLE_KINDS}
     shapes = [p.computed.get('daShape') for p in comp.pages if p.stem == 'da-opener']
     fonts: dict = {}
@@ -405,7 +467,8 @@ def garden_row(audit: dict, results: list, comp: Any) -> dict:
         for k, v in (x.get('fontsUsed') or {}).items():
             fonts[k] = fonts.get(k, 0) + v
     return {'counts': counts, 'blocked': len(audit['blocked']), 'feedbackLeft': len(audit['feedbackLeft']),
-            'designSame': audit['designAuditSame'], 'opener': shapes, 'sides': ''.join(p.side or '-' for p in comp.pages), 'fontsUsed': fonts}
+            'designSame': audit['designAuditSame'], 'opener': shapes, 'sides': ''.join(p.side or '-' for p in comp.pages), 'fontsUsed': fonts,
+            'forms': garden_forms(comp, fit)}
 
 
 def timeline_under(timeline: list) -> list:
@@ -438,34 +501,51 @@ def main(argv: list) -> int:
             res = render_volume(name, build(), out_root, print, theme)
             res['seconds'] = round(time.perf_counter() - t0, 1)   # 84-d 보고 - 권마다 걸린 시간(합성 사진 · 표지 확인 · 렌더 · 타임라인 재기 포함)
             summary.append(res)
-        except (r.StopError, ComposeError) as e:      # 통과해야 하는 권이 멈추면 그대로 알린다(시험 데이터를 바꾸지 않는다)
-            if isinstance(e, ComposeError) and not theme:
-                raise                         # 지금 판 길은 지금처럼(짜기 실패는 그대로 터진다)
+        except (r.StopError, ComposeError, FeedbackStop) as e:      # 통과해야 하는 권이 멈추면 그대로 알린다(시험 데이터를 바꾸지 않는다)
+            if isinstance(e, (ComposeError, FeedbackStop)) and not theme:
+                raise                         # 지금 판 길은 지금처럼(짜기 실패 · 되받기 실패는 그대로 터진다)
             stopped.append({'name': name, 'reason': str(e)})   # H3 garden - 짜기 실패(한 면을 넘는 대화 등)도 멈춘 권으로 표에 남긴다
+            if isinstance(e, GateStop):   # H3b 3절 - 멈춘 값 표(지면 · 칸 · 실제 값 · 필요 높이 · 가용 높이) - 디자이너 MAT_WORST 재감사용
+                stopped[-1]['values'] = [{'n': pg['n'], 'stem': pg['stem'], **{k: f.get(k) for k in ('k', 't', 'slot', 'need', 'have', 'box', 'ox', 'oy', 'px', 'pt') if k in f}}
+                                         for pg in e.audit.get('pages', []) for f in pg['findings']
+                                         if f['k'] in ('overflow', 'overset', 'overlap', 'clipped', 'hidden', 'floor', 'safe', 'tiny', 'leak', 'broken-image')]
             print(f'== {name} ==\n!! 렌더가 멈췄다: {e}')
     # ③ 실패 권 - 한 면을 넘는 대화 하나로 렌더가 멈춰야 한다. 사유를 남긴다.
     name, build = FAIL_VOLUME
     sc = build()
-    try:
-        compose_issue(fx.ISSUE_ROW, {**fx.COUPLE_ROW, 'magazine_theme': theme or sc['theme']}, NAMES, sc['corners'], MATERIALS)
-    except ComposeError as e:
-        reason = f'지면을 짤 수 없다: {e}'
-        (out_root / name).mkdir(parents=True, exist_ok=True)
-        (out_root / name / 'fail.txt').write_text(reason + '\n', encoding='utf-8')
-        print(f'== {name} ==\n렌더 실패(기대한 결과): {reason}')
+    (out_root / name).mkdir(parents=True, exist_ok=True)
+    if theme:   # H3b ⑦(R185-4) - garden은 한 면보다 긴 대화를 빼고(노트 줄) 다음 후보로 간다 - 멈추지 않는 것이 기대 결과
+        comp_f = compose_issue(fx.ISSUE_ROW, {**fx.COUPLE_ROW, 'magazine_theme': theme}, NAMES, sc['corners'], MATERIALS)
+        dropped = comp_f.report.get('quoteDroppedLong', 0)
+        note = json.dumps([p.computed for p in comp_f.pages if p.stem == 'note'], ensure_ascii=False)
+        (out_root / name / 'fail.txt').write_text(f'garden - 한 면보다 긴 대화 {dropped}편을 뺐다(렌더 계속)\n', encoding='utf-8')
+        if dropped != 1 or '한 면보다 긴 대화 1편은 싣지 않았습니다' not in note:
+            print(f'== {name} ==\n!! garden - 한 면보다 긴 대화를 빼지 않았거나 노트 줄이 없다 (뺀 수 {dropped})')
+            return 1
+        print(f'== {name} ==\ngarden - 한 면보다 긴 대화 {dropped}편을 빼고 노트 줄에 적었다(기대한 결과)')
     else:
-        print(f'== {name} ==\n!! 한 면을 넘는 대화인데 렌더가 멈추지 않았다')
-        return 1
+        try:
+            compose_issue(fx.ISSUE_ROW, {**fx.COUPLE_ROW, 'magazine_theme': sc['theme']}, NAMES, sc['corners'], MATERIALS)
+        except ComposeError as e:
+            reason = f'지면을 짤 수 없다: {e}'
+            (out_root / name / 'fail.txt').write_text(reason + '\n', encoding='utf-8')
+            print(f'== {name} ==\n렌더 실패(기대한 결과): {reason}')
+        else:
+            print(f'== {name} ==\n!! 한 면을 넘는 대화인데 렌더가 멈추지 않았다')
+            return 1
     # v1.2.3(D13) - vol4는 통과 권이다. 넘침은 '타임라인 면마다 어림 >= 실제'로 본다(README §12)
     for s_ in summary:
         s_['timelineUnder'] = timeline_under(s_['timeline'])
     if theme:
-        rows = ['권 | 쪽 | ' + ' | '.join(label for label, _ in GARDEN_TABLE_KINDS) + ' | 실패 길 | 되받기 남음 | 사실 | 디자인 대조 | 오프너 | 쪽 짝']
+        rows = ['권 | 쪽 | ' + ' | '.join(label for label, _ in GARDEN_TABLE_KINDS) + ' | 실패 길 | 되받기 남음 | 사실 | 디자인 대조 | 고른 꼴 | 쪽 짝']
         for s_ in summary:
             g = s_['garden']
             rows.append(f"{s_['name']} | {s_['pages']} | " + ' | '.join(str(g['counts'][label]) for label, _ in GARDEN_TABLE_KINDS)
-                        + f" | {g['blocked']} | {g['feedbackLeft']} | {len(s_['facts'])} | {'같음' if g['designSame'] else '다름'} | {','.join(g['opener']) or '-'} | {g['sides']}")
-        rows += [f"!! {x['name']} 멈춤: {x['reason'][:300]}" for x in stopped]
+                        + f" | {g['blocked']} | {g['feedbackLeft']} | {len(s_['facts'])} | {'같음' if g['designSame'] else '다름'} | {g['forms']} | {g['sides']}")
+        for x in stopped:
+            rows.append(f"!! {x['name']} 멈춤: {x['reason'][:300]}")
+            rows += [f"   값: {json.dumps(v, ensure_ascii=False)}" for v in x.get('values', [])]
+        (out_root / 'garden_stops.json').write_text(json.dumps(stopped, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
         (out_root / 'garden_table.txt').write_text('\n'.join(rows) + '\n', encoding='utf-8')
         print('\n'.join(rows))
     summary = [{k: v for k, v in s.items() if k not in ('audit', 'composition')} for s in summary]

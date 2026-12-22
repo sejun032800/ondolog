@@ -404,7 +404,8 @@ def build_facts(*, articles: list, fi: int, kept_stops: list, dropped_stops: lis
     places = []
     for f in period:
         date = mmdd_dot(f.date_on)
-        places.extend({'date': date, 'placeName': n} for n in f.place_names)
+        # H3b(R184-5 ③) - 'region' = 그 데이트 기사의 지역(garden 장소 도식이 지역별로 묶는다 · 지금 판 틀은 읽지 않음)
+        places.extend({'date': date, 'placeName': n, 'region': f.region} for n in f.place_names)
     regions = [r for r in as_list(summary.get('regions')) if isinstance(r, str) and r.strip()]
     region_count = summary.get('regionCount') if isinstance(summary.get('regionCount'), int) else len(regions)
 

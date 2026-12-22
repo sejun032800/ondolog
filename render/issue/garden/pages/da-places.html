@@ -3,56 +3,64 @@
 <head>
   <meta charset="utf-8">
   <title>ONDOLOG garden — 데이트 아카이브 장소 · 세 물음</title>
-  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../fonts.css" data-fontset>
   <link rel="stylesheet" href="../garden.css">
   <style>
-    /* 시안 8쪽 — 위: 장소 목록(지도 0 · 데이터 원천이 없다) · 아래: 세이지 → 핑크 띠(--gBand)에 세 물음.
-       장소는 두 단으로 흐른다(column-count 2 · 번호는 CSS 카운터). 답 적는 칸 0 */
-    .dap .hd{top:15mm;display:flex;justify-content:space-between;align-items:baseline}
-    .dap .ttl{top:21mm;font-size:28pt;line-height:1.15}
-    .dap .ttl.clamp1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
-    .dap .flow{top:40mm;bottom:0;display:flex;flex-direction:column}
-    .dap .pls{column-count:2;column-gap:8mm;column-fill:balance;margin-bottom:8mm}
-    .dap .pl{display:flex;align-items:baseline;gap:3mm;padding:1.5mm 0 1.3mm;border-bottom:.4pt solid var(--rule);break-inside:avoid}
-    .dap .pl .no{flex:none;width:6.4mm;height:6.4mm;border-radius:50%;background:var(--forest);color:var(--ivory);
-      font:700 8.5pt/6.4mm var(--f-narrow);text-align:center;align-self:center}
-    .dap .pl .no::before{content:counter(c,decimal-leading-zero)}
-    .dap .pl .dt{flex:none;width:11mm;font:700 9.5pt/1.3 var(--f-narrow);color:var(--ink2)}
-    .dap .pl .nm{flex:1;font:700 9.5pt/1.4 var(--f-sans)}
-    .dap .band{flex:1;min-height:110mm;background:var(--gBand);margin-left:calc(-1 * var(--ml));margin-right:calc(-1 * var(--mr));
-      padding:9mm var(--mr) 31mm var(--ml);position:relative}
-    .dap .qh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.6pt solid rgba(26,31,20,.5);padding-bottom:2mm}
-    .dap .qh .lab{color:var(--ink);font-weight:500}
-    .dap .folio .m{color:var(--ink)}
-    .dap .qs{margin-top:5mm;display:grid;grid-template-columns:repeat(3,1fr);column-gap:7mm}
-    .dap .q .n{font:700 50pt/1 var(--f-narrow)}
-    .dap .q .n::before{content:counter(c,decimal-leading-zero)}
-    .dap .q p{font:700 13pt/1.45 var(--f-sans);margin-top:4mm}
-    .dap .q .ty{font:600 7.5pt/1.45 var(--f-sans);margin-top:3mm;color:var(--ink)}
+    /* 시안 8쪽(build.py p08). 지도 0 — 시안의 지도 그림을 "경로 도식"으로(R184-5 ③): 번호 점 · 지역 안 실선 · 지역 사이 핑크 점선 ·
+       장소 이름 · 날짜 · 지역 이름 큰 글자(옅은 색). 렌더러가 @da.places를 지역별로 묶어 @da.regions(이름 + 장소)로 넣는다(README §6).
+       장소가 많으면 줄이 여러 줄로 접힌다(한 줄 6곳 · 28mm 칸) — 도식 칸(52 ~ 154mm)을 넘으면 overset → 렌더 실패.
+       세 물음 띠 = 158mm부터 종이 끝까지 그라데이션(시안) · 큰 번호 01 ~ 03 53pt */
+    .dap .hd{top:16mm}
+    .dap .ttl{top:22mm;font-size:28pt;line-height:1.1;margin:0;width:150mm}
+    .dap .hd,.dap .ttl{left:var(--ml)}
+    /* 도식 + 띠 = 한 흐름: 띠는 시안 자리(158mm)에서 시작하고, 장소가 많아 도식이 길어질 때만 아래로 밀린다 */
+    .dap .flow{left:0;width:210mm;top:52mm;bottom:0;display:flex;flex-direction:column}
+    .dap .map{margin-left:var(--ml);width:179mm;min-height:102mm;flex:none;display:flex;flex-wrap:wrap;align-content:center;row-gap:5mm;counter-reset:pn}
+    .dap .rg{position:relative;display:flex;flex-wrap:wrap;padding-top:8mm}
+    .dap .rg .rn{position:absolute;left:0;top:0;font:400 18pt/1 var(--f-title);color:#5E6B4A;white-space:nowrap;z-index:0}   /* 시안 #E8E0DC 26pt(옅은 바탕 글자) → 글자 대비 3.0을 지키려 짙은 올리브 18pt(R184-4: 글자를 고침) */
+    .dap .rg + .rg{margin-left:6mm}
+    .dap .rg + .rg::before{content:"";position:absolute;left:-6mm;width:7mm;top:calc(8mm + 3.2mm);border-top:.6pt dashed var(--pinkM)}
+    .dap .pl{position:relative;display:flex;flex-direction:column;width:25mm;z-index:1;counter-increment:pn}
+    .dap .pl::before{content:"";position:absolute;left:3.2mm;right:-3.2mm;top:3.2mm;border-top:.5pt solid var(--ink);z-index:-1}
+    .dap .pl:last-child::before{display:none}
+    .dap .pl .pn{width:6.4mm;height:6.4mm;font-size:8pt;line-height:6.4mm}
+    .dap .pl .pn::before{content:counter(pn)}
+    .dap .rg:nth-child(even) .pn{background:var(--pinkM);color:var(--ink)}
+    .dap .pl .nm{font:700 7.6pt/1.3 var(--f-sans);margin-top:1.6mm;padding-right:2mm}
+    .dap .pl .dt{font:500 6.6pt/1.3 var(--f-sans);color:var(--gray)}
+    .dap .range{font:700 7.4pt/1 var(--f-sans);color:var(--forest);align-self:flex-start;margin:0 0 0 4mm;padding-top:4mm}
+    .dap .band{position:relative;margin-top:4mm;flex:1 0 108mm;background:var(--gBand);color:var(--ink);z-index:0}
+    .dap .qh{position:absolute;left:var(--ml);right:var(--mr);top:9mm;display:flex;justify-content:space-between;align-items:baseline;border-bottom:.6pt solid rgba(26,31,20,.5);padding-bottom:2mm}
+    .dap .qh .lab{font:500 7.5pt/1.3 var(--f-sans);color:var(--ink)}
+    .dap .qs{position:absolute;left:var(--ml);right:var(--mr);top:22mm;bottom:28mm;display:grid;grid-template-columns:repeat(3,1fr);column-gap:7mm;counter-reset:q}
+    .dap .q{counter-increment:q}
+    .dap .q .n::before{content:counter(q,decimal-leading-zero)}
+    .dap .q .n{font:700 53pt/.9 var(--f-narrow)}
+    .dap .q p{font:700 15pt/1.45 var(--f-sans);margin:5mm 0 0}
+    .dap .q .ty{font:600 7.5pt/1.4 var(--f-sans);margin-top:3mm;color:var(--ink2)}
   </style>
 </head>
 <body class="dap">
   <div class="ab run"><b>데이트 아카이브</b><span>이동 경로 · 세 가지 물음</span></div>
-  <div class="tab t0"></div>
-  <div class="ab col hd"><span class="kick">Route of the Month</span><span class="lab" data-slot="@da.routeSummary">2개 지역 · 5개 장소</span></div>
-  <h2 class="ab col disp ttl clamp1" style="margin:0" data-slot="@da.routeHeadline">9월에 두 사람이 그린 지도</h2>
+  <div class="tab t0">데이트</div>
+  <div class="ab hd"><span class="kick">Route of the Month — <span data-slot="@da.routeSummary">2개 지역 · 5개 장소</span></span></div>
+  <h2 class="ab disp ttl" data-slot="@da.routeHeadline">9월에 두 사람이<br>그린 지도</h2>
 
-  <!-- 장소 목록(두 단 · 고르게) → 세 물음 띠가 한 흐름. 띠는 판면 밖으로 번져 종이 아래 끝까지(색 면) · 장소가 늘면 띠가 내려가고, 판면을 넘으면 overset → 렌더 실패 -->
-  <div class="ab col flow">
-    <div class="pls cnt" data-repeat="@da.places">
-      <div class="pl"><span class="no"></span><span class="dt" data-slot=".date">09.12</span><span class="nm" data-optional><span data-slot=".placeName">홍대입구역</span></span></div>
-    </div>
-    <div class="band">
-      <div class="qh"><span class="kick">Three Questions</span><span class="lab">답을 적는 칸이 아닙니다. 온도록은 이 질문의 답을 저장하지 않습니다.</span></div>
-      <div class="qs cnt" data-repeat="payload.articles[featured].closingQuestions">
-        <div class="q">
-          <div class="n"></div>
-          <p data-slot=".text">이날의 데이트는 10점 만점에 몇 점인가요?</p>
-          <div class="ty"><span data-slot=".type">평가</span><span data-optional> · <span data-slot=".basis">홍대입구역에서 연남동 식당까지 이어진 동선</span></span></div>
-        </div>
-      </div>
+  <div class="ab flow">
+  <div class="map" data-repeat="@da.regions">
+    <div class="rg"><span class="rn" data-slot=".name">연남동</span><span style="display:contents" data-repeat=".places"><span class="pl"><b class="pn"></b><span class="nm" data-slot=".placeName">홍대입구역</span><span class="dt" data-slot=".date">09.12</span></span><span class="pl"><b class="pn"></b><span class="nm">연남동 카페</span><span class="dt">09.12</span></span><span class="pl"><b class="pn"></b><span class="nm">연남동 식당</span><span class="dt">09.12</span></span></span></div>
+    <div class="rg"><span class="rn">성수동</span><span style="display:contents"><span class="pl"><b class="pn"></b><span class="nm">성수동 서점</span><span class="dt">09.21</span></span><span class="pl"><b class="pn"></b><span class="nm">이름을 남기지 않은 곳</span><span class="dt">09.21</span></span></span></div>
+  </div>
+
+  <div class="band">
+    <div class="qh"><span class="kick">Three Questions</span><span class="lab">답을 적는 칸이 아닙니다. 온도록은 이 질문의 답을 저장하지 않습니다.</span></div>
+    <div class="qs" data-repeat="payload.articles[featured].closingQuestions">
+      <div class="q"><div class="n"></div><p data-slot=".text">이날의 데이트는 10점 만점에 몇 점인가요?</p><div class="ty"><span data-slot=".type">평가</span><span data-optional> · <span data-slot=".basis"></span></span></div></div>
+      <div class="q"><div class="n"></div><p>이날 중 가장 기억에 남는 건 무엇인가요?</p><div class="ty"><span>회상</span></div></div>
+      <div class="q"><div class="n"></div><p>다음에도 같은 동네에서 만난다면 어디에 가 볼까요?</p><div class="ty"><span>제안</span><span> · <span>홍대입구역에서 연남동 식당까지 이어진 동선</span></span></div></div>
     </div>
   </div>
-  <div class="ab folio"><span class="n" data-slot="@page">0 8</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
+  </div>
+  <div class="ab folio"><span class="n" data-slot="@page">08</span><span class="m">ONDOLOG — <span data-slot="@issue.monthEn">SEPTEMBER 2026</span></span></div>
 </body>
 </html>

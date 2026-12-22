@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>ONDOLOG garden — 연애리그 별지 2</title>
-  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../fonts.css" data-fontset>
   <link rel="stylesheet" href="../garden.css">
   <style>
     /* 시안 25쪽 — 매치 리포트(7항목) | 능력치 배분(6) 두 단 → 그 아래 "왜 움직였나"(statChanges 0 ~ 3 · 0이면 상자째 빠짐).
@@ -37,6 +37,12 @@
     .lg2 .ex{font:500 13pt/1.5 var(--f-serif);color:var(--ivory)}
     .lg2 .ed{display:block;font:600 7.5pt/1 var(--f-sans);margin-bottom:1.2mm;color:var(--pinkL)}
     .lg2 .folio,.lg2 .folio .m,.lg2 .run,.lg2 .run b{color:var(--ivory)}
+    /* v3.1.0 — 왜 움직였나 = 시안 세 단(R184 표 25쪽). 단마다: 이름 · 스탯 / 변동 숫자 / 날짜 · 원문 / AI 정리. 흐름 상자(.flow) 안이라 넘치면 overset → 실패(되받기 F4) */
+    .lg2 .sc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6mm}
+    .lg2 .ch{display:flex;flex-direction:column;gap:2mm;border-top:none;padding:3mm 0 0}
+    .lg2 .ch > div{display:flex;flex-direction:column;gap:2mm}
+    .lg2 .ch .cv{display:block;font:700 22pt/1.1 var(--f-narrow);margin-top:1.5mm;white-space:normal}   /* 시안도 "41 → 67" / "▲26" 두 줄 */
+    .lg2 .ch .ev{order:-1}
   </style>
 </head>
 <body class="lg2 dark">

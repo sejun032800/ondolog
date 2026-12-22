@@ -49,6 +49,12 @@ LINE_COLUMN: dict[str, str] = {
     'article.photoCaption.1.memoLines': 'lines',
     'article.photoCaption.2.memoLines': 'lines',
     'article.photoCaption.3.memoLines': 'lines',
+    # H3b - garden v3.1.0 표(키 모양이 다르다 - 틀 README §10). 렌더 환경 여유 판정 전이라 여유 있는 열('lines' - 크게 잡는 쪽)
+    'timeline.lead.memoLines': 'lines',
+    'quotes.one.turnLines.odd': 'lines',
+    'quotes.one.turnLines.even': 'lines',
+    'quotes.compact.turnLines.odd': 'lines',
+    'quotes.compact.turnLines.even': 'lines',
 }
 
 
@@ -127,7 +133,9 @@ Q_TURN = {'odd': line_table('quotes.turnLines.odd'), 'even': line_table('quotes.
 
 
 def quote_capacity(sub_count: int) -> int:
-    """그 면의 단문 수에 따른 인용 가용 높이 - 0개 / 1~3개 / 4개 이상."""
+    """그 면의 단문 수에 따른 인용 가용 높이 - 0개 / 1~3개 / 4개 이상. garden은 `one` 꼴 표(`garden_quote_capacity`)."""
+    if is_garden():
+        return garden_quote_capacity('one', sub_count)
     if sub_count <= 0:
         return QUOTE_CAPACITY['sub0']
     return QUOTE_CAPACITY['sub1-3'] if sub_count <= 3 else QUOTE_CAPACITY['sub4-6']
@@ -246,8 +254,65 @@ def guest_card_height(answers: list) -> int:
 
 
 # ---------------------------------------------------------------------------
+# H3b - garden v3.1.0 식(틀 README §10 · measure.json `timeline.stop` · `timeline.lead` · `quotes.one` · `quotes.compact`)
+# ---------------------------------------------------------------------------
+
+GARDEN_QUOTE_FORMS = ('one', 'compact')   # 다정한 말들 꼴 - 고르는 차례(R185-4: one → compact → 그 대화 빼기)
+GARDEN_SUBS_PER_PAGE = 2                  # 짧은 말은 면마다 0 ~ 2줄(`quotes.*.capacity` sub0 · sub1 · sub2)
+G_TL_LEAD_MEMO: Any = None
+G_Q_TURN: Any = None
+
+
+def garden_stop_height(photos: int, memo_text: Any, ai_caption: Any, place: Any) -> int:
+    """garden rows 정류장 = stop[photos-N].memo|caption|none + header.placeLine x (장소 줄 수 - 1). 메모가 있으면 메모(AI 정리와 함께 그리지 않음)."""
+    st = TIMELINE['stop'][f'photos-{photos}']
+    if isinstance(memo_text, str) and memo_text.strip():
+        h = box(st['memo'], table_lines(TL_MEMO, memo_text))
+    elif isinstance(ai_caption, str) and ai_caption.strip():
+        h = box(st['caption'], table_lines(TL_CAPTION, ai_caption))
+    else:
+        h = st['none']
+    if isinstance(place, str) and place.strip():
+        h += TIMELINE['header']['placeLine'] * (table_lines(TL_PLACE, place) - 1)
+    return ceil_px(h)
+
+
+def garden_timeline_page_height(stop_heights: list) -> int:
+    """rows 한 면 = Σ정류장 + gap x (n - 1)."""
+    return ceil_px(sum(stop_heights) + TIMELINE['gap'] * max(0, len(stop_heights) - 1)) if stop_heights else 0
+
+
+def garden_lead_fits(memo_text: Any) -> bool:
+    """lead 꼴(기사 첫 정류장 한 면)은 메모 줄 수 <= `timeline.lead.memoMaxLines`일 때만. 메모가 없으면 lead."""
+    if not (isinstance(memo_text, str) and memo_text.strip()):
+        return True
+    return table_lines(G_TL_LEAD_MEMO, memo_text) <= TIMELINE['lead']['memoMaxLines']
+
+
+def garden_conversation_height(form: str, turn_texts: list) -> int:
+    """garden 대화 하나 = base + Σ턴(perTurn + turnLine x (그 턴 줄 수 - 1)). 홀수 · 짝수 턴(짝수 턴 들여쓰기) 표가 따로다."""
+    c = QUOTES[form]['conversation']
+    h = c['base']
+    for i, text in enumerate(turn_texts):
+        table = G_Q_TURN[form]['odd' if i % 2 == 0 else 'even']
+        h += c['perTurn'] + c['turnLine'] * (table_lines(table, text) - 1)
+    return ceil_px(h)
+
+
+def garden_quote_capacity(form: str, sub_count: int) -> int:
+    """그 면의 짧은 말 줄 수(0 · 1 · 2)에 따른 대화 가용 높이."""
+    cap = QUOTES[form]['capacity']
+    return cap['sub0'] if sub_count <= 0 else (cap['sub1'] if sub_count == 1 else cap['sub2'])
+
+
+# ---------------------------------------------------------------------------
 # H3 - 테마별 높이표 고르기. 위 모듈 값(`TIMELINE_CAPACITY_PX` 등)을 그 표로 다시 계산한다. 지금 판 테마는 처음 읽은 값 그대로다.
 # ---------------------------------------------------------------------------
+
+def is_garden() -> bool:
+    """지금 고른 높이표가 garden 표인가(H3b - 타임라인 · 인용 식이 지금 판과 다르다)."""
+    return ACTIVE_PATH == GARDEN_MEASURE_PATH
+
 
 def _derive() -> None:
     g = globals()
@@ -258,9 +323,18 @@ def _derive() -> None:
     g['TL_PLACE'] = line_table('timeline.placeLines')
     g['TIMELINE_CAPACITY_PX'] = m['timeline']['capacity']
     g['QUOTES'] = m['quotes']
-    g['QUOTE_CAPACITY'] = m['quotes']['capacity']
-    g['Q_CONTEXT'] = line_table('quotes.contextLines')
-    g['Q_TURN'] = {'odd': line_table('quotes.turnLines.odd'), 'even': line_table('quotes.turnLines.even')}
+    if is_garden():
+        # H3b - garden v3.1.0: 인용은 꼴 둘(one · compact) · 정황 줄은 대화 밖(면 머리) - 지금 판 키(capacity · contextLines)가 없다
+        g['QUOTE_CAPACITY'] = m['quotes']['one']['capacity']
+        g['Q_CONTEXT'] = None
+        g['Q_TURN'] = None
+        g['G_TL_LEAD_MEMO'] = line_table('timeline.lead.memoLines')
+        g['G_Q_TURN'] = {f: {'odd': line_table(f'quotes.{f}.turnLines.odd'), 'even': line_table(f'quotes.{f}.turnLines.even')}
+                         for f in GARDEN_QUOTE_FORMS}
+    else:
+        g['QUOTE_CAPACITY'] = m['quotes']['capacity']
+        g['Q_CONTEXT'] = line_table('quotes.contextLines')
+        g['Q_TURN'] = {'odd': line_table('quotes.turnLines.odd'), 'even': line_table('quotes.turnLines.even')}
     g['ARTICLE'] = m['article']
     g['ARTICLE_STOPS_CAPACITY'] = m['article']['stopsCapacity']
     g['ART_STOP_MEMO'] = line_table('article.stopMemoLines')

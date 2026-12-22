@@ -35,6 +35,7 @@ from page_plan import BODY_PAGE_CAP, REDUCE_ORDER, plan_pages  # noqa: E402  (2.
 from promise_check import promise_violations, visible_strings  # noqa: E402  (R157-7 약속 문장 금지)
 import measured  # noqa: E402  (88-b 렌더 되받기 - 그린 결과로 잰 높이)
 import garden_fields  # noqa: E402  (H3 필드 9 - 이미 실린 값에서 계산)
+import garden_compose as gc  # noqa: E402  (H3b - garden 꼴 · 나누기 · 필드 둘. 지금 판 길은 부르지 않는다)
 import heights  # noqa: E402  (README v1.2.3 §12 - 높이의 원본은 실측 표 `measure.json`이다. 값을 여기 옮겨 적지 않는다)
 from facts import (  # noqa: E402  (호의 사실 - 지면의 수치 · 목록은 모두 여기서 한 번 계산한다. 아래 이름은 compose에서도 쓸 수 있게 다시 내보낸다)
     ARTICLE_PHOTOS, PHOTOS_PER_STOP, PLACES_CAP, UNNAMED_PLACE, FactsError, IssueFacts, article_photo_view, article_photos, article_stops_view,
@@ -93,7 +94,7 @@ TEMPLATE_VERSION = str(heights.MEASURE.get('version') or '')
 
 
 def template_version() -> str:
-    """H3 ⑦ - 그 호 테마의 높이표가 적은 틀 판(지금 판 "v2.2.0" · garden "garden v3.0.0" → 판권 '조판' 줄 "틀 garden v3.0.0")."""
+    """H3 ⑦ - 그 호 테마의 높이표가 적은 틀 판(지금 판 "v2.2.0" · garden "garden v3.1.0" → 판권 '조판' 줄 "틀 garden v3.1.0")."""
     return str(heights.MEASURE.get('version') or '')
 
 
@@ -167,6 +168,7 @@ def source_stamp(at: Any, year: Optional[int], recalled_days: Any = (), fallback
 
 
 _DISPLAY_STAMP = re.compile(r'^\s*\d{4}\.\d{2}\.\d{2}\s+\d{2}:\d{2}')
+_DISPLAY_WORD = re.compile(r'^(,\s*)(' + '|'.join(garden_fields.TIME_OF_DAY_WORDS) + r')(\s+대화 중)')
 
 
 def quote_display(display: Any, at: Any, year: Optional[int], recalled_days: Any = ()) -> Any:
@@ -177,7 +179,13 @@ def quote_display(display: Any, at: Any, year: Optional[int], recalled_days: Any
     stamp = source_stamp(at, year, recalled_days)
     if not m or not stamp:
         return display
-    return stamp + display[m.end():]
+    # H3b ⑧(R185-5) - 정황 말의 시간대 낱말(`, 아침 대화 중`의 "아침")은 `attribution.at`에서 지면 함수 하나(`garden_fields.time_of_day_word`)로
+    # 다시 정한다 - 저장 글자가 옛 경계(05시 = 아침)로 만들어졌어도 지면은 한 표를 따른다. 낱말 밖 글자는 그대로
+    rest = display[m.end():]
+    word = garden_fields.word_at(at)
+    if word:
+        rest = _DISPLAY_WORD.sub(lambda w: w.group(1) + word + w.group(3), rest, count=1)
+    return stamp + rest
 
 
 def month_of_label(label: Any) -> Optional[str]:
@@ -288,6 +296,15 @@ def stop_height(stop: dict) -> int:
     predicted = heights.timeline_stop_height(photos, memos[0]['text'] if memos else None,
                                              None if memos else stop.get('aiCaption'), stop.get('placeName'))
     return measured.bump(stop.get('_fbKey'), predicted)   # 88-b: 그린 결과가 예측보다 컸던 구간은 잰 높이로
+
+
+def garden_stop_height(stop: dict) -> int:
+    """H3b - garden rows 정류장 높이(`heights.garden_stop_height` · 틀 README §10 `timeline.stop`). 되받기 열쇠는 지금 판과 같다."""
+    photos = min(len(valid_photos(stop)), PHOTOS_PER_STOP)
+    memos = memo_notes(stop)
+    predicted = heights.garden_stop_height(photos, memos[0]['text'] if memos else None,
+                                           None if memos else stop.get('aiCaption'), stop.get('placeName'))
+    return measured.bump(stop.get('_fbKey'), predicted)
 
 
 def split_timeline(stops: list) -> tuple:
@@ -500,10 +517,44 @@ class _Builder:
         sw_row, tm_row = self.ready.get('sweet_words'), self.ready.get('this_month')
         try:
             self.facts = build_facts(articles=[], fi=-1, kept_stops=[], dropped_stops=[], materials=self.materials, summary=None,
-                                     sweet_payload=as_dict(sw_row).get('payload') if sw_row else None,
+                                     sweet_payload=self.sweet_payload_for_facts(),
                                      this_month_payload=as_dict(tm_row).get('payload') if tm_row else None)
         except FactsError as e:
             raise ComposeError(f"호 {self.issue.get('id')}: {e}") from None
+
+    # -- H3b garden 다정한 말들 계획(R185-4) ---------------------------------------
+
+    @property
+    def garden(self) -> bool:
+        return self.theme == GARDEN_THEME
+
+    def garden_quote_plan(self) -> Optional[dict]:
+        """garden 호만 - 대화마다 한 면 · one → compact → 빼기(`garden_compose.quote_plan`). 호의 사실(실린 대화 수)이 이 계획을 따른다."""
+        if not self.garden or 'sweet_words' not in self.ready:
+            return None
+        if getattr(self, '_gq', None) is None:
+            payload = as_dict(self.ready['sweet_words'].get('payload'))
+            mains = [m for m in as_list(payload.get('main')) if isinstance(m, dict)]
+            subs = [s for s in as_list(payload.get('sub')) if isinstance(s, dict)]
+            texts = [[as_dict(t).get('text') for t in as_list(m.get('turns')) if isinstance(t, dict)] for m in mains]
+            try:
+                self._gq = gc.quote_plan(texts, len(subs))
+            except gc.GardenComposeError as e:
+                raise ComposeError(f"호 {self.issue.get('id')}: {e}") from None
+        return self._gq
+
+    def sweet_payload_for_facts(self) -> Optional[dict]:
+        """호의 사실이 세는 다정한 말들 - 지금 판은 저장 payload 그대로. garden은 실린 대화만(R185-4로 뺀 대화는 '싣지 않은 대화'로 센다)."""
+        row = self.ready.get('sweet_words')
+        if not row:
+            return None
+        payload = as_dict(row).get('payload')
+        plan = self.garden_quote_plan()
+        if plan is None:
+            return payload
+        mains = [m for m in as_list(as_dict(payload).get('main')) if isinstance(m, dict)]
+        kept = [mains[p['main']] for p in plan['pages']]
+        return {**as_dict(payload), 'main': kept, 'sub': as_list(as_dict(payload).get('sub')) if kept else []}
 
     # -- 데이트 아카이브 --------------------------------------------------------
 
@@ -545,9 +596,15 @@ class _Builder:
             shown_n, total_n = stop_photo_counts(s)
             v['photoLabel'] = ratio_label(shown_n, total_n) if total_n > 0 else ''   # 사진이 0이면 라벨 값이 비고 지면이 라벨째 뺀다 (R51-5)
             view_stops.append(v)
+        tl_split = None
         try:
-            tl_pages, dropped_stops = split_timeline(view_stops)
-        except ComposeError as e:
+            if self.garden:   # H3b ④ - 기사 첫 정류장 lead · 이어지는 정류장 rows(garden 높이표 식)
+                tl_split = gc.split_timeline(view_stops, garden_stop_height, lambda s: (memo_notes(s) or [{}])[0].get('text'), TIMELINE_MAX_PAGES,
+                                             lambda s: min(len(valid_photos(s)), PHOTOS_PER_STOP))
+                tl_pages, dropped_stops = tl_split['pages'], tl_split['dropped']
+            else:
+                tl_pages, dropped_stops = split_timeline(view_stops)
+        except (ComposeError, gc.GardenComposeError) as e:
             raise ComposeError(f"호 {self.issue.get('id')}: {e}") from None
         kept_stops = [s for p in tl_pages for s in p]
 
@@ -560,7 +617,7 @@ class _Builder:
         tm_row = self.ready.get('this_month')
         try:
             facts = build_facts(articles=articles, fi=fi, kept_stops=kept_stops, dropped_stops=dropped_stops, materials=self.materials,
-                                summary=summary, sweet_payload=as_dict(sw_row).get('payload') if sw_row else None,
+                                summary=summary, sweet_payload=self.sweet_payload_for_facts(),
                                 this_month_payload=as_dict(tm_row).get('payload') if tm_row else None)
         except FactsError as e:
             raise ComposeError(f"호 {self.issue.get('id')}: {e}") from None
@@ -619,6 +676,10 @@ class _Builder:
         pages = []
         # 오프너
         v = view_copy()
+        if self.garden:   # H3b - garden 오프너 오른쪽 면 정류장 목록(`.placeName` - 타임라인과 같은 말 "이름을 남기지 않은 곳")
+            for s in as_list(v['payload']['articles'][fi].get('stops')):
+                if isinstance(s, dict):
+                    s['placeName'] = place_label(s)
         pages.append(PageSpec('da-opener', v, {'da': da_common}, {'featured': fi, 'i': fi}, 'date_archive'))
         self.say('ondolog', 'headline', 'date_archive.featured.title', art.get('title'))
 
@@ -633,6 +694,10 @@ class _Builder:
                 'route': lead_f.route,
                 'totals': timeline_totals(lead_f),
             }}
+            if tl_split is not None:   # H3b ④ - 꼴(lead / rows) · 면 첫 번호(정류장 --st0 · 사진 --ph0 = 기사 안 앞 면에서 이어지는 수)
+                k = len([p_ for p_ in pages if p_.stem == 'da-timeline'])
+                computed['daForm'] = tl_split['forms'][k]
+                computed['bodyVars'] = {'--st0': tl_split['st0'][k], '--ph0': tl_split['ph0'][k]}
             pages.append(PageSpec('da-timeline', v, computed, {'featured': fi, 'i': fi}, 'date_archive'))
         for s in kept_stops:
             notes = as_list(s.get('userNotes'))
@@ -654,6 +719,8 @@ class _Builder:
             'routeHeadline': route_headline,
             'places': places,
         }}
+        if self.garden:   # H3b ②-③(R184-5 ③) - 장소 도식: 지역별로 묶은 장소(순서 그대로 · 좌표 0)
+            computed['da']['regions'] = gc.regions_of(places)
         pages.append(PageSpec('da-places', v, computed, {'featured': fi, 'i': fi}, 'date_archive'))
         for q in as_list(art.get('closingQuestions')):
             if isinstance(q, dict):
@@ -686,6 +753,11 @@ class _Builder:
                 'articleHero': hero_photo_path(a) or '',
                 'articleStops': a_stops,
             }}
+            if self.garden and has_photo(a) and a.get('recalled') is not True:
+                sc = gc.scatter(a.get('title'), a.get('region'))   # H3b ③ - 제목이 지역 이름(2 ~ 4자)으로 시작하면 hero-scatter
+                if sc is not None:
+                    computed['da'].update({'articleRegionChars': sc['chars'], 'articleTitleRest': sc['rest']})
+                    computed['daArticleForm'] = 'hero-scatter'
             pages.append(PageSpec('da-article', v, computed, {'featured': fi, 'i': i}, 'date_archive'))
             self.say('ondolog', 'headline', 'date_archive.article.title', a.get('title'))
             for p in a_photos:   # v1.2.3(D4): 사진 캡션 칸 = 그 구간의 메모(원문) 또는 AI 캡션(라벨 줄, 온도록 문장)
@@ -731,6 +803,9 @@ class _Builder:
             return v
 
         pages = [PageSpec('sw-opener', copy.deepcopy(content), dict(sw_computed), {}, 'sweet_words')]
+        plan = self.garden_quote_plan()
+        if plan is not None:
+            return self.garden_quote_pages(content, mains, subs, plan, view, pages)
         # 인용면 나눔(README v1.2.3 §12) - 대화 높이를 더해 가용 높이(단문 0개 940 · 1~3개 841 · 4개 이상 778)를 넘으면 **대화 단위로** 다음 면. 단문은 마지막 면에만.
         names = [f"{i + 1}번째 대화({str(m.get('context') or '')[:20]})" for i, m in enumerate(mains)]
         try:
@@ -745,6 +820,35 @@ class _Builder:
             pages.append(PageSpec('sw-quotes', qv, {}, {}, 'sweet_words'))
         self.quote_page_count = len(groups)
         for m in mains:
+            self.say('ondolog', 'context', 'sweet_words.main.context', m.get('context'))
+            for t in as_list(m.get('turns')):
+                self.say('people', 'turns', 'sweet_words.main.turns.text', as_dict(t).get('text'))
+        for s in subs:
+            self.say('people', 'sub', 'sweet_words.sub.text', s.get('text'))
+        return pages
+
+    def garden_quote_pages(self, content: dict, mains: list, subs: list, plan: dict, view: Any, pages: list) -> list:
+        """H3b ⑦(R185-4) - 대화마다 한 면(one / compact) · 짧은 말은 계획대로 면마다 0 ~ 2줄 · 한 면보다 긴 대화는 빼고 다음 후보.
+        큰 시각 · 시간대 낱말(Q8)은 `attribution.clock` · `.part`(틀 슬롯 이름). 실린 대화가 0이면 코너째 빠진다(지면 0 · 목차 0 · 노트 빠짐 줄)."""
+        self.quote_dropped = len(plan['dropped'])
+        if not plan['pages']:
+            self.quote_page_count = 0
+            self.sweet_all_dropped = True
+            return []
+        for page in plan['pages']:
+            i_m = page['main']
+            a, z = page['subs']
+            qv = view([mains[i_m]], subs[a:z])
+            m_view = qv['payload']['main'][0]
+            m_view['_fbKey'] = f'qt:{i_m}'
+            att = as_dict(m_view.get('attribution'))
+            att['clock'] = as_dict(m_view.get('clock')).get('time') or ''
+            att['part'] = as_dict(m_view.get('clock')).get('word') or ''
+            m_view['attribution'] = att
+            pages.append(PageSpec('sw-quotes', qv, {'swForm': page['form']}, {}, 'sweet_words'))
+        self.quote_page_count = len(plan['pages'])
+        kept = [mains[p['main']] for p in plan['pages']]
+        for m in kept:
             self.say('ondolog', 'context', 'sweet_words.main.context', m.get('context'))
             for t in as_list(m.get('turns')):
                 self.say('people', 'turns', 'sweet_words.main.turns.text', as_dict(t).get('text'))
@@ -1044,6 +1148,12 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
 
     iv = b.issue_values()
     cover = _cover_values(b, cover_photo_used if cover_is_photo else None)
+    if b.garden:   # H3b ⑥(나) - 표지 이 달의 말 "이름 · MM.DD"(그 말이 오간 대화 main[0]의 attribution.at · 없으면 이름만)
+        day = garden_fields.kst_mmdd(as_dict(_cover_main(b).get('attribution')).get('at'))
+        cover['type']['headline'] = cover['photo']['headline']   # 표제 줄은 렌더러가 낱말로 나눈다(R184-5 ② - 6자 줄 나눔을 쓰지 않음)
+        for k in ('photo', 'type'):
+            for key in ('quoteBy', 'headlineBy', 'heldQuoteBy'):
+                cover[k][key] = gc.by_with_date(cover[k][key], day)
     toc = []
     toc_keys = []   # H3 Q2 - 목차 줄과 같은 차례의 corner_type(썸네일을 그 코너에서 찾는다 · 지면 출력 0)
     for t in ordered:
@@ -1083,6 +1193,12 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         p.side = garden_fields.side_of(n)
     # H3 Q2 - 목차 줄 썸네일 = 그 코너에 실린 첫 사진(최종 지면 · 줄이기 뒤). 없으면 빈 값(자리째 빠짐)
     garden_fields.toc_with_thumbs(toc, toc_keys, garden_fields.toc_thumbs(pages, b.shown))
+    if b.garden:
+        # H3b ②-④ 목차 줄 열쇠(원 색 · 사진 없는 코너 = 묶음 색 원) · ⑥(가) "N CORNERS + 1 SUPPLEMENT"(최종 목차 줄 · 별지는 실릴 때만)
+        pages[1].computed['contents'].update({'keys': [gc.TOC_KEYS.get(k, '') for k in toc_keys],
+                                              'cornersLine': gc.corners_line(len(toc), bool(league_pages))})
+        # Q6 - 표지 코너 목록(틀 슬롯 `@cover.toc`)
+        pages[0].computed['cover']['toc'] = pages[0].computed['cover']['corners']
     # 2.0-A2 별지 2면은 뒤표지 뒤(기획서 3절 "본지 + 별지") - 폴리오는 "별지 1 · 2"(쪽 번호 · 목차 밖)
     for k, p_ in enumerate(league_pages, 1):
         p_.computed.setdefault('issue', iv)
@@ -1138,6 +1254,7 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         'contentsPhoto': contents_photo, 'backPhoto': back_photo, 'swOpenerPhoto': sw_opener_photo,
         'pages': [{'n': i, 'stem': p.stem} for i, p in enumerate(pages, 1)],
         'toc': toc,
+        **({'quoteDroppedLong': int(getattr(b, 'quote_dropped', 0) or 0)} if b.garden else {}),   # H3b ⑦ - garden만(지금 판 보고 그대로)
         'timelinePages': getattr(b, 'timeline_page_count', 0),
         'timelineDroppedStops': len(getattr(b, 'timeline_dropped', [])),
         'omittedPlaces': getattr(b, 'omitted_places', 0),
@@ -1206,6 +1323,14 @@ def _cover_photo_ref(b: _Builder) -> Optional[dict]:
             w, h = p.get('width'), p.get('height')
             return {'path': p['path'], 'width': w if isinstance(w, (int, float)) else 0, 'height': h if isinstance(h, (int, float)) else 0}
     return None
+
+
+def _cover_main(b: _Builder) -> dict:
+    """표지 이 달의 말이 나온 대화(main[0]) - `_cover_values`와 같은 원천."""
+    if 'sweet_words' not in b.ready:
+        return {}
+    mains = [m for m in as_list(as_dict(b.ready['sweet_words'].get('payload')).get('main')) if isinstance(m, dict)]
+    return mains[0] if mains else {}
 
 
 def _cover_values(b: _Builder, photo: Optional[str]) -> dict:
@@ -1391,6 +1516,16 @@ def _note_values(b: _Builder, pages: list) -> dict:
     # R165-1 코너마다 한 줄 · 비면 목록째 빠진다(R165-2 - 빈 자리 문구 0) · R174-3 빠진 코너는 아래 빠짐 줄 하나만
     absent = frozenset(t for t in CORNER_ORDER if b.corner_rows.get(t) is not None and t not in b.ready)
     not_used.extend(legacy_not_used_lines(facts, absent))
+    dropped_long = int(getattr(b, 'quote_dropped', 0) or 0)
+    if dropped_long and not getattr(b, 'sweet_all_dropped', False):
+        # H3b ⑦(R185-4) - 다정한 말들 줄에 합친다(코너당 한 줄 · R165-1). 그 줄이 없으면 이 문장만으로 한 줄
+        head = f"{CORNER_LABELS['sweet_words']} — "
+        line = gc.LONG_QUOTE_NOTE.format(n=dropped_long)
+        at = next((k for k, x in enumerate(not_used) if x.startswith(head)), None)
+        if at is None:
+            not_used.append(head + line)
+        else:
+            not_used[at] = f'{not_used[at]} · {line}'
 
     empty = []
     for t in CORNER_ORDER:
@@ -1399,6 +1534,8 @@ def _note_values(b: _Builder, pages: list) -> dict:
             continue
         reason = SKIP_REASON_KO.get((t, row.get('skip_reason'))) if row.get('status') == 'skipped' else None
         empty.append(f'{CORNER_LABELS[t]} — {reason or SKIP_REASON_OTHER}')
+    if getattr(b, 'sweet_all_dropped', False):   # H3b ⑦ - 후보가 다 빠진 다정한 말들 = 빠진 코너 한 줄(사실 - n편)
+        empty.append(f"{CORNER_LABELS['sweet_words']} — {gc.LONG_QUOTE_NOTE.format(n=int(b.quote_dropped))}")
 
     return {
         'materials': rows,
@@ -1457,18 +1594,40 @@ def spread_opener(da_pages: list) -> None:
     da_pages.insert(1, second)
 
 
+def _big_numbers(page: PageSpec) -> list:
+    """num2 / num3를 정하는 큰 숫자 - 이달의 우리 요약 칸(`theme.signals[].count`) · 두 사람의 결 일치율(`score.total`)."""
+    payload = as_dict(as_dict(page.corner).get('payload'))
+    if page.stem == 'tm-lead':
+        return [as_dict(s).get('count') for s in as_list(as_dict(payload.get('theme')).get('signals'))]
+    if page.stem == 'dna-figure':
+        return [as_dict(payload.get('score')).get('total')]   # 190pt 히어로 숫자(일치율)
+    return []
+
+
 def choose_variant(page: PageSpec, names: frozenset, scope: Any) -> Optional[str]:
     """`data-variant` 형제 중 하나를 고른다 - AI가 아니라 개수가 정한다(README §3, CORNER_LAYOUT §3-1·§3-4)."""
     # H3 ③ garden 변형 셋(틀 README §3) - 지금 판 틀에는 이 이름 묶음이 없다
     if names == GARDEN_OPENER_SHAPES:   # 데이트 오프너 꼴 - 펼침(spread-1 · spread-2) / 1면(single)
         return str(as_dict(page.computed).get('daShape') or 'single')
-    if names == frozenset({'hero-photo', 'hero-none', 'recalled'}):   # garden da-article - 재소환 + 사진 있음 = recalled · 사진 0 = hero-none
+    if names in (frozenset({'hero-photo', 'hero-none', 'recalled'}), frozenset({'hero-scatter', 'hero-photo', 'hero-none', 'recalled'})):
+        # garden da-article - 재소환 + 사진 있음 = recalled · 사진 0 = hero-none · H3b 제목이 지역 이름으로 시작 = hero-scatter
         i = as_dict(page.bind).get('i')
         arts = as_list(as_dict(as_dict(page.corner).get('payload')).get('articles'))
         art = as_dict(arts[i]) if isinstance(i, int) and 0 <= i < len(arts) else {}
         if not has_photo(art):
             return 'hero-none'
-        return 'recalled' if art.get('recalled') is True else 'hero-photo'
+        if art.get('recalled') is True:
+            return 'recalled'
+        return 'hero-scatter' if as_dict(page.computed).get('daArticleForm') == 'hero-scatter' and 'hero-scatter' in names else 'hero-photo'
+    # H3b ④ garden 꼴 - 렌더러가 높이표로 고른 값(compose가 computed에 적음)
+    if names == frozenset({'lead', 'rows'}):        # 타임라인 - 기사 첫 정류장 lead · 이어지는 정류장 rows
+        return str(as_dict(page.computed).get('daForm') or 'rows')
+    if names == frozenset({'one', 'compact'}):      # 다정한 말들 - one → compact(R185-4)
+        return str(as_dict(page.computed).get('swForm') or 'one')
+    if names == frozenset({'std', 'dense'}):        # 발행 노트 - std(시안)로 시작 · 넘치면 렌더러가 dense로 바꾼다(`garden_page.settle_note`)
+        return 'std'
+    if names == frozenset({'num2', 'num3'}):        # 이달의 우리 · 두 사람의 결 - 숫자 세 자리 이상이면 num3
+        return gc.num_variant(_big_numbers(page))
     if page.stem == 'league-board' and names == frozenset({'chat', 'chat-pending'}):   # garden 리그 1면 - chatApplied false면 chat-pending
         return 'chat' if as_dict(as_dict(page.corner).get('payload')).get('chatApplied') is True else 'chat-pending'
     if names == frozenset({'photos-0', 'photos-1', 'photos-2', 'photos-3'}):

@@ -4,11 +4,19 @@ import sys; sys.dont_write_bytecode = True
 LONG_QUOTE = '오늘 퇴근길에 비가 너무 많이 와서 우산을 쓰고도 바짓단이 다 젖었어. 그래도 네가 넣어 준 작은 우산 덕분에 끝까지 마음이 놓였어'
 CASES = {
  # ── 표지 ──
- 'cover-photo': {'text': {'@cover.headlineBy': ''}},
- 'cover-photo-quote2': {'page': 'cover-photo', 'text': {'@cover.headlineBy': '', '@cover.quote': LONG_QUOTE[:78], '@cover.temperature': '36.8'}},
- 'cover-photo-nomonth': {'page': 'cover-photo', 'text': {'@cover.headline': '천천히 와도 돼 오늘은 내가 갈게', '@cover.quote': '', '@cover.quoteBy': ''}},
- 'cover-photo-long': {'page': 'cover-photo', 'text': {'@cover.headlineBy': '', '@cover.headline': '비가 자주 오던 달에 두 사람이 같은 동네를 여러 번 걸었습니다', '@cover.quote': LONG_QUOTE[:78]}},
+ 'cover-photo': {'sides': ['R'], 'keep': ['*'], 'text': {'@cover.headlineBy': ''}},
+ 'cover-photo-quote2': {'sides': ['R'], 'page': 'cover-photo', 'text': {'@cover.headlineBy': '', '@cover.quote': LONG_QUOTE[:78], '@cover.temperature': '36.8'}},
+ 'cover-photo-nomonth': {'sides': ['R'], 'page': 'cover-photo', 'text': {'@cover.headline': '천천히 와도 돼 오늘은 내가 갈게', '@cover.quote': '', '@cover.quoteBy': ''}},
+ 'cover-photo-long': {'sides': ['R'], 'page': 'cover-photo', 'text': {'@cover.headlineBy': '', '@cover.headline': '비가 자주 오던 달에 두 사람이 같은 동네를 여러 번 걸었습니다', '@cover.quote': LONG_QUOTE[:78]}},
 }
+
+# 발행 노트 재료 칸 최악(묶음 9 덧붙임 1) — 개발 시험 권 실제 값 목록이 오기 전 디자이너 최악 견본. 숫자 칸은 렌더러처럼 .n/.u로 감싼다
+MAT_WORST = {'.label': '대화가 오간 주', '.collected': '<span class="n">12,480</span><span class="u">개</span>', '.used': '<span class="u">엽서 </span><span class="n">12</span><span class="u">장 · 사진 한 장 </span><span class="n">12</span><span class="u">장</span>'}
+MAT_LONG = {'.label': '대화 묶음', '.collected': '<span class="n">4</span><span class="u">주 중 </span><span class="n">4</span><span class="u">주</span>', '.used': '<span class="u">인용 </span><span class="n">12</span><span class="u">개 · 지표 </span><span class="n">18</span><span class="u">개</span>'}
+def LI(s):
+    a, b = s.split(' — ', 1)
+    return f'<span class="li"><b>{a}</b><span>{b}</span></span>'
+
 
 NOTE_W = {'@note.ratioPeopleWidth': 34, '@note.ratioOndologWidth': 66}
 NOTE_T = {'@note.ratioPeople': '34%', '@note.ratioOndolog': '66%', '@note.sentencesPeople': '25개', '@note.sentencesOndolog': '49개'}
@@ -18,27 +26,31 @@ NOTE10 = {'@note.notUsed': ['데이트 아카이브 — 싣지 않은 데이트 
           '@note.emptyCorners': [BUNDLED[:88], '각자의 하루 — 이번 달에는 셋로그가 없어 싣지 않았습니다', '우리 사이 — 이번 달에는 두 사람이 모두 답한 회차가 없어 싣지 않았습니다',
               '특별 게스트 — 이번 달에는 실을 글이 없어 싣지 않았습니다', '두 사람의 결 — 성격 정보가 아직 없어 싣지 않았습니다', '어림짐작 — 성격 정보가 아직 없어 싣지 않았습니다',
               '연애리그 — 대화가 오간 주가 두 주보다 적어 싣지 않았습니다', '이달의 우리 — 쓸 수 있는 재료가 적어 기사 한 편만 실었습니다']}
+NOTE10 = {k: [LI(x) for x in v] for k, v in NOTE10.items()}   # 렌더러처럼 첫 " — "에서 나눈 줄(README §6)
 CASES.update({
- 'contents': {'variant': 'short', 'repeat': {'@toc': 3}, 'src': {'@contents.photo': 1}},
- 'contents-8': {'page': 'contents', 'variant': 'short', 'repeat': {'@toc': 8}, 'src': {'@contents.photo': 1}},
+ 'contents': {'variant': 'short', 'keep': ['*'], 'src': {'.thumb': 1}},
+ 'contents-3': {'page': 'contents', 'variant': 'short', 'repeat': {'@toc': 3}, 'src': {'.thumb': 1}},
+ 'contents-8': {'page': 'contents', 'variant': 'short', 'repeat': {'@toc': 8}, 'src': {'.thumb': 1}},
  'contents-8-nophoto': {'page': 'contents', 'variant': 'short', 'repeat': {'@toc': 8}},
- 'contents-long': {'page': 'contents', 'variant': 'long', 'keep': ['@toc']},
+ 'contents-long': {'page': 'contents', 'variant': 'long', 'keep': ['@toc'], 'src': {'.thumb': 1}},
  'contents-long-18': {'page': 'contents', 'variant': 'long', 'repeat': {'@toc': 18}, 'text': {'.desc': '화보 · 9월의 하루 2편 · 그때 그 시절 1편 · 재소환'}},
- 'note': {'variant': 'rows', 'repeat': {'@note.materials': 5, '@note.notUsed': 2, '@note.emptyCorners': 1}, 'width': NOTE_W, 'text': NOTE_T},
- 'note-grid': {'page': 'note', 'variant': 'grid', 'keep': ['@note.materials', '@note.emptyCorners', '@note.notUsed'], 'width': NOTE_W, 'text': NOTE_T},
- 'note-10': {'page': 'note', 'variant': 'grid', 'repeat': {'@note.materials': 9}, 'lists': NOTE10, 'width': NOTE_W, 'text': NOTE_T},
- 'note-10-rows': {'page': 'note', 'variant': 'rows', 'repeat': {'@note.materials': 5}, 'lists': NOTE10, 'width': NOTE_W, 'text': NOTE_T},
- # 묶음 8 · 묶은 줄이 실제로 두 줄로 접히는 최악(105자 · 88자 상한보다 김) — garden 폭에서는 88자가 한 줄이라 따로 둔다
- 'note-10-fold': {'page': 'note', 'variant': 'grid', 'repeat': {'@note.materials': 9}, 'lists': {**NOTE10, '@note.emptyCorners': [BUNDLED] + NOTE10['@note.emptyCorners'][1:]}, 'width': NOTE_W, 'text': NOTE_T},
- 'note-10-fold-rows': {'page': 'note', 'variant': 'rows', 'repeat': {'@note.materials': 5}, 'lists': {**NOTE10, '@note.emptyCorners': [BUNDLED] + NOTE10['@note.emptyCorners'][1:]}, 'width': NOTE_W, 'text': NOTE_T},
- 'note-empty': {'page': 'note', 'variant': 'rows', 'repeat': {'@note.materials': 3, '@note.notUsed': 0, '@note.emptyCorners': 0}, 'width': NOTE_W, 'text': {**NOTE_T, '@note.recalledPhotosLine': ''}},
+ 'note': {'variants': ['grid', 'std'], 'keep': ['@note.materials', '@note.notUsed'], 'repeat': {'@note.emptyCorners': 0}, 'src': {'@cover.photo': 1}, 'width': {'@note.ratioPeopleWidth': 29, '@note.ratioOndologWidth': 71}},
+ 'note-rows': {'page': 'note', 'variants': ['rows', 'dense'], 'repeat': {'@note.materials': 5, '@note.notUsed': 2, '@note.emptyCorners': 1}, 'width': NOTE_W, 'text': NOTE_T},
+ 'note-grid-std-max': {'page': 'note', 'variants': ['grid', 'std'], 'repeat': {'@note.materials': 8, '@note.notUsed': 1, '@note.emptyCorners': 0}, 'width': NOTE_W, 'text': NOTE_T, 'html': MAT_LONG},
+ 'note-10': {'page': 'note', 'variants': ['grid', 'dense'], 'repeat': {'@note.materials': 10}, 'lists': NOTE10, 'width': NOTE_W, 'text': NOTE_T, 'html': MAT_WORST},
+ 'note-10-rows': {'page': 'note', 'variants': ['rows', 'dense'], 'repeat': {'@note.materials': 5}, 'lists': NOTE10, 'width': NOTE_W, 'text': NOTE_T, 'html': MAT_WORST},
+ # 묶음 8 · 묶은 줄이 실제로 두 줄로 접히는 최악(105자 · 88자 상한보다 김)
+ 'note-10-fold': {'page': 'note', 'variants': ['grid', 'dense'], 'repeat': {'@note.materials': 10}, 'lists': {**NOTE10, '@note.emptyCorners': [LI(BUNDLED)] + NOTE10['@note.emptyCorners'][1:]}, 'width': NOTE_W, 'text': NOTE_T, 'html': MAT_WORST},
+ 'note-10-fold-rows': {'page': 'note', 'variants': ['rows', 'dense'], 'repeat': {'@note.materials': 5}, 'lists': {**NOTE10, '@note.emptyCorners': [LI(BUNDLED)] + NOTE10['@note.emptyCorners'][1:]}, 'width': NOTE_W, 'text': NOTE_T, 'html': MAT_WORST},
+ 'note-empty': {'page': 'note', 'variants': ['rows', 'std'], 'repeat': {'@note.materials': 3, '@note.notUsed': 0, '@note.emptyCorners': 0}, 'width': NOTE_W, 'text': {**NOTE_T, '@note.recalledPhotosLine': ''}},
 })
 
 TITLE20 = '비가 그친 저녁 골목에서 오래 걸은 날'  # 기사 제목 상한 20자
 LONG_ROUTE = '홍대입구역 → 연남동 카페 오월 → 경의선숲길 연남동 구간 → 이름을 남기지 않은 곳 → 망원한강공원 자전거 대여소 → 서울숲 군마상 앞 잔디밭 → 성수동 대림창고 갤러리 앞 골목'
 REGION_MANY = '가나다라마바 · 사아자차카타 · 파하가나다라 · 마바사아자차 외 20곳 · 2026년 8월'
 MEMO_LONG = '창가 자리에 앉아 오래 이야기했다. 해가 질 때까지 아무 말 없이 있어도 좋았다. 커피가 식는 줄도 모르고 창밖만 한참 바라보았다. 건너편 건물 유리에 노을이 번지는 것을 둘이 같이 보았다.'
-DAO = {'src': {'@da.openerPhoto': 1}}
+DAO = {'src': {'@da.openerPhoto': 1}, 'keep': ['payload.articles[featured].stops']}
+STOPS8 = {'payload.articles[featured].stops': 8}
 CASES.update({
  'da-opener-spread1': {'page': 'da-opener', 'variants': ['spread-1', 'with-photo'], 'sides': ['L'], **DAO},
  'da-opener-spread2': {'page': 'da-opener', 'variants': ['spread-2', 'with-photo'], 'sides': ['R'], **DAO},
@@ -47,28 +59,33 @@ CASES.update({
  'da-opener-single': {'page': 'da-opener', 'variants': ['single', 'with-photo'], **DAO},
  'da-opener-single-type': {'page': 'da-opener', 'variants': ['single', 'type-only']},
  'da-opener-many': {'page': 'da-opener', 'variants': ['spread-1', 'with-photo'], 'sides': ['L'], **DAO, 'text': {'@da.regionLine': REGION_MANY, 'payload.articles[featured].title': TITLE20}},
- 'da-opener-many2': {'page': 'da-opener', 'variants': ['spread-2', 'type-only'], 'sides': ['R'], 'text': {'@da.route': LONG_ROUTE + ' → ' + LONG_ROUTE}},
+ 'da-opener-many2': {'page': 'da-opener', 'variants': ['spread-2', 'type-only'], 'sides': ['R'], 'repeat': STOPS8, 'text': {'.placeName': '망원한강공원 자전거 대여소'}},
  'da-opener-many-type': {'page': 'da-opener', 'variants': ['spread-1', 'type-only'], 'sides': ['L'], 'text': {'@da.regionLine': REGION_MANY, 'payload.articles[featured].title': TITLE20}},
- 'da-opener-many-single': {'page': 'da-opener', 'variants': ['single', 'type-only'], 'text': {'@da.regionLine': REGION_MANY, '@da.route': LONG_ROUTE + ' → ' + LONG_ROUTE, 'payload.articles[featured].title': TITLE20}},
- 'da-timeline': {'variant': 'photos-3', 'ifs': ['.userNotes'], 'repeat': {'payload.articles[i].stops': 1}, 'src': {'.photos[0].path': 1}},
- 'da-timeline-1': {'page': 'da-timeline', 'variant': 'photos-1', 'ifs': ['.aiCaption'], 'repeat': {'payload.articles[i].stops': 2}},
- 'da-timeline-2': {'page': 'da-timeline', 'variant': 'photos-2', 'ifs': ['.aiCaption'], 'repeat': {'payload.articles[i].stops': 2}},
- 'da-timeline-0': {'page': 'da-timeline', 'variant': 'photos-0', 'ifs': ['.userNotes'], 'repeat': {'payload.articles[i].stops': 5}, 'text': {'@da.route': LONG_ROUTE}},
- 'da-timeline-memo': {'page': 'da-timeline', 'variant': 'photos-1', 'ifs': ['.userNotes'], 'repeat': {'payload.articles[i].stops': 1}, 'text': {'.userNotes[0].text': MEMO_LONG, '.placeName': '성수동 대림창고 갤러리 앞 골목'}},
+ 'da-opener-many-single': {'page': 'da-opener', 'variants': ['single', 'type-only'], 'repeat': STOPS8, 'text': {'.placeName': '망원한강공원 자전거 대여소', '@da.regionLine': REGION_MANY, 'payload.articles[featured].title': TITLE20}},
+ 'da-timeline': {'variants': ['lead', 'photos-1'], 'ifs': ['.userNotes'], 'repeat': {'payload.articles[i].stops': 1}, 'src': {'.photos[0].path': 1}, 'sides': ['L', 'R']},
+ 'da-timeline-2': {'page': 'da-timeline', 'variants': ['rows', 'photos-3'], 'ifs': ['.userNotes'], 'repeat': {'payload.articles[i].stops': 1}, 'src': {'.photos[0].path': 1, '.photos[1].path': 1, '.photos[2].path': 1}, 'css': '.dat{--st0:1;--ph0:1}'},
+ 'da-timeline-1': {'page': 'da-timeline', 'variants': ['rows', 'photos-2'], 'ifs': ['.aiCaption'], 'repeat': {'payload.articles[i].stops': 2}, 'src': {'.photos[0].path': 1, '.photos[1].path': 1}},
+ 'da-timeline-p1': {'page': 'da-timeline', 'variants': ['rows', 'photos-1'], 'ifs': ['.userNotes'], 'repeat': {'payload.articles[i].stops': 2}, 'src': {'.photos[0].path': 1}},
+ 'da-timeline-0': {'page': 'da-timeline', 'variants': ['rows', 'photos-0'], 'ifs': ['.userNotes'], 'repeat': {'payload.articles[i].stops': 4}, 'text': {'@da.route': LONG_ROUTE}},
+ 'da-timeline-memo': {'page': 'da-timeline', 'variants': ['rows', 'photos-1'], 'ifs': ['.userNotes'], 'repeat': {'payload.articles[i].stops': 1}, 'src': {'.photos[0].path': 1}, 'text': {'.userNotes[0].text': MEMO_LONG, '.placeName': '성수동 대림창고 갤러리 앞 골목'}},
+ 'da-timeline-lead3': {'page': 'da-timeline', 'variants': ['lead', 'photos-3'], 'ifs': ['.userNotes'], 'repeat': {'payload.articles[i].stops': 1}, 'src': {'.photos[0].path': 1, '.photos[1].path': 1, '.photos[2].path': 1}, 'text': {'.placeName': '성수동 대림창고 갤러리 앞 골목'}},
+ 'da-timeline-lead0': {'page': 'da-timeline', 'variants': ['lead', 'photos-0'], 'ifs': ['.aiCaption'], 'repeat': {'payload.articles[i].stops': 1}},
 })
 
 QS_LONG = '다음에도 같은 동네에서 만난다면 이번에는 어디에 먼저 가 보고 싶은가요?'
 CASES.update({
- 'da-places': {'repeat': {'@da.places': 5, 'payload.articles[featured].closingQuestions': 3}},
- 'da-places-24': {'page': 'da-places', 'repeat': {'@da.places': 24, 'payload.articles[featured].closingQuestions': 3},
-                  'text': {'.placeName': '성수동 대림창고 갤러리 앞 골목', '.text': QS_LONG}},
- 'da-article': {'variant': 'hero-photo', 'repeat': {'@da.articlePhotos': 3}, 'src': {'@da.articleHero': 1, '.path': 1}, 'text': {'payload.articles[i].recallReason': ''}},
+ 'da-places': {'keep': ['*'], 'empty': ['[data-slot=".basis"]']},
+ 'da-places-24': {'page': 'da-places', 'repeat': {'@da.regions': 4, '.places': 6, 'payload.articles[featured].closingQuestions': 3}, 'text': {'.placeName': '망원한강공원 자전거 대여소', '.name': '망원동', '.text': '다음에도 같은 동네에서 만난다면 이번에는 어느 골목부터 걸어 볼까요?', '.basis': '홍대입구역에서 연남동 식당까지 이어진 동선'}},
+ 'da-places-1': {'page': 'da-places', 'repeat': {'@da.regions': 1, '.places': 1, 'payload.articles[featured].closingQuestions': 3}},
+ 'da-article': {'variant': 'hero-scatter', 'keep': ['*'], 'src': {'@da.articleHero': 1}},
+ 'da-article-photo': {'page': 'da-article', 'variant': 'hero-photo', 'repeat': {'@da.articlePhotos': 3}, 'src': {'@da.articleHero': 1, '.path': 1}, 'text': {'payload.articles[i].recallReason': ''}},
  'da-article-recall-badge': {'page': 'da-article', 'variant': 'hero-photo', 'ifs': ['payload.articles[i].recalled'], 'repeat': {'@da.articlePhotos': 2}, 'src': {'@da.articleHero': 1, '.path': 1},
                              'text': {'payload.articles[i].title': TITLE20, '.caption': MEMO_LONG[:40]}},
  'da-article-1': {'page': 'da-article', 'variant': 'hero-photo', 'repeat': {'@da.articlePhotos': 1}, 'src': {'@da.articleHero': 1, '.path': 1}, 'text': {'payload.articles[i].recallReason': '', '.caption': MEMO_LONG[:60]}},
  'da-article-none': {'page': 'da-article', 'variant': 'hero-none', 'repeat': {'@da.articleStops': 3}, 'ifs': ['.userNotes'], 'text': {'payload.articles[i].recallReason': ''}},
  'da-article-none-recalled': {'page': 'da-article', 'variant': 'hero-none', 'repeat': {'@da.articleStops': 2}, 'ifs': ['.aiCaption', 'payload.articles[i].recalled'], 'text': {'payload.articles[i].title': TITLE20}},
- 'da-article-recalled': {'page': 'da-article', 'variant': 'recalled', 'ifs': ['payload.articles[i].recalled'], 'src': {'@da.articleHero': 1}},
+ 'da-article-recalled': {'page': 'da-article', 'variant': 'recalled', 'repeat': {'@da.articlePhotos': 1}, 'ifs': ['payload.articles[i].recalled'], 'src': {'@da.articleHero': 1}},
+ 'da-article-scatter4': {'page': 'da-article', 'variant': 'hero-scatter', 'keep': ['@da.articleRegionChars'], 'repeat': {'@da.articlePhotos': 3}, 'src': {'@da.articleHero': 1, '.path': 1}, 'text': {'@da.articleTitleRest': '에서 비가 그친 저녁 골목을 오래 걸은 날', '.aiCaption': MEMO_LONG[:24]}},
  'da-article-recalled-long': {'page': 'da-article', 'variant': 'recalled', 'ifs': ['payload.articles[i].recalled'], 'text': {'payload.articles[i].title': TITLE20, '@da.articleRoute': LONG_ROUTE[:60], 'payload.articles[i].recallReason': ''}},
 })
 
@@ -80,11 +97,11 @@ CASES.update({
  'sw-opener': {'variant': 'with-photo', 'src': {'@sw.openerPhoto': 1}},
  'sw-opener-type': {'page': 'sw-opener', 'variant': 'type-only'},
  'sw-opener-nowarm': {'page': 'sw-opener', 'variant': 'with-photo', 'text': {'payload.warmthIndex': ''}},
- 'tm-lead': {'repeat': {'payload.theme.signals': 2}},
- 'tm-lead-2': {'page': 'tm-lead', 'repeat': {'payload.theme.signals': 2}, 'text': {'.count': '128'}},
- 'tm-lead-1': {'page': 'tm-lead', 'repeat': {'payload.theme.signals': 1}, 'text': {'.count': '128', '.value': '이번 달 주고받은 사진'}},
- 'tm-lead-3': {'page': 'tm-lead', 'repeat': {'payload.theme.signals': 3}, 'text': {'.count': '128', 'payload.theme.headline': '비가 오던 날 같은 골목을 다시 걸은 달', 'payload.theme.lead': body(120)}},
- 'tm-lead-4': {'page': 'tm-lead', 'repeat': {'payload.theme.signals': 4}, 'text': {'.count': '128', '.value': '신규 방문 장소와 다시 간 곳'}},
+ 'tm-lead': {'variant': 'num2', 'keep': ['*']},
+ 'tm-lead-2': {'page': 'tm-lead', 'variant': 'num3', 'repeat': {'payload.theme.signals': 2}, 'text': {'.count': '128'}},
+ 'tm-lead-1': {'page': 'tm-lead', 'variant': 'num3', 'repeat': {'payload.theme.signals': 1}, 'text': {'.count': '128', '.value': '이번 달 주고받은 사진'}},
+ 'tm-lead-3': {'page': 'tm-lead', 'variant': 'num3', 'repeat': {'payload.theme.signals': 3}, 'text': {'.count': '128', 'payload.theme.headline': '비가 오던 날 같은 골목을 다시 걸은 달', 'payload.theme.lead': body(120)}},
+ 'tm-lead-4': {'page': 'tm-lead', 'variant': 'num3', 'repeat': {'payload.theme.signals': 4}, 'text': {'.count': '128', '.value': '신규 방문 장소와 다시 간 곳'}},
  'tm-articles-2': {'page': 'tm-articles', 'variant': 'grid-2', 'repeat': {'payload.articles': 2}, 'src': {'.photo': 1}, 'text': {'.body': body(250), '.title': TM_TITLE}},
  'tm-articles-3': {'page': 'tm-articles', 'variant': 'grid-3', 'repeat': {'payload.articles': 3}, 'src': {'.photo': 1}, 'text': {'.body': body(120), '.title': TM_TITLE}},
  'tm-articles-4': {'page': 'tm-articles', 'variant': 'grid-4', 'repeat': {'payload.articles': 4}, 'src': {'.photo': 1}, 'text': {'.body': body(75), '.title': TM_TITLE}},
@@ -97,12 +114,12 @@ ST = {'payload.sternbergOverlap.intimacy.a': 70, 'payload.sternbergOverlap.intim
       'payload.sternbergOverlap.passion.b': 30, 'payload.sternbergOverlap.commitment.a': 80, 'payload.sternbergOverlap.commitment.b': 60}
 S40 = '두 사람 모두 약속 시간보다 조금 일찍 도착해 기다리는 편입니다'[:40]
 CASES.update({
- 'dna-figure': {'variants': ['delta', 'chat'], 'repeat': {'payload.partners': 2}},
- 'dna-figure-first-pending': {'page': 'dna-figure', 'variants': ['first', 'chat-pending'], 'repeat': {'payload.partners': 2}},
- 'dna-figure-first-chat': {'page': 'dna-figure', 'variants': ['first', 'chat'], 'repeat': {'payload.partners': 2}},
- 'dna-figure-delta-pending': {'page': 'dna-figure', 'variants': ['delta', 'chat-pending'], 'repeat': {'payload.partners': 2}},
- 'dna-figure-100': {'page': 'dna-figure', 'variants': ['delta', 'chat'], 'repeat': {'payload.partners': 2},
-                    'text': {'payload.score.total': '100.0', 'payload.score.previousTotal': '100.0', '@dna.chatDeltaText': '−12.5', '.labelKo': '마음을 먼저 건네고 오래 기다려 주는 사람', 'payload.explain': body(120)}},
+ 'dna-figure': {'variants': ['num2', 'delta', 'chat'], 'repeat': {'payload.partners': 2}},
+ 'dna-figure-first-pending': {'page': 'dna-figure', 'variants': ['num2', 'first', 'chat-pending'], 'repeat': {'payload.partners': 2}},
+ 'dna-figure-first-chat': {'page': 'dna-figure', 'variants': ['num2', 'first', 'chat'], 'repeat': {'payload.partners': 2}},
+ 'dna-figure-delta-pending': {'page': 'dna-figure', 'variants': ['num2', 'delta', 'chat-pending'], 'repeat': {'payload.partners': 2}},
+ 'dna-figure-100': {'page': 'dna-figure', 'variants': ['num3', 'delta', 'chat'], 'repeat': {'payload.partners': 2},
+                    'text': {'payload.score.total': '100', 'payload.score.previousTotal': '100', '@dna.chatDeltaText': '−12', '.labelKo': '마음을 먼저 건네고 오래 기다려 주는 사람', 'payload.explain': body(120)}},
  'dna-axes': {'repeat': {'payload.actionTips': 2, 'payload.strengths': 3, 'payload.complements': 3}, 'width': {**B5, **ST}},
  'dna-axes-max': {'page': 'dna-axes', 'lists': {'payload.strengths': [S40] * 4, 'payload.complements': [S40] * 4}, 'repeat': {'payload.actionTips': 2},
                   'width': {**B5, **ST}, 'text': {'payload.attachmentCombo.body': body(120), 'payload.sternbergOverlap.note': body(60), 'payload.attachmentCombo.headline': '서로의 속도를 기다려 주며 각자의 자리를 지키는 짝'}},
@@ -121,6 +138,7 @@ CASES.update({
               'payload.monthlyTopic.text': '가나다라마바사아자차님이 여행 숙소를 먼저 정하고 예약까지 마칠 확률 89%쯤'}},
 })
 CASES.update({
+ 'photo-break': {'variant': 'port', 'src': {'payload.photo.path': 1}},
  'photo-break-land': {'page': 'photo-break', 'variant': 'land', 'src': {'payload.photo.path': 1}},
  'photo-break-port': {'page': 'photo-break', 'variant': 'port', 'src': {'payload.photo.path': 1}, 'text': {'payload.caption': '09.25 · 성수동 대림창고 갤러리 앞 골목에서 오래 서 있던 곳'}},
  'appendix-calendar': {'keep': ['@calendar.weeks', '.days']},
@@ -128,7 +146,7 @@ CASES.update({
  'appendix-calendar-nostart': {'page': 'appendix-calendar', 'keep': ['@calendar.weeks', '.days'], 'text': {'@calendar.milestoneLine': ''}},
  'appendix-postcard': {'repeat': {'@appendix.postcards': 2}, 'src': {'.path': 1}},
  'appendix-postcard-1': {'page': 'appendix-postcard', 'repeat': {'@appendix.postcards': 1}, 'src': {'.path': 1}, 'text': {'.caption': '09.12 · 성수동 대림창고 갤러리 앞 골목'}},
- 'next': {'repeat': {'payload.milestones': 2, 'payload.openingCorners': 1}, 'text': {'@next.emptyLine': ''}},
+ 'next': {'keep': ['payload.milestones'], 'repeat': {'payload.openingCorners': 0}, 'text': {'@next.emptyLine': ''}},
  'next-max': {'page': 'next', 'repeat': {'payload.milestones': 4, 'payload.openingCorners': 3}, 'text': {'@next.emptyLine': '', '.label': '함께한 지 1,000일', '.dateText': '10월 27일 화요일'}},
  'next-empty': {'page': 'next', 'repeat': {'payload.milestones': 0, 'payload.openingCorners': 0}, 'text': {'@next.emptyLine': '다음 달에는 표시할 기념일이 없습니다'}},
  'back': {'src': {'@back.photo': 1}},
@@ -136,8 +154,9 @@ CASES.update({
 })
 ERR200 = ('8월 12일 대화의 보낸 사람이 바뀌어 실렸습니다. 서영이 보낸 말이 맞습니다. 같은 면의 사진 설명도 다른 날의 장소로 적혀 있었습니다. ' * 3)[:200]
 CASES.update({
- 'colophon': {'variant': 'one'},
- 'colophon-two': {'page': 'colophon', 'variant': 'two', 'text': {'@colophon.names': '가나다라마바사아자차 · 가나다라마바사아자차 · 가나다라마바사아자차', '@colophon.versions': 'dna_v0 · chat_metrics_v0 · league_v0 · norm-synthetic-v3'}},
+ 'colophon': {'variants': ['one', 'none'], 'src': {'@cover.photo': 1}},
+ 'colophon-one-list': {'page': 'colophon', 'variants': ['one', 'list'], 'repeat': {'payload.errata': 3}, 'src': {'@cover.photo': 1}, 'text': {'.text': '8월 12일 대화의 보낸 사람이 바뀌어 실렸습니다. 서영이 보낸 말이 맞습니다. 같은 면의 사진 설명도 다른 날의 장소로 적혀 있었습니다.'}},
+ 'colophon-two': {'page': 'colophon', 'variants': ['two'], 'text': {'@colophon.names': '가나다라마바사아자차 · 가나다라마바사아자차 · 가나다라마바사아자차', '@colophon.versions': 'dna_v0 · chat_metrics_v0 · league_v0 · norm-synthetic-v3'}},
  'colophon-errata': {'variant': 'list', 'keep': ['payload.errata']},
  'colophon-errata-5': {'page': 'colophon-errata', 'variant': 'list', 'repeat': {'payload.errata': 5}, 'text': {'.where': '8월호 14쪽 · 데이트 아카이브 · 두 번째 기사 사진', '.text': ERR200}},
  'colophon-errata-none': {'page': 'colophon-errata', 'variant': 'none'},
@@ -158,17 +177,21 @@ CASES.update({
 })
 TURN400 = (LONG_QUOTE + ' ' + MEMO_LONG + ' ' + LONG_QUOTE)[:400]
 CASES.update({
- 'sw-quotes': {'repeat': {'payload.main': 2, '.turns': 2, 'payload.sub': 3}},
- 'sw-quotes-nosub': {'page': 'sw-quotes', 'repeat': {'payload.main': 2, '.turns': 3, 'payload.sub': 0}},
- 'sw-quotes-6sub': {'page': 'sw-quotes', 'repeat': {'payload.main': 1, '.turns': 4, 'payload.sub': 6}, 'text': {'.text': LONG_QUOTE[:40]}},
- 'sw-quotes-long': {'page': 'sw-quotes', 'repeat': {'payload.main': 1, '.turns': 2, 'payload.sub': 0}, 'text': {'.text': TURN400[:300]}},
+ 'sw-quotes': {'variant': 'one', 'keep': ['*']},
+ 'sw-quotes-2': {'page': 'sw-quotes', 'variant': 'one', 'repeat': {'payload.main': 1, '.turns': 2, 'payload.sub': 1}, 'lists': {'.turns': ['<div class="turn"><span class="sp">서영</span><p class="mb tx">내일 뭐 먹을까</p></div>', '<div class="turn"><span class="sp">세준</span><p class="mb tx">네가 좋아하는 거 먹자</p></div>']}, 'text': {**{'payload.main[0].attribution.clock': '6:02', 'payload.main[0].attribution.part': '저녁', 'payload.main[0].context': '저녁 약속을 정하던 대화', 'payload.main[0].attribution.display': '09.24 목요일 6:02 · 저녁 대화 중'}, '.text': '집에 잘 들어갔어?', '.speaker': '세준', '.attribution.at': '09.15 22:10'}},
+ 'sw-quotes-one-max': {'page': 'sw-quotes', 'variant': 'one', 'repeat': {'payload.main': 1, '.turns': 2, 'payload.sub': 1}, 'text': {'.text': LONG_QUOTE[:46]}},
+ 'sw-quotes-one-3turns': {'page': 'sw-quotes', 'variant': 'one', 'repeat': {'payload.main': 1, '.turns': 3, 'payload.sub': 1}, 'text': {'.text': LONG_QUOTE[:16]}},
+ 'sw-quotes-nosub': {'page': 'sw-quotes', 'variant': 'one', 'repeat': {'payload.main': 1, '.turns': 4, 'payload.sub': 0}, 'text': {'.text': LONG_QUOTE[:24]}},
+ 'sw-quotes-6sub': {'page': 'sw-quotes', 'variant': 'compact', 'repeat': {'payload.main': 2, '.turns': 3, 'payload.sub': 2}, 'text': {'.text': LONG_QUOTE[:22]}},
+ # 묶음 9 덧붙임 2 — 시험 권 vol3 첫 대화(v3.0.0 15pt에서 995px)와 같은 길이(약 900자 · 6턴)를 compact 한 면에
+ 'sw-quotes-long': {'page': 'sw-quotes', 'variant': 'compact', 'repeat': {'payload.main': 1, '.turns': 6, 'payload.sub': 0}, 'text': {'.text': TURN400[:150]}},
 })
 SL120 = (MEMO_LONG * 2)[:120]
 GA100 = (MEMO_LONG * 2)[:100]
 CASES.update({
- 'cover-type': {'text': {'@cover.headlineBy': ''}},
- 'cover-type-quote': {'page': 'cover-type', 'text': {'@cover.headlineBy': '', '@cover.quote': LONG_QUOTE[:78], '@cover.headline': '비가 자주 오던 달에 두 사람이 같은 동네를 걸었다'}},
- 'cover-type-nomonth': {'page': 'cover-type', 'text': {'@cover.headline': '천천히 와도 돼 오늘은 내가 갈게', '@cover.quote': '', '@cover.quoteBy': ''}},
+ 'cover-type': {'sides': ['R'], 'text': {'@cover.headlineBy': ''}},
+ 'cover-type-quote': {'sides': ['R'], 'page': 'cover-type', 'text': {'@cover.headlineBy': '', '@cover.quote': LONG_QUOTE[:78], '@cover.headline': '비가 자주 오던 달에 두 사람이 같은 동네를 걸었다'}},
+ 'cover-type-nomonth': {'sides': ['R'], 'page': 'cover-type', 'text': {'@cover.headline': '천천히 와도 돼 오늘은 내가 갈게', '@cover.quote': '', '@cover.quoteBy': ''}},
  'setlog': {'variant': 'two', 'repeat': {'payload.columns': 2, '.entries': 3}, 'src': {'.photo.path': 1}},
  'setlog-one': {'page': 'setlog', 'variant': 'one', 'repeat': {'payload.columns': 1, '.entries': 3}, 'src': {'.photo.path': 1}, 'text': {'@setlog.overlapLine': ''}},
  'setlog-long': {'page': 'setlog', 'variant': 'two', 'repeat': {'payload.columns': 2, '.entries': 2}, 'src': {'.photo.path': 1}, 'text': {'.text': SL120[:60]}},

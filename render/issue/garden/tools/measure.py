@@ -1,16 +1,15 @@
 import sys; sys.dont_write_bytecode = True  # tools/ 에 __pycache__ 를 남기지 않는다
-"""garden 높이 실측 — measure.json(OFL판) · measure.reatic.json(REATIC판). README §10.
+"""garden 높이 실측 — measure.json(v3.1.0 한 판 · 숫자 · 영문 Michroma). README §10.
 
 지금 판(v2.2.0) `tools/measure.py`와 **같은 방법 · 같은 키**로 garden 틀을 잰다 — 렌더러가 읽는 모양(키 이름 · 식)이 그대로다.
 다른 점 셋:
   1) 렌더 PC 흉내(--grow, 기본 4): 상자 높이를 잴 때마다 글자를 담은 블록 상자에 줄 수 × N px를 더한 뒤 잰다
      → base · perLine에 렌더 PC의 줄 높이 차이가 들어간다(줄 수 표는 줄바꿈만 세므로 흉내와 무관). 흉내 없는 값은 --grow 0
-  2) 서체판(--fontset ofl | reatic): REATIC 파일은 압축 밖(--reatic-dir)에서 가로채 건다 — 저장소에는 REATIC 0
+  2) 서체판은 하나(v3.1.0 · R184-1) — REATIC판 · measure.reatic.json은 없앴다
   3) 판면 값 · 재단 하한(theme)과 큰 숫자 글자 상자(glyphBoxes)를 함께 적는다(A5 · R171-1)
 
 사용 (저장소 루트에서):
   render/.venv/Scripts/python.exe render/issue/garden/tools/measure.py                 # → render/issue/garden/measure.json
-  render/.venv/Scripts/python.exe render/issue/garden/tools/measure.py --fontset reatic --reatic-dir <폴더>   # → measure.reatic.json
 산출을 렌더러가 읽는다 — 틀의 활자 · 폭 · 여백을 바꾸면 반드시 다시 잰다
 """
 import argparse, json, pathlib, random
@@ -143,98 +142,104 @@ def stop(photos, memo=None, caption=None, place='홍대입구역'):
             'aiCaption': caption}
 
 
-def tl_choose(names, scope):
+def tl_choose(names, scope, form='rows'):
     if 'photos-0' in names:
         return f"photos-{min(len(scope.get('photos') or []), 3)}"
+    if 'rows' in names:
+        return form
     return None
 
 
 def timeline(page):
-    def load(st):
+    """v3.1.0 — 정류장 = 머리 줄(번호 · 시각 · 장소 · 사진 수) + 사진 꼴(photos-N 고정 높이) + 메모(손글씨 20pt) / AI 정리. 위에서 아래로 쌓는다.
+    면 나누기: Σ(정류장 높이) + gap × (정류장 수 - 1) ≤ capacity. 기사 첫 정류장은 lead 꼴(한 면 한 정류장 · 메모 줄 상한 leadMemoMaxLines)"""
+    def load(st, form='rows'):
         corner = {'header': {}, 'payload': {'articles': [{'featured': True, 'stops': [st]}]}}
-        open_filled(page, 'da-timeline.html', corner, {'da': {}}, {'featured': 0, 'i': 0}, tl_choose)
+        open_filled(page, 'da-timeline.html', corner, {'da': {}}, {'featured': 0, 'i': 0}, lambda n, s: tl_choose(n, s, form))
 
+    item = '.stops > *'
     load(stop(1, memo='가'))
-    geo = page.evaluate("""() => { const s = document.querySelector('.stops'); const it = s.firstElementChild; const cs = getComputedStyle(it);
-        return [s.getBoundingClientRect().height, parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop)]; }""")
-    out = {'capacity': round(geo[0], 1), 'stopPadding': round(geo[1], 1)}
-    out['memoLines'] = line_table(page, '[data-repeat] > * p.mb')
+    geo = page.evaluate("""() => { const s = document.querySelector('.stops'); return [s.getBoundingClientRect().height, parseFloat(getComputedStyle(s).rowGap) || 0]; }""")
+    out = {'capacity': round(geo[0], 1), 'gap': round(geo[1], 1)}
+    out['memoLines'] = line_table(page, item + ' p.mb')
     load(stop(0, caption='가'))
-    out['captionLines'] = line_table(page, '[data-repeat] > * [data-slot=".aiCaption"]')
-    left = '[data-repeat] > * > div:first-child'
+    out['captionLines'] = line_table(page, item + ' [data-slot=".aiCaption"]')
     load(stop(1, memo='가'))
-    out['placeLines'] = line_table(page, left + ' [data-slot=".placeName"]', place_samples, 40, 2)
-    H = "s => { const d = document.querySelector(s); return d.lastElementChild.getBoundingClientRect().bottom - d.getBoundingClientRect().top; }"
-
-    def left_h():
-        page.evaluate(GROW_JS, GROW_N); h = page.evaluate(H, left); page.evaluate(GROW_JS, 0); return h
+    out['placeLines'] = line_table(page, item + ' .hd [data-slot=".placeName"]', place_samples, 40, 2)
+    hd = item + ' .hd'
     hs = []
-    for n in (1, 2, 3):
-        page.evaluate("([s, n]) => { document.querySelector(s).innerHTML = Array(n).fill('가').join('<br>'); }", [left + ' [data-slot=".placeName"]', n])
-        hs.append(left_h())
-    per = round(hs[1] - hs[0], 1)
-    cfg = {}
-    for key, n_ph, place in (('placeLabel', 1, '가'), ('placeNoLabel', 0, '가'), ('noPlaceLabel', 1, ''), ('noPlaceNoLabel', 0, '')):
-        load(stop(n_ph, memo='가', place=place))
-        cfg[key] = round(left_h(), 1)
-    out['left'] = {**cfg, 'placeLine': per,
-                   'formula': '왼쪽 단 = (장소 있음/없음 x 사진 라벨 있음/없음의 값) + placeLine x (장소 줄 수 - 1). 사진 0이면 라벨이 빠진다'}
-    right = '[data-repeat] > * > div:last-child'
-    out['right'] = {}
+    for n in (1, 2):
+        page.evaluate("([s, n]) => { document.querySelector(s).innerHTML = Array(n).fill('가').join('<br>'); }", [item + ' .hd [data-slot=".placeName"]', n])
+        page.evaluate(GROW_JS, GROW_N); hs.append(page.evaluate("s => document.querySelector(s).getBoundingClientRect().height", hd)); page.evaluate(GROW_JS, 0)
+    out['header'] = {'oneLine': round(hs[0], 1), 'placeLine': round(hs[1] - hs[0], 1)}
+    out['stop'] = {}
     for n in range(4):
         load(stop(n, memo='가'))
-        memo_box = fit_box(page, '[data-repeat] > * p.mb', right, '가')
+        memo_box = fit_box(page, item + ' p.mb', item, '가')
         load(stop(n, caption='가'))
-        cap_box = fit_box(page, '[data-repeat] > * [data-slot=".aiCaption"]', right, '가')
+        cap_box = fit_box(page, item + ' [data-slot=".aiCaption"]', item, '가')
         load(stop(n))
-        out['right'][f'photos-{n}'] = {'memo': memo_box, 'caption': cap_box, 'none': height(page, right)}
+        out['stop'][f'photos-{n}'] = {'memo': memo_box, 'caption': cap_box, 'none': height(page, item)}
+    out['formula'] = ('정류장 높이 = stop[photos-N].memo|caption|none의 base + perLine x 줄 수 (+ header.placeLine x (장소 줄 수 - 1)) · '
+                      '한 면 = Σ정류장 + gap x (n - 1) ≤ capacity')
+    # lead — 메모 칸(220mm ~ 경로 줄 위)에 들어가는 손글씨 28pt 줄 수
+    load(stop(1, memo='가'), 'lead')
+    page.evaluate(GROW_JS, GROW_N)
+    lead = page.evaluate("""() => { const m = document.querySelector('.say'); const r = document.querySelector('.leadv .rt');
+        const line = parseFloat(getComputedStyle(m.querySelector('p.mb')).lineHeight);
+        return [m.getBoundingClientRect().top, r.getBoundingClientRect().top, line]; }""")
+    page.evaluate(GROW_JS, 0)
+    out['lead'] = {'memoTop': round(lead[0], 1), 'limit': round(lead[1], 1), 'memoLine': round(lead[2] + GROW_N, 1),
+                   'memoMaxLines': int((lead[1] - lead[0] - 26) // (lead[2] + GROW_N)),
+                   'memoLines': line_table(page, '.say p.mb'),
+                   'rule': 'lead 꼴은 메모 줄 수 ≤ memoMaxLines일 때만(넘으면 그 정류장은 rows 꼴로)'}
     return out
 
 
 def quotes(page):
+    """v3.1.0 — 두 꼴. one = 쪽마다 대화 1편(시안 · 턴 28pt) · compact = 턴 10pt(긴 대화 · 여러 편 · 묶음 9 덧붙임 2). 대화는 두 면에 쪼개지 않는다."""
     def turn(i, t):
         return {'speaker': '세준' if i % 2 == 0 else '서영', 'text': t, 'at': '2026-09-22T09:20:00+09:00'}
 
     def conv(texts, ctx='아침 출근길에 오간 대화'):
-        return {'context': ctx, 'attribution': {'display': '2026.09.22 09:20, 아침 대화 중', 'at': '09.22 09:20'},
+        return {'context': ctx, 'attribution': {'display': '09.22 화요일 9:20 · 아침 대화 중', 'at': '09.22 9:20', 'clock': '9:20', 'part': '아침'},
                 'turns': [turn(i, t) for i, t in enumerate(texts)]}
 
-    def load(mains, subs=()):
-        corner = {'header': {}, 'payload': {'main': mains, 'sub': [{'speaker': '서영', 'text': s, 'attribution': {'at': '09.11 23:40'}} for s in subs]}}
-        open_filled(page, 'sw-quotes.html', corner, {}, {}, lambda n, s: None)
-
     out = {}
-    load([conv(['가', '가'])])
-    sel_odd = '[data-repeat="payload.main"] > * [data-repeat=".turns"] > *:nth-child(1) p'
-    sel_even = '[data-repeat="payload.main"] > * [data-repeat=".turns"] > *:nth-child(2) p'
-    out['turnLines'] = {'odd': line_table(page, sel_odd), 'even': line_table(page, sel_even),
-                        'note': '홀수 턴은 판면 폭(179mm), 짝수 턴은 18mm 들여써 161mm - 짝수 턴이 더 일찍 꺾인다'}
-    ctx_sel = '[data-repeat="payload.main"] > * [data-slot=".context"]'
-    out['contextLines'] = line_table(page, ctx_sel, max_chars=160)
-    box = '[data-repeat="payload.main"] > *'
-    load([conv(['가'])])
-    one = fit_box(page, sel_odd, box, '가')
-    ctx = fit_box(page, ctx_sel, box, '가')
-    load([conv(['가', '가'])])
-    two = height(page, box)
-    load([conv(['가'])])
-    single = height(page, box)
-    per_turn = round(two - single, 1)
-    out['conversation'] = {'base': round(single - per_turn - ctx['perLine'], 1), 'perTurn': per_turn, 'turnLine': one['perLine'],
-                           'contextLine': ctx['perLine'],
-                           'formula': '대화 = base + contextLine x 정황 줄 수 + Σ턴(perTurn + turnLine x (그 턴 줄 수 - 1))'}
-    caps = {}
-    for label, subs in (('sub0', []), ('sub1-3', ['오늘 고생했어 진짜', '잘 자', '사랑해']), ('sub4-6', ['오늘 고생했어 진짜'] * 6)):
-        load([conv(['가'])], subs)
-        page.evaluate(GROW_JS, GROW_N)
-        caps[label] = page.evaluate("""() => {
-          const top = document.querySelector('.flow').getBoundingClientRect().top;
-          const sub = document.querySelector('.subs'); const note = document.querySelector('.note');
-          const limit = sub ? sub.getBoundingClientRect().top : note.getBoundingClientRect().top;
-          return Math.floor(limit - 16 - top); }""")
-        page.evaluate(GROW_JS, 0)
-    out['capacity'] = caps
-    out['subLines'] = None
+    for form in ('one', 'compact'):
+        def load(mains, subs=()):
+            corner = {'header': {}, 'payload': {'main': mains, 'sub': [{'speaker': '서영', 'text': s, 'attribution': {'at': '09.11 23:40'}} for s in subs]}}
+            open_filled(page, 'sw-quotes.html', corner, {}, {}, lambda n, s: form if form in n else None)
+        o = {}
+        load([conv(['가', '가'])])
+        conv_sel = '[data-repeat="payload.main"] > *'
+        sel_odd = conv_sel + ' [data-repeat=".turns"] > *:nth-child(1) p'
+        sel_even = conv_sel + ' [data-repeat=".turns"] > *:nth-child(2) p'
+        o['turnLines'] = {'odd': line_table(page, sel_odd), 'even': line_table(page, sel_even),
+                          'note': '홀수 턴은 판면 폭(179mm), 짝수 턴은 18mm 들여써 161mm'}
+        load([conv(['가'])])
+        one = fit_box(page, sel_odd, conv_sel, '가')
+        load([conv(['가', '가'])])
+        two = height(page, conv_sel)
+        load([conv(['가'])])
+        single = height(page, conv_sel)
+        per_turn = round(two - single, 1)
+        o['conversation'] = {'base': round(single - per_turn, 1), 'perTurn': per_turn, 'turnLine': one['perLine'],
+                             'formula': '대화 = base + Σ턴(perTurn + turnLine x (그 턴 줄 수 - 1))'}
+        if form == 'compact':
+            load([conv(['가']), conv(['가'])])
+            o['nextConversationHead'] = round(height(page, '[data-repeat="payload.main"] > *:nth-child(2)') - single, 1)
+            o['nextConversationNote'] = '둘째 대화부터 작은 머리(시각 24pt · 맥락 한 줄)와 위 줄이 붙는다 — 그만큼 더한다'
+        caps = {}
+        for label, subs in (('sub0', []), ('sub1', ['오늘 고생했어 진짜']), ('sub2', ['오늘 고생했어 진짜', '잘 자'])):
+            load([conv(['가'])], subs)
+            page.evaluate(GROW_JS, GROW_N)
+            caps[label] = page.evaluate("s => { const f = document.querySelector('.flow'); return Math.floor(f.getBoundingClientRect().height); }", conv_sel)
+            page.evaluate(GROW_JS, 0)
+        o['capacity'] = caps
+        out[form] = o
+    out['rule'] = ('면마다 대화 1편을 one으로 재서 capacity 안이면 one. 넘으면 compact(PM 결정 대기 · 묶음 9 덧붙임 2) · compact에도 넘치면 실패. '
+                   '짧은 말은 면마다 0 ~ 2줄(sub1 · sub2 capacity)')
     return out
 
 
@@ -269,15 +274,15 @@ def article(page):
         photos = [{'path': SAMPLE, 'caption': '가', 'authorName': '세준', 'aiCaption': ''}] + \
                  [{'path': SAMPLE, 'caption': '', 'authorName': '', 'aiCaption': ''} for _ in range(n - 1)]
         load(choose_photo, [stop(1)], photos)
-        sel = '[data-repeat="@da.articlePhotos"] > *:first-child .cap.memo > span[data-slot=".caption"]'
+        sel = '[data-repeat="@da.articlePhotos"] > *:first-child .cap.memo [data-slot=".caption"]'
         lines = line_table(page, sel, max_chars=300)
         memo_box = fit_box(page, sel, '[data-repeat="@da.articlePhotos"] > *:first-child .cap.memo', '가')
         page.evaluate(GROW_JS, GROW_N)
-        room = page.evaluate("""() => { const p = document.querySelector('[data-repeat="@da.articlePhotos"] > *:first-child .ph');
-            return Math.floor(document.querySelector('.pics').getBoundingClientRect().bottom - p.getBoundingClientRect().bottom); }""")
+        room = page.evaluate("""() => { const c = document.querySelector('[data-repeat="@da.articlePhotos"] > *:first-child .cp');
+            return Math.floor(document.querySelector('.pics').getBoundingClientRect().bottom - c.getBoundingClientRect().top); }""")
         page.evaluate(GROW_JS, 0)
         out['photoCaption'][str(n)] = {'memoLines': lines, 'memoBlock': memo_box, 'room': room,
-                                       'aiCaptionMax': '3줄(높이 안전망) - 온도록 문장이라 잘려도 기록이다. 항상 들어간다'}
+                                       'room': '캡션 단(사진 옆 · v3.1.0 시안 9쪽) 높이 — 모든 캡션(메모 · AI 정리)의 합이 room 안이어야 한다'}
     return out
 
 
@@ -358,12 +363,16 @@ def v2(page):
 
 # 큰 숫자 글자 상자(R171-1) — 지면마다 32px 이상 숫자의 글자 상자(ascent · descent)와 줄 상자, 가장 가까운 위 · 아래 글자까지의 여유.
 # 렌더 PC 차이 3px를 위아래에 더한 여유(margin3)도 적는다 — 0보다 커야 겹침 0
-BIG = [('dna-figure.html', '.hero', None), ('tm-lead.html', '.sg .num', None), ('next.html', '.big .mo', None),
-       ('league-board.html', '.ovr', None), ('contents.html', '.pg', 'long'), ('da-opener.html', '.stats .num', 'single'),
-       ('rough-guess.html', '.tile:nth-child(3) .pc', None), ('appendix-calendar.html', '.mo', None), ('league-report.html', '.cv', None),
-       ('da-timeline.html', '.stop .t', None)]  # 제호(data-fit 고정 글자)는 렌더러가 크기를 정하므로 감사(check.py)에서 본다
+BIG = [('dna-figure.html', '.hero', ['num2', 'delta', 'chat']), ('dna-figure.html', '.hero', ['num3', 'delta', 'chat']),
+       ('tm-lead.html', '.sg .num', ['num2']), ('tm-lead.html', '.sg .num', ['num3']), ('next.html', '.big .mo', None), ('next.html', '.q3 .num', None),
+       ('league-board.html', '.ovr', None), ('contents.html', '.pg', ['short']), ('contents.html', '.pg', ['long']), ('da-opener.html', '.stats .num', ['single']),
+       ('rough-guess.html', '.pill .pc', None), ('appendix-calendar.html', '.mo', None), ('league-report.html', '.cv', None),
+       ('da-timeline.html', '.lead .no', ['lead', 'photos-1']), ('da-timeline.html', '.rows .hd .no', ['rows', 'photos-3']),
+       ('sw-quotes.html', '.clk', ['one']), ('photo-break.html', '.dt', ['port']), ('da-article.html', '.sc', ['hero-scatter']),
+       ('da-article.html', '.rside .big .y', ['recalled']), ('note.html', '.rn b', ['grid', 'std']), ('da-places.html', '.q .n', None)]
+# 제호(data-fit 고정 글자)는 렌더러가 크기를 정하므로 감사(check.py)에서 본다
 BIG_JS = r"""(sel) => { const el = document.querySelector(sel); if (!el) return null;
-  const r = document.createRange(); r.selectNodeContents(el); const g = [...r.getClientRects()].filter(q => q.width >= 1);
+  const r = document.createRange(); r.selectNodeContents(el); let g = [...r.getClientRects()].filter(q => q.width >= 1); if (!g.length) g = [el.getBoundingClientRect()];  // CSS 카운터 숫자(::before) — 요소 상자로
   const gt = Math.min(...g.map(q => q.top)), gb = Math.max(...g.map(q => q.bottom)); const lb = el.getBoundingClientRect();
   const others = []; document.querySelectorAll('body *').forEach(e => { if (e === el || el.contains(e) || e.contains(el)) return;
     if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
@@ -379,14 +388,34 @@ BIG_JS = r"""(sel) => { const el = document.querySelector(sel); if (!el) return 
 
 def glyph_boxes(page):
     out = {}
-    for tpl, sel, variant in BIG:
+    for tpl, sel, variants in BIG:
         open_raw(page, tpl)
-        if variant:
-            page.evaluate("v => document.querySelectorAll('[data-variant]').forEach(e => { const sib = [...e.parentElement.children].filter(c => c.hasAttribute('data-variant'));"
-                          " if (sib.some(c => c.dataset.variant === v) && e.dataset.variant !== v) e.remove(); })", variant)
+        # 변형 묶음마다 하나만 남긴다 — 고른 이름이 있으면 그것, 없으면 첫째(렌더러 기본)
+        page.evaluate("""vs => { const groups = new Map(); document.querySelectorAll('[data-variant]').forEach(e => { const p = e.parentElement;
+            if (!groups.has(p)) groups.set(p, []); groups.get(p).push(e); });
+          groups.forEach(l => { const keep = l.find(e => vs.includes(e.dataset.variant)) || l[0]; l.forEach(e => { if (e !== keep) e.remove(); }); }); }""", variants or [])
         page.evaluate(GROW_JS, GROW_N)
-        out[f'{tpl[:-5]} {sel}'] = page.evaluate(BIG_JS, sel)
+        key = f'{tpl[:-5]} {sel}' + (f' [{"/".join(variants)}]' if variants else '')
+        out[key] = page.evaluate(BIG_JS, sel)
         page.evaluate(GROW_JS, 0)
+    return out
+
+
+def forms(page):
+    """v3.1.0 — 같은 지면의 두 꼴 중 고르기(시안 꼴이 먼저). 흐름 상자 높이(+4px/줄 흉내 아님 · 상자 자체)와 규칙."""
+    out = {}
+    for tpl, box, pairs in (('note.html', '.flow', (['grid', 'std'], ['grid', 'dense'])), ('colophon.html', '.er-box', (['one', 'list'],))):
+        o = {}
+        for vs in pairs:
+            open_raw(page, tpl)
+            page.evaluate("""vs => { const groups = new Map(); document.querySelectorAll('[data-variant]').forEach(e => { const p = e.parentElement;
+                if (!groups.has(p)) groups.set(p, []); groups.get(p).push(e); });
+              groups.forEach(l => { const keep = l.find(e => vs.includes(e.dataset.variant)) || l[0]; l.forEach(e => { if (e !== keep) e.remove(); }); }); }""", vs)
+            o['/'.join(vs)] = round(page.evaluate("s => document.querySelector(s).getBoundingClientRect().height", box), 1)
+        out[tpl[:-5]] = o
+    out['rule'] = ('note: std(시안)로 그려 overset 0이면 std · 아니면 dense · dense도 overset이면 실패(노트 10줄 조건은 dense가 받는다 — 감사 note-10*). '
+                   'colophon: one(판권 + 정오 한 면)으로 그려 overset 0이면 one · 아니면 two + colophon-errata(list). '
+                   'quotes: quotes.rule · tm-lead/dna-figure: 숫자가 세 자리 이상이면 num3')
     return out
 
 
@@ -417,40 +446,38 @@ def validate(page, m):
         corner = {'header': {}, 'payload': {'articles': [{'featured': True, 'stops': [st]}]}}
         TMP.write_text(fill((PAGES / 'da-timeline.html').read_text(encoding='utf-8'), corner, {'da': {}}, {'featured': 0, 'i': 0}, chooser=tl_choose), encoding='utf-8')
         page.goto(TMP.as_uri(), wait_until='networkidle'); page.evaluate('document.fonts.ready.then(() => true)')
-        actual = height(page, '[data-repeat] > *')
+        actual = height(page, '.stops > *')
         pred = predict_stop(tl, n_ph, kind, text if kind == 'memo' else (text[:120] if kind == 'caption' else ''), place, lines_of)
         res['timeline'].append(round(pred - actual, 1))
     for _ in range(30):
         k = rnd.randrange(1, 7)
         texts = [samples(rnd.randrange(5, 400), 1)[0] for _ in range(k)]
         ctx = samples(rnd.randrange(8, 60), 1)[0]
-        corner = {'header': {}, 'payload': {'main': [{'context': ctx, 'attribution': {'display': '2026.09.22 09:20, 아침 대화 중'},
+        form = rnd.choice(['one', 'compact'])
+        corner = {'header': {}, 'payload': {'main': [{'context': ctx, 'attribution': {'display': '09.22 화요일 9:20 · 아침 대화 중', 'clock': '9:20', 'part': '아침'},
                   'turns': [{'speaker': 'A', 'text': t} for t in texts]}], 'sub': []}}
-        TMP.write_text(fill((PAGES / 'sw-quotes.html').read_text(encoding='utf-8'), corner, {}, {}, chooser=lambda n, s: None), encoding='utf-8')
+        TMP.write_text(fill((PAGES / 'sw-quotes.html').read_text(encoding='utf-8'), corner, {}, {}, chooser=lambda n, s: form if form in n else None), encoding='utf-8')
         page.goto(TMP.as_uri(), wait_until='networkidle'); page.evaluate('document.fonts.ready.then(() => true)')
         actual = height(page, '[data-repeat="payload.main"] > *')
-        pred = predict_conversation(m['quotes'], ctx, texts, lines_of)
+        pred = predict_conversation(m['quotes'][form], ctx, texts, lines_of)
         res['quotes'].append(round(pred - actual, 1))
     return {k: {'n': len(v), 'minError': min(v), 'maxError': max(v), 'under': sum(1 for x in v if x < -0.5)} for k, v in res.items()}
 
 
 def predict_stop(tl, n_ph, kind, text, place, lines_of):
-    r = tl['right'][f'photos-{n_ph}']
+    r = tl['stop'][f'photos-{n_ph}']
     if kind == 'memo':
-        right = r['memo']['base'] + r['memo']['perLine'] * lines_of(tl['memoLines'], text)
+        h = r['memo']['base'] + r['memo']['perLine'] * lines_of(tl['memoLines'], text)
     elif kind == 'caption':
-        right = r['caption']['base'] + r['caption']['perLine'] * lines_of(tl['captionLines'], text)
+        h = r['caption']['base'] + r['caption']['perLine'] * lines_of(tl['captionLines'], text)
     else:
-        right = r['none']
-    lf = tl['left']
-    key = ('place' if place else 'noPlace') + ('Label' if n_ph else 'NoLabel')
-    left = lf[key] + (lf['placeLine'] * (lines_of(tl['placeLines'], place) - 1) if place else 0)
-    return max(left, right) + tl['stopPadding']
+        h = r['none']
+    return h + (tl['header']['placeLine'] * (lines_of(tl['placeLines'], place) - 1) if place else 0)
 
 
 def predict_conversation(q, ctx, texts, lines_of):
     c = q['conversation']
-    h = c['base'] + c['contextLine'] * lines_of(q['contextLines'], ctx)
+    h = c['base']
     for i, t in enumerate(texts):
         table = q['turnLines']['odd' if i % 2 == 0 else 'even']
         h += c['perTurn'] + c['turnLine'] * (lines_of(table, t) - 1)
@@ -461,33 +488,28 @@ THEME = {'name': 'garden', 'safeMm': {'inside': 18, 'outside': 13, 'top': 14, 'b
          'safePx': {'L': {'left': 49.1, 'right': 726.0, 'top': 52.9, 'bottom': 1062.5}, 'R': {'left': 68.0, 'right': 744.9, 'top': 52.9, 'bottom': 1062.5}},
          'floorMm': {'outside': 10, 'top': 10, 'bottom': 10, 'note': '렌더러 상수(재단 안전 하한) - 테마와 무관. 이 안의 글자 · 중요 요소 0'},
          'sides': 'html[data-side="L" | "R"] - 렌더러가 쪽 짝으로 넣는다(H3). L = 왼쪽 면(바깥 = 왼쪽)',
-         'allowedOutsideSafe': ['.run', '.folio', '.ph 안', '[data-margin]'],
-         'grain': {'file': 'textures/grain.png', 'layer': 'body::before z 0 - 모든 글자 아래', 'gray': [30, 250], 'alphaMax': 33, 'opacity': 0.9,
-                   'effectiveMax': round(33 / 255 * 0.9, 4), 'contrastRule': '바탕 = 상자 색과 그라데이션 각 색에 최악 낱알(회색 30 · 250)을 effectiveMax로 섞은 색 - 3.0 이상'}}
+         'allowedOutsideSafe': ['.run', '.folio', '.tab', '.ph 안', '[data-margin]'],
+         'grain': {'files': ['textures/grain-d.png', 'textures/grain-l.png'], 'tileMm': 20, 'tilePx': 236, 'layer': 'body::before z 0 - 모든 글자 아래',
+                   'gray': [60, 250], 'alphaMax': 26, 'opacity': 0.9, 'effectiveMax': round(26 / 255 * 0.9, 4),
+                   'contrastRule': '바탕 = 상자 색과 그라데이션 색(가로 90deg 그라데이션은 글자 상자 가로 구간의 색)에 최악 낱알(회색 60 · 250)을 effectiveMax로 섞은 색 - 3.0 이상'}}
 
 
 def main():
     global GROW_N
     ap = argparse.ArgumentParser()
-    ap.add_argument('--fontset', default='ofl', choices=['ofl', 'reatic'])
+    ap.add_argument('--fontset', default='michroma')
     ap.add_argument('--reatic-dir', default='')
     ap.add_argument('--grow', type=int, default=4)
     ap.add_argument('--out', default='')
     a = ap.parse_args()
     GROW_N = a.grow
-    out = pathlib.Path(a.out) if a.out else GARDEN / ('measure.json' if a.fontset == 'ofl' else 'measure.reatic.json')
+    out = pathlib.Path(a.out) if a.out else GARDEN / 'measure.json'
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={'width': 794, 'height': 1123})
-        if a.fontset == 'reatic':
-            css = (GARDEN / 'fonts-reatic.css').read_text(encoding='utf-8')
-            ctx.route('**/fonts-ofl.css', lambda r: r.fulfill(body=css, content_type='text/css'))
-            if a.reatic_dir:
-                rd = pathlib.Path(a.reatic_dir)
-                ctx.route('**/fonts/REATIC-*.otf', lambda r: r.fulfill(path=str(rd / r.request.url.rsplit('/', 1)[1]), content_type='font/otf'))
         page = ctx.new_page()
         try:
-            m = {'version': 'garden v3.0.0', 'fontset': a.fontset, 'theme': THEME, 'conditions': {
+            m = {'version': 'garden v3.1.0', 'fontset': a.fontset, 'theme': THEME, 'conditions': {
                      'engine': 'Chromium (Playwright) · 794x1123 @96dpi · 글꼴 render/issue/garden/fonts + 서체판 ' + a.fontset,
                      'emulation': f'렌더 PC 흉내 - 상자 높이를 잴 때 글자를 담은 블록마다 줄 수 x {GROW_N}px를 더함(줄 수 표는 줄바꿈만 세므로 흉내와 무관). 0이면 흉내 없음',
                      'timelineMemo': '강원교육 현옥샘 16pt / 1.5 · 폭 = 판면 179mm - 왼쪽 단 38mm - 6mm', 'timelineCaption': 'Pretendard 500 9.5pt / 1.7 (AI 정리 표식 포함)',
@@ -499,6 +521,7 @@ def main():
                  'timeline': timeline(page), 'quotes': quotes(page), 'article': article(page), 'v2': v2(page)}
             m['validation'] = validate(page, m)
             m['glyphBoxes'] = glyph_boxes(page)
+            m['forms'] = forms(page)
         finally:
             b.close()
             TMP.unlink(missing_ok=True)

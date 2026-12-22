@@ -47,6 +47,20 @@ def compose(sc: dict, theme: str):
     return c.compose_issue(fx.ISSUE_ROW, {**fx.COUPLE_ROW, 'magazine_theme': theme}, lv.NAMES, sc['corners'], sc.get('materials', lv.MATERIALS))
 
 
+def assert_reductions_only_from_quote_pages(t, basic, garden) -> None:
+    """펼침 때문에 줄인 지면 0. H3b - v3.1.0 인용 틀은 대화마다 한 면(`payload.main[0]`)이라 인용 면이 지금 판보다 많을 수 있다 -
+    그때 더 줄인 것은 데이트 기사(`date_articles`)뿐이고 오프너는 single이어야 한다(펼침이 원인이 아님)."""
+    bp, gp_ = basic.report.get('pagePlan') or {}, garden.report.get('pagePlan') or {}
+    b_red, g_red = list(bp.get('reductions') or []), list(gp_.get('reductions') or [])
+    if g_red == b_red:
+        return
+    extra_quotes = sum(p.stem == 'sw-quotes' for p in garden.pages) - sum(p.stem == 'sw-quotes' for p in basic.pages)
+    t.assertGreater(extra_quotes, 0, (b_red, g_red))
+    t.assertEqual(g_red, b_red + ['date_articles'])
+    t.assertLessEqual(gp_.get('dateArticlesDropped', 0), extra_quotes)
+    t.assertEqual([p.computed['daShape'] for p in garden.pages if p.stem == 'da-opener'], ['single'])
+
+
 def body(comp) -> list:
     return [p for p in comp.pages if p.stem not in ('league-board', 'league-report')]
 
@@ -88,7 +102,7 @@ class Import(unittest.TestCase):
         basic = (heights.TIMELINE_CAPACITY_PX, heights.quote_capacity(0), heights.MEASURE['version'])
         try:
             heights.activate('garden')
-            self.assertEqual(heights.MEASURE['version'], 'garden v3.0.0')
+            self.assertEqual(heights.MEASURE['version'], 'garden v3.1.0')
             self.assertEqual(heights.ACTIVE_PATH, GARDEN / 'measure.json')
             self.assertNotEqual(heights.TIMELINE_CAPACITY_PX, basic[0])
         finally:
@@ -96,12 +110,14 @@ class Import(unittest.TestCase):
         self.assertEqual((heights.TIMELINE_CAPACITY_PX, heights.quote_capacity(0), heights.MEASURE['version']), basic)
         self.assertEqual(basic[2], 'v2.2.0')
 
-    def test_reatic_files_untouched_and_fontset_measure_is_ofl(self):
+    def test_one_fontset_michroma_and_v300_files_gone(self):
+        # H3b ① - v3.1.0은 서체 CSS 하나(fonts.css) · Michroma. v3.0.0 서체판 파일(OFL · REATIC CSS · Saira · REATIC 높이표)은 없다
         m = json.loads((GARDEN / 'measure.json').read_text(encoding='utf-8'))
-        self.assertEqual(m['fontset'], 'ofl')
+        self.assertEqual(m['fontset'], 'michroma')
         self.assertIn('0px', m['conditions']['emulation'])   # 렌더 PC에서 흉내 끔(--grow 0)으로 다시 잼
-        self.assertTrue((GARDEN / 'measure.reatic.json').exists())
-        self.assertTrue((GARDEN / 'fonts-reatic.css').exists())
+        self.assertTrue((GARDEN / 'fonts.css').exists())
+        for gone in ('measure.reatic.json', 'fonts-reatic.css', 'fonts-ofl.css', 'fonts/SairaGarden-Regular.ttf', 'textures/grain.png'):
+            self.assertFalse((GARDEN / gone).exists(), gone)
 
     def test_garden_env_record_matches_this_pc(self):
         self.assertEqual(measure_env.env_warnings_for('garden'), [])
@@ -183,10 +199,10 @@ class Fields(unittest.TestCase):
 
     def test_q8_clock_twelve_hour_and_time_of_day_word(self):
         self.assertEqual(gf.clock12('2026-09-12T18:02:00+09:00'), {'time': '6:02', 'word': '저녁'})
-        self.assertEqual(gf.clock12('2026-09-12T00:15:00+09:00'), {'time': '12:15', 'word': '새벽'})
+        self.assertEqual(gf.clock12('2026-09-12T00:15:00+09:00'), {'time': '12:15', 'word': '밤'})   # R185-5 - 00 ~ 02시는 밤
         self.assertEqual(gf.clock12('2026-09-12T12:00:00+09:00'), {'time': '12:00', 'word': '낮'})
         self.assertEqual(gf.clock12('2026-09-12T09:30:00'), {})
-        for h, w in ((4, '새벽'), (5, '아침'), (10, '아침'), (11, '낮'), (16, '낮'), (17, '저녁'), (20, '저녁'), (21, '밤'), (23, '밤')):
+        for h, w in ((0, '밤'), (2, '밤'), (3, '새벽'), (4, '새벽'), (5, '새벽'), (6, '아침'), (10, '아침'), (11, '낮'), (16, '낮'), (17, '저녁'), (20, '저녁'), (21, '밤'), (23, '밤')):
             self.assertEqual(gf.time_of_day_word(h), w)
 
     def test_q8_table_equals_ts_source(self):
@@ -232,21 +248,17 @@ class Renderer(unittest.TestCase):
         ops = [p for p in garden.pages if p.stem == 'da-opener']
         self.assertEqual([p.computed['daShape'] for p in ops], ['single'])
         self.assertLessEqual(len(body(garden)), 36)
-        self.assertEqual(garden.report['pagePlan'].get('reductions'), basic.report['pagePlan'].get('reductions'))
+        assert_reductions_only_from_quote_pages(self, basic, garden)
 
     def test_spread_never_adds_reduction_or_short_on_any_volume(self):
         for name, build in lv.VOLUMES:
             with self.subTest(name):
                 sc = build()
                 b = compose(sc, 'basic')
-                if name == 'vol3-long-original':   # garden 인용 면 가용(949px)보다 큰 대화 - 넘침 → 실패 길(쪼개지 않는다)
-                    with self.assertRaises(c.ComposeError):
-                        compose(build(), 'garden')
-                    continue
                 g = compose(build(), 'garden')
                 self.assertLessEqual(len(body(g)), 36)
                 bp, gp_ = b.report.get('pagePlan') or {}, g.report.get('pagePlan') or {}
-                self.assertEqual(gp_.get('reductions'), bp.get('reductions'))   # 펼침 때문에 줄인 지면 0
+                assert_reductions_only_from_quote_pages(self, b, g)   # 펼침 때문에 줄인 지면 0
                 if 'pagePlan' in b.report:
                     self.assertLessEqual(gp_['short'], bp['short'])            # 4의 배수 모자람이 늘지 않는다
                     if bp['multipleOf4']:
@@ -284,7 +296,7 @@ class Renderer(unittest.TestCase):
         self.assertEqual(html.count('data-variant="chat-pending"'), len(re.findall(r'data-variant="chat-pending"', html)))
 
     def test_typeset_line_and_colophon_without_issue_number(self):
-        for theme, want in (('garden', '틀 garden v3.0.0'), ('basic', '틀 v2.2.0')):
+        for theme, want in (('garden', '틀 garden v3.1.0'), ('basic', '틀 v2.2.0')):
             comp = compose(fx.m20_scenario('basic'), theme)
             col = next(p for p in comp.pages if p.stem == 'colophon').computed['colophon']
             self.assertIn(want, json.dumps(col, ensure_ascii=False))
@@ -297,19 +309,22 @@ class Renderer(unittest.TestCase):
         self.assertEqual(c.records_line(0, 1), '남긴 기록 · AI 정리 1')
         self.assertNotIn('AI 캡션', c.records_line(3, 3))
 
-    def test_fill_sets_side_and_ofl_fontset(self):
+    def test_fill_sets_side_and_one_fontset(self):
         comp = compose(fx.m20_scenario('basic'), 'garden')
         for p in comp.pages[:6]:
             html = r.fill_page(p, 'garden', GARDEN_TEMPLATES)
             self.assertIn(f'data-side="{p.side}"', html)
-            self.assertIn('href="../fonts-ofl.css"', html)
+            self.assertIn('href="../fonts.css"', html)
             self.assertNotIn('fonts-reatic', html)
+            self.assertNotIn('fonts-ofl', html)
 
-    def test_fontset_link_is_rewritten_to_ofl(self):
-        html = '<html data-side="L"><head><link data-fontset="" href="../fonts-reatic.css" rel="stylesheet"/></head></html>'
-        self.assertIn('href="../fonts-ofl.css"', gp.set_fontset(html))
+    def test_fontset_link_must_be_fonts_css(self):
+        good = '<html data-side="L"><head><link data-fontset="" href="../fonts.css" rel="stylesheet"/></head></html>'
+        self.assertEqual(gp.check_fontset(good), good)   # 바이트 그대로
         with self.assertRaises(gp.GardenError):
-            gp.set_side(html, 'X')
+            gp.check_fontset(good.replace('fonts.css', 'fonts-ofl.css'))
+        with self.assertRaises(gp.GardenError):
+            gp.set_side(good, 'X')
 
     def test_write_fit_inline_style(self):
         html = '<div class="mast" data-fit="">ONDOLOG</div><p>x</p><div data-fit="">CONTENTS</div>'
@@ -322,7 +337,7 @@ class Renderer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             work = Path(d) / 'w'
             r.prepare_work(work, 'garden')
-            self.assertEqual(sorted(p.name for p in work.iterdir()), sorted(['fonts', 'fonts-ofl.css', 'garden.css', 'pages', 'photos', 'textures']))
+            self.assertEqual(sorted(p.name for p in work.iterdir()), sorted(['fonts', 'fonts.css', 'garden.css', 'pages', 'photos', 'textures']))
             self.assertFalse(any('REATIC' in p.name.upper() for p in (work / 'fonts').iterdir()))
 
     def test_theme_override_only_garden_and_local(self):
@@ -346,9 +361,10 @@ class Audit(unittest.TestCase):
         self.assertEqual(gp.FLOOR_MM, d['floor'])
 
     def test_grain_alpha_equals_designer_ga(self):
-        self.assertAlmostEqual(gp.theme_values()['grainAlpha'], 33 / 255 * 0.9, places=3)
-        js = gp.audit_js_with_grain(gp.designer_audit_js(), 0.1165)
-        self.assertIn('const GA = 0.1165;', js)
+        self.assertAlmostEqual(gp.theme_values()['grainAlpha'], 26 / 255 * 0.9, places=3)   # v3.1.0 - make_grain.py ALPHA_MAX 26
+        self.assertIn('const GA = 26 / 255 * 0.9;', gp.designer_audit_js())
+        js = gp.audit_js_with_grain(gp.designer_audit_js(), 0.0918)
+        self.assertIn('const GA = 0.0918;', js)
 
     def test_garden_kinds_always_fail(self):
         self.assertEqual(page_audit.route({'k': 'floor'}, True), 'fail')

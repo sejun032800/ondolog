@@ -104,9 +104,10 @@ def turn(speaker: str, text: str, at: str) -> dict:
 
 
 def time_of_day(at: str) -> str:
-    """시각 -> 때 이름(출처 줄의 `아침 대화 중`). 시드의 출처 줄은 첫 발화 시각에서 만든다 - 제목 · 시각이 서로 어긋나지 않게(R50-8)."""
-    hour = int(at[11:13])
-    return '아침' if hour < 12 else '낮' if hour < 18 else '저녁' if hour < 22 else '밤'
+    """시각 -> 때 이름(출처 줄의 `아침 대화 중`). 시드의 출처 줄은 첫 발화 시각에서 만든다 - 제목 · 시각이 서로 어긋나지 않게(R50-8).
+    H3b ⑧(R185-5) - 지면과 같은 함수 하나(`garden_fields.time_of_day_word` - 엔진 `timeOfDayLabel.ts`와 같은 표). 전에는 시드만의 표(12 · 18 · 22시)였다."""
+    import garden_fields
+    return garden_fields.time_of_day_word(int(at[11:13]))
 
 
 def stamped(at: str) -> dict:

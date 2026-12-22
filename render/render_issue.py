@@ -62,6 +62,7 @@ from slot_fill import fill  # noqa: E402
 from promise_check import promise_violations  # noqa: E402
 from measure_env import env_warnings, env_warnings_for  # noqa: E402
 import garden_page  # noqa: E402  (H3 - garden 틀의 렌더러 일. 지금 판 길은 부르지 않는다)
+import garden_format  # noqa: E402  (H3b - garden 서식 span · 표제 줄. 지금 판 길은 부르지 않는다)
 from photo_fit import GRADES, PhotoFitError, fit_photo, load_config as load_render_config, metadata_found, summarize  # noqa: E402
 
 from bs4 import BeautifulSoup  # noqa: E402
@@ -436,10 +437,11 @@ def fill_page(spec: PageSpec, theme: str, templates: dict[str, str]) -> str:
         raise StopError(f'지면에 <html data-theme>가 없다 ({spec.stem})')
     if is_garden(theme):
         # H3 ③ - garden 틀은 리그 1면 chat / chat-pending 변형이 문구를 스스로 가진다 - 지금 판 R178-4 대체표(`templateText`)를 쓰지 않는다
-        # H3 ② · ⑤ - 쪽 짝(`html[data-side]`) · 서체판 링크(늘 OFL)
+        # H3 ② - 쪽 짝(`html[data-side]`) · H3b ① 서체 링크(`fonts.css` 하나 - 확인만) · H3b 서식 span · 표제 줄 · 목차 열쇠 · 면 첫 번호(`garden_format`)
         try:
-            return garden_page.set_fontset(garden_page.set_side(html, spec.side))
-        except garden_page.GardenError as e:
+            html = garden_page.check_fontset(garden_page.set_side(html, spec.side))
+            return garden_format.format_page(html, spec.stem, spec.computed)
+        except (garden_page.GardenError, ValueError) as e:
             raise StopError(f'garden 지면을 채울 수 없다 ({spec.stem}): {e}') from None
     # 2.0-A2: 틀 고정 문구 대체 - v2.1.0(묶음 6)부터 리그 1면 "채팅 반영 전" 두 줄만(`league20.BOARD_NOTE_PENDING` · `chatApplied` false 시험 경로).
     # ATT · DEF 이름 · OVR 안내는 틀이 스스로 가져 대체표를 지웠다(R170-3). 자리가 없으면 멈춘다(틀이 바뀌었으면 표를 지운다)
@@ -478,7 +480,7 @@ def league_output_violations(stem: str, html: str) -> list:
 
 def prepare_work(work: Path, theme: Any = None) -> None:
     """작업 폴더에 스타일·테마·폰트를 복사한다. **견본 사진(images/)은 복사하지 않는다.** 틀은 바이트 그대로 복사한다(개발 임시 CSS 0 - D7).
-    H3: garden은 `garden.css` · `fonts-ofl.css` · `fonts/` · `textures/`(REATIC 서체판 CSS · 도구 · 견본 0)."""
+    H3: garden은 `garden.css` · `fonts.css` · `fonts/` · `textures/`(도구 · 견본 0 · H3b v3.1.0)."""
     if work.exists():
         shutil.rmtree(work)
     (work / 'pages').mkdir(parents=True)

@@ -2,17 +2,17 @@ import sys; sys.dont_write_bytecode = True  # tools/ 에 __pycache__ 를 남기�
 """garden 지면 감사 · 미리보기 — 지면 × 변형 × 좌우 × 서체판 × 렌더 PC 흉내.  README §11
 
   python3 tools/check.py                    # 전부 감사(OFL판). 0이어야 한다
-  python3 tools/check.py --fontset reatic --reatic-dir <REATIC 5개가 든 폴더>   # REATIC판(허락 뒤 · 파일은 압축 밖)
+  python3 tools/check.py --photos            # 합성 견본 그림을 보이게(기본은 사진 0)
   python3 tools/check.py --png _preview     # 미리보기 PNG도 쓴다
   python3 tools/check.py note-10 contents-long   # 고른 경우만
 
 판정 (하나라도 있으면 실패)
   overflow  종이(794 x 1123px) 밖으로 나간 상자
   overset   위 · 아래가 모두 박힌 상자(.ab)의 내용이 상자보다 큼(판면 초과 — 종이에는 들어가도)
-  safe      판면 밖 글자 — garden 판면(L: 13/18 · R: 18/13 · 위 14 · 아래 16mm). 허용: .run · .folio · .ph 안 · [data-margin]
+  safe      판면 밖 글자 — garden 판면(L: 13/18 · R: 18/13 · 위 14 · 아래 16mm). 허용: .run · .folio · .tab(엄지 탭 · v3.1.0) · .ph 안 · [data-margin]
   floor     재단 하한(바깥 · 위 · 아래 10mm) 안의 글자 — 허용 요소도 예외 없음(렌더러 상수)
   tiny      6.45pt(8.6px) 미만 글자
-  contrast  대비 3.0 미만 — 바탕 = 상자 색 · 그라데이션 각 색 × 질감 층 최악 낱알(회색 30 · 250, 알파 11.6%). 사진 위 글자 제외
+  contrast  대비 3.0 미만 — 바탕 = 상자 색 · 그라데이션 각 색 × 질감 층 최악 낱알(회색 60 · 250, 알파 9.2% — v3.1.0 질감). 사진 위 글자 제외
   overlap   서로 다른 글자 요소의 글자 상자(글꼴 ascent · descent 상자)가 겹침. 큰 숫자(32px 이상)는 위아래 3px 키워 잰다(R171-1)
   leak      실제로 쓰인 글꼴이 웹 글꼴이 아님(시스템 대체 서체 끼임 · R181-11)
 렌더 PC 흉내: --grow 3 · 4 → 글자 줄마다 3 · 4px를 더한다(env3 · 묶음 6~7과 같은 방법)
@@ -69,7 +69,20 @@ AUDIT = r"""([side, safeL, safeR, top, bot, floor]) => {
       if (/gradient/.test(cs.backgroundImage)) { const cols = cs.backgroundImage.match(/rgba?\([^)]+\)/g) || []; if (cols.length) return cols; }
       const b = cs.backgroundColor; if (b && alpha(b) > 0.5) return [b]; n = n.parentElement; }
     return [getComputedStyle(document.body).backgroundColor]; };
-  const GA = 33 / 255 * 0.9;  // 질감 층 최대 덮음
+  // 가로 그라데이션(90deg · 시안 알약 · 띠)은 글자 상자가 놓인 가로 구간의 색만 본다(구간 양 끝의 보간 색 + 구간 안 색 멈춤).
+  // 다른 각도는 모든 색 멈춤(보수적). v3.1.0 — 시안 그라데이션 값을 되살리며 더함(README §7)
+  const gradCols = (e, bi, q) => {
+    const all = bi.match(/rgba?\([^)]+\)/g) || [];
+    const m = bi.match(/^linear-gradient\(90deg,\s*(.*)\)$/);
+    if (!m) return all;
+    const stops = [...m[1].matchAll(/(rgba?\([^)]+\))\s+([\d.]+)%/g)].map(s => [rgb(s[1]), +s[2] / 100]);
+    if (stops.length < 2) return all;
+    const r = e.getBoundingClientRect(); const f0 = Math.max(0, (q.left - r.left) / r.width), f1 = Math.min(1, (q.right - r.left) / r.width);
+    const at = f => { for (let i = 1; i < stops.length; i++) if (f <= stops[i][1]) { const [a, pa] = stops[i - 1], [b, pb] = stops[i]; const k = pb > pa ? (f - pa) / (pb - pa) : 0;
+        return 'rgb(' + a.slice(0, 3).map((v, j) => v + (b[j] - v) * k).join(',') + ')'; } const z = stops[stops.length - 1][0]; return 'rgb(' + z.slice(0, 3).join(',') + ')'; };
+    return [at(f0), at(f1), ...stops.filter(s => s[1] > f0 && s[1] < f1).map(s => 'rgb(' + s[0].slice(0, 3).join(',') + ')')];
+  };
+  const GA = 26 / 255 * 0.9;  // 질감 층 최대 덮음 (v3.1.0 · make_grain.py ALPHA_MAX 26)
   const mix = (c, g) => { const m = rgb(c); return 'rgb(' + m.slice(0, 3).map(v => v * (1 - GA) + g * GA).join(',') + ')'; };
   const photos = [...document.querySelectorAll('.ph')].map(p => p.getBoundingClientRect());
   const textEls = [...document.querySelectorAll('body *')].filter(el => !el.closest('svg') &&
@@ -99,12 +112,12 @@ AUDIT = r"""([side, safeL, safeR, top, bot, floor]) => {
       // 바탕 = 글자 상자 가운데 점 아래에 실제로 깔린 것(형제 색 면 · 띠 포함 — elementsFromPoint)
       const under = new Set(); rs.forEach(q => { const x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2;
         for (const e of document.elementsFromPoint(x, y)) { const c = getComputedStyle(e);
-          if (/gradient/.test(c.backgroundImage)) { (c.backgroundImage.match(/rgba?\([^)]+\)/g) || []).forEach(v => under.add(v)); break; }
+          if (/gradient/.test(c.backgroundImage)) { gradCols(e, c.backgroundImage, q).forEach(v => under.add(v)); break; }
           if (alpha(c.backgroundColor) > 0.5) { under.add(c.backgroundColor); break; } } });
       if (!under.size) bgsOf(el).forEach(v => under.add(v));
-      [...under].forEach(b => [30, 250].forEach(g => { const L = lum(mix(b, g)); const r = (Math.max(a, L) + .05) / (Math.min(a, L) + .05); if (r < worst) { worst = r; wb = b + '/' + g; } }));
+      [...under].forEach(b => [60, 250].forEach(g => { const L = lum(mix(b, g)); const r = (Math.max(a, L) + .05) / (Math.min(a, L) + .05); if (r < worst) { worst = r; wb = b + '/' + g; } }));
       if (worst < 3.0) out.push({k: 'contrast', t: txt, r: +worst.toFixed(2), fg: cs.color, bg: wb}); }
-    const allowed = !!el.closest('.run,.folio,.ph,[data-margin]');
+    const allowed = !!el.closest('.run,.folio,.tab,.ph,[data-margin]');
     const sl = safeL * 3.7795, sr = W - safeR * 3.7795, st = top * 3.7795, sb = H - bot * 3.7795, fl = floor * 3.7795;
     for (const q of rs) {
       if (!allowed && (q.left < sl - .5 || q.right > sr + .5 || q.top < st - .5 || q.bottom > sb + .5)) {
@@ -157,6 +170,9 @@ async def leak_check(page):
     return used, sorted(set(bad))
 
 
+PHOTOS = False   # sample.py --photos · check.py --photos 일 때만 합성 그림을 보인다
+
+
 async def open_case(pg, name, cfg, side, fontset, reatic_dir):
     page = cfg.get('page', name)
     await pg.goto((G / 'pages' / f'{page}.html').as_uri(), wait_until='networkidle')
@@ -165,6 +181,10 @@ async def open_case(pg, name, cfg, side, fontset, reatic_dir):
     # 빈 값('')은 렌더러처럼 data-optional이 줄째 지우게 — resolve.js의 empty(선택자 안 슬롯 비움)로 넘긴다
     cfg = {**cfg, 'empty': list(cfg.get('empty', [])) + [f'[data-slot="{k}"]' for k, v in (cfg.get('text') or {}).items() if v == '']}
     await pg.evaluate("c => window.__resolve(c)", cfg)
+    if cfg.get('css'):   # 렌더러가 넣는 면 값 흉내(예: 정류장 · 사진 번호 첫 값 --st0 · --ph0)
+        await pg.add_style_tag(content=cfg['css'])
+    if not PHOTOS:   # 견본 기본 = 사진 0(R184-3 ②) — 사진 칸은 바탕색 · 도형 · 테두리만 남는다
+        await pg.add_style_tag(content='img[data-src]{visibility:hidden !important}')
     await pg.evaluate("document.fonts.ready.then(() => 1)")
     await pg.evaluate(FIT)
     await pg.wait_for_timeout(40)
@@ -176,13 +196,6 @@ async def run(args):
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 794, 'height': 1123}, device_scale_factor=args.scale)
-        if args.fontset == 'reatic':
-            # 서체판 링크 한 줄을 바꾼 것과 같다 — fonts-ofl.css 요청에 fonts-reatic.css를 돌려준다. REATIC 5개는 fonts/에 있어야 한다(허락 뒤)
-            css = (G / 'fonts-reatic.css').read_text(encoding='utf-8')
-            await ctx.route('**/fonts-ofl.css', lambda route: route.fulfill(body=css, content_type='text/css'))
-            if args.reatic_dir:   # fonts/에 넣지 않고 다른 폴더에서 가져올 때(느림)
-                rd = pathlib.Path(args.reatic_dir)
-                await ctx.route('**/fonts/REATIC-*.otf', lambda route: route.fulfill(path=str(rd / route.request.url.rsplit('/', 1)[1]), content_type='font/otf'))
         jobs = [(name, side) for name in names for side in CASES[name].get('sides', ['L', 'R'])]
         queue = asyncio.Queue()
         for j in jobs: queue.put_nowait(j)
@@ -230,7 +243,8 @@ async def run(args):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('names', nargs='*')
-    ap.add_argument('--fontset', default='ofl', choices=['ofl', 'reatic'])
+    ap.add_argument('--photos', action='store_true')
+    ap.add_argument('--fontset', default='michroma')   # v3.1.0 한 판 — 자리만 남김
     ap.add_argument('--reatic-dir', default='')
     ap.add_argument('--grow', type=int, nargs='*', default=[0, 3, 4])
     ap.add_argument('--png', default='')
@@ -238,4 +252,6 @@ if __name__ == '__main__':
     ap.add_argument('--leak', action='store_true')
     ap.add_argument('--json', default='')
     ap.add_argument('--jobs', type=int, default=6)
-    sys.exit(asyncio.run(run(ap.parse_args())))
+    _a = ap.parse_args()
+    PHOTOS = _a.photos
+    sys.exit(asyncio.run(run(_a)))

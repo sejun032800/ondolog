@@ -22,6 +22,7 @@ sys.dont_write_bytecode = True
 
 from facts import as_dict, as_list  # noqa: E402
 import garden_fields  # noqa: E402  (H3 필드 9)
+import garden_compose as gc  # noqa: E402  (H3b - garden 08 숫자 칸)
 
 CORNER20_ORDER = ('love_dna', 'rough_guess', 'appendix')
 # 2.0-B(위임 m20-b · R158-6): 각자의 하루 · 우리 사이 + 부속 제 행. **옛 호(2.0-B 전)는 부속이 `appendix` 행 안**이다 -
@@ -232,6 +233,8 @@ class Pages20:
             'monthlyTopic': {'title': topic.get('title'), 'text': as_dict(topic.get('item')).get('line'),
                              'percentText': garden_fields.topic_percent(as_dict(topic.get('item')))},
         }
+        if b.garden:   # H3b Q4 - garden 08: 문장 끝 "N%쯤"을 숫자 칸(`payload.monthlyTopic.percent` "89%")으로 옮겨 쓴다(값 그대로 · 같을 때만)
+            view['monthlyTopic'].update(gc.topic_split(view['monthlyTopic']['text'], view['monthlyTopic']['percentText']))
         b.say('ondolog', 'roughGuess', 'rough_guess.busiestDay.line', day.get('line'))   # 7번 한 줄(LLM)만 - 1~6 · 8번 줄은 계산 결과(집계 수치)
         n = len(items) + (1 if day else 0) + (1 if topic else 0)
         self.toc.append(('rough_guess', f'재미 · {n}항목'))
@@ -293,6 +296,8 @@ class Pages20:
         computed = {'next': {'monthNum': str(mo), 'monthLine': f'{y}년 {mo}월 · {days}일 · 일요일 {sundays}번',
                              # H3 Q3 - 다음 달 숫자 셋(일수 · 일요일 수 · 관계 기념일 수) - monthLine과 같은 계산 · 기념일 = 이 지면에 싣는 목록 수
                              **garden_fields.next_numbers(days, sundays, len(miles)),
+                             # H3b Q3 - garden 틀 슬롯 이름(`@next.yearMonth` · `@next.anniversaryCount`)
+                             'yearMonth': f'{y}년 {mo}월', 'anniversaryCount': str(len(miles)),
                              # 기념일 · 열 코너가 모두 없을 때만(README §2) - 지금은 기념일이 없으면 면째 빠지므로 늘 빈 값
                              'emptyLine': '' if (miles or opening) else '다음 달에는 표시할 기념일이 없습니다'}}
         self.toc.append(('next_month', f'기념일 {len(miles)}'))
@@ -353,6 +358,7 @@ class Pages20:
             # corner_type 없음 - 쉼 지면은 목차에 들지 않는다. 변형 land/port는 사진 비율(compose.choose_variant)
             payload = {'photo': {'path': photo['path'], 'width': photo.get('width'), 'height': photo.get('height')}, 'caption': x.get('caption'),
                        'date': garden_fields.kst_mmdd(photo.get('capturedAt'))}   # H3 Q5 - 그 사진의 기록 날짜 MM.DD(없으면 빈 값 - 큰 날짜째 빠짐)
+            payload['photo']['dateLabel'] = payload['date']   # H3b Q5 - garden 틀 슬롯 `payload.photo.dateLabel`(같은 값)
             pages.append(self.PageSpec('photo-break', self._corner(payload), {}, {}, None))
         return pages
 

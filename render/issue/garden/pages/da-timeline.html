@@ -3,78 +3,120 @@
 <head>
   <meta charset="utf-8">
   <title>ONDOLOG garden — 데이트 아카이브 정류장</title>
-  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../fonts.css" data-fontset>
   <link rel="stylesheet" href="../garden.css">
   <style>
-    /* 시안 6–7쪽(정류장)을 흐름으로. 시안은 3곳을 손으로 놓았다 — 정류장 수는 가변이고 사진 0 · 1 · 2 · 3장 꼴(README §3).
-       한 정류장 = 왼쪽 단(큰 시각 · 장소 · 사진 수) + 오른쪽 단(사진 + 메모 손글씨 또는 AI 정리). 높이는 measure.json timeline
-       (= max(왼쪽, 오른쪽) + 아래 여백) — 지금 렌더러 식 그대로. 넘치면 렌더러가 면을 나눈다 · 한 구간이 가용 높이를 넘으면 실패 */
-    .dat .stops{top:19mm;bottom:31mm}
-    .dat .stop{display:flex;gap:6mm;padding:0 0 9mm;border-top:1.6pt solid var(--ink)}
-    .dat .stop .l{width:38mm;flex:none;padding-top:3mm}
-    .dat .stop .l .t{display:block;font:300 30pt/1 var(--f-narrow);color:var(--forest)}
-    .dat .stop .l .pl{display:block;font:400 14pt/1.3 var(--f-title);margin-top:2.4mm}
-    .dat .stop .l .lab{display:block;margin-top:2mm}
-    .dat .stop .r{flex:1;padding-top:4mm;min-width:0}
-    .dat .ph{position:relative}
-    .dat [data-variant="photos-1"]{height:78mm}
-    .dat [data-variant="photos-2"]{display:flex;gap:3.5mm;height:62mm}
-    .dat [data-variant="photos-2"] .ph{flex:1}
-    .dat [data-variant="photos-2"] .ph:first-child{border-radius:50% 50% 2mm 2mm / 40% 40% 2mm 2mm}
-    .dat [data-variant="photos-3"] .big{height:46mm}
-    .dat [data-variant="photos-3"] .sm{display:flex;gap:3.5mm;height:31mm;margin-top:3.5mm}
-    .dat [data-variant="photos-3"] .sm .ph{flex:1}
-    .dat [data-variant="photos-3"] .sm .ph:first-child{border-radius:999mm}
-    /* 메모 = 두 사람이 쓴 글 → 손글씨(강원교육 현옥샘). 자르지 않는다 */
-    .dat .memo{margin-top:5mm}
-    .dat .memo p{font:400 16pt/1.5 var(--f-hand);color:var(--ink)}
-    .dat .memo .who{display:block;margin-top:2mm;color:var(--ink2)}
-    .dat .aic{margin-top:5mm}
-    .dat .foot{bottom:18.5mm;display:flex;justify-content:space-between;gap:6mm;align-items:baseline}
-    .dat .foot .route{font:600 8pt/1.4 var(--f-sans);color:var(--ink2)}
-    .dat .foot .tot{font:600 8pt/1.4 var(--f-sans);color:var(--ink2);white-space:nowrap}
+    /* 시안 6–7쪽(build.py p06 · p07). 두 꼴 — 렌더러가 고른다(README §6):
+       lead = 기사 첫 정류장 한 면(시안 6쪽): 큰 사진(바깥 가장자리에 붙음 · 134 × 204mm) + 안쪽 단(STOP · 큰 번호 72pt · 시각 27pt · 장소 21pt) · 손글씨 메모 28pt
+       rows = 이어지는 정류장(시안 7쪽): 머리 줄(번호 33pt · 시각 18pt · 장소 18pt · 사진 수) + 사진 0 ~ 3장 꼴 + 메모 / AI 정리. 높이 실측으로 면을 나눈다(measure.json timeline)
+       사진 꼴(정류장마다 · photos-N): 3 = 큰 원 90mm + 작은 원 38mm + 폴라로이드 64 × 84(시안 정류장 02) · 2 = 물방울 92 × 64 + 잎 85 × 64(시안 정류장 03) · 1 = 물방울 한 장 · 0 = 글만
+       번호 — 정류장 번호 · 사진 번호는 CSS 카운터. 렌더러가 면 첫 값을 넣는다(body style="--st0:N;--ph0:M" · 기사 안 앞 면에서 이어지는 수 · README §6) */
+    .dat{counter-reset:st var(--st0,0) ph var(--ph0,0)}
+    .dat .stop{counter-increment:st}
+    .dat .no::before{content:counter(st,decimal-leading-zero)}
+    .dat .ph{counter-increment:ph}
+    .dat .ph .pn{position:absolute;z-index:8}
+    .dat .ph .pn::before{content:counter(ph,decimal-leading-zero)}
+    /* ── lead ── */
+    .dat .lead .big{top:0;width:134mm;height:204mm}
+    html[data-side="L"] .dat .lead .big{left:0} html[data-side="R"] .dat .lead .big{right:0}
+    .dat .lead .big .pn{right:3mm;bottom:3mm}
+    .dat .lead .side{top:18mm;width:50mm}
+    html[data-side="L"] .dat .lead .side{left:142mm} html[data-side="R"] .dat .lead .side{left:18mm}
+    .dat .lead .side .kick{color:var(--gray)}
+    .dat .lead .side .no{display:block;font:700 72pt/.82 var(--f-narrow);color:var(--forest);margin-top:2mm}
+    .dat .lead .side .t{display:block;font:700 27pt/.9 var(--f-narrow);margin-top:6mm}
+    .dat .lead .side .pl{display:block;font-size:21pt;margin-top:3mm}
+    .dat .lead .side .lab{display:block;margin-top:2mm}
+    .dat .lead .side .ph{position:relative;width:44mm;height:44mm;margin-top:6mm}
+    .dat .lead .memo{transform:rotate(-1.5deg);transform-origin:0 0}
+    .dat .lead .mb{font-size:28pt;line-height:1.45;margin:0}
+    .dat .lead .who{display:block;margin-top:2mm;color:var(--ink2)}
+    .dat .lead .aic .ai-t{font-size:10pt;margin:0}
+    .dat .lead .say{top:220mm;width:170mm;left:16mm}
+    html[data-side="R"] .dat .lead .say{left:21mm}
+    html[data-side] .dat .lead:not(:has(.big)) .side{left:var(--ml);width:120mm}   /* 사진 0 — 안쪽 단이 판면 왼쪽으로 */
+    .dat .leadv .rt{top:276mm}
+    /* ── rows ── */
+    .dat .rows .stops{top:15mm;bottom:31mm;left:18mm;width:179mm;display:flex;flex-direction:column;gap:8mm}
+    html[data-side="L"] .dat .rows .stops{left:13mm}
+    .dat .rows .hd{display:flex;align-items:baseline;gap:4mm;border-bottom:1.6pt solid var(--ink);padding-bottom:2mm}
+    .dat .rows .hd .no{font:700 33pt/.85 var(--f-narrow);color:var(--forest)}
+    .dat .rows .hd .t{font:700 18pt/.9 var(--f-narrow)}
+    .dat .rows .hd .pl{font-size:18pt;line-height:1.1}
+    .dat .rows .hd .lab{margin-left:auto;white-space:nowrap}
+    .dat .rows .pics{position:relative;margin-top:4mm}
+    .dat .rows .p3{height:100mm} .dat .rows .p2,.dat .rows .p1{height:64mm}
+    .dat .rows .pics .ph{position:absolute}
+    .dat .rows .p3 .a{left:2mm;top:2mm;width:90mm;height:90mm;border-radius:50%;outline:.9mm solid var(--paper)}
+    .dat .rows .p3 .b{left:72mm;top:62mm;width:38mm;height:38mm;border-radius:50%;outline:.9mm solid var(--white);z-index:3}
+    .dat .rows .p3 .pol{position:absolute;left:112mm;top:0;width:64mm;height:84mm;background:var(--white);padding:3mm 3mm 10mm;box-shadow:0 .6mm 1.6mm rgba(43,33,28,.18);transform:rotate(4deg);z-index:2}
+    .dat .rows .p3 .pol .ph{position:relative;width:100%;height:100%}
+    .dat .rows .p2 .a{left:0;top:0;width:92mm;height:64mm;border-radius:58% 42% 52% 48% / 46% 56% 44% 54%}
+    .dat .rows .p2 .b{left:94mm;top:0;width:85mm;height:64mm;border-radius:32mm 0 32mm 0;outline:.9mm solid var(--sagec)}
+    .dat .rows .p1 .a{left:0;top:0;width:92mm;height:64mm;border-radius:58% 42% 52% 48% / 46% 56% 44% 54%}
+    .dat .rows .memo{margin-top:4mm;transform:rotate(-1deg);transform-origin:0 0}
+    .dat .rows .mb{font-size:20pt;line-height:1.45;margin:0}
+    .dat .rows .who{display:block;margin-top:1.5mm;color:var(--ink2)}
+    .dat .rows .aic{margin-top:3mm} .dat .rows .aic p{margin:0}
+    .dat .rows .rt{top:auto;bottom:24mm}
+    .dat .rt{left:var(--ml);right:var(--mr)}
+    html[data-side="R"] .dat .rows .rt{text-align:right}
+    /* 번호 점 — 사진 상자 밖(형제)에 둔다(둥근 사진이 점을 자르지 않게 · 시안 그대로) */
+    .dat .rows .pics .pn{position:absolute;z-index:8}
+    .dat .rows .pics .pn::before{content:counter(ph,decimal-leading-zero)}
+    .dat .rows .p3 .pn.da{left:6mm;top:6mm} .dat .rows .p3 .pn.db{left:100mm;top:60mm}
+    .dat .rows .p2 .pn.da{left:4mm;top:3mm} .dat .rows .p2 .pn.db{left:170mm;top:1mm}
+    .dat .rows .p1 .pn.da{left:4mm;top:3mm}
+    .dat .rows .p3 .pol::after{content:counter(ph,decimal-leading-zero);position:absolute;left:4mm;bottom:2mm;font:400 10.5pt/1 var(--f-hand);color:var(--ink2)}
   </style>
 </head>
 <body class="dat">
-  <div class="ab run"><b>데이트 아카이브 · 기사 <span data-slot="@da.articleNo">01</span></b><span><span data-slot="@da.startTime">14:20</span> – <span data-slot="@da.endTime">19:00</span></span></div>
-  <div class="tab t0"></div>
-  <div class="ab col stops" data-repeat="payload.articles[i].stops">
-    <div class="stop">
-      <div class="l">
-        <span class="t" data-slot=".time">14:20</span>
-        <span class="pl" data-optional><span data-slot=".placeName">홍대입구역</span></span>
-        <!-- "사진 3 / 4" = 실린 수 / 전체 수. 0이면 라벨째 빠진다 -->
-        <span class="lab" data-optional>사진 <span data-slot=".photoLabel">3 / 4</span></span>
-      </div>
-      <div class="r">
+  <!-- ═══ lead — 기사 첫 정류장(시안 6쪽) ═══ -->
+  <div data-variant="lead" class="leadv">
+    <div data-repeat="payload.articles[i].stops">
+      <div class="stop lead">
         <div data-variant="photos-0"></div>
-        <div class="ph" data-variant="photos-1"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_01.jpg" alt=""></div>
-        <div data-variant="photos-2">
-          <div class="ph"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_02.jpg" alt=""></div>
-          <div class="ph"><img data-src=".photos[1].path" data-grade="grade" src="../images/sample/da_03.jpg" alt=""></div>
+        <div data-variant="photos-1"><div class="ab ph big"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_01.jpg" alt=""><b class="pn"></b></div></div>
+        <div data-variant="photos-2"><div class="ab ph big"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_01.jpg" alt=""><b class="pn"></b></div></div>
+        <div data-variant="photos-3"><div class="ab ph big"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_01.jpg" alt=""><b class="pn"></b></div></div>
+        <div class="ab side">
+          <div class="kick">Stop</div>
+          <span class="no"></span>
+          <span class="t" data-slot=".time">14:20</span>
+          <span class="disp pl" data-optional><span data-slot=".placeName">홍대입구역</span></span>
+          <span class="lab" data-optional>사진 <span data-slot=".photoLabel">1</span></span>
+          <div data-variant="photos-0"></div><div data-variant="photos-1"></div>
+          <div data-variant="photos-2"><div class="ph circle"><img data-src=".photos[1].path" data-grade="grade" src="../images/sample/da_02.jpg" alt=""></div></div>
+          <div data-variant="photos-3"><div class="ph circle"><img data-src=".photos[1].path" data-grade="grade" src="../images/sample/da_02.jpg" alt=""></div><div class="ph circle" style="margin-top:3mm;width:36mm;height:36mm"><img data-src=".photos[2].path" data-grade="grade" src="../images/sample/da_03.jpg" alt=""></div></div>
         </div>
-        <div data-variant="photos-3">
-          <div class="ph big"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_04.jpg" alt=""></div>
-          <div class="sm">
-            <div class="ph"><img data-src=".photos[1].path" data-grade="grade" src="../images/sample/da_05.jpg" alt=""></div>
-            <div class="ph"><img data-src=".photos[2].path" data-grade="grade" src="../images/sample/da_06.jpg" alt=""></div>
-          </div>
-        </div>
-        <!-- 메모가 있으면 aiCaption은 null(§2-2) — 둘을 함께 그리지 않는다 -->
-        <div class="memo" data-if=".userNotes">
-          <p class="mb hand" data-slot=".userNotes[0].text">역 앞에서 만났다.<br>우산이 하나뿐이었다.</p>
-          <span class="cap who">— <span data-slot=".userNotes[0].authorName">세준</span>의 메모</span>
-        </div>
-        <div class="aic" data-if=".aiCaption">
-          <p class="ai-t"><span class="ai">AI 정리</span><span data-slot=".aiCaption">저녁을 먹은 식당</span></p>
+        <div class="ab say">
+          <div class="memo" data-if=".userNotes"><p class="mb hand" data-slot=".userNotes[0].text">역 앞에서 만났다.<br>우산이 하나뿐이었다.</p><span class="cap who">— <span data-slot=".userNotes[0].authorName">세준</span>의 메모</span></div>
+          <div class="aic" data-if=".aiCaption"><p class="ai-t"><span class="ai">AI 정리</span><span data-slot=".aiCaption">역 앞에서 만난 날</span></p></div>
         </div>
       </div>
     </div>
+    <div class="ab lab rt"><span data-slot="@da.route">홍대입구역 → 연남동 카페 → 연남동 식당</span> · <span data-slot="@da.totals">사진 6 / 7장 · 메모 2</span></div>
+    <div class="ab folio"><span class="n" data-slot="@page">06</span><span class="m">ONDOLOG — <span data-slot="@issue.monthEn">SEPTEMBER 2026</span></span></div>
   </div>
-  <div class="ab col foot">
-    <span class="route" data-slot="@da.route">홍대입구역 → 연남동 카페 → 연남동 식당</span>
-    <span class="tot" data-slot="@da.totals">사진 6 / 7장 · 메모 2</span>
+
+  <!-- ═══ rows — 이어지는 정류장(시안 7쪽) ═══ -->
+  <div data-variant="rows" class="rows">
+    <div class="ab run"><b>데이트 아카이브 · 기사 <span data-slot="@da.articleNo">01</span></b><span><span data-slot="@da.startTime">14:20</span> – <span data-slot="@da.endTime">19:00</span></span></div>
+    <div class="tab t0">데이트</div>
+    <div class="ab stops" data-repeat="payload.articles[i].stops">
+      <div class="stop">
+        <div class="hd"><span class="no"></span><span class="t" data-slot=".time">16:10</span><span class="disp pl" data-optional><span data-slot=".placeName">연남동 카페</span></span><span class="lab" data-optional>사진 <span data-slot=".photoLabel">3 / 4</span></span></div>
+        <div data-variant="photos-0"></div>
+        <div data-variant="photos-3"><div class="pics p3"><div class="ph a"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_01.jpg" alt=""></div><b class="pn da"></b><div class="pol"><div class="ph"><img data-src=".photos[2].path" data-grade="grade" src="../images/sample/da_03.jpg" alt=""></div></div><div class="ph b"><img data-src=".photos[1].path" data-grade="grade" src="../images/sample/da_02.jpg" alt=""></div><b class="pn db"></b></div></div>
+        <div data-variant="photos-2"><div class="pics p2"><div class="ph a"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_01.jpg" alt=""></div><b class="pn da"></b><div class="ph b"><img data-src=".photos[1].path" data-grade="grade" src="../images/sample/da_02.jpg" alt=""></div><b class="pn db"></b></div></div>
+        <div data-variant="photos-1"><div class="pics p1"><div class="ph a"><img data-src=".photos[0].path" data-grade="grade" src="../images/sample/da_01.jpg" alt=""></div><b class="pn da"></b></div></div>
+        <div class="memo" data-if=".userNotes"><p class="mb hand" data-slot=".userNotes[0].text">창가 자리가 비어 있었다.<br>케이크를 반씩 나눠 먹었다.</p><span class="cap who">— <span data-slot=".userNotes[0].authorName">서영</span>의 메모</span></div>
+        <div class="aic" data-if=".aiCaption"><p class="ai-t"><span class="ai">AI 정리</span><span data-slot=".aiCaption">저녁을 먹은 식당</span></p></div>
+      </div>
+    </div>
+    <div class="ab lab rt"><span data-slot="@da.route">홍대입구역 → 연남동 카페 → 연남동 식당</span> · <span data-slot="@da.totals">사진 6 / 7장 · 메모 2</span></div>
+    <div class="ab folio"><span class="n" data-slot="@page">07</span><span class="m">ONDOLOG — <span data-slot="@issue.monthEn">SEPTEMBER 2026</span></span></div>
   </div>
-  <div class="ab folio"><span class="n" data-slot="@page">0 6</span><span class="m">ONDOLOG — <span class="ko" data-slot="@issue.month">9월호</span></span></div>
 </body>
 </html>

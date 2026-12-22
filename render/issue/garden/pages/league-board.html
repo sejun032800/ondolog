@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>ONDOLOG garden — 연애리그 별지 1</title>
-  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../fonts.css" data-fontset>
   <link rel="stylesheet" href="../garden.css">
   <style>
     /* 시안 24쪽 — 별지(--gDark 면) · OVR 카드 2장 · 여섯 가지 스탯 막대 · 주마다. 게임 문법(OVR · 영문 약어 · ▲▼ · 카드)은 별지에만.
@@ -23,7 +23,10 @@
     .lg .fa{background:var(--ivory)} .lg .fb{background:var(--pinkL)}
     .lg .ft{display:flex;justify-content:space-between;align-items:flex-start;gap:3mm}
     .lg .ov{display:flex;align-items:baseline;gap:2mm}
-    .lg .ovr{font:700 56pt/1 var(--f-narrow)}
+    .lg .ov{white-space:nowrap}
+    .lg .ovr{font:700 59pt/1 var(--f-narrow)}
+    .lg .fb2{display:flex;justify-content:space-between;align-items:flex-end;gap:3mm}
+    .lg .fb2 .fn{min-width:0}
     .lg .ol{font:700 14pt/1 var(--f-narrow)}
     .lg .on{font:600 7.5pt/1.4 var(--f-sans);text-align:right;flex:none}
     .lg .fn{font:400 20pt/1.2 var(--f-title)}
@@ -64,10 +67,10 @@
   <div class="ab col flow">
     <!-- 시즌 마지막 주 카드 2장 — OVR은 사전값 고정(R161-5) · 이름은 아래 줄 전체 폭 -->
     <div class="cards">
-      <div class="fc fa"><div class="ft"><span class="ov"><span class="ovr" data-slot="payload.current.cards[0].ovr">110</span><span class="ol">OVR</span></span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
-        <span class="fn" data-slot="payload.current.cards[0].name">세준</span></div>
-      <div class="fc fb"><div class="ft"><span class="ov"><span class="ovr" data-slot="payload.current.cards[1].ovr">40</span><span class="ol">OVR</span></span><span class="on">OVR은<br>성격 검사 기준입니다</span></div>
-        <span class="fn" data-slot="payload.current.cards[1].name">서영</span></div>
+      <div class="fc fa"><div class="ft"><span class="ov"><span class="ovr" data-slot="payload.current.cards[0].ovr">110</span><span class="ol">OVR</span></span></div>
+        <div class="fb2"><span class="fn" data-slot="payload.current.cards[0].name">세준</span><span class="on">OVR은<br>성격 검사 기준입니다</span></div></div>
+      <div class="fc fb"><div class="ft"><span class="ov"><span class="ovr" data-slot="payload.current.cards[1].ovr">40</span><span class="ol">OVR</span></span></div>
+        <div class="fb2"><span class="fn" data-slot="payload.current.cards[1].name">서영</span><span class="on">OVR은<br>성격 검사 기준입니다</span></div></div>
     </div>
     <!-- 여섯 가지 스탯 — 막대 폭 = 값(data-width) · ▲▼ = 지난 호 대비(0 · 첫 호면 칸째 빠짐) -->
     <div>

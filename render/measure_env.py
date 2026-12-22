@@ -126,8 +126,9 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     theme = GARDEN_THEME if '--garden' in args else None   # H3 - `--garden`: garden 틀의 높이표 · 환경 기록
     if '--write' in args:
-        note = ('render/issue/garden/tools/measure.py(디자인 도구, 고치지 않음)를 이 환경에서 `--grow 0`(렌더 PC 흉내 끔 - 틀 README §10)으로 '
-                '돌린 표의 환경. 렌더가 다른 환경(서버)으로 옮겨 가면 그곳에서 다시 재고 이 파일을 다시 쓴다(R138-2 ③ · M4)') if theme else ''
+        note = ('render/issue/garden/tools/measure.py(디자인 도구, 파일은 고치지 않음)를 이 환경에서 `--grow 0`(렌더 PC 흉내 끔 - 틀 README §10)으로 '
+                '돌린 표의 환경. H3b(v3.1.0) - 도구의 photoCaption `room` 키가 두 번 적혀 잰 값을 설명 글이 덮는 한 줄만 실행 때 `roomNote`로 바꿔 돌렸다. '
+                '그 밖은 도구 그대로. 렌더가 다른 환경(서버)으로 옮겨 가면 그곳에서 다시 재고 이 파일을 다시 쓴다(R138-2 ③ · M4)') if theme else ''
         print(json.dumps(write_env(paths_for(theme)[1], note, theme), ensure_ascii=False, indent=1))
     else:
         print('\n'.join(env_warnings_for(theme)) or '같은 환경 - 경고 0')

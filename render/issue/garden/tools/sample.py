@@ -1,8 +1,8 @@
 import sys; sys.dont_write_bytecode = True
-"""견본 호 PDF — 틀의 견본 글자 그대로(렌더 결과가 아니다) 본지 32쪽 + 별지 2쪽 + 변형 견본을 엮는다. README §9 · §11.
+"""견본 호 PDF — 틀의 견본 글자 그대로(렌더 결과가 아니다) 본지 34쪽 + 별지 2쪽 = 36쪽(질감 용량 시험 · 묶음 9 덧붙임 3) + 변형 견본을 엮는다. README §9 · §11.
 
   python3 tools/sample.py <출력 폴더>                       # OFL판
-  python3 tools/sample.py <출력 폴더> --fontset reatic      # REATIC판(허락 뒤 fonts/에 5개를 넣고 · 확인용)
+  python3 tools/sample.py <출력 폴더> --photos             # 사진 칸에 합성 그림(기본 = 사진 0 · R184-3 ②)
 쪽 짝: 홀수 쪽 R · 짝수 쪽 L(별지는 1 L · 2 R). pypdf 필요. 끝나면 PDF에 실린 글꼴 목록을 적는다(대체 서체 끼임 확인 — pdffonts와 같은 뜻)
 """
 import argparse, asyncio, io, pathlib
@@ -14,17 +14,9 @@ sys.path.insert(0, str(G / 'tools'))
 from cases import CASES  # noqa: E402
 import check  # noqa: E402
 
-ISSUE = ['cover-photo', 'contents-long', 'note-10', 'da-opener-spread1', 'da-opener-spread2', 'da-timeline', 'da-timeline-2', 'da-timeline-1',
-         'da-places', 'da-article', 'da-article-recalled', 'sw-opener', 'sw-quotes', 'sw-quotes-6sub', 'tm-lead', 'tm-articles-3', 'setlog',
-         'interview', 'guest', 'dna-figure', 'dna-axes', 'rough-guess', 'over-shoulder', 'sponsored', 'appendix-calendar', 'appendix-postcard',
-         'next', 'photo-break-port', 'photo-break-land', 'colophon-two', 'colophon-errata', 'back']
+ISSUE = ['cover-photo', 'contents', 'note', 'da-opener-spread1', 'da-opener-spread2', 'da-timeline', 'da-timeline-2', 'da-timeline-1', 'da-places', 'da-article', 'da-article-photo', 'da-article-recalled', 'sw-opener', 'sw-quotes', 'sw-quotes-2', 'sw-quotes-long', 'tm-lead', 'tm-articles-3', 'setlog', 'interview', 'guest', 'dna-figure-first-pending', 'dna-axes', 'rough-guess', 'over-shoulder', 'sponsored', 'photo-break', 'photo-break-land', 'appendix-calendar', 'appendix-postcard', 'next', 'colophon-one-list', 'tm-articles-2', 'back']
 SHEET = ['league-board', 'league-report']
-VARIANTS = ['cover-type', 'cover-photo-nomonth', 'contents', 'note-grid', 'note-empty', 'da-opener-single', 'da-opener-single-type',
-            'da-opener-spread1-type', 'da-opener-spread2-type', 'da-timeline-0', 'da-article-none', 'da-article-recall-badge', 'sw-opener-type',
-            'sw-quotes-nosub', 'tm-lead-4', 'tm-articles-2', 'tm-articles-4-nophoto', 'setlog-one', 'interview-4', 'guest-long',
-            'dna-figure-first-pending', 'dna-figure-100', 'dna-axes-max', 'rough-guess-similar', 'rough-guess-nomeasure', 'over-shoulder-10',
-            'sponsored-type', 'appendix-calendar-6w', 'appendix-postcard-1', 'next-max', 'next-empty', 'colophon', 'colophon-errata-5',
-            'colophon-errata-none', 'league-board-pending', 'league-board-5w', 'league-report-0', 'back-nophoto']
+VARIANTS = ['cover-photo-quote2', 'cover-photo-nomonth', 'cover-photo-long', 'contents-3', 'contents-8', 'contents-8-nophoto', 'contents-long', 'contents-long-18', 'note-rows', 'note-grid-std-max', 'note-10', 'note-10-rows', 'note-10-fold', 'note-10-fold-rows', 'note-empty', 'da-opener-spread1-type', 'da-opener-spread2-type', 'da-opener-single', 'da-opener-single-type', 'da-opener-many', 'da-opener-many2', 'da-opener-many-type', 'da-opener-many-single', 'da-timeline-p1', 'da-timeline-0', 'da-timeline-memo', 'da-timeline-lead3', 'da-timeline-lead0', 'da-places-24', 'da-places-1', 'da-article-recall-badge', 'da-article-1', 'da-article-none', 'da-article-none-recalled', 'da-article-scatter4', 'da-article-recalled-long', 'sw-opener-type', 'sw-opener-nowarm', 'tm-lead-2', 'tm-lead-1', 'tm-lead-3', 'tm-lead-4', 'tm-articles-4', 'tm-articles-4-nophoto', 'tm-articles-2-nophoto', 'dna-figure', 'dna-figure-first-chat', 'dna-figure-delta-pending', 'dna-figure-100', 'dna-axes-max', 'dna-axes-notips', 'rough-guess-similar', 'rough-guess-nomeasure', 'rough-guess-long', 'photo-break-port', 'appendix-calendar-6w', 'appendix-calendar-nostart', 'appendix-postcard-1', 'next-max', 'next-empty', 'back-nophoto', 'colophon', 'colophon-two', 'colophon-errata', 'colophon-errata-5', 'colophon-errata-none', 'league-board-5w', 'league-board-pending', 'league-report-3', 'league-report-2max', 'league-report-0', 'sw-quotes-one-max', 'sw-quotes-one-3turns', 'sw-quotes-nosub', 'sw-quotes-6sub', 'cover-type', 'cover-type-quote', 'cover-type-nomonth', 'setlog-one', 'setlog-long', 'interview-4', 'interview-long', 'interview-2rounds', 'guest-long', 'over-shoulder-10', 'over-shoulder-1', 'sponsored-type', 'sponsored-max', 'sponsored-type-max']
 
 
 async def render(pg, name, side, fontset):
@@ -38,9 +30,6 @@ async def main(out, fontset):
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 794, 'height': 1123})
-        if fontset == 'reatic':
-            css = (G / 'fonts-reatic.css').read_text(encoding='utf-8')
-            await ctx.route('**/fonts-ofl.css', lambda r: r.fulfill(body=css, content_type='text/css'))
         pg = await ctx.new_page()
         books = {'issue': [(n, 'R' if i % 2 == 0 else 'L') for i, n in enumerate(ISSUE)] + [(n, 'L' if i == 0 else 'R') for i, n in enumerate(SHEET)],
                  'variants': [(n, CASES[n].get('sides', ['R'])[0]) for n in VARIANTS]}
@@ -66,6 +55,8 @@ async def main(out, fontset):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('out')
-    ap.add_argument('--fontset', default='ofl', choices=['ofl', 'reatic'])
+    ap.add_argument('--photos', action='store_true')
+    ap.add_argument('--fontset', default='michroma')
     a = ap.parse_args()
+    check.PHOTOS = a.photos
     asyncio.run(main(pathlib.Path(a.out), a.fontset))

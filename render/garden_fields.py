@@ -10,7 +10,7 @@
   Q6 `@cover.corners[]`        표지 코너 목록 + 쪽 번호 = 최종 쪽 계획(줄이기 뒤) 목차의 앞 4코너
   Q7 좌우 · 탭                  `PageSpec.side`(쪽 짝 - 표지 = 1장 = 오른쪽 면) · 탭 자리는 지면 파일에 박혀 있다(틀 README §5 - 필드 불필요)
   Q8 `.clock.time` · `.clock.word`(다정한 말들 인용)   12시간 "h:mm" 큰 숫자 + 시간대 낱말(단위 자리) · 24시간 표기 0(R134-2)
-                               시간대 경계 = 지면 출처 줄 "아침 대화 중"을 만드는 함수(`supabase/functions/_shared/timeOfDayLabel.ts`)와 같은 표
+                               시간대 경계 = R185-5 표 하나(`TIME_OF_DAY_LABELS` · 엔진 `timeOfDayLabel.ts`와 같은 표 - 시험 대조)
   Q9 쪽 번호 꼴                 값은 지금처럼 "04"(두 자리) - 꼴(자간)은 테마 CSS가 정한다(지금 판 `.3em` → "0 4" · garden `.02em` → "04")
 
 **지금 판(v2.2.0) 틀과 garden 틀 모두 Q1 ~ Q6 · Q8 값을 받을 자리(슬롯)가 아직 없다**(garden README §12 "필드 질문 - 그리지 않음"). 값은 계산해
@@ -29,9 +29,13 @@ sys.dont_write_bytecode = True
 MONTHS_EN_UPPER = ('JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER')
 KST = _dt.timezone(_dt.timedelta(hours=9))
 
-# Q8 - 시간대 낱말 표. 원본은 `supabase/functions/_shared/timeOfDayLabel.ts` `TIME_OF_DAY_LABELS`(지면 출처 줄 "아침 대화 중"을 만드는 함수 ·
-# MASTER §17-0-7). 경계는 앞쪽 포함 · 뒤쪽 배타. 시험(`tests/test_h3_garden.py`)이 TS 표와 같은지 대조한다 - 값을 고치면 두 곳이 아니라 TS 한 곳을 고친다.
-TIME_OF_DAY_LABELS = ((0, '새벽'), (5, '아침'), (11, '낮'), (17, '저녁'), (21, '밤'))
+# Q8 · H3b ⑧(ROADMAP R185-5) - 시간대 낱말 표 하나: 밤 00:00 ~ 02:59 · 새벽 03:00 ~ 05:59 · 아침 06:00 ~ 10:59 · 낮 11:00 ~ 16:59 ·
+# 저녁 17:00 ~ 20:59 · 밤 21:00 ~ 23:59. 경계는 앞쪽 포함 · 뒤쪽 배타. **매거진 지면의 시각 낱말은 모두 `time_of_day_word` 하나**를 쓴다
+# (다정한 말들 큰 시각 `clock12` · 출처 줄 "…, 아침 대화 중"의 낱말 `compose.quote_display` - 지금 판 · garden 모두).
+# 원본 표는 엔진 쪽 `supabase/functions/_shared/timeOfDayLabel.ts` `TIME_OF_DAY_LABELS`(입력 조립이 저장 글자 `attribution.display`를 만들 때) -
+# 시험(`tests/test_h3_garden.py` `test_q8_table_equals_ts_source`)이 두 표가 같은지 대조한다.
+TIME_OF_DAY_LABELS = ((0, '밤'), (3, '새벽'), (6, '아침'), (11, '낮'), (17, '저녁'), (21, '밤'))
+TIME_OF_DAY_WORDS = ('새벽', '아침', '낮', '저녁', '밤')
 
 COVER_CORNERS_MAX = 4   # Q6 - 표지 오른쪽 아래 4줄(시안 1쪽 · R182-3)
 
@@ -88,17 +92,30 @@ def time_of_day_word(hour: int) -> str:
     return word
 
 
-def clock12(iso: Any) -> dict:
-    """Q8 - ISO 시각 -> {'time': '6:02', 'word': '저녁'}(KST · 12시간 · 앞자리 0 없음 · 0시 · 12시 = "12"). 오프셋이 없거나 모양이 아니면 빈 dict."""
+def kst_time(iso: Any) -> Optional[_dt.datetime]:
+    """ISO 시각(오프셋 포함) -> KST datetime. 오프셋이 없거나 모양이 아니면 None(시간대를 짐작하지 않는다)."""
     if not isinstance(iso, str):
-        return {}
+        return None
     try:
         t = _dt.datetime.fromisoformat(iso.replace('Z', '+00:00'))
     except ValueError:
-        return {}
+        return None
     if t.tzinfo is None:
+        return None
+    return t.astimezone(KST)
+
+
+def word_at(iso: Any) -> str:
+    """ISO 시각 -> 시간대 낱말(`time_of_day_word`). 시각을 읽을 수 없으면 빈 값."""
+    k = kst_time(iso)
+    return time_of_day_word(k.hour) if k is not None else ''
+
+
+def clock12(iso: Any) -> dict:
+    """Q8 - ISO 시각 -> {'time': '6:02', 'word': '저녁'}(KST · 12시간 · 앞자리 0 없음 · 0시 · 12시 = "12"). 오프셋이 없거나 모양이 아니면 빈 dict."""
+    k = kst_time(iso)
+    if k is None:
         return {}
-    k = t.astimezone(KST)
     h12 = k.hour % 12 or 12
     return {'time': f'{h12}:{k.minute:02d}', 'word': time_of_day_word(k.hour)}
 

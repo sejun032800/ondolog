@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>ONDOLOG garden — 표지 · 활자</title>
-  <link rel="stylesheet" href="../fonts-ofl.css" data-fontset>
+  <link rel="stylesheet" href="../fonts.css" data-fontset>
   <link rel="stylesheet" href="../garden.css">
   <style>
     /* 새로 그림(A3 ①) — 사진 없는 호의 표지(대표 사진이 없거나 짧은 변 1170px 미만). 시안 언어: 딥 그린 면 · 제호(고정 글자 · data-fit) ·
@@ -18,17 +18,21 @@
     .ctp .bar{left:var(--ml);top:190mm;width:30mm;height:1.6pt;background:var(--pinkL)}
     .ctp .qb{top:198mm;display:flex;flex-direction:column;gap:2.4mm;color:var(--ivory)}
     .ctp .qb .lab{color:var(--pinkL);font-weight:700}
-    .ctp .qb .q{width:140mm;font:300 17pt/1.5 var(--f-serif)}
+    .ctp .qb .q{width:110mm;font:300 17pt/1.5 var(--f-serif)}   /* 오른쪽 코너 목록(137mm ~)과 겹치지 않게 */
     .ctp .qb .by{font:600 9pt/1.3 var(--f-sans);color:var(--onDark2)}
     .ctp .foot{left:11mm;right:11mm;bottom:12mm;display:flex;justify-content:space-between;align-items:flex-end;color:var(--ivory)}
     .ctp .who2{font:700 9pt/1.3 var(--f-sans)} .ctp .who2 span + span{font-weight:500;color:var(--pinkL);margin-left:1.4mm}
     .ctp .bars{display:block;width:34mm;height:11mm}
+    /* v3.1.0 — 표지 사진 꼴(시안 1쪽)과 같은 말투: 스트랩 오른쪽 영문 달(Q1) · 오른쪽 아래 코너 목록 4줄(Q6) · 바코드 막대 40 × 17mm */
+    .ctp .ctoc{right:13mm;top:206mm;width:60mm;text-align:right;font:400 11.5pt/1.4 var(--f-narrow);color:var(--ivory);z-index:3}
+    .ctp .ctoc sup{font-size:7.5pt;margin-right:.6mm}
+    .ctp .ctbars{left:158mm;top:262mm;width:40mm;height:17mm;z-index:3}
   </style>
 </head>
 <body class="ctp dark">
   <div class="ab top" data-margin>
     <div class="mast" data-fit>ONDOLOG</div>
-    <div class="strap"><span class="kick">The Couple Magazine</span><span class="mo" data-slot="@issue.month">9월호</span></div>
+    <div class="strap"><span class="kick">The Couple Magazine</span><span class="kick" data-slot="@issue.monthEn">September 2026</span></div>
   </div>
   <div class="ab band bleed"></div>
   <h1 class="ab col disp hl clamp3" style="margin:0" data-slot="@cover.headline">비가 와도 우리는 걸었다</h1>
@@ -40,6 +44,14 @@
     <span class="q">“<span data-slot="@cover.quote">천천히 와도 돼</span>”</span>
     <span class="by" data-slot="@cover.quoteBy">서영</span>
   </div>
+  <div class="ab toc ctoc" data-optional data-repeat="@cover.toc">
+    <div><sup data-slot=".page">04</sup><span data-slot=".title">비 오는 날의 연남동</span></div>
+    <div><sup>11</sup><span>다정한 말들</span></div>
+    <div><sup>16</sup><span>두 사람의 결 65</span></div>
+    <div><sup>24</sup><span>별지 연애리그</span></div>
+  </div>
+  <!-- 바코드 — 장식 막대만 · 숫자 0(R181-8 · R184-3 ①) — 표지 사진 꼴과 같은 자리 -->
+  <svg class="ab bars ctbars" viewBox="0 0 40 17" aria-hidden="true"><rect width="40" height="17" fill="#FFFFFF"/><g fill="#1A1F14"><rect x="2.00" y="2" width="1.05" height="10"/><rect x="3.75" y="2" width="0.7" height="10"/><rect x="5.15" y="2" width="0.35" height="10"/><rect x="5.85" y="2" width="0.35" height="10"/><rect x="6.90" y="2" width="1.05" height="10"/><rect x="8.65" y="2" width="0.35" height="10"/><rect x="9.70" y="2" width="0.35" height="10"/><rect x="10.75" y="2" width="1.05" height="10"/><rect x="12.15" y="2" width="1.05" height="10"/><rect x="13.90" y="2" width="1.05" height="10"/><rect x="15.30" y="2" width="0.35" height="10"/><rect x="16.00" y="2" width="0.35" height="10"/><rect x="16.70" y="2" width="0.35" height="10"/><rect x="17.75" y="2" width="0.35" height="10"/><rect x="18.80" y="2" width="1.05" height="10"/><rect x="20.55" y="2" width="0.35" height="10"/><rect x="21.60" y="2" width="0.35" height="10"/><rect x="22.65" y="2" width="0.35" height="10"/><rect x="23.70" y="2" width="1.05" height="10"/><rect x="25.10" y="2" width="0.7" height="10"/><rect x="26.15" y="2" width="1.05" height="10"/><rect x="27.90" y="2" width="0.7" height="10"/><rect x="28.95" y="2" width="0.35" height="10"/><rect x="30.00" y="2" width="0.35" height="10"/><rect x="31.05" y="2" width="0.35" height="10"/><rect x="32.10" y="2" width="1.05" height="10"/><rect x="33.50" y="2" width="0.35" height="10"/><rect x="34.20" y="2" width="1.05" height="10"/><rect x="35.95" y="2" width="0.35" height="10"/><rect x="37.00" y="2" width="0.35" height="10"/><rect x="37.70" y="2" width="0.35" height="10"/></g></svg>
   <div class="ab foot" data-margin>
     <span class="who2"><span data-slot="@issue.nickname">늘봄</span><span data-slot="@issue.names">세준 · 서영</span></span>
     <svg class="bars" viewBox="0 0 34 11" preserveAspectRatio="none" aria-hidden="true"><rect width="34" height="11" fill="#ECE0DA"/><g fill="#1A1F14"><rect x="2" y="1.5" width=".35" height="8"/><rect x="2.7" y="1.5" width=".7" height="8"/><rect x="3.8" y="1.5" width=".35" height="8"/><rect x="4.9" y="1.5" width="1.05" height="8"/><rect x="6.3" y="1.5" width=".35" height="8"/><rect x="7.4" y="1.5" width=".7" height="8"/><rect x="8.5" y="1.5" width=".35" height="8"/><rect x="9.6" y="1.5" width="1.05" height="8"/><rect x="11" y="1.5" width=".35" height="8"/><rect x="11.7" y="1.5" width=".7" height="8"/><rect x="13.1" y="1.5" width=".35" height="8"/><rect x="13.8" y="1.5" width="1.05" height="8"/><rect x="15.6" y="1.5" width=".35" height="8"/><rect x="16.3" y="1.5" width=".7" height="8"/><rect x="17.7" y="1.5" width=".35" height="8"/><rect x="18.4" y="1.5" width=".35" height="8"/><rect x="19.5" y="1.5" width="1.05" height="8"/><rect x="20.9" y="1.5" width=".7" height="8"/><rect x="22.3" y="1.5" width=".35" height="8"/><rect x="23" y="1.5" width=".7" height="8"/><rect x="24.4" y="1.5" width="1.05" height="8"/><rect x="25.8" y="1.5" width=".35" height="8"/><rect x="26.5" y="1.5" width=".7" height="8"/><rect x="27.9" y="1.5" width=".35" height="8"/><rect x="28.6" y="1.5" width="1.05" height="8"/><rect x="30" y="1.5" width=".35" height="8"/><rect x="31" y="1.5" width=".7" height="8"/></g></svg>
