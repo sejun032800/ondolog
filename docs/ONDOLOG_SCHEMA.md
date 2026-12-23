@@ -1098,6 +1098,8 @@ comment on column public.interview_answers.predicted_partner_answer is
 
 ### 9-B-4. `guest_invites` — 특별 게스트 링크
 
+> 2026-12-23: 새 꼴(진술 문장)의 칸과 답 표는 §9-J.
+
 ```sql
 create table public.guest_invites (
   id               uuid primary key default gen_random_uuid(),
@@ -1821,6 +1823,38 @@ public.fn_connect_couple(p_invite_code text) returns uuid   -- 026 (66- 1부)
 
 ---
 
+## 9-J. 새 필드 (마이그레이션 `20261223120000_m20nf_new_fields.sql`, 2026-12-23 원격 개발 적용 — ROADMAP R212-1)
+
+### 9-J-1. 새 표 (모두 RLS)
+| 표 | 칸 | 권한 |
+|---|---|---|
+| `guest_statements` | `code` PK(A01~C10) · `part`(A·B·C) · `text`(60자). 고정 30문장, B만 `{이름}` 포함 | 로그인 사용자 읽기. 쓰기는 마이그레이션만 |
+| `guest_replies` | `id` · `invite_id` · `couple_id`(둘 다 cascade) · `nickname`(20자) · `relation`(선택 12자) · `filtered` · `responded_at`. 한 행 = 지인 한 명 | 커플만 읽기(`filtered = false`). 직접 쓰기 0 |
+| `guest_reply_parts` | `id` · `reply_id` · `couple_id`(둘 다 cascade) · `part`(A·B·C·cheer) · `position`(0 = O ~ 6 = X) · `body`(문장 100자, 응원 40자) · `approved_by_a` · `approved_by_b`. `(reply_id, part)` 유일. 한 행 = 승인 하나 | 커플만 읽기(답이 `filtered = false`일 때). 직접 쓰기 0 |
+
+### 9-J-2. 있던 표의 새 칸
+| 표 | 칸 |
+|---|---|
+| `guest_invites` | `form`(question 기본 · statement) · `statement_a` · `statement_b` · `statement_b_who`(a = `user_a_id`, b = `user_b_id`) · `statement_c` · `statement_a_text` · `statement_b_text` · `statement_c_text`(첫 답 때 굳힌 문장). CHECK `chk_guest_invite_form`이 `chk_guest_invite_some_question`을 대신함 |
+| `profiles` | `side_label`(선택 8자) · `roman_name`(선택 20자, 영문 · 띄어쓰기 · 붙임표). 본인만 수정 |
+| `data_entries` | 새 칸 없음. 셋로그가 있던 `place_name`을 씀(선택 20자, `chk_entry_payload`) |
+| `sponsor_slots` | `slot_no`(1~10, 기본 1) · `name_en`(40) · `category`(20) · `area`(20) · `benefit`(80) · `logo_path` · `word_en`(영문 1~7자). 달마다 한 줄 → `(period_month, slot_no)` 유일 |
+
+### 9-J-3. 정책 변경
+- `entries_update_setlog_own`(`data_entries`, UPDATE, restrictive): 셋로그 행은 쓴 사람만 고친다. 다른 기록은 `entries_update` 그대로.
+
+### 9-J-4. 함수
+| 함수 | 실행 권한 | 하는 일 |
+|---|---|---|
+| `fn_guest_create_statement_invite(p_a, p_b, p_b_who, p_c)` → jsonb | authenticated | 새 꼴 초대 만들기 |
+| `fn_guest_change_statements(p_invite_id, p_a, p_b, p_b_who, p_c)` | authenticated | 첫 답 전까지 두 사람 누구나 문장 바꾸기 |
+| `fn_guest_approve_part(p_part_id, p_approve)` | authenticated | 문장 답 · 응원 하나마다 자기 승인 칸만 바꾸기 |
+| `fn_guest_receive(p_token, p_submission)` | 그대로 | 본문만 바뀜. 새 꼴의 보기 · 넣기, 문장이 바뀌었으면 `state: changed` |
+| `guest_purge_unpublished(p_issue_id, p_apply)` | 그대로 | 본문만 바뀜. 새 꼴은 승인 안 된 묶음만 지움 |
+| `guest_statement_text` · `guest_statements_valid` · `guest_invite_statements` · `guest_receive_statement` | 없음(내부용) | 문장 만들기 · 확인 · 넣기. 조사 규칙은 `src/utils/josa.ts`와 같음 |
+
+---
+
 ## 10. RLS (Row Level Security)
 
 ### 10-0. 함수 실행 권한 원칙 (2026-10-24, 마이그레이션 025 — ROADMAP R33-1)
@@ -2053,6 +2087,7 @@ create policy entries_insert on public.data_entries
   with check (public.is_couple_member(couple_id) and author_id = auth.uid());
 
 -- 본인이 올린 것만 수정. 단 위치 보정은 상대도 가능해야 하므로 커플 전체 허용
+-- 2026-12-23: 셋로그 행은 쓴 사람만 고친다(restrictive 정책 entries_update_setlog_own, §9-J-3)
 create policy entries_update on public.data_entries
   for update to authenticated
   using (public.is_couple_member(couple_id))
