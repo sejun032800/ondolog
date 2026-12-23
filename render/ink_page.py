@@ -1,0 +1,375 @@
+"""ink 틀(`render/issue/ink/`)의 렌더러 일 (위임 m20-i1 가-2 ① ② ⑩ ⑫ · 가-4). 지금 판 · garden 길은 이 모듈을 부르지 않는다. 네트워크 0.
+
+  1 채우기    `html[data-side]`만 쪽 짝으로 바꾼다(`data-native`는 건드리지 않는다). 변형은 `ink_compose`가 정한 이름(`computed._variants`)
+  2 재서 정하기 `settle` - 지면을 그려 재야 아는 것(다정한 말들 높이 · 우리 사이 long · 정류장 · 게스트 grid · 리그 compact)을 정하고 **다시 짠다**.
+              그래서 쪽 수 · 목차 · 발행 노트의 수가 늘 실린 것과 같다
+  3 사진      칸 × 디지털 DPI JPEG(메타 0). 표지는 SVG `<image href>`. 틀 그림(`assets/`)은 작업 폴더 사본만 놓인 크기 300DPI로 줄인다
+  4 검사      디자인 `tools/check.py`의 AUDIT · FITBOX · 잉크 겹침 JS를 그대로 읽는다. **하나라도 걸리면 그 호는 멈춘다**(지금 판처럼 기록만 하는 종류 0)
+"""
+
+from __future__ import annotations
+
+import io
+import re
+import sys
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+sys.dont_write_bytecode = True
+
+from bs4 import BeautifulSoup  # noqa: E402
+
+import ink_slots  # noqa: E402
+import measured  # noqa: E402
+from garden_page import GardenError, leak_check, set_side  # noqa: E402  (R186-1 - 같은 일은 한 벌)
+
+HERE = Path(__file__).resolve().parent
+INK_THEME = 'ink'
+INK_DIR = HERE / 'issue' / 'ink'
+INK_PAGES_DIR = INK_DIR / 'pages'
+INK_ASSETS = ('ink.css', 'fonts-ink.css', 'fonts', 'assets')   # 작업 폴더로 복사하는 것 전부 - 견본(images/) · 도구 · 문서 0
+AUDIT_ARGS = (10, 10, 10.5, 10.5, 10)   # 디자인 check.py SAFE · TOP · BOT · FLOOR(mm) - 시험이 대조한다
+EXTRA_KINDS = ('broken-image', 'clipped', 'hidden')
+LAYOUT_KINDS = frozenset({'overflow', 'overset', 'safe', 'floor', 'overlap', 'over', 'cross', 'clipped'})   # 재서 정하기가 받는 종류(자리가 모자라 생기는 것)
+SETTLE_STEMS = frozenset({'sweet-words', 'interview', 'da-stops', 'guest-open', 'guest-q', 'guest-q-b', 'league-report', 'dna-hearts'})
+MAX_SETTLE = 12
+ASSET_DPI = 300
+OVERLAP_MM2 = 0.5
+MM_PER_PX = 25.4 / 96
+
+
+class InkError(Exception):
+    """ink 지면을 만들 수 없다 - 호출부가 렌더를 멈춘다."""
+
+
+# ---------------------------------------------------------------------------
+# 디자인 검사 JS - 고치지 않고 읽는다
+# ---------------------------------------------------------------------------
+
+def tool_js(name: str) -> str:
+    src = (INK_DIR / 'tools' / 'check.py').read_text(encoding='utf-8')
+    m = re.search(rf'^{name}\s*=\s*r"""(.*?)"""', src, re.DOTALL | re.M)
+    if not m:
+        raise InkError(f'ink 검사 JS(tools/check.py {name})를 찾을 수 없다')
+    return m.group(1)
+
+
+def ink_overlap(page: Any, solo_js: str, cand: list) -> list:
+    """디자인 `ink_overlap`과 같은 셈 - 두 요소만 따로 찍어 잉크가 0.5mm² 넘게 겹치는 쌍만. (그림은 배율 1로 찍는다)"""
+    from PIL import Image, ImageChops
+    out = []
+    for c in cand:
+        shots = []
+        for pair in ((c['a'], None), (None, c['b'])):
+            page.evaluate(solo_js, list(pair))
+            shots.append(Image.open(io.BytesIO(page.screenshot(scale='css'))).convert('L').point(lambda v: 255 if v < 160 else 0))
+        mm2 = ImageChops.multiply(*shots).histogram()[255] * MM_PER_PX ** 2
+        if mm2 > OVERLAP_MM2:
+            out.append({**{k: v for k, v in c.items() if k not in ('a', 'b')}, 'ink_mm2': round(mm2, 2)})
+    page.evaluate("() => { const s = document.getElementById('__solo'); if (s) s.remove(); }")
+    return out
+
+
+def audit_ink(page: Any, side: str, js: dict, extra_js: str) -> list:
+    """열린 ink 지면 하나 - 디자인 검사 + 깨진 그림 · 잘림 · 숨김. 후보(`overlap?` · `over?`)는 잉크로 확인해 올린다."""
+    page.evaluate('document.fonts.ready.then(() => true)')
+    found = page.evaluate(js['AUDIT'], [side, *AUDIT_ARGS])
+    out = [f for f in found if f['k'] not in ('overlap?', 'over?')]
+    for kind in ('overlap', 'over'):
+        cand = [f for f in found if f['k'] == kind + '?']
+        if cand:
+            out += [{**f, 'k': kind} for f in ink_overlap(page, js['INK_SOLO'], cand)]
+    # `hidden`의 지면 뿌리(.pg)는 뺀다 - 큰 장식 글자(.deco)가 종이 밖으로 나가는 틀의 꼴이다. 글자가 종이를 넘는 것은 디자인 검사 `overflow`가 본다
+    return out + [f for f in page.evaluate(extra_js) if f['k'] in EXTRA_KINDS and not (f['k'] == 'hidden' and 'pg' in str(f.get('cls')).split())]
+
+
+def _scripts() -> tuple:
+    from page_audit import EXTRA_JS
+    return {k: tool_js(k) for k in ('AUDIT', 'FITBOX', 'INK_SOLO')}, EXTRA_JS
+
+
+# ---------------------------------------------------------------------------
+# 채우기
+# ---------------------------------------------------------------------------
+
+def choose(spec: Any, names: frozenset) -> str:
+    hit = [v for v in spec.computed.get('_variants', ()) if v in names]
+    if len(hit) != 1:
+        raise InkError(f'변형을 고를 수 없다 ({spec.stem}: {sorted(names)})')
+    return hit[0]
+
+
+def fill_page(spec: Any, templates: dict) -> str:
+    if spec.stem not in templates:
+        raise InkError(f'지면 HTML이 없다 ({spec.stem})')
+    try:
+        html = ink_slots.fill_ink(templates[spec.stem], spec.corner, spec.computed, spec.bind, chooser=lambda names, _scope: choose(spec, names), widths=spec.widths)
+        html = set_side(html, spec.side)
+    except (ink_slots.InkSlotError, GardenError) as e:
+        raise InkError(f'ink 지면을 채울 수 없다 ({spec.stem}): {e}') from None
+    soup = BeautifulSoup(html, 'html.parser')
+    for img in soup.select('img[data-src]'):
+        img['alt'] = ''   # 틀의 alt는 견본 사진을 설명한다 - 두 사람의 사진에 남의 설명을 달지 않는다
+    return str(soup)
+
+
+def _write(work: Path, spec: Any, n: int, templates: dict, local: dict, render: Any) -> Path:
+    html = fill_page(spec, templates)
+    for dest, rel in local.items():
+        html = html.replace(f'src="{dest}"', f'src="{rel}"').replace(f'href="{dest}"', f'href="{rel}"')
+    if render.SAMPLE_MARK in html:
+        raise InkError(f'결과 HTML에 견본 사진 경로가 남았다 ({spec.stem})')
+    found = render.output_promise_violations(spec.stem, html)
+    if found:
+        raise InkError(f'약속 문장 금지 - {spec.stem}: {found}')
+    found = render.league_output_violations(spec.stem, html)
+    if found:
+        raise InkError(f'리그 지면 금지 낱말 - {spec.stem}: {found}')
+    for el in BeautifulSoup(html, 'html.parser').select('img[src], image[href]'):
+        src = el.get('src') or el.get('href')
+        if not src.startswith(('../photos/', '../assets/')) or not (work / 'pages' / src).resolve().is_file():
+            raise InkError(f'지면의 그림이 작업 폴더의 것이 아니다 ({spec.stem}: {src})')
+    f = work / 'pages' / f'{n:02d}-{spec.stem}.html'
+    f.write_text(html, encoding='utf-8', newline='\n')
+    return f
+
+
+def fetch_photos(composition: Any, work: Path, issue: dict, fetch: Callable, local: dict, render: Any) -> None:
+    """목적지 사본을 작업 폴더로(이미 받은 것은 다시 받지 않는다)."""
+    for dest in composition.shown_photos:
+        if dest in local:
+            continue
+        parts = dest.split('/')
+        if len(parts) != 3 or parts[0] != issue['couple_id'] or parts[1] != issue['id']:
+            raise InkError(f'content의 사진 경로가 이 호의 목적지 경로가 아니다 ({dest})')
+        data = fetch(dest)
+        if data is None:
+            raise InkError(f'목적지에 사진이 없다 - 복제(P7)가 먼저다 ({dest})')
+        name = render.ascii_name(parts[2])
+        (work / 'photos' / name).write_bytes(data)
+        local[dest] = f'../photos/{name}'
+
+
+# ---------------------------------------------------------------------------
+# 재서 정하기
+# ---------------------------------------------------------------------------
+
+LIMIT_JS = r"""() => [...document.querySelectorAll('[data-fit-bottom]')].some(b => b.getBoundingClientRect().bottom > parseFloat(b.dataset.fitBottom) * 96 / 25.4 + 0.5)"""
+
+
+def next_step(spec: Any, dropped: int, bad: bool, now: dict) -> dict:
+    """잰 결과 하나 -> 바꿀 값(없으면 빈 묶음 = 이 지면은 그대로). 순수 - 시험이 따로 본다. 정할 것이 더 없으면 마지막 검사가 멈춘다."""
+    stem, var = spec.stem, spec.computed.get('_variants', ())
+    if stem == 'sweet-words':
+        return {'ink:sweet': int(now.get('ink:sweet') or 0) + dropped} if dropped else {}
+    if not bad:
+        return {}
+    if stem == 'interview':
+        return {f"ink:ivLong:{spec.computed['_round']}": 1} if 'normal' in var else {}
+    if stem == 'da-stops':
+        size = len(spec.computed['da']['pageStops'])
+        return {spec.computed['_group']: size - 1} if size > 1 else {}
+    if stem == 'dna-hearts':   # 긴 이름이 두 원의 선에 닿는다 - 이름표를 두 줄로
+        return {'ink:vennWrap': 1}
+    if stem.startswith('guest-'):
+        return {f"ink:guestGrid:{spec.computed['_question']}": 1} if 'scatter' in var else {}
+    if stem == 'league-report':
+        if 'regular' in var:
+            return {'ink:leagueCompact': 1}
+        shown = len(spec.corner['payload']['statChanges'])
+        return {'ink:leagueChanges': shown - 1} if shown > 1 else {}
+    return {}
+
+
+def settle(compose_fn: Callable, templates: dict, work: Path, issue: dict, fetch: Callable, say: Callable = lambda s: None) -> tuple:
+    """(composition, files, {'rounds', 'values'}) - 바꿀 것이 없을 때까지 짜고 · 그리고 · 잰다."""
+    import render_issue as render
+    from playwright.sync_api import sync_playwright
+    js, extra = _scripts()
+    now: dict = {}
+    local: dict = {}
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        try:
+            page = browser.new_context(viewport=render.VIEWPORT).new_page()
+            for rounds in range(MAX_SETTLE + 1):
+                with measured.active(now):
+                    comp = compose_fn()
+                fetch_photos(comp, work, issue, fetch, local, render)
+                for old in (work / 'pages').glob('*.html'):
+                    old.unlink()
+                files = [_write(work, s, n, templates, local, render) for n, s in enumerate(comp.pages, 1)]
+                add: dict = {}
+                for spec, f in zip(comp.pages, files):
+                    if spec.stem not in SETTLE_STEMS:
+                        continue
+                    page.goto(f.as_uri(), wait_until='load')
+                    page.evaluate('document.fonts.ready.then(() => true)')
+                    if spec.stem == 'sweet-words':
+                        step = next_step(spec, sum(page.evaluate(js['FITBOX'])), False, now)
+                        if not step and page.evaluate(LIMIT_JS):
+                            raise InkError('다정한 말들 - 말 하나가 지면 높이를 넘는다(원문을 자르지 않는다)')
+                    else:
+                        bad = any(x['k'] in LAYOUT_KINDS for x in audit_ink(page, spec.side, js, extra))
+                        step = next_step(spec, 0, bad, now)
+                    add.update({k: v for k, v in step.items() if now.get(k) != v and k not in add})
+                if not add:
+                    unused = {q.name for q in (work / 'photos').iterdir()} - {local[d].rsplit('/', 1)[1] for d in comp.shown_photos}
+                    for name in unused:   # 앞 바퀴에서만 쓰인 사진 - 결과 폴더에 남기지 않는다
+                        (work / 'photos' / name).unlink()
+                    return comp, files, {'rounds': rounds, 'values': dict(sorted(now.items()))}
+                now.update(add)
+                say(f'ink 재서 정하기 {rounds + 1}번째: ' + ', '.join(f'{k}={v}' for k, v in sorted(add.items())))
+        finally:
+            browser.close()
+    raise InkError(f'재서 정하기 {MAX_SETTLE}번 뒤에도 바꿀 것이 남았다 ({sorted(now)})')
+
+
+# ---------------------------------------------------------------------------
+# 사진 · 틀 그림
+# ---------------------------------------------------------------------------
+
+BOX_JS = r"""() => [...document.querySelectorAll('img, image')].map(i => { const r = i.getBoundingClientRect(); const cs = getComputedStyle(i);
+  const w = i.offsetWidth || r.width, h = i.offsetHeight || r.height;
+  return {src: i.getAttribute('src') || i.getAttribute('href') || '', w: w, h: h, fit: i.tagName === 'IMG' ? cs.objectFit : 'cover', grade: i.getAttribute('data-grade')}; })"""
+
+
+def fit_images(files: list, work: Path, dpi: float, quality: int) -> dict:
+    """⑩ 사진 = 칸 × 디지털 DPI · sRGB · 메타 0(보정은 틀이 `data-grade`를 적은 칸만). 틀 그림 = 놓인 크기 300DPI를 넘는 작업 폴더 사본만 줄인다."""
+    import render_issue as render
+    from photo_fit import GRADES, PhotoFitError, fit_photo, metadata_found, summarize
+    from playwright.sync_api import sync_playwright
+    photos = work / 'photos'
+    originals = {q.name for q in photos.iterdir() if q.is_file()}
+    made: dict = {}
+    sizes: list = []
+    placed: dict = {}
+    slots = 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        try:
+            page = browser.new_context(viewport=render.VIEWPORT).new_page()
+            for f in files:
+                page.goto(f.as_uri(), wait_until='load')
+                boxes = page.evaluate(BOX_JS)
+                soup = BeautifulSoup(f.read_text(encoding='utf-8'), 'html.parser')
+                els = soup.select('img, image')
+                if [e.get('src') or e.get('href') or '' for e in els] != [b['src'] for b in boxes]:
+                    raise InkError(f'지면의 그림 칸을 HTML과 맞출 수 없다 ({f.name})')
+                changed = False
+                for el, b in zip(els, boxes):
+                    folder, name = b['src'].split('/')[1:]
+                    if folder == 'assets':
+                        w, h, fit = placed.get(name, (0, 0, b['fit']))
+                        placed[name] = (max(w, b['w']), max(h, b['h']), 'cover')
+                        continue
+                    grade = b['grade'] if b['grade'] in GRADES else None
+                    try:
+                        data, (w, h) = fit_photo((photos / name).read_bytes(), (b['w'], b['h']), dpi, quality, b['fit'], grade=grade, photo_id=name if grade else '')
+                    except PhotoFitError as e:
+                        raise InkError(f'사진을 지면에 맞출 수 없다 ({f.name}: {e})') from None
+                    if metadata_found(data):
+                        raise InkError(f'줄인 사진에 메타데이터가 남았다 ({f.name})')
+                    key = (name, w, h, grade)
+                    if key not in made:
+                        made[key] = render.ascii_name(f"{name.rsplit('.', 1)[0]}-fit-{w}x{h}{'-' + grade if grade else ''}.jpg")
+                        (photos / made[key]).write_bytes(data)
+                        sizes.append((w, h, len(data)))
+                    el['href' if el.name == 'image' else 'src'] = f'../photos/{made[key]}'
+                    slots, changed = slots + 1, True
+                if changed:
+                    f.write_text(str(soup), encoding='utf-8', newline='\n')
+        finally:
+            browser.close()
+    for name in originals:
+        (photos / name).unlink()
+    return {'dpi': dpi, 'quality': quality, 'slots': slots, 'summary': summarize(sizes), 'assets': shrink_assets(work, placed)}
+
+
+def shrink_assets(work: Path, placed: dict) -> list:
+    """작업 폴더 `assets/` 사본을 놓인 크기 × 300DPI로(크면만 · 비율 그대로 · 저장소 원본은 그대로). 안 쓰는 사본은 지운다."""
+    from PIL import Image
+    rows = []
+    for q in sorted((work / 'assets').iterdir()):
+        if q.name not in placed:
+            q.unlink()
+            continue
+        w, h, _fit = placed[q.name]
+        before = q.stat().st_size
+        with Image.open(q) as im:
+            im.load()
+            scale = max(w * MM_PER_PX / 25.4 * ASSET_DPI / im.width, h * MM_PER_PX / 25.4 * ASSET_DPI / im.height)
+            if scale < 1:
+                small = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.Resampling.LANCZOS)
+                buf = io.BytesIO()
+                small.save(buf, 'PNG', optimize=True) if q.suffix.lower() == '.png' else small.convert('RGB').save(buf, 'JPEG', quality=88, optimize=True)
+                if buf.tell() < before:
+                    q.write_bytes(buf.getvalue())
+        rows.append({'name': q.name, 'before': before, 'after': q.stat().st_size})
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# 그리기 · 결과 모으기
+# ---------------------------------------------------------------------------
+
+def render_pages(files: list, sides: list, image_width: int, jpeg_quality: int, with_png: bool = False) -> list:
+    import render_issue as render
+    from playwright.sync_api import sync_playwright
+    js, extra = _scripts()
+    out = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        try:
+            context = browser.new_context(viewport=render.VIEWPORT, device_scale_factor=image_width / render.A4_WIDTH_CSS_PX)
+            for f, side in zip(files, sides):
+                page = context.new_page()
+                page.goto(f.as_uri(), wait_until='load')
+                findings = audit_ink(page, side, js, extra)
+                fonts = leak_check(page)
+                findings += [{'k': 'leak', 't': name} for name in fonts['leaks']]
+                pdf = page.pdf(width='210mm', height='297mm', print_background=True, margin={'top': '0', 'right': '0', 'bottom': '0', 'left': '0'}, prefer_css_page_size=True)
+                image = page.locator('body').screenshot(type='jpeg', quality=jpeg_quality)
+                png = page.locator('body').screenshot(type='png') if with_png else None
+                page.close()
+                out.append({'file': f.name, 'pdf': pdf, 'image': image, 'png': png, 'findings': findings, 'design': {'ran': True, 'same': True}, 'fontsUsed': fonts['used'], 'side': side})
+        finally:
+            browser.close()
+    return out
+
+
+def missing_originals(composition: Any, files: list) -> int:
+    """두 사람 · 게스트의 글이 지면 어딘가에 그대로 있는가 - 없는 글의 수(원문은 돌려주지 않는다)."""
+    flat = lambda s: re.sub(r'\s+', '', str(s))  # noqa: E731
+    text = ''.join(flat(BeautifulSoup(f.read_text(encoding='utf-8'), 'html.parser').body.get_text('')) for f in files)
+    return sum(1 for s in composition.originals if flat(s) not in text)
+
+
+def audit_summary(composition: Any, results: list, issue_id: str) -> dict:
+    """`render_issue.audit_summary`와 같은 모양 - ink는 걸린 것이 모두 실패(`blocked`)다."""
+    totals: dict = {}
+    pages, blocked = [], []
+    for n, (spec, res) in enumerate(zip(composition.pages, results), 1):
+        for f in res['findings']:
+            totals[f['k']] = totals.get(f['k'], 0) + 1
+            blocked.append({'n': n, 'stem': spec.stem, 'k': f['k']})
+        pages.append({'n': n, 'stem': spec.stem, 'findings': res['findings'], 'designAudit': res['design']})
+    by_page = [{'n': p['n'], 'stem': p['stem'], 'found': dict(sorted({f['k']: sum(1 for g in p['findings'] if g['k'] == f['k']) for f in p['findings']}.items()))}
+               for p in pages if p['findings']]
+    return {'issueId': issue_id, 'theme': composition.theme, 'note': 'ink - 디자인 검사에 하나라도 걸리면 멈춘다', 'totals': totals, 'designAuditSame': True,
+            'originalClipped': [], 'originalOverset': [], 'recordedClipped': [], 'oversetByPage': by_page, 'blocked': blocked, 'feedbackPages': [], 'feedbackLeft': [], 'pages': pages}
+
+
+def compose_and_draw(compose_fn: Callable, work: Path, issue: dict, fetch: Callable, dpi: float, image_width: int, jpeg_quality: int, photo_quality: int,
+                     say: Callable = lambda s: None, with_png: bool = False) -> dict:
+    """ink 호 하나 - 재서 정하기 → 사진 → 검사 · PDF · 쪽 그림. `render_issue`와 `local_volumes`가 같은 이 함수를 부른다."""
+    import render_issue as render
+    templates = render.load_templates(INK_PAGES_DIR)
+    render.prepare_work(work, INK_THEME)
+    comp, files, settled = settle(compose_fn, templates, work, issue, fetch, say)
+    gone = missing_originals(comp, files)
+    if gone:
+        raise InkError(f'지면에 실려야 할 원문 {gone}개가 출력에 없다')
+    photos = fit_images(files, work, dpi, photo_quality)
+    results = render_pages(files, [s.side for s in comp.pages], image_width, jpeg_quality, with_png)
+    return {'composition': comp, 'files': files, 'results': results, 'audit': audit_summary(comp, results, issue['id']), 'settled': settled, 'photos': photos}

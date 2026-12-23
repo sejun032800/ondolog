@@ -61,3 +61,6 @@ web/android/app/google-services.json
 .claude/state/prompts/**/*.zip
 # 견본 호 PDF는 tools/sample.py로 다시 만든다 - 처음 생기는 큰 바이너리라 커밋 0(2.0-D)
 render/issue/samples/*.pdf
+# ink 견본 사진은 저장소 0(m20-i1 가-1) - README만 남긴다
+render/issue/ink/images/sample/*
+!render/issue/ink/images/sample/README.txt

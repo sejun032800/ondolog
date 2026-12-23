@@ -1,0 +1,862 @@
+﻿page,kind,source,path,repeat,variant,optional,sample,font_pt,chars_per_line_ko
+appendix-calendar,slot,렌더러 계산,@calendar.monthEn 등,,,,APPENDIX — 부록,11.0,10
+appendix-calendar,slot,렌더러 계산,"@calendar.monthNum + ""월의 달력""",,,,"다음 달,1월의 달력",40.0,7
+appendix-calendar,slot,렌더러 계산,@calendar.monthNum,,,,01,96.0,1
+appendix-calendar,slot,렌더러 계산,@calendar.yearText,,,,2027,11.0,5
+appendix-calendar,slot,렌더러 계산,@calendar.leadLine,,,,"날짜마다 두 사람이 함께한 날수를 작게 적어 두었습니다. 1월 1일은 520일째, 마지막 날은 550일째입니",9.5,32
+appendix-calendar,photo,두 사람의 사진,@calendar.photo,,,Y,,,
+appendix-calendar,slot,렌더러 계산,@calendar.photo.takenAt,,,Y,2026.11.22 일요일,7.0,7
+appendix-calendar,slot,렌더러 계산,@calendar.photo.placeName,,,Y,교토 · 창가 자리 카페,7.0,8
+appendix-calendar,const,고정 문구,,,,Y,공휴일,7.5,
+appendix-calendar,slot,렌더러 계산,@calendar.holidayLine,,,Y,1월 1일 금요일 신정 · 1일부터 3일까지 사흘 연휴,7.5,21
+appendix-calendar,const,고정 문구,,,,Y,기념일,7.5,
+appendix-calendar,slot,렌더러 계산,@calendar.milestoneLine,,,Y,1월에는 100일 단위 · 해 단위 기념일이 없습니다,7.5,21
+appendix-calendar,const,고정 문구,,,,Y,그다음,7.5,
+appendix-calendar,slot,렌더러 계산,@calendar.nextLine,,,Y,2월 6–9일 설 연휴 · 3월 22일 600일,7.5,15
+appendix-calendar,const,고정 문구,,,,,월,8.0,
+appendix-calendar,const,고정 문구,,,,,화,8.0,
+appendix-calendar,const,고정 문구,,,,,수,8.0,
+appendix-calendar,const,고정 문구,,,,,목,8.0,
+appendix-calendar,const,고정 문구,,,,,금,8.0,
+appendix-calendar,const,고정 문구,,,,,토,8.0,
+appendix-calendar,const,고정 문구,,,,,일,8.0,
+appendix-calendar,slot,렌더러 계산,@calendar.weeks.days[i].day,@calendar.weeks > .days,,,,20.0,
+appendix-calendar,slot,렌더러 계산,@calendar.weeks.days[i].holiday,@calendar.weeks > .days,,Y,,7.0,
+appendix-calendar,slot,렌더러 계산,@calendar.weeks.days[i].dayCount,@calendar.weeks > .days,,,,6.5,
+appendix-calendar,slot,렌더러 계산,@calendar.weeks.days[i].mark,@calendar.weeks > .days,,,,12.0,
+appendix-calendar,slot,렌더러 계산,@page,,,,36,11.0,1
+appendix-calendar,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+appendix-calendar,const,고정 문구,,,,Y,—,7.5,
+appendix-postcards,const,고정 문구,,,,,APPENDIX — 부록,11.0,
+appendix-postcards,const,고정 문구,,,,,POSTCARDS,11.0,
+appendix-postcards,const,고정 문구,,,,,사진 엽서,40.0,
+appendix-postcards,slot,렌더러 계산,@appendix.leadLine,,,,"지난 여행에서 남긴 사진 두 장을 엽서로 만들었습니다. 점선을 따라 오려, 뒷면에 한 줄 적어 서로에게 건네",9.5,26
+appendix-postcards,photo,두 사람의 사진,@appendix.postcards[i].path,@appendix.postcards,,,,,
+appendix-postcards,const,고정 문구,,@appendix.postcards,,,POST CARD,11.0,
+appendix-postcards,const,고정 문구,,@appendix.postcards,,,ONDOLOG,6.5,
+appendix-postcards,slot,렌더러 계산,@appendix.postcards[i].dateText,@appendix.postcards,,,2026.11.21 토요일,9.0,18
+appendix-postcards,slot,렌더러 계산,@appendix.postcards[i].place,@appendix.postcards,,,교토 · 동네의 작은 신사,8.0,20
+appendix-postcards,const,고정 문구,,@appendix.postcards,,,받는 사람 ·,6.5,
+appendix-postcards,const,고정 문구,,,,,점선을 따라 오려 쓰세요,7.0,
+appendix-postcards,const,고정 문구,,,,,엽서 크기 184 × 100mm,7.0,
+appendix-postcards,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+appendix-postcards,slot,렌더러 계산,@page,,,,37,11.0,1
+back,slot,렌더러 계산,@issue.monthDigits[1],,,,2,500.0,1
+back,slot,렌더러 계산,@issue.monthDigits[0],,,,1,500.0,1
+back,slot,렌더러 계산,@back.closing,,,,"한강을 좋아했던 어느 달,두 사람은 500일을 지났습니다.",10.0,24
+back,const,고정 문구,,,,,THE COUPLE MAGAZINE,14.0,
+back,const,고정 문구,,,,,“ONDOLOG”,15.0,
+back,slot,렌더러 계산,@issue.namesRoman[0] · [1],,,,SEJUN · SEOYEONG,12.0,20
+back,slot,렌더러 계산,@colophon.issueLabel · .period · .writers · .photographers · .maker · .versions · .typeset,,,,"12월호 · 2026년 12월 1일 – 31일글 · 세준, 서영 · 정리 · 온도록사진 · 두 사람의 기록펴",7.0,34
+back,const,고정 문구,,,,,O,14.0,
+back,const,고정 문구,,,,,N,14.0,
+back,const,고정 문구,,,,,D,14.0,
+back,const,고정 문구,,,,,L,14.0,
+back,const,고정 문구,,,,,G,14.0,
+back,slot,렌더러 계산,@issue.barcodeDigits[i].d,@issue.barcodeDigits,,,2,7.0,1
+break-days,slot,렌더러 계산,@breakDays.number,,d3,,500,780.0,1
+break-days,slot,렌더러 계산,@breakDays.number,,d4,,1000,780.0,1
+break-days,const,고정 문구,,,,,ONDOLOG,8.0,
+break-days,const,고정 문구,,,,,LOVE,14.0,
+break-days,asset,고정 그림,love-you-script.png,,,,,,
+break-days,const,고정 문구,,,,,THE TIME WE DATE:,14.0,
+break-days,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+break-days,slot,렌더러 계산,@page,,,,23,11.0,1
+break-love,asset,고정 그림,love-oil.jpg,,,,,,
+break-love,const,고정 문구,,,,,LOVE,64.0,
+break-love,const,고정 문구,,,,,"사랑은 큰 사건보다 작은 날들로만들어진다고, 온도록은 생각합니다.‘잘 자’ 한마디, 같이 걷던 길,별일 없던",8.5,
+break-love,const,고정 문구,,,,,"매달, 두 사람의 온도를 기록합니다.— ONDOLOG",8.5,
+break-love,const,고정 문구,,,,,— ONDOLOG,8.5,
+break-love,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+break-love,slot,렌더러 계산,@page,,,,13,11.0,1
+colophon-errata,const,고정 문구,,,,,정오,9.0,
+colophon-errata,const,고정 문구,,,,,ERRATA,8.0,
+colophon-errata,const,고정 문구,,,,,정오 — 바로잡습니다,8.5,
+colophon-errata,const,고정 문구,,,,,"정오는 지난 호에서 잘못 실린 것을 바로잡는 자리입니다. 쪽과 바로잡을 내용을 한 줄씩 적고, 온도록 운영자",8.5,
+colophon-errata,slot,렌더러 계산,@errata.firstIssueLine,,,Y,"이번 12월호는 두 사람의 첫 호라, 바로잡을 지난 호가 없습니다.",8.5,20
+colophon-errata,slot,계약,payload.errata[i].where,payload.errata,,Y,11월호 18쪽,8.5,4
+colophon-errata,slot,계약,payload.errata[i].text,payload.errata,,Y,"“세 번째 질문”의 답 둘이 서로 바뀌어 실렸습니다. 세준 → 서영, 서영 → 세준이 맞습니다.",8.5,20
+colophon-errata,const,고정 문구,,,,,"날짜나 장소, 이름이 잘못 실렸다면 앱의 설정 › 문의로 알려 주세요. 다음 호의 정오에 쪽과 함께 바로잡아",8.5,
+colophon-errata,const,고정 문구,,,,,"두 사람이 직접 쓴 대화와 메모는 바로잡을 때도 다듬지 않습니다. 원문 그대로 다시 싣거나, 원하면 빼고 그",8.5,
+colophon-errata,const,고정 문구,,,,,"식지 않은하루들을,한 권에접어 둡니다.",25.0,
+colophon-errata,const,고정 문구,,,,,— ONDOLOG,10.0,
+colophon-errata,asset,고정 그림,colophon-galaxy.jpg,,,,,,
+colophon-errata,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+colophon-errata,slot,렌더러 계산,@page,,,,39,11.0,1
+contents,const,고정 문구,,,,,CONTENTS,112.0,
+contents,const,고정 문구,,,,,WHEN,6.5,
+contents,slot,렌더러 계산,@issue.monthEn,,,,DEC. 2026,9.0,5
+contents,const,고정 문구,,,,,SEASON,6.5,
+contents,slot,렌더러 계산,@issue.seasonEn,,,,WINTER,9.0,3
+contents,const,고정 문구,,,,,NO,6.5,
+contents,slot,렌더러 계산,@issue.ordinalEn,,,,1ST,9.0,1
+contents,const,고정 문구,,,,,CORNERS,6.5,
+contents,slot,렌더러 계산,@toc.length,,,,12,9.0,1
+contents,const,고정 문구,,,,,THE COUPLE MAGAZINE,9.0,
+contents,photo,두 사람의 사진,@cover.photo,,with-photo,Y,,,
+contents,slot,렌더러 계산,@toc[i].page,@toc,,,03,30.0,2
+contents,slot,렌더러 계산,@toc[i].title,@toc,,,발행 노트,12.0,22
+contents,slot,렌더러 계산,@toc[i].desc,@toc,,,이 호는 무엇으로 만들어졌나 · 재료,7.5,36
+contents,slot,렌더러 계산,@page,,,,02,11.0,1
+contents,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+cover-photo,photo,두 사람의 사진,@cover.photo,,,Y,,,
+cover-photo,const,고정 문구,,,,,TITLE,6.5,
+cover-photo,slot,렌더러 계산,@cover.headline,,,,한강을 좋아했던 어느 달.,15.0,1
+cover-photo,const,고정 문구,,,,,WHEN,6.5,
+cover-photo,slot,렌더러 계산,@issue.monthEn,,,,DEC. 2026,9.0,1
+cover-photo,const,고정 문구,,,,,SEASON,6.5,
+cover-photo,slot,렌더러 계산,@issue.seasonEn,,,,WINTER,9.0,1
+cover-photo,const,고정 문구,,,,,NO,6.5,
+cover-photo,slot,렌더러 계산,@issue.ordinalEn,,,,1ST,9.0,1
+cover-photo,const,고정 문구,,,,,THE COUPLE MAGAZINE,9.0,
+da-close,slot,렌더러 계산,@da.runHead,,,,DATE ARCHIVE — 함께한 하루 · ARTICLE 01,6.5,81
+da-close,photo,두 사람의 사진,@da.closePhotos[0],,,Y,,,
+da-close,slot,렌더러 계산,@da.closeStops[i].seq,@da.closeStops,photos,,05,20.0,1
+da-close,slot,렌더러 계산,@da.closeStops[i].placeName,@da.closeStops,photos,,물가 밤거리,11.0,4
+da-close,slot,렌더러 계산,@da.closeStops[i].time,@da.closeStops,photos,,7:50 저녁,7.5,4
+da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[0].text,@da.closeStops,photos,Y,물가를 따라 불빛이 길게 이어져 있었다. 해가 지니까 바람이 갑자기 차가워져서 서영이가 내 주머니에 손을 넣,9.5,17
+da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[0].authorName,@da.closeStops,photos,Y,— 세준의 메모,7.0,23
+da-close,const,고정 문구,,@da.closeStops,photos,Y,AI,7.0,
+da-close,slot,렌더러 계산,@da.closeStops[i].aiCaption,@da.closeStops,photos,Y,,9.5,
+da-close,slot,렌더러 계산,@da.closeStops[i].seq,@da.closeStops,photos-0,,05,20.0,1
+da-close,slot,렌더러 계산,@da.closeStops[i].placeName,@da.closeStops,photos-0,,물가 밤거리,11.0,4
+da-close,slot,렌더러 계산,@da.closeStops[i].time,@da.closeStops,photos-0,,7:50 저녁,7.5,4
+da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[0].text,@da.closeStops,photos-0,Y,물가를 따라 불빛이 길게 이어져 있었다. 해가 지니까 바람이 갑자기 차가워져서 서영이가 내 주머니에 손을 넣,9.5,26
+da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[0].authorName,@da.closeStops,photos-0,Y,— 세준의 메모,7.0,36
+da-close,const,고정 문구,,@da.closeStops,photos-0,Y,AI,7.0,
+da-close,slot,렌더러 계산,@da.closeStops[i].aiCaption,@da.closeStops,photos-0,Y,,9.5,
+da-close,slot,렌더러 계산,@da.lastStops[i].seq,@da.lastStops,,,06,20.0,1
+da-close,slot,렌더러 계산,@da.lastStops[i].placeName,@da.lastStops,,,작은 술집,11.0,3
+da-close,slot,렌더러 계산,@da.lastStops[i].time,@da.lastStops,,,9:30 밤,7.5,3
+da-close,slot,렌더러 계산,@da.lastStops[i].userNotes[0].text,@da.lastStops,,Y,“오늘의 마지막은 크림 새우와 생맥주. 테이블 위로 무지개 빛이 비쳐서 사진을 몇 번이나 다시 찍었다. 잔을,9.5,34
+da-close,const,고정 문구,,@da.lastStops,,Y,“,46.0,
+da-close,slot,렌더러 계산,@da.lastStops[i].userNotes[0].authorName,@da.lastStops,,Y,— 서영의 메모,7.0,46
+da-close,const,고정 문구,,@da.lastStops,,Y,AI,7.0,
+da-close,slot,렌더러 계산,@da.lastStops[i].aiCaption,@da.lastStops,,Y,,9.5,
+da-close,const,고정 문구,,,,,이날을 다시 이야기할 세 물음,9.0,
+da-close,slot,계약,payload.articles[i].closingQuestions[i].text,payload.articles[i].closingQuestions,,,이날의 데이트는 10점 만점에 몇 점인가요?,9.0,33
+da-close,const,고정 문구,,,,,■,9.0,
+da-close,photo,두 사람의 사진,@da.closePhotos[1],,,Y,,,
+da-close,slot,렌더러 계산,@da.lastPhotoCaption,,,Y,06 · 9:30 밤 · 이날의 마지막 사진,7.0,26
+da-close,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+da-close,slot,렌더러 계산,@page,,,,07,11.0,1
+da-night,slot,렌더러 계산,@da.runHead,,,,DATE ARCHIVE — 함께한 하루 · ARTICLE 01,6.5,81
+da-night,const,고정 문구,,,,,INTOTHENIGHT,62.0,
+da-night,slot,렌더러 계산,@da.eveningLine,,,,해가 기운 뒤의 세 곳,11.0,24
+da-night,slot,렌더러 계산,@da.nightStops[i].seq,@da.nightStops,,,04,20.0,1
+da-night,slot,렌더러 계산,@da.nightStops[i].placeName,@da.nightStops,,,그림 공방,11.0,3
+da-night,slot,렌더러 계산,@da.nightStops[i].time,@da.nightStops,,,4:30 낮,7.5,3
+da-night,slot,렌더러 계산,@da.nightStops[i].userNotes[0].text,@da.nightStops,,Y,처음 해 보는 나이프 페인팅. 세준이는 보라색만 잔뜩 올렸고 나는 파스텔을 이것저것 섞었다. 다 그린 두 장,9.5,24
+da-night,slot,렌더러 계산,@da.nightStops[i].userNotes[0].authorName,@da.nightStops,,Y,— 서영의 메모,7.0,33
+da-night,const,고정 문구,,@da.nightStops,,Y,AI,7.0,
+da-night,slot,렌더러 계산,@da.nightStops[i].aiCaption,@da.nightStops,,Y,,9.5,
+da-night,photo,두 사람의 사진,@da.nightPhoto,,,Y,,,
+da-night,slot,렌더러 계산,@page,,,,06,11.0,1
+da-night,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+da-opener,const,고정 문구,,,,,DATE ARCHIVE — 함께한 하루,11.0,
+da-opener,slot,렌더러 계산,@da.articleOrdinalEn,,,,ARTICLE 01,11.0,7
+da-opener,slot,계약,payload.articles[featured].title,,,,파란 하늘에서밤의 맥주까지,40.0,13
+da-opener,const,고정 문구,,,,,WHEN · WHERE,6.5,
+da-opener,slot,렌더러 계산,@da.dateRegionLine,,,,"2026.12.06 일요일 · 과천, 서울",9.0,28
+da-opener,slot,렌더러 계산,@da.lead,,,,"AI놀이공원의 파란 오전에서 시작해 물가의 밤까지, 두 사람은 여섯 곳을 거쳤습니다.",9.5,26
+da-opener,const,고정 문구,,,,,AI,7.0,
+da-opener,const,고정 문구,,,,,이날의 기록,9.0,
+da-opener,slot,렌더러 계산,@da.startTime,,,,11:20,34.0,3
+da-opener,slot,렌더러 계산,@da.startWordLine,,,,시작 · 낮,7.5,16
+da-opener,slot,렌더러 계산,@da.endTime,,,,10:40,34.0,3
+da-opener,slot,렌더러 계산,@da.endWordLine,,,,종료 · 밤,7.5,16
+da-opener,slot,렌더러 계산,@da.stopCount,,,,6,34.0,3
+da-opener,const,고정 문구,,,,,들른 곳,7.5,
+da-opener,slot,렌더러 계산,@da.photoCount,,,,6,34.0,3
+da-opener,const,고정 문구,,,,,사진,7.5,
+da-opener,photo,두 사람의 사진,@da.articleHero,,,Y,,,
+da-opener,slot,렌더러 계산,@da.openerStops[i].seq,@da.openerStops,,,01,20.0,1
+da-opener,slot,렌더러 계산,@da.openerStops[i].placeName,@da.openerStops,,,놀이공원 광장,11.0,5
+da-opener,slot,렌더러 계산,@da.openerStops[i].time,@da.openerStops,,,11:20 낮,7.5,3
+da-opener,slot,렌더러 계산,@da.openerStops[i].userNotes[0].text,@da.openerStops,,Y,문 열자마자 들어가서 광장이 텅 비어 있었다. 하늘이 너무 파래서 사진을 찍으면 전부 거짓말처럼 나왔다. 시,9.5,56
+da-opener,slot,렌더러 계산,@da.openerStops[i].userNotes[0].authorName,@da.openerStops,,Y,— 서영의 메모,7.0,36
+da-opener,slot,렌더러 계산,@da.openerStops[i].aiCaption,@da.openerStops,,Y,,9.5,
+da-opener,slot,렌더러 계산,@page,,,,04,11.0,1
+da-opener,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+da-stops,slot,렌더러 계산,@da.runHead,,,,DATE ARCHIVE — 함께한 하루 · ARTICLE 01,6.5,81
+da-stops,slot,렌더러 계산,@da.pageStops[i].seq,@da.pageStops,photos,,02,20.0,1
+da-stops,slot,렌더러 계산,@da.pageStops[i].placeName,@da.pageStops,photos,,단지 산책길,11.0,4
+da-stops,slot,렌더러 계산,@da.pageStops[i].time,@da.pageStops,photos,,12:40 낮,7.5,3
+da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[0].text,@da.pageStops,photos,Y,,9.5,24
+da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[0].authorName,@da.pageStops,photos,Y,,7.0,33
+da-stops,const,고정 문구,,@da.pageStops,photos,Y,AI,7.0,
+da-stops,slot,렌더러 계산,@da.pageStops[i].aiCaption,@da.pageStops,photos,Y,놀이공원을 나와 아파트 단지 사이로 난 산책길을 걸었습니다. 단풍이 반쯤 든 나무 아래로 낙엽이 깔려 있었고,9.5,23
+da-stops,slot,렌더러 계산,@da.pageStops[i].seq,@da.pageStops,photos-0,,02,20.0,1
+da-stops,slot,렌더러 계산,@da.pageStops[i].placeName,@da.pageStops,photos-0,,단지 산책길,11.0,4
+da-stops,slot,렌더러 계산,@da.pageStops[i].time,@da.pageStops,photos-0,,12:40 낮,7.5,3
+da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[0].text,@da.pageStops,photos-0,Y,,9.5,26
+da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[0].authorName,@da.pageStops,photos-0,Y,,7.0,36
+da-stops,const,고정 문구,,@da.pageStops,photos-0,Y,AI,7.0,
+da-stops,slot,렌더러 계산,@da.pageStops[i].aiCaption,@da.pageStops,photos-0,Y,놀이공원을 나와 아파트 단지 사이로 난 산책길을 걸었습니다. 단풍이 반쯤 든 나무 아래로 낙엽이 깔려 있었고,9.5,26
+da-stops,photo,두 사람의 사진,@da.pagePhotos[i].path,@da.pagePhotos,,Y,,,
+da-stops,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+da-stops,slot,렌더러 계산,@page,,,,05,11.0,1
+dna-hearts,const,고정 문구,,,,,COUPLE DNA — 두 사람의 결,11.0,
+dna-hearts,const,고정 문구,,,,,THREE HEARTS,11.0,
+dna-hearts,const,고정 문구,,,,,세 가지 마음,40.0,
+dna-hearts,const,고정 문구,,,,,STERNBERG · 0–100,6.5,
+dna-hearts,const,고정 문구,,,,,친밀 · 열정 · 헌신,9.0,
+dna-hearts,slot,렌더러 계산,@issue.names[i],,,,세준,8.5,3
+dna-hearts,slot,렌더러 계산,"고정 문장 + 눈금 범위 문장(""세 값이 모두 높아 … 40에서 100 사이를 넓혀"") — 범위가 0–100이면 뒤 문장 빠짐",,,,스턴버그의 세 가지 마음에 두 사람의 값을 나란히 놓았습니다. 세 값이 모두 높아 그래프는 40에서 100 ,9.5,26
+dna-hearts,slot,렌더러 계산,순번,,,,01,20.0,1
+dna-hearts,const,고정 문구,,,,,친밀,11.0,
+dna-hearts,const,고정 문구,,,,,INTIMACY,8.0,
+dna-hearts,const,고정 문구,,,,,가깝고 편안하다고 느끼는 마음,9.5,
+dna-hearts,slot,계약,payload.sternbergOverlap.intimacy|passion|commitment.a|b,,,,86,20.0,1
+dna-hearts,const,고정 문구,,,,,열정,11.0,
+dna-hearts,const,고정 문구,,,,,PASSION,8.0,
+dna-hearts,const,고정 문구,,,,,설레고 끌리는 마음,9.5,
+dna-hearts,const,고정 문구,,,,,헌신,11.0,
+dna-hearts,const,고정 문구,,,,,COMMITMENT,8.0,
+dna-hearts,const,고정 문구,,,,,이 관계를 이어 가겠다는 마음,9.5,
+dna-hearts,const,고정 문구,,,,,마음을 기대는 방식,6.5,
+dna-hearts,slot,계약,payload.attachmentCombo.headline,,,,"“먼저 다가가는 쪽과 천천히 마음을 여는 쪽이,서로의 속도를 맞춰 가는 짝”",18.0,29
+dna-hearts,const,고정 문구,,,,,두 사람의 애착 문항을 맞대어 한 문장으로 적었습니다,7.5,
+dna-hearts,const,고정 문구,,,,,닮은 점 · 다른 점,11.0,
+dna-hearts,const,고정 문구,,,,,두 값의 차이가 10 이하면 닮은 점,7.5,
+dna-hearts,const,고정 문구,,,,,닮은 점,8.5,
+dna-hearts,const,고정 문구,,,,,개방성,8.5,
+dna-hearts,slot,계약,payload.strengths[k] | payload.complements[k] (값 쌍),,,,72 · 78,10.0,2
+dna-hearts,const,고정 문구,,,,,친화성,8.5,
+dna-hearts,const,고정 문구,,,,,정서 안정성,8.5,
+dna-hearts,slot,렌더러 계산,"@issue.names[i] + 고정 꼬리 ""이 높은 값""(받침에 따라 이/가)",,,,세준이 높은 값,8.5,10
+dna-hearts,const,고정 문구,,,,,성실성,8.5,
+dna-hearts,const,고정 문구,,,,,외향성,8.5,
+dna-hearts,slot,렌더러 계산,고정 문장 + 검사 응답 달(@dna.testMonth),,,,"근거 — 스턴버그 · 애착 문항, 두 사람의 11월 응답 · 두 값과 차이를 적었습니다.",7.5,70
+dna-hearts,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+dna-hearts,slot,렌더러 계산,@page,,,,27,11.0,1
+dna-match,const,고정 문구,,,,,COUPLE DNA — 두 사람의 결,11.0,
+dna-match,const,고정 문구,,,,,THE MATCH,11.0,
+dna-match,slot,렌더러 계산,@dna.matchTitle,,,,"성격에서 71,대화에서 7을 더해",40.0,13
+dna-match,const,고정 문구,,,,,WHEN · WHAT,6.5,
+dna-match,slot,렌더러 계산,@dna.whenWhatLine,,,,2026.12 · 성격 검사 + 12월 대화 4주,9.0,28
+dna-match,slot,계약,payload.explain,,,,"AI12월의 두 사람은 성격에서 71, 대화에서 7을 더해 일치율 78을 기록했습니다. 답장은 세준 3분, ",9.5,26
+dna-match,const,고정 문구,,,,,AI,7.0,
+dna-match,const,고정 문구,,,,,이달의 일치율,9.0,
+dna-match,slot,계약,payload.score.total,,,,78,150.0,1
+dna-match,const,고정 문구,,,,,/ 100,16.0,
+dna-match,slot,렌더러 계산,@dna.previousLine,,,,지난 호와의 차이 — 첫 호라 견줄 지난 호가 없습니다,7.5,33
+dna-match,const,고정 문구,,,,,이렇게 셌습니다,9.0,
+dna-match,const,고정 문구,,,,,성격 기본값,9.5,
+dna-match,const,고정 문구,,,,,다섯 문항을 맞대어 낸 값,7.5,
+dna-match,slot,계약,payload.score.base,,,,71,26.0,1
+dna-match,const,고정 문구,,,,Y,답장 간격,9.5,
+dna-match,const,고정 문구,,,,Y,대화에서,7.5,
+dna-match,slot,계약(새 필드),payload.score.chatDelta.reply,,,Y,+4,26.0,1
+dna-match,const,고정 문구,,,,Y,주고받기 비율,9.5,
+dna-match,slot,계약(새 필드),payload.score.chatDelta.balance,,,Y,+3,26.0,1
+dna-match,const,고정 문구,,,,,일치율,9.5,
+dna-match,slot,렌더러 계산,순번,,chat,,01,20.0,1
+dna-match,const,고정 문구,,,chat,,답장 간격,11.0,
+dna-match,const,고정 문구,,,chat,,주마다 · 중앙값(분),7.5,
+dna-match,slot,렌더러 계산,@dna.replyMedianLine,,chat,,"한 달 중앙값은 세준 3분, 서영 5분입니다. 첫째 주보다 넷째 주의 간격이 짧았습니다.",9.0,26
+dna-match,const,고정 문구,,,chat,,주고받기 비율,11.0,
+dna-match,const,고정 문구,,,chat,,100 기준,7.5,
+dna-match,slot,렌더러 계산,"고정 문장 + ""이달은 양쪽 차이가 "" + |chat.initiation.a − .b| + ""였습니다.""",,chat,,어느 한쪽으로 기울지 않을수록 대화에서 더해지는 값이 커집니다. 이달은 양쪽 차이가 4였습니다.,9.0,28
+dna-match,const,고정 문구,,,chat,,먼저 말을 건 비율,8.5,
+dna-match,width,렌더러 계산,@dna.initiationA,,chat,,,,
+dna-match,slot,계약(새 필드),payload.chat.initiation.a|b · payload.chat.received.a|b,,chat,,52,22.0,1
+dna-match,slot,렌더러 계산,@issue.names[i],,chat,,세준,7.5,1
+dna-match,const,고정 문구,,,chat,,답장을 받은 비율,8.5,
+dna-match,width,렌더러 계산,@dna.receivedA,,chat,,,,
+dna-match,const,고정 문구,,,chat-pending,,대화는 아직 반영 전입니다,11.0,
+dna-match,slot,렌더러 계산,@dna.pendingLine,,chat-pending,,이번 호의 일치율은 성격 검사 다섯 문항으로만 셌습니다. 대화가 두 주보다 적게 쌓여 답장 간격과 주고받기 ,9.0,38
+dna-match,slot,렌더러 계산,@dna.basisLine,,,,근거 — 성격 검사 5문항(두 사람 모두 11월 응답) · 12월 대화 4주 · 새벽 0–7시 메시지는 세지,7.5,70
+dna-match,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+dna-match,slot,렌더러 계산,@page,,,,25,11.0,1
+dna-opener,asset,고정 그림,dna-sky.jpg,,,,,,
+dna-opener,const,고정 문구,,,,,Couple DNA,14.0,
+dna-opener,photo,두 사람의 사진,@dna.openerPhoto,,,Y,,,
+dna-opener,const,고정 문구,,,,,"두 사람의 결은 이 잡지에서 가장 진지한 지면입니다.두 사람이 답한 성격 검사 다섯 문항을 나란히 놓고,이번",8.5,
+dna-opener,const,고정 문구,,,,,"대화에서 보는 것은 두 가지뿐입니다.답장 사이의 간격, 그리고 주고받은 비율.",8.5,
+dna-opener,const,고정 문구,,,,,"다섯 가지 성향과 세 가지 마음,그리고 마음을 기대는 방식을 차례로 싣습니다.",8.5,
+dna-opener,const,고정 문구,,,,,다른 커플과 견주지 않습니다.숫자는 지난달의 두 사람하고만 비교합니다.,8.5,
+dna-opener,const,고정 문구,,,,,The Dynamic Between the Two of Them,36.0,
+dna-opener,slot,렌더러 계산,@page,,,,23,11.0,1
+dna-opener,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+dna-traits,const,고정 문구,,,,,COUPLE DNA — 두 사람의 결,11.0,
+dna-traits,const,고정 문구,,,,,FIVE TRAITS,11.0,
+dna-traits,const,고정 문구,,,,,다섯 가지 성향,40.0,
+dna-traits,const,고정 문구,,,,,BIG FIVE · 0–100,6.5,
+dna-traits,const,고정 문구,,,,,두 사람의 값을 나란히,9.0,
+dna-traits,slot,렌더러 계산,@issue.names[i],,,,세준,8.5,3
+dna-traits,const,고정 문구,,,,,"빅5 검사의 다섯 축에 두 사람의 값을 나란히 놓았습니다. 값은 0에서 100 사이의 정수이며, 높고 낮음에",9.5,
+dna-traits,slot,렌더러 계산,순번,,,,01,20.0,1
+dna-traits,const,고정 문구,,,,,개방성,11.0,
+dna-traits,const,고정 문구,,,,,OPENNESS,8.0,
+dna-traits,const,고정 문구,,,,,새로운 경험과 생각에 열려 있는 정도,9.5,
+dna-traits,slot,계약,payload.partners[i].bigFive.o|c|e|a|n,,,,72,22.0,1
+dna-traits,const,고정 문구,,,,,차이,8.5,
+dna-traits,slot,렌더러 계산,|a − b|,,,,6,8.5,1
+dna-traits,const,고정 문구,,,,,성실성,11.0,
+dna-traits,const,고정 문구,,,,,CONSCIENTIOUSNESS,8.0,
+dna-traits,const,고정 문구,,,,,계획을 세우고 끝까지 해내는 정도,9.5,
+dna-traits,const,고정 문구,,,,,외향성,11.0,
+dna-traits,const,고정 문구,,,,,EXTRAVERSION,8.0,
+dna-traits,const,고정 문구,,,,,사람과 바깥 활동에서 힘을 얻는 정도,9.5,
+dna-traits,const,고정 문구,,,,,친화성,11.0,
+dna-traits,const,고정 문구,,,,,AGREEABLENESS,8.0,
+dna-traits,const,고정 문구,,,,,상대를 배려하고 맞춰 주는 정도,9.5,
+dna-traits,const,고정 문구,,,,,정서 안정성,11.0,
+dna-traits,const,고정 문구,,,,,EMOTIONAL STABILITY,8.0,
+dna-traits,const,고정 문구,,,,,감정의 높낮이가 잔잔한 정도,9.5,
+dna-traits,slot,렌더러 계산,고정 문장 + 검사 응답 달(@dna.testMonth),,,,"근거 — 빅5 문항, 두 사람의 11월 응답 · 값은 모두 정수입니다.",7.5,70
+dna-traits,slot,렌더러 계산,@page,,,,26,11.0,1
+dna-traits,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+guest-open,slot,렌더러 계산,@guest.runHead,,,,SPECIAL GUEST — 특별 게스트 · 500일 · QUESTION 01 / 03,6.5,81
+guest-open,const,고정 문구,,,,,SPECIAL GUEST,11.0,
+guest-open,const,고정 문구,,,,,특별 게스트,40.0,
+guest-open,slot,렌더러 계산,@guest.introLine,,,,"사귄 지 500일. 두 사람을 아는 네 분에게 같은 문장을 보내고, 얼마나 그렇다고 생각하는지 선 위에 직접",8.5,22
+guest-open,photo,두 사람의 사진,@guest.photos[0].path,,,Y,,,
+guest-open,const,고정 문구,,,scatter,,×,16.0,
+guest-open,slot,렌더러 계산,@guest.qResponses[i].nickname,@guest.qResponses,scatter,,지현,19.0,1
+guest-open,slot,렌더러 계산,@guest.qResponses[i].relation,@guest.qResponses,scatter,,대학 동기,6.5,4
+guest-open,slot,렌더러 계산,@guest.qResponses[i].text,@guest.qResponses,scatter,,"둘이 처음 같이 나타난 날, 서영이 웃음소리가 평소보다 한 톤 높았어요. 그때 알았죠.",8.0,13
+guest-open,slot,렌더러 계산,@guest.qResponses[i].nickname,@guest.qResponses,grid,,지현,19.0,1
+guest-open,slot,렌더러 계산,@guest.qResponses[i].relation,@guest.qResponses,grid,,대학 동기,6.5,4
+guest-open,slot,렌더러 계산,@guest.qResponses[i].text,@guest.qResponses,grid,,"둘이 처음 같이 나타난 날, 서영이 웃음소리가 평소보다 한 톤 높았어요. 그때 알았죠.",8.0,14
+guest-open,const,고정 문구,,,,,O,24.0,
+guest-open,const,고정 문구,,,,,그렇다,6.5,
+guest-open,const,고정 문구,,,,,아니다,6.5,
+guest-open,const,고정 문구,,,,,X,24.0,
+guest-open,width,렌더러 계산,@guest.lineTags[i].positionPct,@guest.lineTags,,,,,
+guest-open,slot,렌더러 계산,@guest.lineTags[i].relation,@guest.lineTags,,,대학 동기,6.5,13
+guest-open,slot,렌더러 계산,@guest.lineTags[i].nickname,@guest.lineTags,,,지현,8.0,10
+guest-open,const,고정 문구,,,,,QUESTION,11.0,
+guest-open,slot,계약(새 필드),payload.questions[i].seq,,,,01,11.0,1
+guest-open,slot,계약(새 필드),payload.questions[i].statement,,,,두 사람은 처음 봤을 때부터잘 어울렸다.,16.0,16
+guest-open,const,고정 문구,,,,,HOW THIS PAGE WORKS — 이 코너는,6.5,
+guest-open,const,고정 문구,,,,,특별한 날이 있는 달에만 이 코너가 열립니다.,8.5,
+guest-open,slot,렌더러 계산,@guest.howLine2,,,Y,"주변인들에게 ‘우리’에 대해 궁금한 점을 선택해 주셨고, 많은 분들이 답변을 남겼습니다.",8.5,29
+guest-open,const,고정 문구,,,,,"지인들은 두 사람이 고른 문장마다 얼마나 그렇다고 생각하는지, 그리고 하고 싶은 한 마디를 남겼습니다.",8.5,
+guest-open,photo,두 사람의 사진,@guest.photos[1].path,,,Y,,,
+guest-open,slot,렌더러 계산,@page,,,,20,11.0,1
+guest-open,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+guest-q,slot,렌더러 계산,@guest.runHead,,,,SPECIAL GUEST — 특별 게스트 · 500일 · QUESTION 02 / 03,6.5,81
+guest-q,const,고정 문구,,,,,QUESTION,11.0,
+guest-q,slot,계약(새 필드),payload.questions[i].seq,,,,02,11.0,1
+guest-q,slot,계약(새 필드),payload.questions[i].statement,,,,먼저 연락하는 쪽은늘 세준이다.,18.0,10
+guest-q,const,고정 문구,,,,,SPECIAL GUEST,11.0,
+guest-q,slot,렌더러 계산,@guest.qIntroLine,,,,질문은 세 개. 두 사람이 직접 고른 문장입니다. 네 분이 모두 답해 주셨습니다.,8.5,19
+guest-q,photo,두 사람의 사진,@guest.photos[0].path,,,Y,,,
+guest-q,const,고정 문구,,,,,O,24.0,
+guest-q,const,고정 문구,,,,,그렇다,6.5,
+guest-q,const,고정 문구,,,,,아니다,6.5,
+guest-q,const,고정 문구,,,,,X,24.0,
+guest-q,width,렌더러 계산,@guest.lineTags[i].positionPct,@guest.lineTags,,,,,
+guest-q,slot,렌더러 계산,@guest.lineTags[i].relation,@guest.lineTags,,,회사 동료,6.5,13
+guest-q,slot,렌더러 계산,@guest.lineTags[i].nickname,@guest.lineTags,,,민호,8.0,10
+guest-q,const,고정 문구,,,scatter,,×,16.0,
+guest-q,slot,렌더러 계산,@guest.qResponses[i].nickname,@guest.qResponses,scatter,,민호,19.0,1
+guest-q,slot,렌더러 계산,@guest.qResponses[i].relation,@guest.qResponses,scatter,,회사 동료,6.5,4
+guest-q,slot,렌더러 계산,@guest.qResponses[i].text,@guest.qResponses,scatter,,점심시간마다 휴대폰을 먼저 드는 건 항상 세준이에요. 옆자리라 다 보입니다.,8.0,13
+guest-q,slot,렌더러 계산,@guest.qResponses[i].nickname,@guest.qResponses,grid,,민호,19.0,1
+guest-q,slot,렌더러 계산,@guest.qResponses[i].relation,@guest.qResponses,grid,,회사 동료,6.5,4
+guest-q,slot,렌더러 계산,@guest.qResponses[i].text,@guest.qResponses,grid,,점심시간마다 휴대폰을 먼저 드는 건 항상 세준이에요. 옆자리라 다 보입니다.,8.0,14
+guest-q,const,고정 문구,,,,,TO THE TWO OF YOU — 응원의 한마디,6.5,
+guest-q,slot,계약(새 필드),payload.cheers[i].message,payload.cheers,,,"오래오래, 지금처럼",19.0,17
+guest-q,slot,계약(새 필드),payload.cheers[i].author,payload.cheers,,,— 대학 동기 지현,8.5,40
+guest-q,photo,두 사람의 사진,@guest.photos[1].path,,,Y,,,
+guest-q,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+guest-q,slot,렌더러 계산,@page,,,,21,11.0,1
+guest-q-b,slot,렌더러 계산,@guest.runHead,,,,SPECIAL GUEST — 특별 게스트 · 500일 · QUESTION 03 / 03,6.5,81
+guest-q-b,const,고정 문구,,,,,QUESTION,11.0,
+guest-q-b,slot,계약(새 필드),payload.questions[i].seq,,,,03,11.0,1
+guest-q-b,slot,계약(새 필드),payload.questions[i].statement,,,,10년 뒤에도 두 사람은지금처럼 장난치며지낼 것이다.,20.0,17
+guest-q-b,const,고정 문구,,,,,SPECIAL GUEST,11.0,
+guest-q-b,const,고정 문구,,,,,선 위의 자리는 판정이 아니라 각자의 생각입니다.,8.5,
+guest-q-b,photo,두 사람의 사진,@guest.photos[0].path,,,Y,,,
+guest-q-b,const,고정 문구,,,,,TO THE TWO OF YOU — 응원의 한마디,6.5,
+guest-q-b,slot,계약(새 필드),payload.cheers[i].message,payload.cheers,,,500일 축하해! 다음은 1000일,19.0,15
+guest-q-b,slot,계약(새 필드),payload.cheers[i].author,payload.cheers,,,— 회사 동료 민호,8.5,34
+guest-q-b,const,고정 문구,,,scatter,,×,16.0,
+guest-q-b,slot,렌더러 계산,@guest.qResponses[i].nickname,@guest.qResponses,scatter,,수아,19.0,1
+guest-q-b,slot,렌더러 계산,@guest.qResponses[i].relation,@guest.qResponses,scatter,,고등학교 친구,6.5,6
+guest-q-b,slot,렌더러 계산,@guest.qResponses[i].text,@guest.qResponses,scatter,,지금도 서로 놀리는 게 일인데 10년이 지난다고 달라질까요.,8.0,13
+guest-q-b,slot,렌더러 계산,@guest.qResponses[i].nickname,@guest.qResponses,grid,,수아,19.0,1
+guest-q-b,slot,렌더러 계산,@guest.qResponses[i].relation,@guest.qResponses,grid,,고등학교 친구,6.5,6
+guest-q-b,slot,렌더러 계산,@guest.qResponses[i].text,@guest.qResponses,grid,,지금도 서로 놀리는 게 일인데 10년이 지난다고 달라질까요.,8.0,14
+guest-q-b,const,고정 문구,,,,,O,24.0,
+guest-q-b,const,고정 문구,,,,,그렇다,6.5,
+guest-q-b,const,고정 문구,,,,,아니다,6.5,
+guest-q-b,const,고정 문구,,,,,X,24.0,
+guest-q-b,width,렌더러 계산,@guest.lineTags[i].positionPct,@guest.lineTags,,,,,
+guest-q-b,slot,렌더러 계산,@guest.lineTags[i].relation,@guest.lineTags,,,고등학교 친구,6.5,13
+guest-q-b,slot,렌더러 계산,@guest.lineTags[i].nickname,@guest.lineTags,,,수아,8.0,10
+guest-q-b,photo,두 사람의 사진,@guest.photos[1].path,,,Y,,,
+guest-q-b,slot,렌더러 계산,@guest.responderLine,,,,이번 호에는 네 분이 답해 주셨습니다.보내 주신 글은 모두 원문 그대로 실었습니다.,8.5,18
+guest-q-b,const,고정 문구,,,,,■,7.0,
+guest-q-b,slot,렌더러 계산,@page,,,,22,11.0,1
+guest-q-b,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+interview,const,고정 문구,,,,,ONDOLOG,17.0,
+interview,const,고정 문구,,,,,[  우리 사이  ],10.0,
+interview,slot,계약,payload.rounds[i].currentMark,payload.rounds,r4,,●,12.0,
+interview,slot,계약,payload.rounds[i].pendingMark,payload.rounds,r4,,,12.0,
+interview,slot,계약,payload.rounds[i].label,payload.rounds,r4,,1회차,7.5,15
+interview,slot,계약,payload.rounds[i].rangeText,payload.rounds,r4,,[ 12.01 — 12.07 ],6.5,17
+interview,slot,계약,payload.rounds[i].currentMark,payload.rounds,r5,,●,12.0,
+interview,slot,계약,payload.rounds[i].pendingMark,payload.rounds,r5,,,12.0,
+interview,slot,계약,payload.rounds[i].label,payload.rounds,r5,,1회차,7.5,6
+interview,slot,계약,payload.rounds[i].rangeText,payload.rounds,r5,,[ 12.01 — 12.07 ],6.5,7
+interview,const,고정 문구,,,,,BETWEEN US,11.0,
+interview,slot,렌더러 계산,@iv.roundTitle,,,,첫째 주의질문들.,26.0,8
+interview,slot,렌더러 계산,@iv.roundRange,,,,1회차 · 12월 1일 화요일 — 12월 7일 월요일,6.5,32
+interview,slot,렌더러 계산,@iv.introLine,,,,"온도록의 질문의 답과, 상대방의 답을 예측해서 비교해보는 시간입니다.",8.5,25
+interview,slot,렌더러 계산,.questions[i].seq,.questions,normal,,01,46.0,1
+interview,slot,렌더러 계산,.questions[i].typeLabel,.questions,normal,,취향형 · 고정 질문,6.5,49
+interview,slot,렌더러 계산,.questions[i].aiMark,.questions,normal,Y,,6.5,
+interview,slot,렌더러 계산,.questions[i].text,.questions,normal,,요즘 가장 자주 듣는 노래는?,12.0,10
+interview,const,고정 문구,,.questions,normal,,본인의 답,6.5,
+interview,const,고정 문구,,.questions,normal,,상대가 짐작한 답,6.5,
+interview,slot,렌더러 계산,.questions.answers[i].name,.questions > .answers,normal,,세준,8.0,3
+interview,slot,렌더러 계산,.questions.answers[i].own,.questions > .answers,normal,,출근길에 듣는 재즈 플레이리스트.,8.5,16
+interview,slot,렌더러 계산,.questions.answers[i].predictedByPartner,.questions > .answers,normal,,아직도 그 밴드 노래일 듯.,8.5,11
+interview,slot,렌더러 계산,.questions.answers[i].partnerName,.questions > .answers,normal,,— 서영,6.5,2
+interview,slot,렌더러 계산,.questions[i].seq,.questions,long,,01,46.0,1
+interview,slot,렌더러 계산,.questions[i].typeLabel,.questions,long,,취향형 · 고정 질문,6.5,49
+interview,slot,렌더러 계산,.questions[i].aiMark,.questions,long,Y,,6.5,
+interview,slot,렌더러 계산,.questions[i].text,.questions,long,,요즘 가장 자주 듣는 노래는?,12.0,10
+interview,const,고정 문구,,.questions,long,,본인의 답 · 아래 회색 = 상대가 짐작한 답,6.5,
+interview,slot,렌더러 계산,.questions.answers[i].name,.questions > .answers,long,,세준,8.0,3
+interview,slot,렌더러 계산,.questions.answers[i].own,.questions > .answers,long,,출근길에 듣는 재즈 플레이리스트.,8.0,36
+interview,slot,렌더러 계산,.questions.answers[i].predictedByPartner,.questions > .answers,long,,아직도 그 밴드 노래일 듯.,8.0,10
+interview,slot,렌더러 계산,.questions.answers[i].partnerName,.questions > .answers,long,,— 서영,6.5,2
+interview,slot,렌더러 계산,@page,,,,18,11.0,1
+interview,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+league-cards,const,고정 문구,,,,,LOVE LEAGUE — 연애리그,11.0,
+league-cards,slot,계약,payload.season.label,,,,SEASON 2026 · DEC.,11.0,12
+league-cards,const,고정 문구,,,,,연애리그,40.0,
+league-cards,const,고정 문구,,,,,PLAYER CARDS,6.5,
+league-cards,slot,렌더러 계산,"""성격 검사 + "" + @issue.month + ""월 대화 "" + 주 수 + ""주""",,,,성격 검사 + 12월 대화 4주,9.0,28
+league-cards,const,고정 문구,,,,,"게임 속 선수 카드처럼 두 사람의 스탯을 펼쳐 보는 놀이 지면입니다. 두 사람의 결이 진지한 분석이라면, 이",9.5,
+league-cards,slot,계약,payload.current.cards[i].ovr,,,,74,64.0,1
+league-cards,const,고정 문구,,,,,OVR,9.0,
+league-cards,slot,렌더러 계산,@issue.names[i],,,,세준,20.0,1
+league-cards,const,고정 문구,,,,,PUS,9.0,
+league-cards,const,고정 문구,,,,,연애 추진력,7.5,
+league-cards,slot,계약,payload.current.cards[i].stats.pus|emp|att|def|tac|rea,,,,73,16.0,1
+league-cards,const,고정 문구,,,,,EMP,9.0,
+league-cards,const,고정 문구,,,,,감정 공감력,7.5,
+league-cards,const,고정 문구,,,,,ATT,9.0,
+league-cards,const,고정 문구,,,,,애정 확인,7.5,
+league-cards,const,고정 문구,,,,,DEF,9.0,
+league-cards,const,고정 문구,,,,,마음의 탄력,7.5,
+league-cards,const,고정 문구,,,,,TAC,9.0,
+league-cards,const,고정 문구,,,,,밀당 지능,7.5,
+league-cards,const,고정 문구,,,,,REA,9.0,
+league-cards,const,고정 문구,,,,,현실 타협력,7.5,
+league-cards,const,고정 문구,,,,,OVR은 성격 검사 기준입니다 — 달마다 바뀌지 않습니다. 스탯은 0–99.,7.5,
+league-cards,const,고정 문구,,,,,주마다 · 먼저 말 건 비율이 움직임,7.5,
+league-cards,const,고정 문구,,,,,주마다 · 답장 리듬 · 주고받기가 움직임,7.5,
+league-cards,slot,렌더러 계산,@page,,,,30,11.0,1
+league-cards,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+league-report,const,고정 문구,,,,,LOVE LEAGUE — 연애리그,11.0,
+league-report,const,고정 문구,,,,,MATCH REPORT,11.0,
+league-report,slot,계약,payload.matchReport.weekLabel,,,,12월 · 4주 · 두 사람의 대화,6.5,81
+league-report,slot,렌더러 계산,@issue.names[i],,,,세준,26.0,1
+league-report,const,고정 문구,,,,,VS,14.0,
+league-report,const,고정 문구,,,,,승패 없음,8.5,
+league-report,const,고정 문구,,,,,점유율,9.5,
+league-report,const,고정 문구,,,,,두 사람이 보낸 메시지의 비율,7.5,
+league-report,slot,계약,payload.matchReport.items[k] (.a · .b · .valueText),,,,47%,20.0,2
+league-report,const,고정 문구,,,,,%,9.0,
+league-report,const,고정 문구,,,,,유효슈팅,9.5,
+league-report,const,고정 문구,,,,,답이 돌아온 질문 수,7.5,
+league-report,const,고정 문구,,,,,티키타카,9.5,
+league-report,slot,렌더러 계산,"고정 설명 + "" · "" + payload.longestRally.date(M월 D일)",,,,1분 안에 이어진 왕복이 가장 길었던 때 · 12월 13일,7.5,20
+league-report,const,고정 문구,,,,,주고받기 균형,9.5,
+league-report,const,고정 문구,,,,,받은 답장의 비율,7.5,
+league-report,const,고정 문구,,,,,교체,9.5,
+league-report,const,고정 문구,,,,,먼저 말을 거는 쪽이 주마다 바뀐 횟수,7.5,
+league-report,const,고정 문구,,,,,늦은 밤의 대화,9.5,
+league-report,const,고정 문구,,,,,23시–2시에 보낸 메시지의 비율,7.5,
+league-report,const,고정 문구,,,,,어시스트,9.5,
+league-report,const,고정 문구,,,,,짧은 맞장구 · 이모지로 대화가 다시 이어진 횟수,7.5,
+league-report,slot,렌더러 계산,@league.sectionNo[0],,,,01,20.0,1
+league-report,const,고정 문구,,,,,능력치 배분,11.0,
+league-report,slot,렌더러 계산,@league.breakdownHead,,,,무엇이 움직였나 · 첫째 주 → 넷째 주,7.5,14
+league-report,const,고정 문구,,,,,스탯,7.0,
+league-report,const,고정 문구,,,,,움직인 것,7.0,
+league-report,slot,계약,payload.current.cards[0].name,,,,세준,7.0,9
+league-report,slot,계약,payload.current.cards[1].name,,,,서영,7.0,9
+league-report,slot,계약,payload.statBreakdown[i].statKey,payload.statBreakdown,,,PUS,9.0,10
+league-report,slot,계약,payload.statBreakdown[i].label,payload.statBreakdown,,,먼저 말을 건 비율,8.0,10
+league-report,slot,계약,payload.statBreakdown[i].a.fromTo,payload.statBreakdown,,,68 → 73,10.0,3
+league-report,slot,계약,payload.statBreakdown[i].a.deltaText,payload.statBreakdown,,,▲5,8.0,1
+league-report,slot,계약,payload.statBreakdown[i].b.fromTo,payload.statBreakdown,,,80 → 78,10.0,3
+league-report,slot,계약,payload.statBreakdown[i].b.deltaText,payload.statBreakdown,,,▼2,8.0,1
+league-report,const,고정 문구,,,,,나머지 넷,9.0,
+league-report,const,고정 문구,,,,,ATT · DEF · TAC · REA — 성격 검사 값 그대로,8.0,
+league-report,const,고정 문구,,,,,—,10.0,
+league-report,slot,렌더러 계산,@league.sectionNo[1],,,,02,20.0,1
+league-report,const,고정 문구,,,,,왜 움직였나,11.0,
+league-report,const,고정 문구,,payload.statChanges,regular,,AI,7.0,
+league-report,slot,계약,payload.statChanges[i].explanation,payload.statChanges,regular,,"넷째 주에 세준님의 연애 추진력이 오른 것은, 먼저 말을 건 비율이 첫째 주 46에서 넷째 주 53으로 늘었",9.0,20
+league-report,const,고정 문구,,payload.statChanges,compact,,AI,7.0,
+league-report,slot,계약,payload.statChanges[i].explanation,payload.statChanges,compact,,"넷째 주에 세준님의 연애 추진력이 오른 것은, 먼저 말을 건 비율이 첫째 주 46에서 넷째 주 53으로 늘었",7.5,25
+league-report,slot,렌더러 계산,@league.compareNote,,,,첫 호라 지난 호와 견준 값은 없습니다. 이 호의 ▲▼는 12월 첫째 주와 넷째 주를 견준 값입니다.,7.5,26
+league-report,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+league-report,slot,렌더러 계산,@page,,,,31,11.0,1
+next,const,고정 문구,,,,,다음 달,9.0,
+next,const,고정 문구,,,,,NEXT MONTH,8.0,
+next,slot,렌더러 계산,@next.yearMonthLine,,,,"2027년 1월,",9.0,25
+next,const,고정 문구,,,,,사실만 적었습니다,9.0,
+next,slot,렌더러 계산,@next.monthLine,,,,1월 · 31일 · 일요일 5번,9.0,25
+next,slot,렌더러 계산,@next.dates[i].dateText,@next.dates,,,01.01 금,9.0,25
+next,slot,렌더러 계산,@next.dates[i].label,@next.dates,,,신정 · 520일째,9.0,25
+next,asset,고정 그림,whats-next.png,,,,,,
+next,slot,렌더러 계산,@next.milestoneHead,,,,관계 기념일 0번,9.0,25
+next,slot,계약,payload.milestones[i].label,payload.milestones,,,,9.0,25
+next,slot,렌더러 계산,@next.milestoneNote,,,Y,1월에는 100일 단위 · 해 단위기념일이 없습니다,9.0,11
+next,slot,렌더러 계산,@next.nextMilestoneLine,,,Y,다음 기념일 · 3월 22일 · 600일,9.0,12
+next,slot,렌더러 계산,@next.openingHead,,,Y,1월에 열리는 것,9.0,25
+next,slot,계약,payload.openingCorners[i].text,payload.openingCorners,,Y,정오 목록 · 지난 호와 견준 ▲▼,9.0,25
+next,slot,렌더러 계산,@page,,,,38,11.0,1
+next,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+note,const,고정 문구,,,,,W,408.19,
+note,const,고정 문구,,,,,H,408.19,
+note,const,고정 문구,,,,,A,498.9,
+note,const,고정 문구,,,,,T,433.7,
+note,const,고정 문구,,,,,PUBLICATION NOTE,11.0,
+note,const,고정 문구,,,,,이 호는무엇으로만들어졌나,26.0,
+note,slot,렌더러 계산,@note.aiNotice,,,,"AI수집 기간 12월 1일 ~ 12월 31일. 두 사람이 남긴 대화, 사진, 기록으로 만들었습니다. 모은 양",10.0,14
+note,const,고정 문구,,,,,AI,7.5,
+note,const,고정 문구,,,,,수집한 재료,11.0,
+note,const,고정 문구,,,,,항목,7.5,
+note,const,고정 문구,,,,,모은 양,7.5,
+note,const,고정 문구,,,,,실제 게재,7.5,
+note,slot,렌더러 계산,@note.materials[i].label,@note.materials,,,데이트,11.0,7
+note,slot,렌더러 계산,@note.materials[i].collectedPre,@note.materials,,Y,,8.5,
+note,slot,렌더러 계산,@note.materials[i].collected,@note.materials,,,3,21.0,1
+note,slot,렌더러 계산,@note.materials[i].unit,@note.materials,,,번,8.5,1
+note,slot,렌더러 계산,@note.materials[i].usedPre,@note.materials,,Y,,8.5,
+note,slot,렌더러 계산,@note.materials[i].used,@note.materials,,,1,21.0,1
+note,slot,렌더러 계산,@note.materials[i].used2Sep,@note.materials,,Y,·,8.5,1
+note,slot,렌더러 계산,@note.materials[i].used2Pre,@note.materials,,Y,달력,8.5,1
+note,slot,렌더러 계산,@note.materials[i].used2,@note.materials,,Y,1,21.0,1
+note,slot,렌더러 계산,@note.materials[i].unit2,@note.materials,,Y,장,8.5,1
+note,const,고정 문구,,,,Y,싣지 않은 것,8.0,
+note,slot,렌더러 계산,@note.volumes[i].label,@note.volumes,,,사진,11.0,7
+note,slot,렌더러 계산,@note.volumes[i].collectedPre,@note.volumes,,Y,,8.5,
+note,slot,렌더러 계산,@note.volumes[i].collected,@note.volumes,,,64,26.0,1
+note,slot,렌더러 계산,@note.volumes[i].unit,@note.volumes,,,장,8.5,1
+note,slot,렌더러 계산,@note.volumes[i].usedPre,@note.volumes,,Y,,8.5,
+note,slot,렌더러 계산,@note.volumes[i].used,@note.volumes,,,28,26.0,1
+note,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+note,slot,렌더러 계산,@page,,,,03,11.0,1
+note,const,고정 문구,,@note.notUsed,,Y,다정한 말들 — 지면 상한을 넘은 말 4개,8.0,
+note,const,고정 문구,,@note.emptyCorners,,Y,어깨너머 — 활성 커플이 100쌍보다 적은 달이라 싣지 않았습니다,8.0,
+over-opener,asset,고정 그림,os-hall.jpg,,,,,,
+over-opener,const,고정 문구,,,,,OVER THE SHOULDER — 어깨너머,11.0,
+over-opener,const,고정 문구,,,,,READING ROOM,11.0,
+over-opener,const,고정 문구,,,,,어깨너머열람실,40.0,
+over-opener,const,고정 문구,,,,,"“다른 두 사람들은 어떻게 기록할까.”이름도 얼굴도 없이, 숫자로만 들여다봅니다.",12.0,
+over-opener,const,고정 문구,,,,,HOW THIS PAGE WORKS — 이 지면은,6.5,
+over-opener,const,고정 문구,,,,,"어깨너머 열람실은 다른 커플들이 온도록에 기록을 어떻게 남기는지, 어깨너머로 슬쩍 들여다보는 지면입니다. 누",9.0,
+over-opener,const,고정 문구,,,,,그달 끝에 연결되어 있고 데이트 · 기록 · 메시지를 하나라도 남긴 커플을 ‘활성 커플’로 셉니다. 활성 커,9.0,
+over-opener,const,고정 문구,,,,,표의 칸 하나하나는 20쌍 이상의 기록에서 나온 숫자입니다. 그보다 적은 칸은 누구의 기록인지 짐작될 수 있,9.0,
+over-opener,const,고정 문구,,,,,‘우리 커플은 몇 등’ 같은 비교는 하지 않습니다. 두 사람의 기록도 이 숫자 안에 이름 없이 섞여 있을 뿐,9.0,
+over-opener,slot,렌더러 계산,@page,,,,32,11.0,1
+over-opener,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+over-stats,const,고정 문구,,,,,OVER THE SHOULDER — 어깨너머,11.0,
+over-stats,slot,렌더러 계산,"@issue.monthEnFull + "" "" + @issue.year",,,,DECEMBER 2026,11.0,10
+over-stats,asset,고정 그림,os-bench.jpg,,,,,,
+over-stats,const,고정 문구,,,,,이 지면의 사진은 온도록이 고른 분위기 사진입니다 · 다른 커플의 사진은 싣지 않습니다,6.5,
+over-stats,const,고정 문구,,,,,“다른 두 사람들은어떻게 기록할까”,15.0,
+over-stats,slot,렌더러 계산,"@issue.month + ""월, 활성 커플 쌍의 기록을 한데 모았습니다""",,,,"12월, 활성 커플 1,284쌍의 기록을 한데 모았습니다",9.0,32
+over-stats,slot,렌더러 계산,@os.activeCouplesText,,,,"1,284",11.0,2
+over-stats,const,고정 문구,,,,,이달의 비율,9.0,
+over-stats,slot,계약,payload.cells[i].percent,,,,01,7.5,11
+over-stats,const,고정 문구,,,,,%,14.0,
+over-stats,const,고정 문구,,,,,사진을 남긴 데이트,8.0,
+over-stats,const,고정 문구,,,,,메모를 남긴 데이트,8.0,
+over-stats,const,고정 문구,,,,,각자의 하루를 남긴 커플,8.0,
+over-stats,const,고정 문구,,,,,이달 기록된 데이트 가운데 사진이 한 장 이상 남은 데이트의 비율입니다. 열 번 중 여덟 번은 사진이 남았습,9.5,
+over-stats,const,고정 문구,,,,,사진 위나 데이트에 글 · 그림 · 메모를 하나라도 남긴 비율입니다. 사진보다는 드물게 남았습니다.,9.5,
+over-stats,const,고정 문구,,,,,대화가 가장 많이 오간 요일,11.0,
+over-stats,slot,렌더러 계산,고정 문장 + 최댓값 요일 · 비율(payload.overShoulder.weekday 최댓값),,,,12월에 오간 대화를 요일별로 나눈 분포입니다. 일요일이 18%로 가장 많았습니다.,9.5,23
+over-stats,const,고정 문구,,,,,사진을 가장 많이 남긴 시간대,11.0,
+over-stats,slot,렌더러 계산,고정 문장 + 최댓값 시간대(payload.overShoulder.photoHours 최댓값),,,,하루를 여섯 칸으로 나눠 사진이 찍힌 시각을 셌습니다. 오후 3–6시가 가장 많았습니다.,9.5,23
+over-stats,const,고정 문구,,,,,이달 각자의 하루를 한 번 이상 남긴 커플의 비율입니다.,9.5,
+over-stats,const,고정 문구,,,,,요일,11.0,
+over-stats,const,고정 문구,,,,,대화 · 100 기준,7.5,
+over-stats,const,고정 문구,,,,,시간대,11.0,
+over-stats,const,고정 문구,,,,,사진 · 100 기준,7.5,
+over-stats,const,고정 문구,,,,,아침,8.5,
+over-stats,const,고정 문구,,,,,06–09,9.0,
+over-stats,const,고정 문구,,,,,오전,8.5,
+over-stats,const,고정 문구,,,,,09–12,9.0,
+over-stats,const,고정 문구,,,,,낮,8.5,
+over-stats,const,고정 문구,,,,,12–15,9.0,
+over-stats,const,고정 문구,,,,,오후,8.5,
+over-stats,const,고정 문구,,,,,15–18,9.0,
+over-stats,const,고정 문구,,,,,저녁,8.5,
+over-stats,const,고정 문구,,,,,18–21,9.0,
+over-stats,const,고정 문구,,,,,밤,8.5,
+over-stats,const,고정 문구,,,,,21–24,9.0,
+over-stats,const,고정 문구,,,,,새벽,8.5,
+over-stats,const,고정 문구,,,,,00–06,9.0,
+over-stats,const,고정 문구,,,,,—,11.0,
+over-stats,slot,렌더러 계산,20쌍 미만 칸이 있을 때만 · 칸 이름 끼움,,,,— 새벽 칸은 20쌍에 못 미쳐 지웠습니다,7.5,38
+over-stats,slot,렌더러 계산,"""근거 — "" + @issue.period + "" · 활성 커플 "" + payload.overShoulder.activeCouples + ""쌍 · "" + 고정 꼬리",,,,"근거 — 12월 1–31일 · 활성 커플 1,284쌍 · 칸마다 20쌍 이상 · 모두 비율과 분포 · 다른 ",7.5,70
+over-stats,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+over-stats,slot,렌더러 계산,@page,,,,33,11.0,1
+rough-guess,asset,고정 그림,guesstimate-letters.png,,,,,,
+rough-guess,const,고정 문구,,,,,GUESSTIMATE — 어림짐작,6.5,
+rough-guess,const,고정 문구,,,,,어림짐작,44.0,
+rough-guess,const,고정 문구,,,,,"얼렁뚱땅, 재미로 보는 지면",14.0,
+rough-guess,const,고정 문구,,,,,재미로 보는 지면입니다. 진짜로 잰 값은 아닙니다.,12.0,
+rough-guess,slot,렌더러 계산,고정 문장(@issue.month 끼움) + 범례 2개,,,,두 사람의 성격 검사와 12월의 대화 기록으로연애 속 찰나의 반응을 어림해 보았습니다.짐작 성격으로 어림한 ,12.0,26
+rough-guess,const,고정 문구,,,,,짐작,12.0,
+rough-guess,const,고정 문구,,,,,셈,12.0,
+rough-guess,const,고정 문구,,,,,짐작한 것,16.0,
+rough-guess,const,고정 문구,,,,,Guessed,17.0,
+rough-guess,slot,계약,payload.estimates[i].title (항목 번호 + 이름 고정 표),,,,01  먼저 고백했을 확률짐작,13.5,17
+rough-guess,const,고정 문구,,,,,두 사람의 성격 검사를 나란히 놓고 어림했습니다.,12.0,
+rough-guess,slot,계약,payload.estimates[i].text | payload.measured.*.text,,,,서영님이 먼저 고백했을 확률 62%쯤,12.0,19
+rough-guess,const,고정 문구,,,,,"의견이 갈릴 때 먼저 “그래, 그렇게 하자”를 꺼내는 쪽입니다.",12.0,
+rough-guess,const,고정 문구,,,,,이달의 어림짐작,16.0,
+rough-guess,const,고정 문구,,,,,This Month,17.0,
+rough-guess,slot,렌더러 계산,고정 문장 + @issue.month,,,,열두 주제 가운데 12월에 뽑힌 주제입니다. 한 해 동안 같은 주제는 다시 나오지 않습니다.,12.0,19
+rough-guess,const,고정 문구,,,,,막대,16.0,
+rough-guess,const,고정 문구,,,,,Bars,17.0,
+rough-guess,slot,계약,payload.estimates[i] 막대 이름,,,,01 서영 · 고백,12.0,5
+rough-guess,slot,계약,payload.estimates[i].percent | payload.measured.*,,,,62,12.0,1
+rough-guess,slot,계약,payload.monthlyTopic.title,,,,08 세준 · 메뉴,12.0,5
+rough-guess,const,고정 문구,,,,,모두 어림한 값이라 ‘쯤’을 붙였습니다.,12.0,
+rough-guess,slot,렌더러 계산,@page,,,,28,11.0,1
+rough-guess,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+rough-guess-measured,const,고정 문구,,,,,GUESSTIMATE — 어림짐작,6.5,
+rough-guess-measured,const,고정 문구,,,,,"어림짐작,",34.0,
+rough-guess-measured,photo,두 사람의 사진,@guess.photo,,,Y,,,
+rough-guess-measured,slot,렌더러 계산,사진 장소(.photo.placeName),,,Y,"26.12.06 · 작은 술집, 크림 새우와 생맥주",12.0,1
+rough-guess-measured,slot,렌더러 계산,사진 날짜(.photo.takenAt),,,Y,26.12.06,12.0,1
+rough-guess-measured,slot,렌더러 계산,고정 문장 + 항목 번호 목록(payload.estimates[i].no 를 출처별로 묶음),,,,"성격으로 어림한 01 · 02 · 03 · 08은 앞쪽에, 실제 대화에서 센 04–07은 이쪽에 실었습니다.",12.0,18
+rough-guess-measured,slot,렌더러 계산,@issue.names[0] · [1],,,,세준 · 서영,16.0,13
+rough-guess-measured,slot,렌더러 계산,"@issue.period + 상태 문장(""대화 기록이 넉넉해 …""/채팅 반영 전 문장)",,,,12월 1일 – 12월 31일대화 기록이 넉넉해 04–07을 함께 실었습니다셈 대화에서 센 값,12.0,17
+rough-guess-measured,const,고정 문구,,,,,셈,12.0,
+rough-guess-measured,const,고정 문구,,,,,셈한 것,16.0,
+rough-guess-measured,const,고정 문구,,,,,Counted,17.0,
+rough-guess-measured,const,고정 문구,,,,,04 답장 간격 · 분,12.0,
+rough-guess-measured,slot,렌더러 계산,@issue.names[i],,,,세준,12.0,2
+rough-guess-measured,slot,계약,payload.estimates[i].percent | payload.measured.*,,,,3,12.0,1
+rough-guess-measured,slot,렌더러 계산,"항목 번호 · 이름(고정) + "" · "" + @issue.names[i]",,,,05 먼저 말 건 쪽 · 세준,12.0,9
+rough-guess-measured,const,고정 문구,,,,,쓰는 법,16.0,
+rough-guess-measured,const,고정 문구,,,,,Rules,17.0,
+rough-guess-measured,const,고정 문구,,,,,누가 — 늘 밝힙니다. 50% 아래로 내려가면 상대를 주어로 씁니다.,12.0,
+rough-guess-measured,const,고정 문구,,,,,누가,12.0,
+rough-guess-measured,const,고정 문구,,,,,비슷함 — 차이가 10%p 아래면 누구라고 하지 않습니다.,12.0,
+rough-guess-measured,const,고정 문구,,,,,비슷함,12.0,
+rough-guess-measured,const,고정 문구,,,,,특성 — 모자람이 아니라 특성으로 씁니다.,12.0,
+rough-guess-measured,const,고정 문구,,,,,특성,12.0,
+rough-guess-measured,const,고정 문구,,,,,대화에서,16.0,
+rough-guess-measured,const,고정 문구,,,,,Chat,17.0,
+rough-guess-measured,slot,계약,payload.estimates[i].title (항목 번호 + 이름 고정 표),,,,04  답장 속도짐작셈,13.5,15
+rough-guess-measured,const,고정 문구,,,,,짐작,12.0,
+rough-guess-measured,const,고정 문구,,,,,성격으로 어림한 뒤 실제 답장 간격으로 맞춰 보았습니다.,12.0,
+rough-guess-measured,slot,계약,payload.estimates[i].text | payload.measured.*.text,,,,세준님 답장이 조금 더 빠릅니다중앙값 3분 · 5분,12.0,17
+rough-guess-measured,const,고정 문구,,,,,하루의 첫 메시지를 누가 보냈는지 셌습니다.,12.0,
+rough-guess-measured,const,고정 문구,,,,,두 사람이 보낸 이모지를 나눠 셌습니다.,12.0,
+rough-guess-measured,slot,계약,payload.busiestDay.dateText,,,,12월 13일 일요일,12.0,17
+rough-guess-measured,slot,계약,payload.busiestDay.line,,,,AI 정리그날은 크리스마스 선물 얘기가 오갔습니다.,12.0,17
+rough-guess-measured,const,고정 문구,,,,,AI 정리,12.0,
+rough-guess-measured,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+rough-guess-measured,slot,렌더러 계산,@page,,,,29,11.0,1
+setlog-opener,photo,두 사람의 사진,@setlog.openerPhotos[0].path,,,Y,,,
+setlog-opener,slot,렌더러 계산,@setlog.openerPhotos[0].seq,,,Y,1,8.0,1
+setlog-opener,photo,두 사람의 사진,@setlog.openerPhotos[1].path,,,Y,,,
+setlog-opener,slot,렌더러 계산,@setlog.openerPhotos[1].seq,,,Y,2,8.0,1
+setlog-opener,photo,두 사람의 사진,@setlog.openerPhotos[2].path,,,Y,,,
+setlog-opener,slot,렌더러 계산,@setlog.openerPhotos[2].seq,,,Y,3,8.0,1
+setlog-opener,const,고정 문구,,,,,OUR SEPARATE DAYS,11.0,
+setlog-opener,const,고정 문구,,,,,각자의 하루,40.0,
+setlog-opener,slot,렌더러 계산,@page,,,,14,11.0,1
+setlog-opener,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+setlog-side-a,slot,렌더러 계산,@setlog.col.dayEn,,,Y,HIS DAY,11.0,1
+setlog-side-a,slot,렌더러 계산,@setlog.col.relationLabel,,,,— 남자친구편,28.0,1
+setlog-side-a,slot,렌더러 계산,@setlog.col.headEn,,,,"SEJUN, DEC. 17",11.0,20
+setlog-side-a,const,고정 문구,,,,,WHEN,6.5,
+setlog-side-a,slot,계약,payload.dayText,,,,12월 17일 목요일,9.0,19
+setlog-side-a,const,고정 문구,,,,,WHO,6.5,
+setlog-side-a,slot,계약,payload.columns[i].name,,,,세준,9.0,19
+setlog-side-a,const,고정 문구,,,,,RECORDS,6.5,
+setlog-side-a,slot,렌더러 계산,@setlog.col.recordsLine,,,,4장 · 한두 문장씩,9.0,19
+setlog-side-a,slot,렌더러 계산,@setlog.col.entries[i].seq,@setlog.col.entries,,,1,8.0,1
+setlog-side-a,slot,렌더러 계산,@setlog.col.entries[i].time,@setlog.col.entries,,,08:10,15.0,2
+setlog-side-a,slot,렌더러 계산,@setlog.col.entries[i].placeName,@setlog.col.entries,,,집,8.0,1
+setlog-side-a,slot,렌더러 계산,@setlog.col.entries[i].text,@setlog.col.entries,,,출근 전에 샌드위치를 직접 만들었다. 베이컨이 조금 탔지만 바나나로 덮었다.,9.0,25
+setlog-side-a,const,고정 문구,,,,Y,같은 시간대,6.5,
+setlog-side-a,slot,계약,payload.overlapLine,,,Y,12:40 세준 점심 · 13:05 서영 답사,8.5,14
+setlog-side-a,photo,두 사람의 사진,@setlog.col.photos[0].path,,,Y,,,
+setlog-side-a,slot,렌더러 계산,@setlog.col.photos[0].seq,,,Y,4,8.0,1
+setlog-side-a,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+setlog-side-a,slot,렌더러 계산,@page,,,,15,11.0,1
+setlog-side-b,slot,렌더러 계산,@setlog.col.headEn,,,,"SEOYEONG, DEC. 17",11.0,17
+setlog-side-b,const,고정 문구,,,,,WHEN,6.5,
+setlog-side-b,slot,계약,payload.dayText,,,,12월 17일 목요일,9.0,16
+setlog-side-b,const,고정 문구,,,,,WHO,6.5,
+setlog-side-b,slot,계약,payload.columns[i].name,,,,서영,9.0,16
+setlog-side-b,const,고정 문구,,,,,RECORDS,6.5,
+setlog-side-b,slot,렌더러 계산,@setlog.col.recordsLine,,,,3장 · 한두 문장씩,9.0,16
+setlog-side-b,slot,렌더러 계산,@setlog.col.entries[i].seq,@setlog.col.entries,,,1,8.0,1
+setlog-side-b,slot,렌더러 계산,@setlog.col.entries[i].time,@setlog.col.entries,,,09:20,15.0,2
+setlog-side-b,slot,렌더러 계산,@setlog.col.entries[i].placeName,@setlog.col.entries,,,집,8.0,1
+setlog-side-b,slot,렌더러 계산,@setlog.col.entries[i].text,@setlog.col.entries,,,늦잠 잔 날엔 프렌치토스트. 시럽을 또 너무 많이 뿌렸다.,9.0,21
+setlog-side-b,photo,두 사람의 사진,@setlog.col.photos[0].path,,,Y,,,
+setlog-side-b,slot,렌더러 계산,@setlog.col.photos[0].seq,,,Y,2,8.0,1
+setlog-side-b,slot,렌더러 계산,@setlog.col.photoSeq,,,Y,3,8.0,1
+setlog-side-b,photo,두 사람의 사진,@setlog.col.photos[1].path,,,Y,,,
+setlog-side-b,slot,렌더러 계산,@setlog.col.dayEn,,,Y,HER DAY,11.0,1
+setlog-side-b,slot,렌더러 계산,@setlog.col.relationLabel,,,,— 여자친구편,28.0,1
+setlog-side-b,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+setlog-side-b,slot,렌더러 계산,@page,,,,17,11.0,1
+setlog-table,const,고정 문구,,,,,OUR SEPARATE DAYS,11.0,
+setlog-table,const,고정 문구,,,,,각자의 하루,40.0,
+setlog-table,photo,두 사람의 사진,@setlog.tablePhoto.path,,,Y,,,
+setlog-table,slot,렌더러 계산,@setlog.tablePhoto.seq,,,Y,1,8.0,1
+setlog-table,const,고정 문구,,,,,SIDE BY SIDE,11.0,
+setlog-table,slot,렌더러 계산,@setlog.tableHead,,,,12월 17일 목요일 · 시간순,6.5,11
+setlog-table,slot,계약,payload.columns[0].name,,,Y,세준,11.0,1
+setlog-table,slot,렌더러 계산,@setlog.cols[0].rangeLabel,,,Y,남자친구편 ①–④,6.5,7
+setlog-table,slot,계약,payload.columns[1].name,,,Y,서영,11.0,1
+setlog-table,slot,렌더러 계산,@setlog.cols[1].rangeLabel,,,Y,여자친구편 ①–③,6.5,7
+setlog-table,slot,렌더러 계산,@setlog.timeline[i].a.time,@setlog.timeline,,Y,08:10,19.0,2
+setlog-table,slot,렌더러 계산,@setlog.timeline[i].a.seq,@setlog.timeline,,Y,1,7.5,1
+setlog-table,slot,렌더러 계산,@setlog.timeline[i].a.shortLabel,@setlog.timeline,,Y,아침 샌드위치,8.5,5
+setlog-table,slot,렌더러 계산,@setlog.timeline[i].b.time,@setlog.timeline,,Y,,19.0,2
+setlog-table,slot,렌더러 계산,@setlog.timeline[i].b.seq,@setlog.timeline,,Y,,7.5,1
+setlog-table,slot,렌더러 계산,@setlog.timeline[i].b.shortLabel,@setlog.timeline,,Y,,8.5,
+setlog-table,slot,렌더러 계산,@setlog.timeline[i].overlapMark,@setlog.timeline,,,,12.0,5
+setlog-table,slot,렌더러 계산,@page,,,,16,11.0,1
+setlog-table,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+sponsored,const,고정 문구,,,,,SPONSORED — 협찬,11.0,
+sponsored,const,고정 문구,,,,,PARTNERS,11.0,
+sponsored,const,고정 문구,,,,,이달의협찬,40.0,
+sponsored,const,고정 문구,,,,,"두 사람의 하루에 어울리는 곳들을 모았습니다. 반지를 맞추고, 하룻밤 묵고, 사진을 남기고, 편지를 부치는 ",9.5,
+sponsored,const,고정 문구,,,,,"이 지면은 협찬입니다. 협찬은 온도록 운영자가 정하며, 두 사람의 기록이나 대화로 고르지 않습니다.",7.5,
+sponsored,slot,렌더러 계산,@sponsor.words[0],,,Y,Ring,84.0,1
+sponsored,slot,렌더러 계산,@sponsor.words[1],,,Y,Stay,84.0,1
+sponsored,slot,렌더러 계산,@sponsor.words[2],,,Y,Film,84.0,1
+sponsored,slot,계약(새 필드),payload.sponsors[0].name,,,Y,한쌍 주얼리,8.0,4
+sponsored,slot,계약(새 필드),payload.sponsors[0].nameEn,,,Y,HANSSANG,6.5,6
+sponsored,const,고정 문구,,,,Y,협찬,6.5,
+sponsored,slot,계약(새 필드),payload.sponsors[0].category · .area,,,Y,COUPLE RINGS · 성수,7.0,13
+sponsored,slot,계약(새 필드),payload.sponsors[0].body,,,Y,"두 사람의 손가락 치수를 앱에 남긴 기록 없이도, 공방에서 직접 재고 한 쌍을 맞춥니다. 안쪽에 처음 만난 ",7.5,12
+sponsored,slot,계약(새 필드),payload.sponsors[0].benefit,,,Y,온도록 독자 각인 무료 · 1월 31일까지,7.5,12
+sponsored,slot,계약(새 필드),payload.sponsors[1].name,,,Y,두손 공방,8.0,3
+sponsored,slot,계약(새 필드),payload.sponsors[1].nameEn,,,Y,DUSON,6.5,4
+sponsored,slot,계약(새 필드),payload.sponsors[1].category · .area,,,Y,SILVER CRAFT · 망원,7.0,13
+sponsored,slot,계약(새 필드),payload.sponsors[1].body,,,Y,"하루 수업으로 서로의 반지를 직접 두드려 만드는 은 공방입니다. 완성까지 세 시간, 두 사람이 마주 앉아 만",7.5,12
+sponsored,slot,계약(새 필드),payload.sponsors[1].benefit,,,Y,2인 수업 10% 할인 · 코드 ONDO12,7.5,12
+sponsored,slot,계약(새 필드),payload.sponsors[4].name,,,Y,오후세시 사진관,8.0,6
+sponsored,slot,계약(새 필드),payload.sponsors[4].nameEn,,,Y,3PM STUDIO,6.5,7
+sponsored,slot,계약(새 필드),payload.sponsors[4].category · .area,,,Y,PHOTO STUDIO · 연남,7.0,13
+sponsored,slot,계약(새 필드),payload.sponsors[4].body,,,Y,오후 세 시의 자연광으로만 찍는 2인 사진관입니다. 고른 한 장은 이 잡지와 같은 판형으로 인화해 드립니다.,7.5,12
+sponsored,slot,계약(새 필드),payload.sponsors[4].benefit,,,Y,A4 인화 1장 추가 증정,7.5,12
+sponsored,slot,계약(새 필드),payload.sponsors[2].name,,,Y,느린밤 스테이,8.0,5
+sponsored,slot,계약(새 필드),payload.sponsors[2].nameEn,,,Y,NEURINBAM,6.5,7
+sponsored,slot,계약(새 필드),payload.sponsors[2].category · .area,,,Y,STAY · 강릉,7.0,13
+sponsored,slot,계약(새 필드),payload.sponsors[2].body,,,Y,"바다가 보이는 방 세 칸짜리 작은 숙소입니다. 체크아웃을 오후 2시로 늦춰, 서두르지 않는 아침을 드립니다.",7.5,12
+sponsored,slot,계약(새 필드),payload.sponsors[2].benefit,,,Y,평일 2박 시 1박 조식 무료,7.5,12
+sponsored,slot,계약(새 필드),payload.sponsors[3].name,,,Y,필름앤필름,8.0,4
+sponsored,slot,계약(새 필드),payload.sponsors[3].nameEn,,,Y,FILM & FILM,6.5,7
+sponsored,slot,계약(새 필드),payload.sponsors[3].category · .area,,,Y,FILM LAB · 을지로,7.0,13
+sponsored,slot,계약(새 필드),payload.sponsors[3].body,,,Y,데이트에서 찍은 필름을 맡기면 현상과 스캔을 마치고 파일을 온도록 앱으로 바로 보내 드립니다.,7.5,12
+sponsored,slot,계약(새 필드),payload.sponsors[3].benefit,,,Y,현상 + 스캔 2롤에 1롤 값,7.5,12
+sponsored,slot,렌더러 계산,@page,,,,34,11.0,1
+sponsored,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+sponsored-more,const,고정 문구,,,,,SPONSORED — 협찬,11.0,
+sponsored-more,const,고정 문구,,,,,PARTNERS,11.0,
+sponsored-more,slot,렌더러 계산,@sponsor.words[0],,,Y,Table,84.0,1
+sponsored-more,slot,렌더러 계산,@sponsor.words[1],,,Y,Bloom,78.0,2
+sponsored-more,slot,렌더러 계산,@sponsor.words[2],,,Y,Print,84.0,1
+sponsored-more,slot,렌더러 계산,@sponsor.words[3],,,Y,Letter,78.0,2
+sponsored-more,slot,계약(새 필드),payload.sponsors[0].name,,,Y,둘의 식탁,8.0,3
+sponsored-more,slot,계약(새 필드),payload.sponsors[0].nameEn,,,Y,DUL TABLE,6.5,6
+sponsored-more,const,고정 문구,,,,Y,협찬,6.5,
+sponsored-more,slot,계약(새 필드),payload.sponsors[0].category · .area,,,Y,DINING · 한남,7.0,13
+sponsored-more,slot,계약(새 필드),payload.sponsors[0].body,,,Y,하루 저녁 여섯 테이블만 받는 2인 코스 식당입니다. 기념일 예약에는 메뉴판에 두 사람의 이름을 적어 둡니다,7.5,12
+sponsored-more,slot,계약(새 필드),payload.sponsors[0].benefit,,,Y,기념일 디저트 한 접시,7.5,12
+sponsored-more,slot,계약(새 필드),payload.sponsors[1].name,,,Y,종이결 인쇄소,8.0,5
+sponsored-more,slot,계약(새 필드),payload.sponsors[1].nameEn,,,Y,JONGIGYEOL,6.5,7
+sponsored-more,slot,계약(새 필드),payload.sponsors[1].category · .area,,,Y,PRINT · 파주,7.0,13
+sponsored-more,slot,계약(새 필드),payload.sponsors[1].body,,,Y,온도록 매거진의 실물 호를 찍는 인쇄 파트너입니다. 무광 종이에 중철로 묶어 한 권씩 포장합니다.,7.5,12
+sponsored-more,slot,계약(새 필드),payload.sponsors[1].benefit,,,Y,실물 호 첫 주문 배송비 무료,7.5,12
+sponsored-more,slot,계약(새 필드),payload.sponsors[2].name,,,Y,월요꽃집,8.0,3
+sponsored-more,slot,계약(새 필드),payload.sponsors[2].nameEn,,,Y,MONDAY FLOWERS,6.5,11
+sponsored-more,slot,계약(새 필드),payload.sponsors[2].body,,,Y,"한 달에 한 번, 월요일 아침에 계절 꽃 한 다발을 보냅니다. 받는 사람의 이름만 적으면 됩니다.",7.5,12
+sponsored-more,slot,계약(새 필드),payload.sponsors[2].benefit,,,Y,첫 달 배송비 무료,7.5,12
+sponsored-more,slot,계약(새 필드),payload.sponsors[3].name,,,Y,우편함,8.0,2
+sponsored-more,slot,계약(새 필드),payload.sponsors[3].nameEn,,,Y,POST BOX,6.5,6
+sponsored-more,slot,계약(새 필드),payload.sponsors[3].body,,,Y,"편지지, 봉투, 우표, 밀랍까지 한 상자에 담은 손편지 세트입니다. 한 달 뒤 도착하는 느린 우편도 있습니다",7.5,12
+sponsored-more,slot,계약(새 필드),payload.sponsors[3].benefit,,,Y,느린 우편 1통 무료,7.5,12
+sponsored-more,slot,계약(새 필드),payload.sponsors[4].name,,,Y,향 기록소,8.0,3
+sponsored-more,slot,계약(새 필드),payload.sponsors[4].nameEn,,,Y,SCENT ARCHIVE,6.5,9
+sponsored-more,slot,계약(새 필드),payload.sponsors[4].category · .area,,,Y,PERFUME · 서촌,7.0,12
+sponsored-more,slot,계약(새 필드),payload.sponsors[4].body,,,Y,두 사람이 고른 장소의 기억으로 향을 섞어 작은 병 두 개에 나눠 담아 드립니다.,7.5,11
+sponsored-more,slot,계약(새 필드),payload.sponsors[4].benefit,,,Y,2인 조향 수업 15% 할인,7.5,11
+sponsored-more,const,고정 문구,,,,,"협찬 — 위 열 곳은 온도록 운영자가 넣은 협찬입니다 · 혜택은 각 업체가 정한 것으로, 코드는 앱 › 협찬",7.5,
+sponsored-more,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+sponsored-more,slot,렌더러 계산,@page,,,,35,11.0,1
+sweet-words,asset,고정 그림,sw-camera.png,,,,,,
+sweet-words,const,고정 문구,,,,,Words Kept Warm,20.0,
+sweet-words,slot,렌더러 계산,@sw.items[i].text,@sw.items,many,,12월 첫날이다! 이번 달도 잘 부탁해.,8.5,15
+sweet-words,slot,렌더러 계산,@sw.items[i].dateLine,@sw.items,many,,26.12.01 — 서영,6.5,7
+sweet-words,slot,렌더러 계산,@sw.items[i].text,@sw.items,few,,첫눈 오면 제일 먼저 너한테 보내려고 창밖만 보고 있어.,15.0,10
+sweet-words,slot,렌더러 계산,@sw.items[i].dateLine,@sw.items,few,,26.12.13 — 서영,7.5,7
+sweet-words,const,고정 문구,,,,,ONDOLOG,13.0,
+sweet-words,const,고정 문구,,,,,이번 달의 대화에서 두 사람이 나눈다정한 대화를 붙잡았습니다.,6.5,
+sweet-words,const,고정 문구,,,,,TENDER WORDS,11.0,
+sweet-words,const,고정 문구,,,,,다정한 말들,40.0,
+sweet-words,const,고정 문구,,,,,대화 속 다정했던 말을 다시 꺼내 보여 줍니다.,10.0,
+sweet-words,slot,렌더러 계산,@page,,,,08,11.0,1
+sweet-words,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+tm-opener,photo,두 사람의 사진,@tm.openerPhoto,,,Y,,,
+tm-opener,const,고정 문구,,,,,"THIS MONTH, US",11.0,
+tm-opener,slot,렌더러 계산,@tm.themeLabel,,,,THEME OF DECEMBER,11.0,13
+tm-opener,const,고정 문구,,,,,이달의 우리,80.0,
+tm-opener,slot,계약,payload.theme.headline,,,,한강을 좋아했던어느 달,60.0,10
+tm-opener,slot,계약,payload.theme.lead,,,,"12월, 두 사람의 기록에 가장 자주 나온 곳은 한강이었습니다. 강에서 찍은 사진 34장, 대화 속 ‘한강’",8.5,44
+tm-opener,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+tm-opener,slot,렌더러 계산,@page,,,,09,11.0,1
+tm-story,slot,렌더러 계산,@tm.runHead,,,,"THIS MONTH, US — 이달의 우리 · STORY 01",6.5,81
+tm-story,slot,계약,payload.articles[i].photoAiCaption,,,Y,강가 계단에서 영상을 고르는 손12.09 오후 6:57 · 서영 촬영,6.5,2
+tm-story,photo,두 사람의 사진,payload.articles[i].photo,,,Y,,,
+tm-story,slot,계약,payload.articles[i].title,,,,무서운 이야기는강가에서,54.0,9
+tm-story,slot,계약(새 필드),payload.articles[i].kicker,,,,"해가 지면 강으로 — 12월, 해 진 뒤 강에 간 날 5번",7.0,76
+tm-story,slot,렌더러 계산,@tm.bodyParasA[i].text,@tm.bodyParasA,,,"12월에 두 사람이 한강에 간 날은 아홉 날, 그중 다섯 날은 해가 진 뒤였습니다. 저녁을 먹고 나면 누가 ",9.5,26
+tm-story,slot,계약(새 필드),payload.articles[i].quote.text,,,Y,"“여기서 들으면 덜 무서워.”“아니, 더 무서운데.”",13.0,19
+tm-story,slot,계약(새 필드),payload.articles[i].quote.attribution,,,Y,12.09 — 서영 · 세준,6.5,38
+tm-story,slot,렌더러 계산,@tm.bodyParasB[i].text,@tm.bodyParasB,,,"이번 달 강가에서 함께 본 영상은 모두 11편. 가장 늦게 자리에서 일어난 날은 12월 23일, 밤 10시 ",9.5,26
+tm-story,slot,계약,payload.articles[i].evidence,,,Y,12.09 · 12.12 · 12.19 · 12.23 · 12.27 강가 사진 14장 · 대화 속 ‘무서운 ,6.5,35
+tm-story,slot,렌더러 계산,@page,,,,10,11.0,1
+tm-story,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+tm-story-dark,photo,두 사람의 사진,payload.articles[i].photo,,,Y,,,
+tm-story-dark,slot,렌더러 계산,@tm.runHead,,,,"THIS MONTH, US — 이달의 우리 · STORY 02",6.5,81
+tm-story-dark,slot,렌더러 계산,@tm.storyLabel,,,,STORY 02,11.0,24
+tm-story-dark,slot,계약,payload.articles[i].title,,,,노을은강에서 끝났다,34.0,7
+tm-story-dark,slot,계약(새 필드),payload.articles[i].quote.text,,,Y,"“화면 속 노을 보다가,진짜 노을 보러 나왔어.”",11.0,24
+tm-story-dark,slot,계약(새 필드),payload.articles[i].quote.attribution,,,Y,12.14 — 세준의 메모,6.5,40
+tm-story-dark,slot,렌더러 계산,@tm.bodyParasA[i].text,@tm.bodyParasA,,,"12월 14일, 두 사람은 강 건너 여의도의 한 애니메이션 전시를 찾았습니다. 마지막 방은 벽 한 면을 다 ",8.5,16
+tm-story-dark,slot,렌더러 계산,@tm.bodyParasB[i].text,@tm.bodyParasB,,,"전시장을 나와 향한 곳은 다시 강이었습니다. 걸어서 12분, 강변에 닿았을 때 하늘은 화면 속과 꼭 닮은 색",8.5,16
+tm-story-dark,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
+tm-story-dark,slot,렌더러 계산,@page,,,,11,11.0,1
+tm-story-pair,slot,렌더러 계산,@tm.runHead,,,Y,"THIS MONTH, US — 이달의 우리 · STORY 03 · 04",6.5,81
+tm-story-pair,photo,두 사람의 사진,@tm.pairPhotos[0],,,Y,,,
+tm-story-pair,slot,렌더러 계산,@tm.pairPhotoCaption[0],,,Y,빨간 문 북카페 입구 — 12.20 오후 2:10 · 세준 촬영,6.5,1
+tm-story-pair,slot,계약(새 필드),payload.articles[i].quote.text,,,Y,“맥주는강에서 마시자.”,22.0,10
+tm-story-pair,slot,계약(새 필드),payload.articles[i].quote.attribution,,,Y,12.07 — 세준,6.5,36
+tm-story-pair,slot,렌더러 계산,@tm.pairArticles[i].storyLabel,@tm.pairArticles,,Y,STORY 03,6.5,32
+tm-story-pair,slot,렌더러 계산,@tm.pairArticles[i].title,@tm.pairArticles,,Y,강으로 가는 길의 빨간 문,14.0,14
+tm-story-pair,slot,렌더러 계산,@tm.pairArticles[i].body,@tm.pairArticles,,Y,"한강까지 걸어서 10분, 골목 안쪽의 빨간 문 북카페는 이번 달 두 사람이 가장 자주 들른 가게입니다. 12",8.5,24
+tm-story-pair,slot,계약,payload.closing,,,Y,강은 다음 달에도 그 자리에 있습니다. 1월의 두 사람은 어디를 좋아하게 될까요.,10.0,19
+tm-story-pair,const,고정 문구,,,,Y,■,7.0,
+tm-story-pair,photo,두 사람의 사진,@tm.pairPhotos[1],,,Y,,,
+tm-story-pair,slot,렌더러 계산,@tm.pairPhotoCaption[1],,,Y,비 오던 날의 담쟁이 건물12.21 · 서영 촬영,6.5,2
+tm-story-pair,slot,렌더러 계산,@page,,,Y,12,11.0,1
+tm-story-pair,slot,렌더러 계산,@issue.footerBand,,,Y,ONDOLOG — DEC. 2026,6.5,12

@@ -1,0 +1,534 @@
+"""I1 가 시험 - ink v4.2.5 반입 · 렌더러 연결 (위임 m20-i1 가-1 ~ 가-4). 네트워크 0 · 브라우저 0(재서 정하기는 판단 함수만).
+
+실행 (저장소 루트에서): render/.venv/Scripts/python.exe -B -m unittest render.tests.test_i1_ink
+"""
+
+import copy
+import datetime as dt
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
+
+from bs4 import BeautifulSoup  # noqa: E402
+
+import compose as c  # noqa: E402
+import fixtures as fx  # noqa: E402
+import ink_calendar as cal  # noqa: E402
+import ink_compose as ic  # noqa: E402
+import ink_december as dec  # noqa: E402
+import ink_page as ip  # noqa: E402
+import ink_slots  # noqa: E402
+import local_volumes as lv  # noqa: E402
+import measured  # noqa: E402
+import page_plan  # noqa: E402
+import render_issue as r  # noqa: E402
+import slot_fill  # noqa: E402
+
+T = r.load_templates(ip.INK_PAGES_DIR)
+ROOT = HERE.parent.parent
+
+
+def ink(sc: dict, issue: dict | None = None, couple: dict | None = None, names: list | None = None, values: dict | None = None):
+    with measured.active(values or {}):
+        return c.compose_issue({**fx.ISSUE_ROW, 'ordinal': 3, **(issue or {})}, {**fx.COUPLE_ROW, 'magazine_theme': 'ink', **(couple or {})}, names or lv.NAMES,
+                               sc['corners'], sc.get('materials', lv.MATERIALS))
+
+
+def december(sc: dict | None = None, couple: dict | None = None, values: dict | None = None):
+    return ink(sc or dec.scenario(), dec.ISSUE_ROW, {**dec.COUPLE_ROW, **(couple or {})}, dec.NAMES, values)
+
+
+def payload(sc: dict, t: str) -> dict:
+    return next(x for x in sc['corners'] if x['corner_type'] == t)['content']['payload']
+
+
+def page(comp, stem: str, k: int = 0):
+    return [p for p in comp.pages if p.stem == stem][k]
+
+
+def filled(comp, stem: str, k: int = 0) -> BeautifulSoup:
+    return BeautifulSoup(ip.fill_page(page(comp, stem, k), T), 'html.parser')
+
+
+def stems(comp) -> list:
+    return [p.stem for p in comp.pages]
+
+
+def note(comp) -> dict:
+    return page(comp, 'note').computed['note']
+
+
+DEC40 = ['cover-photo', 'contents', 'note', 'da-opener', 'da-stops', 'da-night', 'da-close', 'sweet-words', 'tm-opener', 'tm-story', 'tm-story-dark', 'tm-story-pair', 'break-love',
+         'setlog-opener', 'setlog-side-a', 'setlog-table', 'setlog-side-b', 'interview', 'interview', 'guest-open', 'guest-q', 'guest-q-b', 'break-days', 'dna-opener', 'dna-match',
+         'dna-traits', 'dna-hearts', 'rough-guess', 'rough-guess-measured', 'league-cards', 'league-report', 'over-opener', 'over-stats', 'sponsored', 'sponsored-more',
+         'appendix-calendar', 'appendix-postcards', 'next', 'colophon-errata', 'back']
+
+
+class Import(unittest.TestCase):
+    def test_94_files_and_no_sample_photo(self):
+        files = [f for f in ip.INK_DIR.rglob('*') if f.is_file()]
+        self.assertEqual(len(files), 94)
+        self.assertEqual([f.name for f in (ip.INK_DIR / 'images' / 'sample').iterdir()], ['README.txt'])
+        self.assertEqual([f.name for f in files if f.suffix == '.pdf'], ['KoPub_LICENSE.pdf'])
+        self.assertFalse((ip.INK_DIR / 'compare.json').exists())
+
+    def test_audit_numbers_are_the_designers(self):
+        src = (ip.INK_DIR / 'tools' / 'check.py').read_text(encoding='utf-8')
+        self.assertIn('SAFE = {"L": (10, 10), "R": (10, 10)}', src)
+        self.assertIn('TOP, BOT, FLOOR = 10.5, 10.5, 10', src)
+        self.assertEqual(ip.AUDIT_ARGS, (10, 10, 10.5, 10.5, 10))
+        for name in ('AUDIT', 'FITBOX', 'INK_SOLO'):
+            self.assertIn('=>', ip.tool_js(name))
+
+
+class Gate(unittest.TestCase):
+    def test_ink_is_never_the_default_and_never_uploaded(self):
+        self.assertIn('ink', c.SELECTABLE_THEMES)
+        self.assertNotIn('ink', c.THEMES)
+
+        class Api:
+            def select(self, table, query):
+                return {'issues': [{**fx.ISSUE_ROW, 'published_at': None}], 'couples': [{**fx.COUPLE_ROW, 'magazine_theme': 'ink'}], 'corners': fx.photo_scenario()['corners'],
+                        'app_config': [{'value': {'digital': {'dpi': 150}}}]}.get(table, [])
+        old = r.couple_names, r.collect_materials
+        r.couple_names, r.collect_materials = (lambda *a: lv.NAMES), (lambda *a: lv.MATERIALS)
+        try:
+            with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(r.StopError, 'local-only'):
+                r.compose_and_draw(Api(), fx.ISSUE, Path(tmp), allow_published=False)
+        finally:
+            r.couple_names, r.collect_materials = old
+
+    def test_work_folder_gets_only_four_things(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r.prepare_work(Path(tmp) / 'w', 'ink')
+            self.assertEqual(sorted(x.name for x in (Path(tmp) / 'w').iterdir()), ['assets', 'fonts', 'fonts-ink.css', 'ink.css', 'pages', 'photos'])
+
+    def test_product_code_never_reaches_the_december_values(self):
+        for f in HERE.parent.glob('*.py'):
+            self.assertNotIn('ink_december', f.read_text(encoding='utf-8'), f.name)
+
+
+class Filler(unittest.TestCase):
+    def test_every_page_of_every_volume_fills_without_sample_text(self):
+        for name, build in lv.VOLUMES:
+            sc = build()
+            comp, own = ink(sc), str(sc)   # 시험 자료에 원래 있는 낱말은 견본이 샌 것이 아니다
+            for p in comp.pages:
+                html = ip.fill_page(p, T)
+                self.assertNotIn('images/sample', html, f'{name} {p.stem}')
+                text = BeautifulSoup(html, 'html.parser').body.get_text(' ')
+                for word in ('DEC.', 'DECEMBER', '12월호', '서영', '세준', '한강', '놀이공원', '과천', '지현', '하린'):
+                    if word not in own:
+                        self.assertNotIn(word, text, f'{name} {p.stem}')
+
+    def test_side_only_and_native_untouched(self):
+        comp = ink(fx.photo_scenario())
+        for p in comp.pages:
+            html, src = ip.fill_page(p, T), T[p.stem]
+            native = re.search(r'data-native="[^"]*"', src)
+            if native:
+                self.assertIn(native.group(0), html)
+            self.assertIn(f'data-side="{p.side}"', html)
+
+    def test_optional_src_removes_the_group_only_without_photo(self):   # ⑪
+        html = '<div><div class="g" data-optional="src"><img data-src="@p" src="s"><b data-slot="@t">x</b></div></div>'
+        self.assertNotIn('class="g"', slot_fill.fill(html, None, {'p': '', 't': '설명'}))
+        out = slot_fill.fill(html, None, {'p': 'a.jpg', 't': '설명'})
+        self.assertIn('설명', out)
+        self.assertIn('a.jpg', out)
+        self.assertIn('class="g"', slot_fill.fill('<div><div class="g" data-optional="src"><img data-src="@p"><img data-src="@q"><b data-slot="@t">x</b></div></div>', None, {'p': '', 'q': 'b.jpg', 't': 'y'}))
+
+    def test_optional_src_does_not_exist_in_other_templates(self):
+        for folder in ('pages', 'garden/pages'):
+            for f in (HERE.parent / 'issue' / folder).glob('*.html'):
+                self.assertNotIn('data-optional="src"', f.read_text(encoding='utf-8'))
+
+    def test_unknown_place_raises(self):
+        with self.assertRaises(ink_slots.InkSlotError):
+            ink_slots.fill_ink('<p data-sid="p01.001" data-slot="@x">a</p>', None, {'sid': {'p99.999': 'b'}})
+
+
+class Plan(unittest.TestCase):
+    def test_caps_are_per_theme(self):   # ④
+        self.assertEqual([page_plan.cap_for(t) for t in ('ink', 'garden', 'basic', None)], [40, 36, 36, 36])
+        self.assertEqual(page_plan.BODY_PAGE_CAP, 36)
+
+    PARTS = {'break_love': 1, 'break_days': 1, 'colophon': 1, 'next_month': 1, 'postcards': 1, 'each_day': 4, 'between_us': 2, 'date_archive': 4}
+
+    def test_reduce_order(self):
+        for fixed, gone in ((25, []), (26, ['break_love']), (27, ['break_love', 'break_days']), (30, ['break_love', 'break_days', 'colophon', 'next_month', 'postcards']),
+                            (32, ['break_love', 'break_days', 'colophon', 'next_month', 'postcards', 'each_day', 'each_day']),
+                            (35, ['break_love', 'break_days', 'colophon', 'next_month', 'postcards', 'each_day', 'each_day', 'between_us', 'date_archive', 'date_archive'])):
+            plan = page_plan.plan_ink(fixed, self.PARTS)
+            self.assertEqual(list(plan.reductions), gone, fixed)
+            self.assertEqual((plan.total, plan.over), (40, 0))
+        self.assertEqual(page_plan.plan_ink(36, self.PARTS).over, 1)
+
+    def test_multiple_of_four_and_real_errata_stay(self):
+        plan = page_plan.plan_ink(10, {**self.PARTS, 'each_day': 0, 'between_us': 0, 'date_archive': 0}, keep_colophon=True)
+        self.assertEqual((plan.total, plan.parts['colophon']), (12, 1))
+        few = page_plan.plan_ink(13, {'break_love': 1, 'colophon': 1})
+        self.assertEqual((few.total, few.short), (15, 1))   # 뺄 것이 모자라면 그대로 두고 적는다(빈 쪽을 만들지 않는다)
+
+    def test_december_order_sides_and_toc(self):   # ③
+        comp = december()
+        self.assertEqual(stems(comp), DEC40)
+        self.assertEqual([p.side for p in comp.pages], ['R', 'L'] * 20)
+        toc = {t['title']: int(t['page']) for t in comp.report['toc']}
+        self.assertEqual(toc, {'발행 노트': 3, '함께한 하루': 4, '다정한 말들': 8, '이달의 우리': 9, '각자의 하루': 14, '우리 사이': 18, '특별 게스트': 20, '두 사람의 결': 24, '어림짐작': 28,
+                               '연애리그': 30, '어깨너머': 32, '협찬': 34, '부록': 36, '다음 달': 38, '정오': 39})
+
+    def test_toc_follows_dropped_pages(self):
+        sc = dec.scenario()
+        sc['corners'] = [x for x in sc['corners'] if x['corner_type'] not in ('sponsored', 'over_shoulder')]
+        comp = december(sc)
+        self.assertEqual(len(comp.pages), 36)
+        for t in comp.report['toc']:
+            self.assertEqual(page(comp, comp.pages[int(t['page']) - 1].stem).computed['page'], t['page'])
+
+
+class Days(unittest.TestCase):
+    def test_variants_by_digits(self):   # ⑱
+        last = dt.date(2026, 9, 30)
+        for n, want in ((9, 'd3'), (87, 'd3'), (365, 'd3'), (1000, 'd4'), (2345, 'd4')):
+            comp = ink(fx.m20b_scenario(), couple={'relationship_start_date': str(last - dt.timedelta(days=n - 1))})
+            got = [p for p in comp.pages if p.stem == 'break-days']
+            if got:   # 쪽 수를 맞추느라 빠질 수 있다 - 빠진 것은 줄인 차례에 남는다
+                self.assertEqual(got[0].computed['_variants'], (want,))
+            else:
+                self.assertIn('break_days', comp.report['pagePlan']['reductions'])
+
+    def test_five_digits_drop_without_note(self):
+        comp = december(couple={'relationship_start_date': '1990-01-01'})
+        self.assertNotIn('break-days', stems(comp))
+        self.assertNotIn('break_days', comp.report['pagePlan']['reductions'])
+        self.assertFalse([x for x in [*note(comp)['notUsed'], *note(comp)['emptyCorners']] if '날수' in x or '쉼' in x or '함께한 날' in x])
+
+    def test_december_number_is_the_milestone(self):
+        self.assertEqual(page(december(), 'break-days').computed['breakDays'], {'number': '500'})
+
+
+class Dates(unittest.TestCase):
+    def test_one_featured_date_and_note_line(self):   # ⑯
+        comp = december()
+        self.assertEqual(comp.report['ink']['datesPrinted'], 1)
+        self.assertTrue(note(comp)['notUsed'][0].startswith('데이트 아카이브 — 싣지 않은 데이트 2 · '))
+        self.assertEqual(note(comp)['materials'][0], {'label': '데이트', 'collected': '3', 'unit': '번', 'used': '1'})
+
+    def test_thin_issue_takes_the_second_date(self):
+        comp = ink(fx.photo_scenario())
+        self.assertLess(comp.report['pagePlan']['total'], 28)
+        self.assertEqual(stems(comp).count('da-opener'), 2)
+        self.assertIn('2편', [t for t in comp.report['toc'] if t['title'] == '함께한 하루'][0]['desc'])
+        self.assertEqual(note(comp)['materials'][0]['used'], '2')
+
+    def one_date(self, times: list):
+        stops = [fx.stop(i, t, f'곳{i}', [fx.photo(f's{i}')], [], '걸었습니다') for i, t in enumerate(times, 1)]
+        return [p for p in ink({'corners': [fx.corner_row('date_archive', fx.date_archive([fx.article('2026-09-12', '하루', '서울', stops, featured=True)]))]}).pages if p.stem.startswith('da-')]
+
+    def test_no_evening_no_night_page_and_stops_grow(self):
+        self.assertNotIn('da-night', [p.stem for p in self.one_date(['10:00', '11:00', '12:00', '13:00'])])
+        long = [p.stem for p in self.one_date([f'{h}:00' for h in range(9, 22)])]
+        self.assertEqual(long, ['da-opener'] + ['da-stops'] * 5 + ['da-night', 'da-close'])
+
+    def test_every_stop_is_printed_once_in_order(self):
+        for n in range(1, 14):
+            seqs = []
+            for p in self.one_date([f'{8 + k}:30' for k in range(n)]):
+                da = p.computed['da']
+                seqs += [s['seq'] for key in ('openerStops', 'pageStops', 'nightStops', 'closeStops', 'lastStops') for s in da.get(key, [])]
+            self.assertEqual(seqs, [f'{k:02d}' for k in range(1, n + 1)], n)
+
+    def test_clock_words(self):   # ⑧
+        self.assertEqual([ic.clock_word(x) for x in ('11:20', '14:10', '19:50', '21:30', '')], ['11:20 낮', '2:10 낮', '7:50 저녁', '9:30 밤', ''])
+
+
+class Words(unittest.TestCase):
+    def sweet(self, n: int, values: dict | None = None):
+        subs = [fx.sub(dec.A, f'말 {k}', f'2026-09-{1 + k % 28:02d}T{k // 28:02d}:00:00+09:00') for k in range(n)]
+        return ink({'corners': [fx.corner_row('sweet_words', fx.sweet_words([], subs))]}, values=values)
+
+    def test_even_one_word_is_printed(self):   # ⑤
+        for n, var in ((1, 'few'), (2, 'few'), (3, 'many'), (13, 'many')):
+            comp = self.sweet(n)
+            p = page(comp, 'sweet-words')
+            self.assertEqual((p.computed['_variants'], len(p.computed['sw']['items'])), ((var,), n))
+
+    def test_height_drops_whole_items_and_one_merged_line(self):   # ⑫
+        comp = self.sweet(16, {'ink:sweet': 2})
+        self.assertEqual(len(page(comp, 'sweet-words').computed['sw']['items']), 11)
+        self.assertIn('다정한 말들 — 지면 상한을 넘은 말 3개 · 지면 높이를 넘은 말 2개', note(comp)['notUsed'])
+        self.assertIn('다정한 말들 — 지면 높이를 넘은 말 2개', note(self.sweet(9, {'ink:sweet': 2}))['notUsed'])
+        self.assertEqual([v['used'] for v in note(comp)['volumes'] if v['label'] == '대화'], ['11'])
+
+    def test_limit_is_read_from_the_template(self):
+        self.assertIn('data-fit-bottom', T['sweet-words'])
+        self.assertNotIn('168', (HERE.parent / 'ink_page.py').read_text(encoding='utf-8'))
+
+    def test_columns_split_at_nearest_paragraph(self):   # ⑭
+        a, b = ic.split_paragraphs('가' * 10 + '\n' + '나' * 10 + '\n' + '다' * 40)
+        self.assertEqual((len(a), len(b)), (2, 1))
+        self.assertEqual(ic.split_paragraphs('한 문단'), ([{'text': '한 문단'}], []))
+
+    def test_month_places(self):   # ⑰
+        for n, want in ((1, ['tm-story']), (2, ['tm-story', 'tm-story-dark']), (3, ['tm-story', 'tm-story-dark', 'tm-story-pair']), (4, ['tm-story', 'tm-story-dark', 'tm-story-pair'])):
+            sc = dec.scenario()
+            payload(sc, 'this_month')['articles'] = payload(sc, 'this_month')['articles'][:n]
+            comp = december(sc)
+            self.assertEqual([s for s in stems(comp) if s.startswith('tm-story')], want)
+            if n > 2:
+                self.assertEqual(len(page(comp, 'tm-story-pair').computed['tm']['pairArticles']), n - 2)
+
+
+class EachDay(unittest.TestCase):
+    def setlog(self, a: int, b: int, gender: dict | None = None):
+        sc = dec.scenario()
+        p = payload(sc, 'offline_setlog')
+        for col, n, tag in ((p['columns'][0], a, 'a'), (p['columns'][1], b, 'b')):
+            col['entries'] = [{'time': f'{8 + 2 * k:02d}:{10 if tag == "a" else 20}', 'text': f'{tag}{k} 기록', 'photo': dec.photo(f'x{tag}{k}', '12-17T08:00')} for k in range(n)]
+        p['overlap'], p['overlapLine'] = None, None
+        return december(sc, {'_gender_by_name': gender or {}})
+
+    def test_more_records_on_side_a(self):   # ⑲
+        for (a, b), first, rows in (((6, 3), dec.A, 9), ((3, 6), dec.B, 9), ((6, 6), dec.B, 9), ((1, 0), dec.A, 1)):
+            comp = self.setlog(a, b)
+            soup = filled(comp, 'setlog-side-a')
+            self.assertEqual(soup.select_one('[data-slot="payload.columns[i].name"]').get_text(), first, (a, b))
+            self.assertEqual('setlog-side-b' in stems(comp), b > 0 and a > 0)
+            table = filled(comp, 'setlog-table')
+            self.assertEqual(len(table.select('[data-repeat="@setlog.timeline"] > *')), rows)
+            heads = [x.get_text() for x in table.select('[data-slot^="payload.columns"]')]
+            self.assertEqual(heads[0], dec.A)   # 열 차례는 바꾸지 않는다
+
+    def test_overlap_is_two_rows_and_one_mark(self):
+        rows = page(december(), 'setlog-table').computed['setlog']['timeline']
+        self.assertEqual([(x['a'] or x['b'])['time'] for x in rows], ['08:10', '09:20', '12:40', '13:05', '15:30', '20:10', '22:10'])
+        self.assertTrue(all(bool(x['a']) != bool(x['b']) for x in rows))
+        self.assertEqual([k for k, x in enumerate(rows) if x['overlapMark']], [2])
+
+    def test_numbers_match_between_pages(self):
+        comp = self.setlog(6, 6)
+        printed = {(e['time'], e['seq']) for s in ('setlog-side-a', 'setlog-side-b') for e in page(comp, s).computed['setlog']['col']['entries']}
+        table = {(x[k]['time'], x[k]['seq']) for x in page(comp, 'setlog-table').computed['setlog']['timeline'] for k in 'ab' if x[k]}
+        self.assertEqual(printed, table)
+        self.assertIn('각자의 하루 — 기록 12건 중 9건 실음', note(comp)['notUsed'])
+
+    def test_day_label_by_gender_or_blank(self):
+        for g, want in (({dec.A: 'male', dec.B: 'female'}, ['HIS DAY', 'HER DAY']), ({dec.A: 'female', dec.B: 'male'}, ['HER DAY', 'HIS DAY']),
+                        ({dec.A: 'male', dec.B: 'male'}, ['HIS DAY', 'HIS DAY']), ({dec.A: 'other', dec.B: 'other'}, ['', '']), ({}, ['', ''])):
+            comp = self.setlog(4, 3, g)
+            self.assertEqual([page(comp, s).computed['setlog']['col']['dayEn'] for s in ('setlog-side-a', 'setlog-side-b')], want)
+            has = 'dayEn' in str(filled(comp, 'setlog-side-a').select('[data-slot="@setlog.col.dayEn"]'))
+            self.assertEqual(has, bool(want[0]))
+
+    def test_reduced_to_two_keeps_both_people(self):
+        sc = dec.scenario()
+        k = ic.InkIssue(c._Builder({**fx.ISSUE_ROW, **dec.ISSUE_ROW}, {**fx.COUPLE_ROW, **dec.COUPLE_ROW, 'magazine_theme': 'ink'}, dec.NAMES, sc['corners'], sc['materials']), c.PageSpec)
+        k.pool = []
+        self.assertEqual([p.stem for p in k.setlog_pages(2)], ['setlog-side-a', 'setlog-side-b'])
+
+
+class Guests(unittest.TestCase):
+    def tag(self, n: int, cell: int = 3) -> list:
+        return ic.line_tags([{'cell': cell, 'nickname': f'아주긴이름손님{k}', 'relation': f'고등학교 동아리 친구{k}'} for k in range(n)])
+
+    def test_line_tags(self):   # ⑬ ⑳
+        four = self.tag(4)
+        self.assertEqual(len(four), 1)
+        self.assertEqual((four[0]['nickname'].count(' · '), four[0]['relation'].count(' · ')), (3, 3))
+        for n in (5, 10):
+            tag = self.tag(n)[0]
+            self.assertTrue(tag['nickname'].endswith(f'외 {n - 4}명'))
+            self.assertEqual(tag['relation'], '')
+        mixed = ic.line_tags([{'cell': 6, 'nickname': '가', 'relation': 'x'}, {'cell': 0, 'nickname': '나', 'relation': 'y'}, {'cell': 6, 'nickname': '다', 'relation': 'z'}, {'cell': None, 'nickname': '라'}])
+        self.assertEqual([(t['positionPct'], t['nickname']) for t in mixed], [(0.0, '나'), (100.0, '가 · 다')])
+
+    def guests(self, n: int, cheers: int = 9):
+        sc = dec.scenario()
+        p = payload(sc, 'special_guest')
+        base = p['responses'][0]
+        p['responses'] = [{**copy.deepcopy(base), 'nickname': f'손님{k}', 'cheer': f'응원 {k}' if k < cheers else None} for k in range(n)]
+        return december(sc)
+
+    def test_words_follow_the_number_of_people(self):
+        for n in (1, 2, 3):
+            line = page(self.guests(n), 'guest-open').computed['guest']['howLine2']
+            self.assertEqual('지인이 답변을' in line, n <= 2)
+        self.assertIn('모두 원문 그대로 실었습니다', page(self.guests(4), 'guest-q-b').computed['guest']['responderLine'])
+
+    def test_dropped_text_changes_the_sentence(self):
+        comp = self.guests(6)   # 응원은 네 개까지 - 둘이 빠진다
+        self.assertIn('실은 글은 모두 원문 그대로입니다.', page(comp, 'guest-q-b').computed['guest']['responderLine'])
+        self.assertIn('특별 게스트 — 글 24개 중 22개 실음', note(comp)['notUsed'])
+        self.assertEqual(page(comp, 'guest-open').computed['_variants'], ('grid',))
+
+    def test_without_statement_the_corner_leaves_with_a_line(self):   # 가-3
+        comp = ink(dict(lv.VOLUMES)['vol10a-m20c-guest']())
+        self.assertNotIn('guest-open', stems(comp))
+        self.assertEqual([m['corner'] for m in comp.report['ink']['missing']], ['special_guest'])
+        self.assertTrue([x for x in note(comp)['emptyCorners'] if x.startswith('특별 게스트')])
+
+
+class Computed(unittest.TestCase):
+    def test_issue_ordinal(self):   # ⑦
+        row = lambda m, pub=True, kind='monthly': {'issue_type': kind, 'period_start': f'2026-{m:02d}-01', 'period_end': f'2026-{m:02d}-28', 'published_at': 'x' if pub else None}  # noqa: E731
+        self.assertEqual(ic.issue_ordinal(row(9, False), []), 1)
+        self.assertEqual(ic.issue_ordinal(row(9, False), [row(7), row(8)]), 3)
+        self.assertEqual(ic.issue_ordinal(row(9, False), [row(7), row(8), row(8)]), 3)       # 다시 만든 호는 한 번만
+        self.assertEqual(ic.issue_ordinal(row(9, False), [row(7), row(8), row(9)]), 3)       # 이 호를 다시 만든다
+        self.assertEqual(ic.issue_ordinal(row(7), [row(7), row(8), row(9)]), 1)              # 발행한 옛 호를 다시 그려도 제 번호
+        self.assertEqual(ic.issue_ordinal(row(9, False), [row(8, False)]), 1)
+
+    def test_barcode_and_english(self):   # ⑮
+        v = page(december(), 'back').computed['issue']
+        self.assertEqual(''.join(x['d'] for x in v['barcodeDigits']), '202612001')
+        self.assertEqual((v['monthEn'], v['seasonEn'], v['ordinalEn'], v['footerBand']), ('DEC. 2026', 'WINTER', '1ST', 'ONDOLOG — DEC. 2026'))
+        self.assertEqual([ic.ordinal_en(n) for n in (2, 3, 4, 11, 12, 21)], ['2ND', '3RD', '4TH', '11TH', '12TH', '21ST'])
+
+    def test_first_issue_facts_only(self):   # ⑨
+        comp = december()
+        self.assertEqual(page(comp, 'dna-match').computed['dna']['previousLine'], '지난 호와의 차이 — 첫 호라 견줄 지난 호가 없습니다')
+        self.assertTrue(page(comp, 'colophon-errata').computed['errata']['firstIssueLine'])
+        later = ink(dict(lv.VOLUMES)['vol7-m20a1']())
+        self.assertNotIn('첫 호', page(later, 'dna-match').computed['dna']['previousLine'])
+        self.assertEqual(page(later, 'colophon-errata').computed['errata']['firstIssueLine'], '')
+        for x in (comp, later):
+            for p in x.pages:
+                self.assertEqual(r.output_promise_violations(p.stem, ip.fill_page(p, T)), [], p.stem)
+
+    def test_no_claim_without_a_calculation_behind_it(self):
+        self.assertNotIn('새벽', page(december(), 'dna-match').computed['dna']['basisLine'])
+
+    def test_same_photo_same_caption(self):
+        comp = december()
+        self.assertIn('12.09', page(comp, 'tm-story').corner['payload']['articles'][0]['photoAiCaption'])
+        k = page(comp, 'da-close')
+        self.assertTrue(k.computed['da']['closePhotos'][0])
+        b = c._Builder({**fx.ISSUE_ROW, **dec.ISSUE_ROW}, {**fx.COUPLE_ROW, **dec.COUPLE_ROW, 'magazine_theme': 'ink'}, dec.NAMES, dec.scenario()['corners'], dec.MATERIALS)
+        i = ic.InkIssue(b, c.PageSpec)
+        self.assertEqual(i.caption(fx.dest('dec-stop4')), '그림 공방\n12.06 4:30 낮')
+
+    def test_note_never_counts_more_than_collected(self):
+        for name, build in lv.VOLUMES:
+            for row in [*note(ink(build()))['materials'], *note(ink(build()))['volumes']]:
+                self.assertLessEqual(int(row['used']), int(row['collected']), (name, row))
+
+    def test_note_list_is_ten_lines_at_most(self):
+        for name, build in lv.VOLUMES:
+            n = note(ink(build()))
+            self.assertLessEqual(len(n['notUsed']) + len(n['emptyCorners']), 10, name)
+
+    def test_sponsor_pages(self):   # ⑤
+        for n, want in ((0, 0), (1, 1), (4, 1), (5, 1), (6, 2), (10, 2)):
+            sc = dec.scenario()
+            payload(sc, 'sponsored')['sponsors'] = payload(sc, 'sponsored')['sponsors'][:n]
+            self.assertEqual(sum(s.startswith('sponsored') for s in stems(december(sc))), want, n)
+
+    def test_emotional_stability_axis_is_the_reverse_of_n(self):
+        soup = filled(december(), 'dna-traits')
+        self.assertEqual([soup.select_one(f'[data-sid="p26.0{n}"]').get_text() for n in (59, 61, 63)], ['63', '55', '8'])
+
+
+class League(unittest.TestCase):
+    def test_every_card_has_its_hexagon_and_charts_share_ticks(self):
+        svg = page(december(), 'league-cards').computed['charts']
+        self.assertEqual(set(svg), {'p30.001', 'p30.002', 'p30.003', 'p30.004'})
+        self.assertTrue(all(svg.values()))
+        ticks = [re.findall(r'>(\d+)</text>', svg[k])[:3] for k in ('p30.003', 'p30.004')]
+        self.assertEqual(ticks[0], ticks[1])
+        self.assertEqual(sorted(ticks[0]), ['65', '75', '85'])
+        for name, build in lv.VOLUMES:
+            for p in ink(build()).pages:
+                if p.stem == 'league-cards':
+                    self.assertTrue(p.computed['charts']['p30.001'] and p.computed['charts']['p30.002'], name)
+
+
+class Settle(unittest.TestCase):
+    """재서 정하기의 판단(⑤ ⑥ ⑫) - 잰 결과는 손으로 준다."""
+    def step(self, stem: str, var: tuple, bad: bool = True, dropped: int = 0, corner: dict | None = None, now: dict | None = None, **computed):
+        return ip.next_step(c.PageSpec(stem, corner, {'_variants': var, **computed}, {}, None, {}), dropped, bad, now or {})
+
+    def test_steps(self):
+        self.assertEqual(self.step('interview', ('r4', 'normal'), False, _round=2), {})
+        self.assertEqual(self.step('interview', ('r4', 'normal'), _round=2), {'ink:ivLong:2': 1})
+        self.assertEqual(self.step('interview', ('r4', 'long'), _round=2), {})
+        self.assertEqual(self.step('sweet-words', ('many',), False, 2, now={'ink:sweet': 1}), {'ink:sweet': 3})
+        self.assertEqual(self.step('da-stops', ('photos',), da={'pageStops': [1, 2]}, _group='ink:stops:1'), {'ink:stops:1': 1})
+        self.assertEqual(self.step('da-stops', ('photos',), da={'pageStops': [1]}, _group='ink:stops:1'), {})
+        self.assertEqual(self.step('guest-q', ('scatter',), _question=1), {'ink:guestGrid:1': 1})
+        corner = {'payload': {'statChanges': [1, 2]}}
+        self.assertEqual(self.step('league-report', ('regular',), corner=corner), {'ink:leagueCompact': 1})
+        self.assertEqual(self.step('league-report', ('compact',), corner=corner), {'ink:leagueChanges': 1})
+
+    def test_long_interview_goes_to_the_next_page_whole(self):
+        comp = december(values={'ink:ivLong:1': 1})
+        iv = [p for p in comp.pages if p.stem == 'interview']
+        self.assertEqual([len(p.corner['questions']) for p in iv], [2, 2])
+        self.assertIn('우리 사이 — 4회차 중 1회차 실음', note(comp)['notUsed'])
+
+
+class Photos(unittest.TestCase):
+    def test_assets_shrink_only_above_300dpi(self):   # ⑩
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp) / 'assets'
+            d.mkdir()
+            for name, size in (('big.jpg', (3000, 2000)), ('small.jpg', (200, 100)), ('unused.jpg', (50, 50))):
+                Image.effect_noise(size, 60).convert('RGB').save(d / name, quality=95)
+            ip.shrink_assets(Path(tmp), {'big.jpg': (96, 64, 'cover'), 'small.jpg': (96, 48, 'cover')})
+            for name, size in (('big.jpg', (300, 200)), ('small.jpg', (200, 100))):
+                with Image.open(d / name) as im:
+                    self.assertEqual(im.size, size)
+            self.assertFalse((d / 'unused.jpg').exists())
+
+    def test_originals_are_checked(self):
+        comp = december()
+        with tempfile.TemporaryDirectory() as tmp:
+            files = []
+            for n, p in enumerate(comp.pages, 1):
+                f = Path(tmp) / f'{n:02d}.html'
+                f.write_text(ip.fill_page(p, T), encoding='utf-8')
+                files.append(f)
+            self.assertGreater(len(comp.originals), 40)
+            self.assertEqual(ip.missing_originals(comp, files), 0)
+            self.assertGreater(ip.missing_originals(comp, files[:7]), 0)
+
+
+class Holidays(unittest.TestCase):
+    def test_table_counts_match_the_government_numbers(self):   # 가-3 - 2027년 월력요항: 일요일을 뺀 공휴일 20일(일요일 52 + 20 = 72)
+        days = [dt.date(2027, m, d) for m, d in cal.HOLIDAYS[2027]]
+        self.assertEqual(sum(d.weekday() != 6 for d in days), 20)
+        for y in cal.HOLIDAYS:
+            for (m, d), name in cal.HOLIDAYS[y].items():
+                if name == cal.ALT:
+                    self.assertLess(dt.date(y, m, d).weekday(), 5)
+
+    def test_lines(self):
+        self.assertEqual(cal.holiday_line(2027, 1), '1월 1일 금요일 신정 · 1일부터 3일까지 사흘 연휴')
+        self.assertEqual(cal.next_holiday_line(dt.date(2027, 1, 31)), '2월 6–9일 설 연휴')
+        self.assertEqual(cal.holiday_line(2028, 1), '')
+        self.assertEqual(cal.next_holiday_line(dt.date(2027, 12, 31)), '')
+
+    def test_milestones(self):
+        s = dt.date(2025, 7, 31)
+        self.assertEqual(cal.milestones(s, dt.date(2026, 12, 1), dt.date(2026, 12, 31)), [(dt.date(2026, 12, 12), '500일')])
+        self.assertEqual(cal.milestones(dt.date(2024, 2, 29), dt.date(2026, 2, 1), dt.date(2026, 2, 28)), [(dt.date(2026, 2, 28), '2주년')])
+
+    def test_december_calendar_and_next_match_the_sample(self):
+        s = page(december(), 'appendix-calendar').computed['calendar']
+        t = dec.Sample('appendix-calendar')
+        for key in ('leadLine', 'holidayLine', 'milestoneLine', 'nextLine'):
+            self.assertEqual(s[key], t.slots(f'@calendar.{key}')[0])
+        days = [d for w in s['weeks'] for d in w['days'] if d['day']]
+        self.assertEqual((len(days), days[0]['dayCount'], days[-1]['dayCount']), (31, '520일', '550일'))
+
+
+if __name__ == '__main__':
+    unittest.main()

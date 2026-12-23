@@ -1,0 +1,12 @@
+/* ink 서체판 · v4.2.1: Saira 글자 상자 줄임(v4.1)을 되돌림 — 줄 높이(normal)가 캔버스와 같아야 해서. 큰 숫자 겹침은 check.py가 잉크(픽셀)로 확인한다
+   ink 서체판 — 모두 이 폴더의 fonts/ (외부 URL 0) · 라이선스는 fonts/LICENSES/ */
+@font-face{font-family:"Pretendard";font-weight:500;src:url(fonts/Pretendard-Medium.otf) format("opentype")}
+@font-face{font-family:"Pretendard";font-weight:700;src:url(fonts/Pretendard-Bold.otf) format("opentype")}
+@font-face{font-family:"KoPub Batang";font-weight:300;src:url(fonts/KoPubBatang-Light.ttf) format("truetype")}
+@font-face{font-family:"KoPub Batang";font-weight:500;src:url(fonts/KoPubBatang-Medium.ttf) format("truetype")}
+@font-face{font-family:"KoPub Batang";font-weight:700;src:url(fonts/KoPubBatang-Bold.ttf) format("truetype")}
+@font-face{font-family:"BM Dohyeon";font-weight:400;src:url(fonts/BMDoHyeon.ttf) format("truetype")}
+@font-face{font-family:"Anton";font-weight:400;src:url(fonts/Anton-Regular.ttf) format("truetype")}
+@font-face{font-family:"Saira Semi Condensed";font-weight:300;src:url(fonts/SairaSemiCondensed-Light.ttf) format("truetype")}
+@font-face{font-family:"Cormorant Garamond";font-weight:300 700;font-style:normal;src:url(fonts/CormorantGaramond-VF.ttf) format("truetype")}
+@font-face{font-family:"Cormorant Garamond";font-weight:300 700;font-style:italic;src:url(fonts/CormorantGaramond-Italic-VF.ttf) format("truetype")}

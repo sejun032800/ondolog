@@ -30,6 +30,12 @@ sys.dont_write_bytecode = True
 PAGE_MULTIPLE = 4      # 기획서 3절 - 실물 호(중철 · 무선 제본) 대비
 BODY_PAGE_CAP = 36     # 기획서 3절 - 본지 상한(별지 제외)
 PHOTO_BREAK_MAX = 2    # 기획서 3절 - 사진 한 장 최대 2면
+THEME_PAGE_CAPS = {'ink': 40}   # m20-i1 ④ - 테마별 상한(ink는 연애리그까지 본지다). 여기 없는 테마(지금 판 6종 · garden)는 `BODY_PAGE_CAP` 그대로
+
+
+def cap_for(theme) -> int:
+    return THEME_PAGE_CAPS.get(theme, BODY_PAGE_CAP)
+
 
 # R158-5 줄이는 순서: (부분 이름, 줄일 수 있는 바닥 면 수). 앞에서부터 한 면씩 바닥까지 줄인 뒤 다음으로 간다.
 REDUCE_ORDER: tuple = (
@@ -51,19 +57,19 @@ class Reduction:
     over: int              # 다 줄여도 상한을 넘는 면(0이면 통과)
 
 
-def reduce_to_cap(fixed: int, parts: dict, cap: int = BODY_PAGE_CAP) -> Reduction:
+def reduce_to_cap(fixed: int, parts: dict, cap: int = BODY_PAGE_CAP, order: tuple = REDUCE_ORDER) -> Reduction:
     """`fixed` = 줄일 수 없는 면 수 · `parts` = 줄일 수 있는 부분의 지금 면 수(`REDUCE_ORDER`에 없는 이름은 받지 않는다).
 
     합이 `cap`을 넘으면 `REDUCE_ORDER` 차례로 한 면씩 바닥까지 줄인다. 다 줄여도 넘으면 `over` > 0(호출부가 실패로 멈춘다).
     """
-    known = {k for k, _ in REDUCE_ORDER}
+    known = {k for k, _ in order}
     unknown = set(parts) - known
     if unknown:
         raise ValueError(f'줄이는 순서표에 없는 부분: {sorted(unknown)}')
     now = dict(parts)
     total = fixed + sum(now.values())
     steps: list = []
-    for key, floor in REDUCE_ORDER:
+    for key, floor in order:
         while total > cap and now.get(key, 0) > floor:
             now[key] -= 1
             total -= 1
@@ -120,3 +126,38 @@ def plan_pages(base: int, photo_breaks_available: int, next_month_pages: int = 0
                         date_article_pages=date_article_pages)
     return PagePlan(base, photos, split, total, short, 0, each_day_pages=each_day_pages, between_us_pages=between_us_pages,
                     date_article_pages=date_article_pages)
+
+
+# m20-i1 ④ - ink의 줄이는 순서(ink README §6-3). 쉼 면 둘째는 23쪽 `break-days`다(README의 "쉼 면 24"는 옛 번호 · R187-7)
+INK_REDUCE_ORDER: tuple = (
+    ('break_love', 0), ('break_days', 0), ('colophon', 0), ('next_month', 0), ('postcards', 0),
+    ('each_day', 2), ('between_us', 1), ('date_archive', 2),
+)
+INK_FILL_STEPS = 5   # 4의 배수를 맞추려고 뺄 수 있는 것은 앞 다섯 단계(쉼 면 · 정오 · 다음 달 · 엽서)뿐 - 두 사람의 기록 지면은 상한을 넘을 때만 줄인다
+
+
+@dataclass(frozen=True)
+class InkPlan:
+    base: int
+    parts: dict            # 줄인 뒤 부분별 면 수
+    reductions: tuple      # 한 면씩 줄인 차례
+    total: int
+    over: int              # 다 줄여도 상한을 넘는 면
+    short: int             # 4의 배수까지 모자란 면(맞추지 못해 남은 것 - 빈 쪽은 만들지 않는다)
+
+
+def plan_ink(fixed: int, parts: dict, keep_colophon: bool = False) -> InkPlan:
+    """ink 호의 쪽 수 - 상한 40 · 4의 배수. `parts` = 줄일 수 있는 부분의 지금 면 수(`INK_REDUCE_ORDER`의 이름).
+    `keep_colophon`이면 정오 면(바로잡을 줄이 실제로 있는 호)은 빼지 않는다."""
+    order = tuple((k, max(1, f) if k == 'colophon' and keep_colophon else f) for k, f in INK_REDUCE_ORDER)
+    base = fixed + sum(parts.values())
+    red = reduce_to_cap(fixed, parts, cap_for('ink'), order)
+    now, steps, total = dict(red.parts), list(red.steps), red.total
+    extra = total % PAGE_MULTIPLE
+    fill = [k for k, floor in order[:INK_FILL_STEPS] for _ in range(max(0, now.get(k, 0) - floor))]
+    if red.over == 0 and extra and len(fill) >= extra:
+        for k in fill[:extra]:
+            now[k] -= 1
+            steps.append(k)
+        total -= extra
+    return InkPlan(base, now, tuple(steps), total, red.over, (-total) % PAGE_MULTIPLE)

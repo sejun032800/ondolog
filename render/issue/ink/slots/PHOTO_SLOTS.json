@@ -1,0 +1,1029 @@
+{
+ "version": "ink v4.2.5",
+ "unit": "mm · 0~1 좌표는 사진 상자 왼쪽 위 기준(x0,y0,x1,y1)",
+ "rules": {
+  "orientation": "상자 세로/가로 비 1.15 이상 = 세로, 0.87 이하 = 가로, 그 사이 = 아무거나",
+  "max_crop": "object-fit: cover로 잘려 나가는 긴 변의 비율 상한. 0.30 = 같은 결 사진만, 0.45 = 반대 결도 허용(4:3 ↔ 3:4는 0.44), 0.60 = 세로 사진을 가로 띠로 잘라도 됨. dec2026.crop은 12월호 견본 파일 기준(견본은 칸 비율로 미리 잘라 둔 파일이 많아 0이 많음)",
+  "tone": "글자가 사진 위에 놓이는 칸만 밝기 조건이 있음. 나머지는 아무거나",
+  "fill_order": "사진이 모자랄 때 채우는 순서(1이 먼저). 사진이 없는 칸은 비우지 않고 칸째 빠짐(data-optional) — 빠졌을 때 모습은 note",
+  "mirror": "틀이 원래 쪽(native_side)과 반대 쪽에 놓이면 상자 자리가 좌우로 바뀜(box_moves). 사진 자체는 뒤집지 않음. 글자 영역도 x → 1−x로 뒤집힘(text_areas_flip). rough-guess-measured는 쪽 띠만 뒤집힘",
+  "people": "사람 얼굴 · 손은 두 사람의 사진 칸만. 다른 커플 · 모르는 사람이 크게 나온 사진 0"
+ },
+ "count": {
+  "placements": 31,
+  "photos_dec2026": 29
+ },
+ "slots": [
+  {
+   "id": "cover",
+   "slot": "@cover.photo",
+   "template": "cover-photo",
+   "dec_page": 1,
+   "box_mm": [
+    100,
+    297
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%(xMidYMid slice)",
+   "orientation": "세로",
+   "max_crop": 0.6,
+   "tone": "밝음 · 중간",
+   "text_areas": [],
+   "prefer": "세로 사진 · 사람 없음 · 주인공(사물 · 풍경)이 오른쪽 아래 절반에 있음 · 위쪽은 하늘처럼 비어 있음",
+   "avoid": "사람 얼굴 · 상호 간판 · 글자가 많은 화면 · 아주 어두운 사진(제호 구멍이 안 보임)",
+   "fill_order": 1,
+   "reuse": "목차(contents)와 같은 사진 — 표지 사진이 목차로 이어짐(일부러)",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "cover-rose.jpg",
+    "crop": 0.55,
+    "why": "흰 장미 한 송이 — 주인공이 오른쪽 아래에 있어 제호와 겹치지 않고, 하늘이 넓어 제호 구멍으로 비치는 부분이 깨끗함"
+   },
+   "note": "사진(334×445.5mm)은 오른쪽 100mm 창과 왼쪽 제호 글자 모양 구멍(쪽 x 48~110mm)으로 보임 — 구멍으로 비치는 사진 왼쪽 부분도 밝거나 중간이어야 제호가 읽힘. 창 위에 놓이는 글자는 없음. 사진이 없으면 활자 표지(type)"
+  },
+  {
+   "id": "contents",
+   "slot": "@cover.photo",
+   "template": "contents",
+   "dec_page": 2,
+   "box_mm": [
+    334.1,
+    445.5
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.45,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "표지와 같은 사진",
+   "avoid": "—",
+   "fill_order": 1,
+   "reuse": "표지와 같은 사진(일부러 · 따로 고르지 않음)",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "cover-rose.jpg",
+    "crop": 0.0,
+    "why": "표지 사진의 왼쪽 부분이 목차 왼쪽 아래 띠로 이어짐"
+   },
+   "note": "목차 글자는 흰 판 위에 놓임(사진 위 아님). 보이는 것은 왼쪽 아래 띠뿐. 사진이 없으면 type-only"
+  },
+  {
+   "id": "da-hero",
+   "slot": "@da.articleHero",
+   "template": "da-opener",
+   "dec_page": 4,
+   "box_mm": [
+    184,
+    104
+   ],
+   "fit": "cover",
+   "object_position": "50% 62%",
+   "orientation": "가로",
+   "max_crop": 0.6,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그 데이트의 첫 장소 · 넓은 풍경 · 그날의 날씨가 보이는 사진",
+   "avoid": "음식만 가까이 찍은 사진 · 흔들린 사진",
+   "fill_order": 2,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "da-park.jpg",
+    "crop": 0.58,
+    "why": "공원 광장과 파란 하늘 — 데이트의 시작 장소이고 가로로 넓게 잘라도 주제가 남음"
+   },
+   "note": "빠지면 첫 정류장 글이 위로 올라옴"
+  },
+  {
+   "id": "da-stop-1",
+   "slot": ".path",
+   "template": "da-stops",
+   "dec_page": 5,
+   "box_mm": [
+    95,
+    157.4
+   ],
+   "fit": "cover",
+   "object_position": "50% 40%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "정류장 순서대로 그 정류장에서 찍은 사진",
+   "avoid": "다른 정류장의 사진",
+   "fill_order": 4,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "da-apt.jpg",
+    "crop": 0.2,
+    "why": "그 정류장(아파트 단지 산책) 사진 — 세로로 길어 위아래 정류장 리듬과 맞음"
+   },
+   "note": "@da.pagePhotos 0~2 · 0이면 photos-0 변형"
+  },
+  {
+   "id": "da-stop-2",
+   "slot": ".path",
+   "template": "da-stops",
+   "dec_page": 5,
+   "box_mm": [
+    95,
+    92.6
+   ],
+   "fit": "cover",
+   "object_position": "50% 55%",
+   "orientation": "가로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "둘째 정류장의 사진",
+   "avoid": "첫 사진과 같은 장면",
+   "fill_order": 7,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "da-cafe.jpg",
+    "crop": 0.27,
+    "why": "둘째 정류장(카페 앞) — 아래 칸이 가로로 넓어 가게 앞 풍경이 맞음"
+   },
+   "note": "—"
+  },
+  {
+   "id": "da-night",
+   "slot": "@da.nightPhoto",
+   "template": "da-night",
+   "dec_page": 6,
+   "box_mm": [
+    210,
+    166
+   ],
+   "fit": "cover",
+   "object_position": "50% 62%",
+   "orientation": "가로",
+   "max_crop": 0.6,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "저녁 · 밤 정류장의 사진(해 진 뒤 — R197-1)",
+   "avoid": "낮 사진",
+   "fill_order": 5,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "da-paint.jpg",
+    "crop": 0.41,
+    "why": "그림 그리던 실내 — 저녁 정류장의 사진이고 판 폭 전체로 넓게 잘림"
+   },
+   "note": "저녁 · 밤 정류장이 없으면 이 면째 빠짐"
+  },
+  {
+   "id": "da-close-big",
+   "slot": "@da.closePhotos[0]",
+   "template": "da-close",
+   "dec_page": 7,
+   "box_mm": [
+    130,
+    156
+   ],
+   "fit": "cover",
+   "object_position": "50% 55%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "마지막 정류장의 사진 · 그날의 끝이 보이는 장면",
+   "avoid": "첫 정류장과 같은 장면",
+   "fill_order": 6,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "da-night.jpg",
+    "crop": 0.1,
+    "why": "밤거리 — 그날의 마지막 장면이라 끝 면에 맞음"
+   },
+   "note": "각각 빠짐 가능"
+  },
+  {
+   "id": "da-close-small",
+   "slot": "@da.closePhotos[1]",
+   "template": "da-close",
+   "dec_page": 7,
+   "box_mm": [
+    63,
+    84
+   ],
+   "fit": "cover",
+   "object_position": "50% 55%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "마지막 정류장의 다른 사진(가까이 찍은 것)",
+   "avoid": "큰 칸과 같은 장면",
+   "fill_order": 10,
+   "reuse": "어림짐작(rough-guess-measured)에 다시 실릴 수 있음",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "da-bar.jpg",
+    "crop": 0.0,
+    "why": "술집 식탁 — 큰 사진(거리)과 거리감이 달라 짝이 됨"
+   },
+   "note": "—"
+  },
+  {
+   "id": "tm-opener",
+   "slot": "@tm.openerPhoto",
+   "template": "tm-opener",
+   "dec_page": 9,
+   "box_mm": [
+    210,
+    297
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.45,
+   "tone": "중간 · 어두움(흰 글자)",
+   "text_areas": [
+    [
+     0.16,
+     0.1,
+     0.84,
+     0.2
+    ],
+    [
+     0.17,
+     0.64,
+     0.83,
+     0.87
+    ],
+    [
+     0.06,
+     0.04,
+     0.94,
+     0.06
+    ],
+    [
+     0.06,
+     0.95,
+     0.94,
+     0.97
+    ]
+   ],
+   "prefer": "그달의 주제를 보여 주는 풍경 · 글자 영역에 하늘 · 물처럼 고른 면",
+   "avoid": "글자 영역에 밝은 흰 하늘 · 복잡한 무늬 · 사람 얼굴",
+   "fill_order": 3,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": true,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "tm-river.jpg",
+    "crop": 0.0,
+    "why": "한강과 노을 하늘 — 위쪽 하늘 · 아래쪽 물이 고른 면이라 흰 제목과 본문이 읽힘"
+   },
+   "note": "빠지면 활자 여는 면(tm-opener-type)"
+  },
+  {
+   "id": "tm-story",
+   "slot": "payload.articles[i].photo",
+   "template": "tm-story",
+   "dec_page": 10,
+   "box_mm": [
+    50,
+    66.7
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그 기사의 날짜에 찍은 사진",
+   "avoid": "다른 기사의 사진",
+   "fill_order": 8,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "tm-tablet.jpg",
+    "crop": 0.0,
+    "why": "태블릿 화면 — 첫 기사(유튜브로 노을 본 날)의 장면"
+   },
+   "note": "빠지면 글이 위로"
+  },
+  {
+   "id": "tm-story-dark",
+   "slot": "payload.articles[i].photo",
+   "template": "tm-story-dark",
+   "dec_page": 11,
+   "box_mm": [
+    210,
+    297
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.45,
+   "tone": "어두움(흰 글자)",
+   "text_areas": [
+    [
+     0.06,
+     0.06,
+     0.38,
+     0.25
+    ],
+    [
+     0.45,
+     0.72,
+     0.94,
+     0.82
+    ],
+    [
+     0.06,
+     0.03,
+     0.94,
+     0.04
+    ],
+    [
+     0.06,
+     0.95,
+     0.94,
+     0.97
+    ]
+   ],
+   "prefer": "어두운 실내 · 밤 · 전시처럼 바탕이 어두운 사진",
+   "avoid": "밝은 낮 사진(흰 글자가 안 읽힘)",
+   "fill_order": 9,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": true,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "tm-exhibit.jpg",
+    "crop": 0.0,
+    "why": "어두운 전시장 화면 — 바탕이 검어 흰 제목 · 본문이 읽힘"
+   },
+   "note": "빠지면 tm-story-dark-type"
+  },
+  {
+   "id": "tm-pair-1",
+   "slot": "@tm.pairPhotos[0]",
+   "template": "tm-story-pair",
+   "dec_page": 12,
+   "box_mm": [
+    84,
+    112
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "짝 기사 1의 사진",
+   "avoid": "—",
+   "fill_order": 12,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "tm-bookcafe.jpg",
+    "crop": 0.0,
+    "why": "책 카페 앞 — 짝 기사(북카페 간 날)의 장면"
+   },
+   "note": "사진 묶음(data-optional=\"src\")"
+  },
+  {
+   "id": "tm-pair-2",
+   "slot": "@tm.pairPhotos[1]",
+   "template": "tm-story-pair",
+   "dec_page": 12,
+   "box_mm": [
+    50,
+    66.7
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "짝 기사 2의 사진",
+   "avoid": "—",
+   "fill_order": 16,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "tm-ivy.jpg",
+    "crop": 0.0,
+    "why": "담쟁이 건물 — 짝 기사 2의 장면"
+   },
+   "note": ""
+  },
+  {
+   "id": "setlog-open-1",
+   "slot": "@setlog.openerPhotos[0].path",
+   "template": "setlog-opener",
+   "dec_page": 14,
+   "box_mm": [
+    180,
+    120
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "가로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 각자의 기록 중 가장 많이 찍은 날 · 한 사람",
+   "avoid": "두 사람이 함께 있는 사진(각자의 하루)",
+   "fill_order": 11,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "setlog-a-sandwich.jpg",
+    "crop": 0.0,
+    "why": "샌드위치 아침 — 세준의 기록 중 첫 장면"
+   },
+   "note": ""
+  },
+  {
+   "id": "setlog-open-2",
+   "slot": "@setlog.openerPhotos[1].path",
+   "template": "setlog-opener",
+   "dec_page": 14,
+   "box_mm": [
+    56,
+    37.6
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "가로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "각자의 기록(작은 칸)",
+   "avoid": "—",
+   "fill_order": 17,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "setlog-a-meal.jpg",
+    "crop": 0.0,
+    "why": "한 상 차림 — 작은 칸에도 알아보이는 위에서 찍은 식탁"
+   },
+   "note": ""
+  },
+  {
+   "id": "setlog-open-3",
+   "slot": "@setlog.openerPhotos[2].path",
+   "template": "setlog-opener",
+   "dec_page": 14,
+   "box_mm": [
+    75,
+    136.4
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "각자의 기록(세로 칸)",
+   "avoid": "—",
+   "fill_order": 18,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "setlog-a-laptop.jpg",
+    "crop": 0.0,
+    "why": "노트북 · 휴대폰 — 세로 칸에 맞는 책상 사진"
+   },
+   "note": ""
+  },
+  {
+   "id": "setlog-a",
+   "slot": "@setlog.col.photos[0].path",
+   "template": "setlog-side-a",
+   "dec_page": 15,
+   "box_mm": [
+    82,
+    115
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그 면 주인의 기록 사진",
+   "avoid": "다른 사람의 사진",
+   "fill_order": 13,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "setlog-a-laundry.jpg",
+    "crop": 0.0,
+    "why": "세탁실 — 세준의 하루 기록 장면"
+   },
+   "note": "사진 묶음"
+  },
+  {
+   "id": "setlog-table",
+   "slot": "@setlog.tablePhoto.path",
+   "template": "setlog-table",
+   "dec_page": 16,
+   "box_mm": [
+    157,
+    92.3
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "가로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "시간순 표의 한 기록 사진",
+   "avoid": "—",
+   "fill_order": 14,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "setlog-b-toast.jpg",
+    "crop": 0.0,
+    "why": "토스트 — 서영의 아침 기록"
+   },
+   "note": ""
+  },
+  {
+   "id": "setlog-b-1",
+   "slot": "@setlog.col.photos[0].path",
+   "template": "setlog-side-b",
+   "dec_page": 17,
+   "box_mm": [
+    105,
+    136
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그 면 주인의 기록 사진",
+   "avoid": "다른 사람의 사진",
+   "fill_order": 15,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "setlog-b-brick.jpg",
+    "crop": 0.0,
+    "why": "붉은 벽돌 건물 — 서영의 하루 장면"
+   },
+   "note": ""
+  },
+  {
+   "id": "setlog-b-2",
+   "slot": "@setlog.col.photos[1].path",
+   "template": "setlog-side-b",
+   "dec_page": 17,
+   "box_mm": [
+    140,
+    102.1
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "가로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그 면 주인의 다른 기록 사진",
+   "avoid": "—",
+   "fill_order": 19,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "setlog-b-dog.jpg",
+    "crop": 0.0,
+    "why": "강아지 — 가로 칸에 얼굴이 가운데"
+   },
+   "note": ""
+  },
+  {
+   "id": "guest-open-1",
+   "slot": "@guest.photos[0].path",
+   "template": "guest-open",
+   "dec_page": 20,
+   "box_mm": [
+    36,
+    46.2
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 두 사람의 사진(R187-10) · 작은 칸이라 주제 하나",
+   "avoid": "—",
+   "fill_order": 20,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "guest-flowers.jpg",
+    "crop": 0.0,
+    "why": "꽃다발 — 작은 칸에 주제 하나"
+   },
+   "note": ""
+  },
+  {
+   "id": "guest-open-2",
+   "slot": "@guest.photos[1].path",
+   "template": "guest-open",
+   "dec_page": 20,
+   "box_mm": [
+    64,
+    71.9
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 두 사람의 사진 · 손이 나와도 됨",
+   "avoid": "—",
+   "fill_order": 21,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "guest-typewriter.jpg",
+    "crop": 0.0,
+    "why": "타자기와 손"
+   },
+   "note": ""
+  },
+  {
+   "id": "guest-q-1",
+   "slot": "@guest.photos[0].path",
+   "template": "guest-q",
+   "dec_page": 21,
+   "box_mm": [
+    44,
+    57.9
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 두 사람의 사진",
+   "avoid": "—",
+   "fill_order": 22,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "guest-tickets.jpg",
+    "crop": 0.0,
+    "why": "전시 입장권"
+   },
+   "note": ""
+  },
+  {
+   "id": "guest-q-2",
+   "slot": "@guest.photos[1].path",
+   "template": "guest-q",
+   "dec_page": 21,
+   "box_mm": [
+    57,
+    86.4
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 두 사람의 사진",
+   "avoid": "—",
+   "fill_order": 23,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "guest-cone.jpg",
+    "crop": 0.0,
+    "why": "크리스마스 길거리 간식"
+   },
+   "note": ""
+  },
+  {
+   "id": "guest-qb-1",
+   "slot": "@guest.photos[0].path",
+   "template": "guest-q-b",
+   "dec_page": 22,
+   "box_mm": [
+    70,
+    56
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "가로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 두 사람의 사진",
+   "avoid": "—",
+   "fill_order": 24,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "guest-cards.jpg",
+    "crop": 0.0,
+    "why": "카페 종이 카드"
+   },
+   "note": ""
+  },
+  {
+   "id": "guest-qb-2",
+   "slot": "@guest.photos[1].path",
+   "template": "guest-q-b",
+   "dec_page": 22,
+   "box_mm": [
+    62,
+    45.9
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "가로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 두 사람의 사진",
+   "avoid": "—",
+   "fill_order": 25,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "guest-dessert.jpg",
+    "crop": 0.0,
+    "why": "디저트"
+   },
+   "note": ""
+  },
+  {
+   "id": "dna",
+   "slot": "@dna.openerPhoto",
+   "template": "dna-opener",
+   "dec_page": 24,
+   "box_mm": [
+    104,
+    61.4
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "가로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "**두 사람의 손이 나온 사진**(얼굴 · 손은 두 사람의 사진 칸만)",
+   "avoid": "다른 사람이 나온 사진 · 손이 없는 사진",
+   "fill_order": 26,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "dna-hands.jpg",
+    "crop": 0.0,
+    "why": "맞잡은 두 손 — 두 사람의 결을 여는 면"
+   },
+   "note": "빠지면 dna-opener-type"
+  },
+  {
+   "id": "guess",
+   "slot": "@guess.photo",
+   "template": "rough-guess-measured",
+   "dec_page": 29,
+   "box_mm": [
+    60,
+    92
+   ],
+   "fit": "cover",
+   "object_position": "50% 50%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 사진 중 남은 것 1장",
+   "avoid": "—",
+   "fill_order": 29,
+   "reuse": "**다시 싣기 허용** — 다른 지면에 이미 실린 사진이어도 됨(노트에 \"다시 실은 사진\")",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": false
+   },
+   "dec2026": {
+    "photo": "da-bar.jpg",
+    "crop": 0.13,
+    "why": "12월호는 남은 사진이 없어 7쪽 술집 사진을 다시 실음"
+   },
+   "note": "사진 묶음 · 쪽 띠만 거울(data-mirror=\"folio\")"
+  },
+  {
+   "id": "calendar",
+   "slot": "@calendar.photo",
+   "template": "appendix-calendar",
+   "dec_page": 36,
+   "box_mm": [
+    68,
+    90
+   ],
+   "fit": "cover",
+   "object_position": "50% 60%",
+   "orientation": "세로",
+   "max_crop": 0.3,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 풍경 · 장소 사진",
+   "avoid": "사람 얼굴 · 상호 로고가 크게 나온 사진",
+   "fill_order": 27,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "L",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "calendar-cafe.jpg",
+    "crop": 0.01,
+    "why": "카페 창가와 음료 — 달력 옆 풍경(컵의 로고는 작음)"
+   },
+   "note": "사진 묶음"
+  },
+  {
+   "id": "postcard-1",
+   "slot": ".path",
+   "template": "appendix-postcards",
+   "dec_page": 37,
+   "box_mm": [
+    112,
+    100
+   ],
+   "fit": "cover",
+   "object_position": "40% 55%",
+   "orientation": "아무거나",
+   "max_crop": 0.45,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 풍경 사진(엽서로 오려 씀)",
+   "avoid": "사람 얼굴",
+   "fill_order": 28,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "postcard-torii.jpg",
+    "crop": 0.16,
+    "why": "신사 입구 — 엽서다운 풍경"
+   },
+   "note": ""
+  },
+  {
+   "id": "postcard-2",
+   "slot": ".path",
+   "template": "appendix-postcards",
+   "dec_page": 37,
+   "box_mm": [
+    112,
+    100
+   ],
+   "fit": "cover",
+   "object_position": "50% 55%",
+   "orientation": "아무거나",
+   "max_crop": 0.45,
+   "tone": "아무거나",
+   "text_areas": [],
+   "prefer": "그달 풍경 사진(다른 장소)",
+   "avoid": "첫 엽서와 같은 장소",
+   "fill_order": 30,
+   "reuse": "—",
+   "mirror": {
+    "native_side": "R",
+    "text_areas_flip": false,
+    "box_moves": true
+   },
+   "dec2026": {
+    "photo": "postcard-nanzen.jpg",
+    "crop": 0.33,
+    "why": "정원 숲 — 첫 엽서와 다른 장소"
+   },
+   "note": ""
+  }
+ ]
+}

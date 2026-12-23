@@ -47,7 +47,8 @@ THEMES = ('basic', 'hip', 'neon', 'lovely', 'night', 'ondol')
 # H3(R182-5 · R181-11) - garden 틀(`render/issue/garden/`)은 고를 수 있는 테마로만 더한다. 기본은 지금 판(v2.2.0) 그대로 -
 # 기본 전환은 H4에서 PM 승인 뒤. 6테마 목록(`THEMES`)은 지금 판 테마 그대로 두고(시험 · 앱 값), 렌더러가 받는 이름만 하나 더한다.
 GARDEN_THEME = heights.GARDEN_THEME
-SELECTABLE_THEMES = THEMES + (GARDEN_THEME,)
+INK_THEME = 'ink'   # m20-i1 - 고를 수 있는 테마(기본 아님 · 로컬 전용). 지면 짜기는 `ink_compose` 한 곳
+SELECTABLE_THEMES = THEMES + (GARDEN_THEME, INK_THEME)
 CORNER_ORDER = ('date_archive', 'sweet_words', 'this_month')  # CORNER_LAYOUT §6 (연애 DNA·연애리그 없음)
 CORNER_LABELS = {'date_archive': '데이트 아카이브', 'sweet_words': '다정한 말들', 'this_month': '이달의 우리'}
 
@@ -466,7 +467,7 @@ class _Builder:
         self.materials = materials or {}
         self.theme = couple.get('magazine_theme') or 'basic'
         if self.theme not in SELECTABLE_THEMES:
-            raise ComposeError(f'테마가 6종 + garden 밖이다 ({self.theme})')
+            raise ComposeError(f'테마가 6종 + garden + ink 밖이다 ({self.theme})')
 
         by_type = {}
         for c in corners:
@@ -1010,6 +1011,12 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
     `_date_drop`은 R171-4 ⑦이 한 번 더 부를 때만(36쪽을 넘어 뺀 데이트 기사 dateId) - 호출부가 넘기지 않는다."""
     # H3 - 이 호 테마의 높이표(garden = `issue/garden/measure.json` · 그 밖 = 지금 판 표). 지면 나누기 · 되받기 · 판권 '조판' 줄이 같은 표를 읽는다
     heights.activate(as_dict(couple).get('magazine_theme'))
+    if as_dict(couple).get('magazine_theme') == INK_THEME:   # m20-i1 ② - ink 호는 여기서 갈라진다(아래 지금 판 · garden 길은 그대로)
+        import ink_compose  # noqa: E402  (순환 import 피함)
+        try:
+            return ink_compose.compose_ink(_Builder(issue, couple, names, corners, materials))
+        except (ink_compose.InkComposeError, FactsError) as e:
+            raise ComposeError(f'ink: {e}') from None
     region_articles = None
     if _date_drop:
         region_articles = [a for c in corners if c.get('corner_type') == 'date_archive' and isinstance(c.get('content'), dict)

@@ -18,7 +18,7 @@
 각 권: issue.pdf · page-NN.jpg · audit.json(개발 검사 + 디자인 `tools/audit.py` 검사 나란히) · compose.json · report.txt(요약 · safe 분류표 · 사실 확인)
 
 사용 (저장소 루트에서):
-    render/.venv/Scripts/python.exe render/local_volumes.py [출력 폴더] [--theme garden]
+    render/.venv/Scripts/python.exe render/local_volumes.py [출력 폴더] [--theme garden|ink]
 
 H3 `--theme garden`: 같은 27권을 garden 틀로(시나리오 테마만 garden으로 바꿈 · 데이터 같음). garden 검사(테마 판면 · 하한 10mm · 6.45pt · 질감 대비 ·
 글자 상자 겹침 · 끼임) · `data-fit` · 사진 보정(H2 · 디지털 150DPI)까지 실제 렌더 길 그대로. 결과 표 `garden_table.txt`(권 × 넘침 · 잘림 · 판면 밖 · 겹침 · 끼임 · 6.45pt).
@@ -33,6 +33,7 @@ sys.dont_write_bytecode = True
 import copy
 import json
 import re
+import shutil
 import tempfile
 import time
 from pathlib import Path
@@ -440,6 +441,110 @@ def render_volume(name: str, scenario: dict, out_root: Path, say, theme: Any = N
             'photos': box.get('photos'), 'fit': box.get('fit')}
 
 
+INK_ORDINAL = 3   # 시험 권의 호 번호(발행한 호를 읽을 곳이 없다 - `colophon.editionNumber`와 같은 수)
+
+
+def ink_facts(comp: Any, html_by_page: list) -> list:
+    """ink 권의 사실 대조(그린 HTML에서) - 쪽 번호 · 목차 쪽 · 쪽 짝 · 발행 노트의 수 · 견본(12월호) 글자. 어긋남 목록."""
+    bad = []
+    soups = [BeautifulSoup(h, 'html.parser') for h in html_by_page]
+    texts = [s.body.get_text(' ') for s in soups]
+    for n, (spec, s) in enumerate(zip(comp.pages, soups), 1):
+        if s.html.get('data-side') != ('R' if n % 2 else 'L'):
+            bad.append(f'{n}쪽 쪽 짝이 다르다')
+        for el in s.select('[data-slot="@page"]'):
+            if el.get_text(strip=True) != f'{n:02d}':
+                bad.append(f'{n}쪽 쪽 번호가 {el.get_text(strip=True)}이다')
+    printed = [x.get_text(strip=True) for x in soups[1].select('[data-repeat="@toc"] [data-slot=".page"]')]
+    if printed != [t['page'] for t in comp.report['toc']]:
+        bad.append(f'목차 쪽이 다르다 {printed}')
+    opener = {'다정한 말들': 'sweet-words', '이달의 우리': 'tm-opener', '두 사람의 결': 'dna-opener', '어림짐작': 'rough-guess', '연애리그': 'league-cards', '정오': 'colophon-errata'}
+    for t in comp.report['toc']:
+        want = opener.get(t['title'])
+        if want and comp.pages[int(t['page']) - 1].stem != want:
+            bad.append(f"목차 {t['title']} {t['page']}쪽이 {comp.pages[int(t['page']) - 1].stem}이다")
+    sweet = [s for p, s in zip(comp.pages, soups) if p.stem == 'sweet-words']
+    if sweet:
+        n = len(sweet[0].select('[data-repeat="@sw.items"] > *'))
+        if n != comp.report['ink']['sweet']['used']:
+            bad.append(f"다정한 말 {n}개가 실렸는데 {comp.report['ink']['sweet']['used']}개로 셌다")
+    for n, t in enumerate(texts, 1):
+        for word in ('DEC.', 'DECEMBER', '서영 5분', '1ST ', '12월호'):
+            if word in t:
+                bad.append(f'{n}쪽에 틀의 견본 글자가 남았다 ({word})')
+    return bad
+
+
+def render_ink_volume(name: str, scenario: dict, out_root: Path, say, fetch: Any = None, issue: Any = None, couple: Any = None, names: Any = None,
+                      work_dir: Any = None) -> dict[str, Any]:
+    """m20-i1 가-4 - 시험 권 하나를 ink로. 실제 렌더와 같은 `ink_page.compose_and_draw`. `issue` · `couple` · `names` · `work_dir`(작업 폴더를 남긴다)는 12월 합성 권만 넘긴다."""
+    ink = r.ink_page
+    out = out_root / name
+    out.mkdir(parents=True, exist_ok=True)
+    row = {**fx.ISSUE_ROW, 'ordinal': INK_ORDINAL, **(issue or {})}
+    who = {**fx.COUPLE_ROW, **(couple or {}), 'magazine_theme': ink.INK_THEME}
+    get = fetch or (lambda dest: ink_test_photo(sum(map(ord, dest)) % 80))
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            drawn = ink.compose_and_draw(lambda: compose_issue(row, who, names or NAMES, scenario['corners'], scenario.get('materials', MATERIALS)),
+                                         Path(work_dir) if work_dir else Path(tmp) / 'work', row, get, LOCAL_DIGITAL_DPI, r.IMAGE_WIDTH_PX, r.JPEG_QUALITY, r.PHOTO_JPEG_QUALITY, say)
+        except ink.InkError as e:
+            raise r.StopError(f'ink 지면을 그릴 수 없다: {e}') from None
+        html = [f.read_text(encoding='utf-8') for f in drawn['files']]
+        shutil.rmtree(out / 'pages', ignore_errors=True)
+        (out / 'pages').mkdir()
+        for f, h in zip(drawn['files'], html):
+            (out / 'pages' / f.name).write_text(h, encoding='utf-8', newline='\n')
+    comp, results, audit = drawn['composition'], drawn['results'], drawn['audit']
+    for old in out.glob('page-*.jpg'):
+        old.unlink()
+    for i, x in enumerate(results, 1):
+        (out / f'page-{i:02d}.jpg').write_bytes(x['image'])
+    pdf, counts = r.merge_pdf([x['pdf'] for x in results])
+    failure = r.gate_failure(audit, name) or (f'한 지면이 PDF 한 쪽이 아니다 {counts}' if counts != [1] * len(counts) else None)
+    facts = ink_facts(comp, html)
+    (out / 'audit.json').write_text(json.dumps(audit, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (out / 'compose.json').write_text(json.dumps({'report': comp.report, 'settled': drawn['settled'], 'photos': drawn['photos'], 'sentences': comp.sentences}, ensure_ascii=False, indent=2) + '\n',
+                                      encoding='utf-8')
+    if failure:
+        raise GateStop(failure, audit, [])
+    (out / 'issue.pdf').write_bytes(pdf)
+    return {'name': name, 'pages': len(results), 'short': comp.report['pagePlan']['short'], 'reductions': comp.report['pagePlan']['reductions'], 'pdfMb': round(len(pdf) / 1e6, 2),
+            'settled': drawn['settled'], 'ink': comp.report['ink'], 'absent': comp.report['absentCorners'], 'facts': facts, 'photos': drawn['photos']}
+
+
+_INK_PHOTOS: dict = {}
+
+
+def ink_test_photo(hue: int) -> bytes:
+    """합성 사진(지금 판 시험 권과 같은 그림) - 만들기가 느려 색마다 한 번만 만든다."""
+    if hue not in _INK_PHOTOS:
+        _INK_PHOTOS[hue] = fx.png(1200, 1600, hue=hue)
+    return _INK_PHOTOS[hue]
+
+
+def main_ink(out_root: Path, only: Any = None) -> int:
+    """27권을 하나씩 - 권마다 한 줄을 `ink_results.jsonl`에 남긴다(멈춘 뒤 다시 부르면 끝난 권은 건너뛴다)."""
+    out_root.mkdir(parents=True, exist_ok=True)
+    log = out_root / 'ink_results.jsonl'
+    rows = [json.loads(x) for x in log.read_text(encoding='utf-8').splitlines()] if log.exists() else []
+    done = {x['name'] for x in rows}
+    for name, build in [*VOLUMES, FAIL_VOLUME]:   # 한 면을 넘는 대화 권도 ink에서는 통과가 기대 결과다(말을 하나씩 싣는다)
+        if name in done or (only and name not in only):
+            continue
+        t0 = time.perf_counter()
+        try:
+            row = render_ink_volume(name, build(), out_root, print)
+        except (r.StopError, ComposeError) as e:
+            row = {'name': name, 'stop': str(e), 'values': [{'n': p['n'], 'stem': p['stem'], **f} for p in e.audit['pages'] for f in p['findings']] if isinstance(e, GateStop) else []}
+        row['seconds'] = round(time.perf_counter() - t0, 1)
+        with log.open('a', encoding='utf-8', newline='\n') as f:
+            f.write(json.dumps(row, ensure_ascii=False) + '\n')
+        rows.append(row)
+        print(json.dumps({k: row.get(k) for k in ('name', 'pages', 'short', 'pdfMb', 'stop', 'facts', 'seconds')}, ensure_ascii=False), flush=True)
+    return 1 if any(x.get('stop') or x.get('facts') for x in rows) else 0
+
+
 GARDEN_TABLE_KINDS = (('넘침', ('overflow', 'overset')), ('잘림', ('clipped', 'hidden')), ('판면 밖', ('safe',)), ('하한', ('floor',)),
                       ('겹침', ('overlap',)), ('끼임', ('leak',)), ('6.45pt', ('tiny',)), ('대비', ('contrast',)), ('깨진 그림', ('broken-image',)))
 
@@ -487,10 +592,12 @@ def main(argv: list) -> int:
     if '--theme' in argv:   # H3 - `--theme garden`만
         k = argv.index('--theme')
         theme = argv[k + 1] if k + 1 < len(argv) else ''
-        if theme != r.GARDEN_THEME:
-            print('--theme는 garden만 받는다', file=sys.stderr)
+        if theme not in (r.GARDEN_THEME, r.ink_page.INK_THEME):
+            print('--theme는 garden · ink만 받는다', file=sys.stderr)
             return 2
         argv = argv[:k] + argv[k + 2:]
+        if theme == r.ink_page.INK_THEME:   # m20-i1 가-4 - ink는 되받기 · 높이표 길이 달라 따로 돈다
+            return main_ink(Path(argv[0]).resolve() if argv else OUT_DEFAULT.parent / 'i1-ink', set(argv[1:]))
     out_root = Path(argv[0]).resolve() if argv else OUT_DEFAULT
     out_root.mkdir(parents=True, exist_ok=True)
     summary = []

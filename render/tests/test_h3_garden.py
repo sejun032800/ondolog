@@ -87,7 +87,7 @@ class Import(unittest.TestCase):
     def test_default_theme_list_is_unchanged(self):
         self.assertEqual(c.THEMES, ('basic', 'hip', 'neon', 'lovely', 'night', 'ondol'))
         self.assertNotIn('garden', c.THEMES)
-        self.assertEqual(c.SELECTABLE_THEMES, c.THEMES + ('garden',))
+        self.assertEqual(c.SELECTABLE_THEMES, c.THEMES + ('garden', 'ink'))
 
     def test_garden_folder_has_no_reatic_font_no_zip_no_pdf(self):
         files = [p for p in GARDEN.rglob('*') if p.is_file()]

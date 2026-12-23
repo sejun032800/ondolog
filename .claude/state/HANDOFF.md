@@ -16,6 +16,19 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `I1` 가 ink v4.2.5 반입 · 렌더러 연결 (메인 세션, 2026-12-23, 위임 `phase-7/m20-i1-dispatch-ink-import-renderer.md`) - **가-4에서 멈춤 · 미커밋**
+- 기본 테마는 v2.2.0 그대로. ink는 `compose.SELECTABLE_THEMES`로만 받고 실제 호는 `render_issue --local-only --theme ink`만. 시험 권은 `local_volumes.py <저장소 밖 폴더> --theme ink`.
+- 새 파일: `render/ink_page.py`(그리기 · 재서 정하기 · 검사 · 고정 그림 줄이기) · `ink_compose.py`(지면 짜기 · 계산 값) · `ink_slots.py`(자리 채우기) · `ink_charts.py`(그래프) · `ink_calendar.py`(공휴일 2026 · 2027) · `render/issue/ink/`(94파일 - 고치지 않는다) · 시험 `test_i1_ink.py` · `ink_december.py`(12월호 시험 값 - 제품 코드에서 닿지 않음) · `ink_december_run.py`.
+- 흐름: 짜기 → 채우기 → 재기 → 넘치면 다시 짜기(`ink_page.settle`) → 사진 → 검사 · PDF. ink 검사는 하나라도 걸리면 멈춤.
+- 12월호 다시 찍기: `render/.venv/Scripts/python.exe -B render/tests/ink_december_run.py <저장소 밖 출력 폴더> --canvas <캔버스를 푼 폴더>`(`--canvas`가 없으면 틀 견본과 견줌).
+- 남은 일
+  - [ ] 캔버스 원본과 견주기(압축 경로를 받은 뒤)
+  - [ ] 디자이너: 멈춘 면 2 - vol6 4쪽 `da-opener` 제목 세 줄(필요 46.6 · 가용 37.0mm) / vol11f 23쪽 `colophon-errata` 정오 최악 목록(필요 302.9 · 가용 137.1mm)
+  - [ ] 디자이너: 되풀이 상자의 첫 줄이 본이 되어 잃는 꼴 2 - `setlog-table` `.overlapMark` 글자 꼴 · `da-close` 질문의 AI 표시. 그 밖의 틀 목록은 끝 보고
+  - [ ] 새 필드(`2.0-NF`) 전까지 빠지는 코너: 특별 게스트(진술 · O-X) · 어깨너머(요일 · 시간대 비율)
+  - [ ] 공휴일 표는 정부 발표 · 기사로 확인(관보 원문은 열지 않음)
+  - [ ] 다(계약 칸) · 나(PDF 두 가지)는 PE가 진행이라고 한 뒤
+
 ## `H3b` garden v3.1.0 교체 · 렌더러 새 일 (메인 세션, 2026-12-23 닫음, 위임 `phase-7/m20-h3b-dispatch-garden-v310.md` · ROADMAP R185 · R189-1) - **닫음**
 - **H3b 코드는 닫기 시험 전에 `5eeb2c9`로 커밋됨**(메시지가 `1223 0044`라 이름으로 찾을 수 없다 · 기록은 고쳐 쓰지 않음). 시험 3개 고침은 뒤이은 커밋.
 - 끝난 일: ① 서체 링크 `fonts.css` 하나 ② 표제 마지막 줄 `.ac` · 낱말 4개 이하 한 줄씩 · 장소 도식 · 사진 없는 코너 원 ③ 서식 span ④ 꼴 고르기(노트 · 판권 · 인용 · 숫자 · 타임라인) ⑤ 필드 Q1 ~ Q9 자리 연결 ⑥ 목차 "N CORNERS + 1 SUPPLEMENT" · 표지 말 옆 "MM.DD" ⑦ 긴 대화 one → compact → 빼고 다음 후보 + 노트 문구 ⑧ 시간대 낱말 표 하나(`garden_fields.time_of_day_word` = 엔진 `timeOfDayLabel.ts`) ⑨ garden 높이표 렌더 PC 재측정.

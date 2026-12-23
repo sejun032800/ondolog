@@ -1,0 +1,30 @@
+/* ink 테마 공통 — A4 · 여백 0 · 지면 JS 0
+   색: 먹 #141414 · 회색 #8E8E8E / #555555 · 실선 #E2E2E2 (색은 사진 · 고정 그림에서만)
+   쪽 띠 .folio = "ONDOLOG — 영문 달" + 쪽 번호(짝수 쪽 왼쪽 · 홀수 쪽 오른쪽) */
+@page{size:210mm 297mm;margin:0}
+html,body{margin:0;padding:0;background:#FFFFFF}
+body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body>div{break-after:page}
+img{image-rendering:auto}
+
+/* ── v4.1 · 지면 상자 · 좌우 거울 ─────────────────────────────────────────
+   틀마다 html[data-native]가 그린 쪽(L · R)이다. 렌더러가 html[data-side]에 실제 쪽을 쓴다.
+   맨 위 상자는 left · right 대신 --l · --r 로 자리를 적는다. 둘이 다르면(거울) 두 값을 맞바꾼다 —
+   상자 [x, x+w]가 [210−x−w, 210−x]로 가므로 폭을 몰라도 정확히 거울이 된다. 상자 안은 그대로.
+   변형 묶음이 한 지면에 둘 이상이면 묶음마다 .vg(display: contents)로 감싼다 — resolve.js는 같은 부모 아래 data-variant를 한 묶음으로 본다.
+   html[data-mirror="folio"] = 좌우가 같은 꼴(우리 사이처럼 왼쪽 호가 지면의 뼈대인 쪽) — 쪽 띠만 뒤집는다.
+   쪽 띠는 쪽 번호가 늘 바깥쪽 · 바깥 정렬 글(data-ta)은 정렬도 뒤집힌다. */
+.pg{position:relative;width:210mm;height:297mm;overflow:hidden}
+.pg>*,.pg .vg>*{left:var(--l,auto);right:var(--r,auto)}
+.vg{display:contents}
+html[data-native="R"][data-side="L"]:not([data-mirror="folio"]) .pg>*,html[data-native="L"][data-side="R"]:not([data-mirror="folio"]) .pg>*,html[data-native="R"][data-side="L"]:not([data-mirror="folio"]) .pg .vg>*,html[data-native="L"][data-side="R"]:not([data-mirror="folio"]) .pg .vg>*{left:var(--r,auto);right:var(--l,auto)}
+html[data-native="R"][data-side="L"] .folio,html[data-native="L"][data-side="R"] .folio{flex-direction:row-reverse}
+html[data-native="R"][data-side="L"] [data-ta="right"],html[data-native="L"][data-side="R"] [data-ta="right"]{text-align:left !important}
+html[data-native="R"][data-side="L"] [data-ta="left"],html[data-native="L"][data-side="R"] [data-ta="left"]{text-align:right !important}
+html[data-native="R"][data-side="L"]:not([data-mirror="folio"]) .flipx,html[data-native="L"][data-side="R"]:not([data-mirror="folio"]) .flipx{transform:scaleX(-1)}
+.pg>.nomirror{left:var(--l,auto) !important;right:var(--r,auto) !important}  /* O—X 선처럼 방향에 뜻이 있는 것은 거울하지 않는다 */
+/* 반복 · 변형 공통 */
+.ai{display:inline-block;font-size:7pt;font-weight:700;line-height:1;letter-spacing:.04em;padding:.6mm 1.3mm;border:.3mm solid currentColor;border-radius:1mm;margin-right:1.3mm;vertical-align:.3mm;white-space:nowrap}
+.ph{overflow:hidden;background:#DADADA}
+img.ph{background:transparent}
+.ph>img{display:block;width:100%;height:100%;object-fit:cover}

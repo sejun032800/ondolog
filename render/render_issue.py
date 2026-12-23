@@ -62,6 +62,8 @@ from slot_fill import fill  # noqa: E402
 from promise_check import promise_violations  # noqa: E402
 from measure_env import env_warnings, env_warnings_for  # noqa: E402
 import garden_page  # noqa: E402  (H3 - garden 틀의 렌더러 일. 지금 판 길은 부르지 않는다)
+import ink_compose  # noqa: E402  (m20-i1 - 호 번호 셈)
+import ink_page  # noqa: E402  (m20-i1 - ink 호만)
 import garden_format  # noqa: E402  (H3b - garden 서식 span · 표제 줄. 지금 판 길은 부르지 않는다)
 from photo_fit import GRADES, PhotoFitError, fit_photo, load_config as load_render_config, metadata_found, summarize  # noqa: E402
 
@@ -391,7 +393,13 @@ def is_garden(theme: Any) -> bool:
     return theme == GARDEN_THEME
 
 
+def is_ink(theme: Any) -> bool:
+    return theme == ink_page.INK_THEME   # m20-i1 - 고를 수 있는 테마(기본 아님 · 로컬 전용). 채우기 · 재기 · 그리기는 `ink_page` 한 곳
+
+
 def pages_dir_for(theme: Any) -> Path:
+    if is_ink(theme):
+        return ink_page.INK_PAGES_DIR
     return garden_page.GARDEN_PAGES_DIR if is_garden(theme) else PAGES_DIR
 
 
@@ -486,6 +494,8 @@ def prepare_work(work: Path, theme: Any = None) -> None:
     (work / 'pages').mkdir(parents=True)
     (work / 'photos').mkdir()
     root, assets = (garden_page.GARDEN_DIR, garden_page.GARDEN_ASSETS) if is_garden(theme) else (ISSUE_DIR, ASSETS)
+    if is_ink(theme):
+        root, assets = ink_page.INK_DIR, ink_page.INK_ASSETS
     for name in assets:
         src = root / name
         if src.is_dir():
@@ -981,8 +991,8 @@ def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, 
     if theme is not None:
         # H3 - garden은 고를 수 있는 테마일 뿐(기본 전환은 H4 PM 승인 뒤 · DB `magazine_theme` 값 범위는 바꾸지 않는다 - 마이그레이션 0).
         # 읽기 전용 로컬 렌더(`--local-only --theme garden`)에서만 이 호를 garden으로 짠다(행 변경 0)
-        if theme != GARDEN_THEME or not allow_published:
-            raise StopError('--theme는 garden만, 읽기 전용 로컬 렌더(--local-only)에서만 받는다')
+        if theme not in (GARDEN_THEME, ink_page.INK_THEME) or not allow_published:
+            raise StopError('--theme는 garden · ink만, 읽기 전용 로컬 렌더(--local-only)에서만 받는다')
         couple = {**couple, 'magazine_theme': theme}
     if not has_test_mark(couple.get('nickname')):
         raise StopError(f"렌더 명령은 시험 커플에만 돈다 - couples.nickname에 '{TEST_MARK}'가 없다 (couple {couple['id']})")
@@ -1000,6 +1010,10 @@ def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, 
     materials = collect_materials(api, issue, couple)
 
     work = out / 'work'
+    if is_ink(couple.get('magazine_theme')):   # m20-i1 ② - ink는 읽기만 하는 로컬 렌더에서만(원격에 올리는 길에 닿지 않는다)
+        if not allow_published:
+            raise StopError('ink는 읽기 전용 로컬 렌더(--local-only)에서만 그린다')
+        return draw_ink_issue(api, issue, couple, names, corners, materials, out, work, dpi, image_width, jpeg_quality, say)
     templates = load_templates(pages_dir_for(couple.get('magazine_theme')))
     photo_box: dict[str, Any] = {}
 
@@ -1026,6 +1040,32 @@ def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, 
     composition.report['renderFeedback'] = feedback   # 88-b - 숫자만(되받기 횟수 · 종류별 옮김 · 싣지 않음)
     note_measure_env(composition, say)
 
+    return finish_drawing(issue, composition, results, audit_pre, feedback, photo_box.get('report', {}), out, image_width)
+
+
+def draw_ink_issue(api: Any, issue: dict, couple: dict, names: list, corners: list, materials: dict, out: Path, work: Path, dpi: float,
+                   image_width: int, jpeg_quality: int, say=print) -> dict[str, Any]:
+    """ink 호 - 지면에 필요한 두 값(사귄 날 · 이 커플이 발행한 호)을 더 읽고(읽기만) `ink_page.compose_and_draw`로 그린다."""
+    more = api.select('couples', f"select=relationship_start_date&id=eq.{issue['couple_id']}")
+    issued = api.select('issues', f"select=issue_type,period_start,period_end,published_at&couple_id=eq.{issue['couple_id']}&published_at=not.is.null")
+    couple = {**couple, 'relationship_start_date': more[0].get('relationship_start_date') if more else None}
+    numbered = {**issue, 'ordinal': ink_compose.issue_ordinal(issue, issued)}
+    try:
+        drawn = ink_page.compose_and_draw(lambda: compose_issue(numbered, couple, names, corners, materials), work, issue,
+                                          lambda dest: api.storage_get(MAGAZINE_BUCKET, dest), dpi, image_width, jpeg_quality, PHOTO_JPEG_QUALITY, say)
+    except ComposeError as e:
+        raise StopError(f'지면을 짤 수 없다: {e}') from None
+    except ink_page.InkError as e:
+        raise StopError(f'ink 지면을 그릴 수 없다: {e}') from None
+    drawn['composition'].report['renderFeedback'] = drawn['settled']
+    result = finish_drawing(issue, drawn['composition'], drawn['results'], drawn['audit'], drawn['settled'], drawn['photos'], out, image_width)
+    assert_pdf_within_limit(result['pdf'])
+    return result
+
+
+def finish_drawing(issue: dict, composition: Composition, results: list, audit_pre: dict, feedback: Any, photo_report: dict, out: Path, image_width: int) -> dict[str, Any]:
+    """그린 뒤 - 멈춤 판정 · 한 권 PDF · 로컬 파일(모든 테마가 같은 길)."""
+    issue_id = issue['id']
     pdf, page_counts = merge_pdf([r['pdf'] for r in results])
     failure = gate_failure(audit_pre, issue_id)   # 원문이 잘리거나 원문 상자가 넘친 지면은 만들지 않는다(R29-3 · R49-1) - 운영자가 본다
     if failure:
@@ -1053,7 +1093,7 @@ def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, 
         'shownPhotos': composition.shown_photos,
     }, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     return {'issue': issue, 'composition': composition, 'audit': audit_pre, 'pdf': pdf, 'pdfName': pdf_name, 'images': images,
-            'imageNames': image_names, 'photoReport': photo_box.get('report', {}), 'feedback': feedback}
+            'imageNames': image_names, 'photoReport': photo_report, 'feedback': feedback}
 
 
 def render_issue(api: Api, issue_id: str, image_width: int = IMAGE_WIDTH_PX, jpeg_quality: int = JPEG_QUALITY,
@@ -1182,7 +1222,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--jpeg-quality', type=int, default=JPEG_QUALITY)
     parser.add_argument('--local-only', action='store_true', help='88-b 읽기 전용 로컬 렌더(발행된 호도 받음 · 업로드 0 · 행 변경 0)')
     parser.add_argument('--out', help='--local-only 출력 폴더(저장소 밖만)')
-    parser.add_argument('--theme', choices=[GARDEN_THEME], help='H3 - --local-only에서만: 이 호를 garden 틀로 짠다(행 변경 0 · 기본 테마 전환 아님)')
+    parser.add_argument('--theme', choices=[GARDEN_THEME, ink_page.INK_THEME], help='H3 - --local-only에서만: 이 호를 garden · ink 틀로 짠다(행 변경 0 · 기본 테마 전환 아님)')
     args = parser.parse_args(argv)
     if args.local_only and not args.out:
         parser.error('--local-only에는 --out(저장소 밖 폴더)이 필요하다')

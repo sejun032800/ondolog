@@ -1,0 +1,182 @@
+"""ink v4.2.5 빈칸 채우기 (위임 m20-i1 가-2 ①). `slot_fill`의 해석 순서를 그대로 쓰고, ink 틀에만 있는 네 가지를 더한다. 틀 파일은 고치지 않는다.
+
+  자리로 채우기   ink 틀에는 `data-slot` 이름이 경로가 아니라 설명인 칸이 있다("순번" · "|a − b|" · "고정 문장 + …"). 그런 칸은 모두 `data-sid`가 있어,
+                  렌더러가 `computed['sid'] = {'p26.018': 값}`으로 자리마다 값을 준다. 값이 없는 설명 칸은 비운다(견본 글자를 남기지 않는다).
+  고정 자식 지키기  칸 안에 고정 표식(`data-const` - AI · % · 여는 따옴표)이나 안쪽 칸이 있으면 글자만 바꾼다. 값이 목록이면 글자 토막마다 하나(None = 틀 글자 그대로).
+                  값이 비면 표식까지 비운다(표식만 남지 않게).
+  SVG 사진        표지는 `<image data-src>`다 - `src`가 아니라 `href`에 넣는다.
+  그래프          `computed['charts'] = {'p25.001': SVG 안쪽 | None}` - 다시 그린 안쪽으로 바꾼다. None이면 그래프째 뺀다(견본 모양을 남기지 않는다).
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from typing import Any, Optional
+
+sys.dont_write_bytecode = True
+
+from bs4 import BeautifulSoup, NavigableString, Tag  # noqa: E402
+
+from slot_fill import Context, SlotFiller, _set_text, _text, is_empty, resolve  # noqa: E402
+
+SLOT_PATH = re.compile(r'^(?:@|\.)?[A-Za-z]\w*(?:\[\w+\])*(?:\.[A-Za-z]\w*(?:\[\w+\])*)*$|^\.$')
+
+
+class InkSlotError(ValueError):
+    """ink 칸을 채울 수 없다 - 호출부가 렌더를 멈춘다."""
+
+
+def is_path(name: str) -> bool:
+    """`data-slot` 이름이 경로인가(아니면 설명 - 자리로만 채운다)."""
+    return SLOT_PATH.match(name.strip()) is not None
+
+
+def text_runs(el: Tag) -> list:
+    """요소 바로 아래 글자 토막 - 자식 태그(`br` 제외) 사이마다 하나. 빈 글자만 있는 토막은 세지 않는다. [[노드, …], …]"""
+    runs: list = []
+    cur: list = []
+    for c in list(el.children):
+        if isinstance(c, Tag) and c.name != 'br':
+            runs.append(cur)
+            cur = []
+        else:
+            cur.append(c)
+    runs.append(cur)
+    return [r for r in runs if any(isinstance(n, NavigableString) and str(n).strip() for n in r)]
+
+
+def _lines(soup: BeautifulSoup, text: str) -> list:
+    out: list = []
+    for i, line in enumerate(text.replace('\r\n', '\n').replace('\r', '\n').split('\n')):
+        if i:
+            out.append(soup.new_tag('br'))
+        out.append(NavigableString(line))
+    return out
+
+
+class InkFiller(SlotFiller):
+    def __init__(self, soup: BeautifulSoup, ctx: Context, chooser: Any = None) -> None:
+        super().__init__(ctx, chooser)
+        self.soup = soup
+        computed = ctx.computed if isinstance(ctx.computed, dict) else {}
+        self.by_sid = computed.get('sid') or {}
+        self.charts = computed.get('charts') or {}
+        self.unnamed: list = []   # 값을 받지 못한 설명 칸(시험 · 보고용)
+
+    def handle(self, el: Tag, scope: Any) -> tuple:
+        sid = el.get('data-sid')
+        if el.name == 'svg' and sid in self.charts:
+            body = self.charts[sid]
+            if body is None:
+                el.decompose()
+                return 0, 1
+            el.clear()
+            for child in list(BeautifulSoup(body, 'html.parser').children):
+                el.append(child.extract())
+            return 1, 0
+        return super().handle(el, scope)
+
+    def slot_value(self, el: Tag, scope: Any) -> Any:
+        sid, name = el.get('data-sid'), el['data-slot']
+        if sid in self.by_sid:
+            return self.by_sid[sid]
+        if not is_path(name):
+            self.unnamed.append((sid, name))
+            return None
+        return resolve(name, scope, self.ctx)
+
+    def put_text(self, el: Tag, value: Any, scope: Any) -> None:
+        if not any(c.name != 'br' for c in el.find_all(True, recursive=False)):
+            _set_text(el, value)
+            return
+        runs = text_runs(el)
+        values = list(value) if isinstance(value, (list, tuple)) else [value]
+        if len(values) != len(runs):
+            raise InkSlotError(f'칸 {el.get("data-sid") or el["data-slot"]}: 글자 토막 {len(runs)}개에 값 {len(values)}개')
+        for nodes, v in zip(runs, values):
+            if v is None:
+                continue
+            for new in _lines(self.soup, _text(v)):
+                nodes[0].insert_before(new)
+            for n in nodes:
+                n.extract()
+        for child in el.find_all(True, recursive=False):   # 칸 안의 칸(게시 날짜 · 활성 커플 수)
+            if child.has_attr('data-slot'):
+                self.handle(child, scope)
+
+    def put_src(self, el: Tag, value: Optional[str]) -> None:
+        attr = 'href' if el.name == 'image' else 'src'
+        if value is None:
+            el.attrs.pop(attr, None)
+        else:
+            el[attr] = value
+
+
+def apply_bars(soup: BeautifulSoup, bars: dict) -> None:
+    """막대 폭 - 틀에는 견본 폭이 그대로 적혀 있다. `bars = {값 칸 sid: 폭(0 ~ 100) | None}`. None이면 이름 · 값 · 막대를 줄째 뺀다."""
+    for sid, pct in bars.items():
+        el = soup.select_one(f'[data-sid="{sid}"]')
+        if el is None:
+            continue
+        row = el.parent
+        track = el.find_previous_sibling('div')   # 한 줄 꼴(이름 · 막대 · 값)
+        block = row
+        if track is None:                         # 두 줄 꼴(이름 · 값 / 막대)
+            track, block = row.find_next_sibling('div'), row.parent
+        fill = track.find('div') if track is not None else None
+        if fill is None or 'width:' not in (fill.get('style') or ''):
+            raise InkSlotError(f'막대 자리를 찾지 못했다 ({sid})')
+        if pct is None:
+            block.decompose()
+            continue
+        fill['style'] = re.sub(r'(^|;\s*)width:\s*[^;]+', lambda m: f'{m.group(1)}width: {min(100.0, max(0.0, float(pct))):g}%', fill['style'], count=1)
+
+
+def apply_venn(soup: BeautifulSoup, venn: dict) -> None:
+    """27쪽 닮은 점 · 다른 점 - 틀은 견본의 분류(어느 축이 가운데인지)를 고정 글자로 적어 둔다. 그달 값으로 줄을 다시 세운다(줄 꼴은 첫 줄 복제)."""
+    for head_sid, key, title in (('p27.041', 'near', None), ('p27.052', 'a', venn['heads'][0]), ('p27.057', 'b', venn['heads'][1])):
+        head = soup.select_one(f'[data-sid="{head_sid}"]')
+        box = head.parent
+        rows = head.find_next_siblings('div')
+        if not venn[key]:
+            box.decompose()
+            continue
+        if title is not None:
+            _set_text(head, title)
+        for _ in range(len(rows), len(venn[key])):
+            new = BeautifulSoup(str(rows[0]), 'html.parser').find('div')
+            for x in new.select('[data-sid]'):
+                del x['data-sid']
+            rows[-1].insert_after(new)
+            rows.append(new)
+        for row, item in zip(rows, venn[key]):
+            name, x, y = item
+            _set_text(row.select_one('[data-const]'), name)
+            _set_text(row.select_one('[data-slot]'), f'{x} · {y}')
+        for row in rows[len(venn[key]):]:
+            row.decompose()
+
+
+def fill_ink(html: str, corner: Any = None, computed: Optional[dict] = None, bind: Optional[dict] = None,
+             chooser: Any = None, widths: Optional[dict] = None, unnamed: Optional[list] = None) -> str:
+    """ink 지면 하나를 채운다 - `slot_fill.fill`과 같은 계약. `unnamed`를 넘기면 값을 받지 못한 설명 칸을 거기에 담는다."""
+    soup = BeautifulSoup(html, 'html.parser')
+    filler = InkFiller(soup, Context(corner, computed, bind, widths), chooser)
+    known = {e['data-sid'] for e in soup.select('[data-sid]')}
+    stray = sorted((set(filler.by_sid) | set(filler.charts)) - known)
+    if stray:
+        raise InkSlotError(f'틀에 없는 자리에 값을 주었다: {stray[:5]}')
+    for child in [c for c in soup.children if isinstance(c, Tag)]:
+        filler.handle(child, corner)
+    c = computed if isinstance(computed, dict) else {}
+    if c.get('bars'):
+        apply_bars(soup, c['bars'])
+    if c.get('venn'):
+        apply_venn(soup, c['venn'])
+    if unnamed is not None:
+        unnamed.extend(filler.unnamed)
+    return str(soup)
+
+
+__all__ = ['InkFiller', 'InkSlotError', 'fill_ink', 'is_empty', 'is_path', 'text_runs']

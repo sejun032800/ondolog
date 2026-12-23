@@ -6,6 +6,7 @@
     data-repeat   **컨테이너**에 붙는다. 첫 자식이 항목 틀이다 - 항목마다 복제하고, 나머지 견본 자식은 지운다
     data-if       값이 참일 때만 남긴다(`!경로`는 반대)
     data-optional 안의 슬롯 값(`data-slot`·`data-src` 모두)이 전부 비면 요소째 지운다
+                  (값이 `src`면 사진 묶음 - 안의 사진이 하나도 없으면 글자가 있어도 지운다. ink 틀에만 있다)
     data-slot     요소의 글자를 값으로 바꾼다(줄바꿈은 `<br>`)
     data-src      `<img>`의 `src`를 사진 경로로 바꾼다 (`data-src="."`는 반복 항목 자체가 경로)
     data-width    값(0~100)을 그 요소의 `width:%`로 바꾼다(55-3, README v1.2.2 §2). 값이 없거나 범위 밖이거나 숫자가 아니면(`"34%"` 포함) **그 요소를 지운다** -
@@ -238,21 +239,21 @@ class SlotFiller:
 
         # 슬롯: 요소 자신
         if el.has_attr('data-slot'):
-            value = resolve(el['data-slot'], scope, self.ctx)
+            value = self.slot_value(el, scope)
             if is_empty(value):
                 el.clear()
                 empty += 1
             else:
-                _set_text(el, value)
+                self.put_text(el, value, scope)
                 filled += 1
+        group = self._photo_group(el)   # 사진 묶음(ink) - 자손을 처리하기 전에 센다
         if el.has_attr('data-src'):
             value = resolve(el['data-src'], scope, self.ctx)
             if is_empty(value):
-                if el.has_attr('src'):
-                    del el.attrs['src']
+                self.put_src(el, None)
                 empty += 1
             else:
-                el['src'] = _text(value)
+                self.put_src(el, _text(value))
                 filled += 1
 
         # 자손 (repeat 컨테이너의 자식은 이미 처리됐다)
@@ -266,7 +267,12 @@ class SlotFiller:
         # 4. optional: 안의 슬롯 값이 전부 비면 요소째 지운다. 슬롯이 하나도 없으면 판정하지 않는다.
         #    지운 요소의 빈 슬롯은 부모에게 그대로 올린다 - 디자인 `resolve.js`는 바깥 optional을 **안의 모든 슬롯**으로 판정한다.
         #    v1.2.3 틀의 겹친 optional("줄의 두 칸이 다 빠지면 줄도 빠진다", 84-d)이 이 규칙으로 선다. 0, 0을 돌려주면 빈 줄 틀이 남는다.
-        if el.has_attr('data-optional') and empty > 0 and filled == 0:
+        #    m20-i1 ⑪: 값이 `src`면 사진 묶음이다 - 안의 사진(`data-src`)이 하나도 없으면 글자가 남아 있어도 묶음째 지운다(`resolve.js` 3단계와 같다).
+        if group:
+            if not any(d.has_attr('src') or d.has_attr('href') for d in [el, *el.select('[data-src]')] if d.has_attr('data-src')):
+                el.decompose()
+                return 0, filled + empty
+        elif el.has_attr('data-optional') and empty > 0 and filled == 0:
             el.decompose()
             return 0, empty
 
@@ -280,6 +286,25 @@ class SlotFiller:
             else:
                 _apply_width(el, percent)
         return filled, empty
+
+    # -- 틀마다 다를 수 있는 자리 (m20-i1 - ink가 `ink_slots.InkFiller`에서 바꾼다. 지금 판 · garden은 이 값 그대로) ------------------
+
+    def slot_value(self, el: Tag, scope: Any) -> Any:
+        return resolve(el['data-slot'], scope, self.ctx)
+
+    def put_text(self, el: Tag, value: Any, scope: Any) -> None:
+        _set_text(el, value)
+
+    def put_src(self, el: Tag, value: Optional[str]) -> None:
+        if value is not None:
+            el['src'] = value
+        elif el.has_attr('src'):
+            del el.attrs['src']
+
+    @staticmethod
+    def _photo_group(el: Tag) -> bool:
+        """`data-optional="src"` 상자인가 - 안에 사진 자리가 하나도 없으면 묶음으로 보지 않는다(`resolve.js`의 `srcs.length`)."""
+        return el.get('data-optional') == 'src' and (el.has_attr('data-src') or el.select_one('[data-src]') is not None)
 
     # -- repeat -------------------------------------------------------------------
 
