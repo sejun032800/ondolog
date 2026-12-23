@@ -16,18 +16,24 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I1` 가 ink v4.2.5 반입 · 렌더러 연결 (메인 세션, 2026-12-23, 위임 `phase-7/m20-i1-dispatch-ink-import-renderer.md`) - **가 커밋 `3083b05` · 뒤이은 고침과 다는 끝 보고 · 미커밋 · 나는 하지 않음**
+## `I1` 가 ink v4.2.5 반입 · 렌더러 연결 (메인 세션, 2026-12-23, 위임 `phase-7/m20-i1-dispatch-ink-import-renderer.md`) - **가 `3083b05` · 뒤이은 고침 `47557c3` · 다 `0fc56fb` · 라는 끝 보고 · 미커밋 · 나는 하지 않음**
 - 기본 테마는 v2.2.0 그대로. ink는 `compose.SELECTABLE_THEMES`로만 받고 실제 호는 `render_issue --local-only --theme ink`만. 시험 권은 `local_volumes.py <저장소 밖 폴더> --theme ink`.
 - 새 파일: `render/ink_page.py`(그리기 · 재서 정하기 · 검사 · 고정 그림 줄이기) · `ink_compose.py`(지면 짜기 · 계산 값) · `ink_slots.py`(자리 채우기) · `ink_charts.py`(그래프) · `ink_calendar.py`(공휴일 2026 · 2027) · `render/issue/ink/`(94파일 - 고치지 않는다) · 시험 `test_i1_ink.py` · `ink_december.py`(12월호 시험 값 - 제품 코드에서 닿지 않음) · `ink_december_run.py`.
 - 흐름: 짜기 → 채우기 → 재기 → 넘치면 다시 짜기(`ink_page.settle`) → 사진 → 검사 · PDF. ink 검사는 하나라도 걸리면 멈춤.
 - 12월호 다시 찍기: `render/.venv/Scripts/python.exe -B render/tests/ink_december_run.py <저장소 밖 출력 폴더> --canvas <캔버스를 푼 폴더>`(`--canvas`가 없으면 틀 견본과 견줌).
 - 시험(가 뒤 고침 + 다): 렌더 전체 1회 33파일 749 통과 · 실패 0 · jest 전체 1회 2740 = 2721 통과 + 19(`guestOutside20c` · `seed2025_84f` - 시험용 DB가 부하 아래 시작하지 못함 · 두 파일 단독 26 / 26 통과) · 루트 tsc 0 · v2.2.0 27권 584면 · garden 624면 채운 HTML 같음 · ink 27권 통과 25 · 멈춤 2 그대로.
 - **gate는 녹색이 아님**: web tsc · Vitest 1347 + 건너뜀 1 · 법무 8은 통과 · smoke에서 멈춤(1회째 4 · 2회째 5 실패 - 겹치는 항목 0 · 모두 화면 기다림 한도). 하나씩(worker 1) 49 / 50 · 남은 WebKit 동의 화면만 5회 반복 5 / 5 · 게스트 웹 smoke 단독 통과. `web/` 변경 0 · 웹 앱이 이번에 고친 파일을 가져오지 않음. 원인은 기계가 느린 것으로 보이나(그때 CPU 1.2 / 3.6GHz) 확정하지 않음 - 녹색 1회가 남음.
+- 라(R205-2 · 3 · 7 · 8): `ink_compose.pads_with_love` · `cover_title` · `month_mondays` · `stop_view` · `photo_counts`, `ink_slots._CROP`(둘째 사진의 자르는 위치를 같은 차례 견본에서), `local_volumes.ink_facts`(지면의 사진 수 = 실은 사진 수). 견본 사진으로 찍기: `ink_december_run.py <저장소 밖> --canvas <폴더> --photos <견본 사진 폴더>`(`SAMPLE_OF`가 자리마다 사진을 정함 · 4쪽과 29쪽은 `like_canvas`가 캔버스 자리로 맞춤 - 고르는 규칙은 I2 라). 견본 사진은 저장소에 두지 않는다.
+- 라 시험: 렌더 전체 33파일 761 통과 · 실패 0(Chromium 쓰는 18파일 357은 `ink_slots` 고침 전에 돌았고 ink를 부르지 않음 · 나머지 15파일 404는 고친 뒤 다시) · v2.2.0 584면 · garden 624면 채운 HTML 같음 · ink 27권 통과 25 · 멈춤 2 그대로 · **gate 전부 통과**(혼자 1회 171초 · Vitest 1347 + 건너뜀 1 · 법무 8 · smoke 50 / 50) · 가 때 남은 "녹색 1회"가 채워짐. 12월호 40쪽 · PDF 15.42MB.
 - 남은 일
+  - [ ] PM: 15쪽 · `short` 1로 남는 vol2 · vol2b · vol4 - 13쪽에 `break-love`를 이미 써서 규칙이 걸리지 않음(사귄 날이 없는 시험 커플이라 `break-days`도 못 씀)
+  - [ ] PM: 다음 달에 기념일이 없으면 `nextMonthFacts`가 null이라 실제 호에서는 "다음 달" 면이 통째로 빠짐(첫 질문 줄도) - `src/engine/issueSupplements.ts`
+  - [ ] PM: `collect_materials`의 사진 수에 각자의 하루 사진이 없음 - 노트에서는 ink만 더해서 셈
   - [x] 캔버스 원본과 견주기 - 틀 1520 / 1520 같음 · 12월 권은 다른 쌍 21(모두 렌더러 잘못이 아님)
   - [ ] 디자이너: 멈춘 면 2 - vol6 4쪽 `da-opener` 제목 세 줄(필요 46.6 · 가용 37.0mm) / vol11f 23쪽 `colophon-errata` 정오 최악 목록(필요 302.9 · 가용 137.1mm)
   - [x] 되풀이 상자의 첫 견본에 없는 칸 · 표식 · 글자 꼴 - 렌더러가 다른 견본에서 가져온다(`ink_slots.InkFiller.sample_for`). 틀이 바뀌어 새것이 생기면 `test_every_repeat_difference_is_known`이 멈춘다
-  - [ ] PM: 한 정류장에 두 사람의 메모가 있을 때(지금은 첫 사람 것만 싣고 나머지는 노트에 셈) · "정서 안정성"(100 - n)과 앱 "신경성"(n)의 방향이 반대인 것 · 게스트 답의 차례
+  - [x] 한 정류장의 메모 - 가장 먼저 남긴 하나(R205-3)
+  - [ ] PM: "정서 안정성"(100 - n)과 앱 "신경성"(n)의 방향이 반대인 것 · 게스트 답의 차례
   - [ ] I2: `this_month` 지시문이 근거 메시지마다 `conflict`를 묻게 하기 - 그 전에는 표시가 없어 기사 인용이 늘 빠진다(`thisMonth.ts` `pickQuote`) · `kicker` 값(사실 장부)
   - [ ] `docs/ONDOLOG_CORNER_CONTENT.md` §7-1에 `kicker?` · `quote?`를 적기(PM 문서라 고치지 않음)
   - [ ] 새 필드(`2.0-NF`) 전까지 빠지는 코너: 특별 게스트(진술 · O-X) · 어깨너머(요일 · 시간대 비율)

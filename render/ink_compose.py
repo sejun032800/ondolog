@@ -50,6 +50,9 @@ GUEST_TAG_NAMES_MAX = 4         # ⑳ 한 칸 5명 이상이면 이름 넷 + "�
 SPONSOR_FIRST, SPONSOR_MORE = 5, 5
 SPONSOR_ONE_PAGE = 4            # ⑤ 4곳 이하는 1쪽
 SECOND_DATE_UNDER = 28          # ⑯ 본지가 28쪽보다 얇을 때만 둘째 데이트
+MEMO_SLOTS = 1                  # R205-3 정류장의 메모 칸 - 틀에 둘째 칸이 오면 2로(넘기는 값은 이미 둘까지다)
+MEMO_READY = 2
+NEXT_ROWS_MAX = 5               # 틀 `next-max` - 다음 달 면의 날짜 줄은 다섯까지
 VENN_NEAR = 10                  # 틀 고정 문구 "두 값의 차이가 10 이하면 닮은 점"
 
 RUN_DA = 'DATE ARCHIVE — 함께한 하루 · ARTICLE {n:02d}'
@@ -118,6 +121,23 @@ def two_lines(name: str) -> str:
         return name
     k = next((i + 1 for i, c in enumerate(name[:-1]) if c in '- '), (len(name) + 1) // 2)
     return f'{name[:k].rstrip()}\n{name[k:]}'
+
+
+def cover_title(headline: str) -> str:
+    """표지 제목 - 끝의 "."은 저장 값이 아니라 표지의 꼴이다(이달의 우리 첫 면에는 없다). 이미 부호로 끝나면 붙이지 않는다."""
+    return f'{headline}.' if headline and headline[-1].isalnum() else headline
+
+
+def month_mondays(y: int, m: int) -> tuple:
+    """(그 달의 첫 월요일, 월요일 수) - 우리 사이 질문은 월요일마다 온다(R205-7)."""
+    first = _dt.date(y, m, 1)
+    monday = first + _dt.timedelta(days=-first.weekday() % 7)
+    return monday, (ical.month_end(y, m) - monday).days // 7 + 1
+
+
+def pads_with_love(total: int, has_love: bool, has_month: bool) -> bool:
+    """R205-2 - 4의 배수에서 딱 한 쪽 모자라고, `break-love`를 아직 쓰지 않았고, 이달의 우리가 있는 권만 한 쪽 넣는다(넣으면 늘 4의 배수다)."""
+    return total % page_plan.PAGE_MULTIPLE == page_plan.PAGE_MULTIPLE - 1 and not has_love and has_month
 
 
 def ordinal_en(n: int) -> str:
@@ -307,17 +327,16 @@ class InkIssue:
         self.printed_dates: list = []
         self.memos_used = self.memos_left = 0
 
-    def stop_view(self, n: int, s: dict) -> dict:
-        """정류장 하나. 메모 칸은 하나라, 같은 사람의 메모는 줄을 이어 싣고 다른 사람의 것은 싣지 않는다(발행 노트 '메모' 줄이 센다)."""
-        memos = memo_notes(s)
-        notes: list = []
-        if memos:
-            who = memos[0].get('authorName')
-            mine = [m for m in memos if m.get('authorName') == who]
-            self.memos_used += len(mine)
-            self.memos_left += len(memos) - len(mine)
-            notes = [{'text': '\n'.join(str(m['text']) for m in mine), 'authorName': f'— {who}의 메모' if who else ''}]
-            self.say('memo', 'date_archive.userNotes', notes[0]['text'], people=True)
+    def stop_view(self, n: int, s: dict, counted: bool = True) -> dict:
+        """정류장 하나. 가장 먼저 남긴 메모 하나만 싣고(이어 붙이지 않는다 · R205-3) 나머지는 발행 노트가 센다. 그림만 있는 기록은 글 메모가 아니다.
+        값은 틀에 둘째 칸이 올 때를 위해 둘까지 넘긴다. `counted`가 거짓(다시 부른 옛 데이트)이면 이달의 메모 수에 넣지 않는다."""
+        memos = memo_notes(s)   # 저장 차례 = 남긴 차례(`inputAssembly.ts` notesOf)
+        if counted:
+            self.memos_used += len(memos[:MEMO_SLOTS])
+            self.memos_left += len(memos[MEMO_SLOTS:])
+        notes = [{'text': str(m['text']), 'authorName': f"— {m['authorName']}의 메모" if m.get('authorName') else ''} for m in memos[:MEMO_READY]]
+        for x in notes[:MEMO_SLOTS]:
+            self.say('memo', 'date_archive.userNotes', x['text'], people=True)
         self.say('caption', 'date_archive.aiCaption', s.get('aiCaption'))
         return {'seq': f'{n:02d}', 'placeName': place_label(s), 'time': clock_word(s.get('time')), 'userNotes': notes, 'aiCaption': s.get('aiCaption') or ''}
 
@@ -335,6 +354,7 @@ class InkIssue:
         stops = [s for s in as_list(a.get('stops')) if isinstance(s, dict)]
         i = self.articles.index(a)
         corner = self.r['date_archive']
+        view = lambda x: self.stop_view(x + 1, stops[x], a in self.period_articles)  # noqa: E731
         key = f'ink:stops:{no}'
         n = len(stops)
         run = {'runHead': RUN_DA.format(n=no)}
@@ -368,7 +388,7 @@ class InkIssue:
         pages: list = []
         # 여는 면
         hero = take(0) if n else ''
-        opener_view = [self.stop_view(1, stops[0])] if n else []
+        opener_view = [view(0)] if n else []
         # 정류장
         body = []
         groups: list = []
@@ -384,11 +404,11 @@ class InkIssue:
         for chunk in groups:
             photos = [{'path': p} for p in (take(x) for x in chunk) if p]
             body.append(self.page('da-stops', corner, ('photos' if photos else 'photos-0',), 'date_archive', {'i': i, 'featured': i},
-                                  da={**run, 'pageStops': [self.stop_view(x + 1, stops[x]) for x in chunk], 'pagePhotos': photos}, _group=key))
+                                  da={**run, 'pageStops': [view(x) for x in chunk], 'pagePhotos': photos}, _group=key))
         if night:
             body.append(self.page('da-night', corner, (), 'date_archive', {'i': i, 'featured': i}, da={
                 **run, 'eveningLine': f'해가 기운 뒤의 {count_ko(len([x for x in late if x in printed]))} 곳',
-                'nightStops': [self.stop_view(x + 1, stops[x]) for x in night], 'nightPhoto': take(night[0])}))
+                'nightStops': [view(x) for x in night], 'nightPhoto': take(night[0])}))
         close_photo = take(close[0]) if close else ''
         if not close_photo and n:   # 끝 바로 앞 정류장에 사진이 없으면 이날의 다른 사진
             close_photo = self.use(next((p['path'] for x in printed for p in valid_photos(stops[x]) if p['path'] not in used and x not in last), None))
@@ -399,7 +419,7 @@ class InkIssue:
         views = as_list(self.payload('date_archive').get('articles'))
         close_corner = _views(corner, {**self.payload('date_archive'), 'articles': [{**x, 'closingQuestions': asked} if x is a else x for x in views]})
         tail = self.page('da-close', close_corner, ('photos' if close_photo or last_photo else 'photos-0',), 'date_archive', {'i': i, 'featured': i}, da={
-            **run, 'closeStops': [self.stop_view(x + 1, stops[x]) for x in close], 'lastStops': [self.stop_view(x + 1, stops[x]) for x in last],
+            **run, 'closeStops': [view(x) for x in close], 'lastStops': [view(x) for x in last],
             'closePhotos': [close_photo, last_photo],
             'lastPhotoCaption': f'{n:02d} · {clock_word(final.get("time"))} · 이날의 마지막 사진' if last_photo else ''})
         d = day_of(a.get('dateOn'))
@@ -1165,8 +1185,8 @@ class InkIssue:
             return []
         view = [{'path': self.use(x['path']), 'dateText': self.date_text(x['path']), 'place': (self.meta.get(x['path']) or {}).get('place') or ''} for x in cards]
         self.postcards_used = len(view)
-        lead = f'두 사람의 기록에서 고른 사진 {count_ko(len(view))} 장을 엽서로 만들었습니다. 점선을 따라 오려, 뒷면에 한 줄 적어 서로에게 건네 보세요.'
-        return [self.page('appendix-postcards', self.r['appendix'], (), 'appendix', appendix={'leadLine': as_dict(self.appendix.get('postcardLead')).get('text') or lead, 'postcards': view})]
+        lead = f'이달에 남긴 사진 {count_ko(len(view))} 장을 엽서로 만들었습니다. 점선을 따라 오려, 뒷면에 한 줄 적어 서로에게 건네 보세요.'
+        return [self.page('appendix-postcards', self.r['appendix'], (), 'appendix', appendix={'leadLine': lead, 'postcards': view})]
 
     def next_page(self) -> list:
         nm = as_dict(self.appendix.get('nextMonth'))
@@ -1181,13 +1201,16 @@ class InkIssue:
             days.setdefault(d, []).append(name)
         for d, label in miles:
             days.setdefault(d, []).append(label)
-        keep = sorted(days)[:4]
+        monday, mondays = month_mondays(y, m)
+        fixed = {monday, last}   # 늘 적는 두 줄 - 남는 줄에 공휴일 · 기념일을 앞에서부터
         rows = []
-        for d in sorted({*keep, last}):
+        for d in sorted(fixed | set(sorted(set(days) - fixed)[:NEXT_ROWS_MAX - len(fixed)])):
             words = days.get(d, []) + ([f'{m}월의 마지막 날'] if d == last else [])
             n = self.day_no(d)
-            if n and not any(w == f'{n}일' for w in words):
+            if n and words and not any(w == f'{n}일' for w in words):
                 words.append(f'{n}일째')
+            if d == monday:
+                words.append(f'우리 사이 첫 질문 · 월요일마다 {mondays}번')
             rows.append({'dateText': f'{d:%m.%d} {weekday_ko(d)}', 'label': ' · '.join(words)})
         sundays = sum(1 for k in range(last.day) if (first + _dt.timedelta(days=k)).weekday() == 6)
         opening = [{'text': str(as_dict(x).get('text') or x)} for x in as_list(nm.get('openingCorners')) if x]
@@ -1234,6 +1257,18 @@ class InkIssue:
 
     # -- 발행 노트 -------------------------------------------------------------
 
+    def photo_counts(self, shown: set) -> tuple:
+        """(모은 사진, 실은 사진) - 실은 사진 = ink 지면에 놓인 서로 다른 사진(두 지면에 실려도 하나 · 다시 부른 옛 데이트의 사진은 이달 것이 아니라 뺀다).
+        각자의 하루 사진은 따로 저장돼(`entry_type = 'setlog'`) 호의 사진 수(`collect_materials`)에 없다 - 지면에는 놓이므로 모은 쪽에도 더한다."""
+        paths = lambda arts: {p['path'] for a in arts for s in as_list(a.get('stops')) for p in valid_photos(as_dict(s))}  # noqa: E731
+        now = paths(self.period_articles)
+        used = shown - (paths(self.articles) - now)
+        stored = [as_dict(e) for c in as_list(self.payload('offline_setlog').get('columns')) for e in as_list(as_dict(c).get('entries'))]
+        no_photo = sum(1 for e in stored if not as_dict(e.get('photo')).get('path'))
+        setlog = max(int(as_dict(self.nm.get('setlog')).get('entries') or 0), len(stored)) - no_photo
+        photos = self.b.materials.get('photos')
+        return (int(photos) + setlog if photos else len(now | used)), len(used)
+
     def note_values(self, shown: set) -> dict:
         """마지막 짜임에서 센다(⑫). 코너당 한 줄 · 10줄(R166-3 - `compose.fit_note_lists`)."""
         import compose as c
@@ -1246,15 +1281,13 @@ class InkIssue:
                 raise InkComposeError(f'발행 노트 {label} - 실은 수({used})가 모은 수({collected})보다 많다')
             return {'label': label, 'collected': str(collected), 'unit': unit, 'used': str(used), **extra}
 
-        month = {p['path'] for a in self.period_articles for s in as_list(a.get('stops')) for p in valid_photos(as_dict(s))}
-        month |= {p for a in as_list(self.payload('this_month').get('articles')) for p in [this_month_photo(as_list(as_dict(a).get('evidence')))] if p}
-        photos_used = len(month & shown)
+        photos_all, photos_used = self.photo_counts(shown)
         rows, vols = [], []
         n_dates, n_memos = int(mat.get('dates') or 0), int(mat.get('memos') or 0)
         if n_dates:
             rows.append(row('데이트', n_dates, len(in_period), '번'))
         if n_memos:
-            rows.append(row('메모', n_memos, min(self.memos_used, n_memos) if in_period == printed else self.memos_used, '개'))
+            rows.append(row('메모', n_memos, self.memos_used, '개'))
         pers = as_dict(self.nm.get('personality'))
         if pers:
             have = sum(1 for k in ('a', 'b') if pers.get(k) is True)
@@ -1268,8 +1301,8 @@ class InkIssue:
         if 'appendix' in self.r and self.nm.get('photosCollected') is not None and (cards or cal):
             two = {'used2Sep': '·', 'used2Pre': '달력', 'used2': str(cal), 'unit2': '장'} if cards and cal else {}
             rows.append(row('부록 사진', int(self.nm['photosCollected']), cards or cal, '장', usedPre='엽서' if cards else '달력', **two))
-        if mat.get('photos'):
-            vols.append(row('사진', int(mat['photos']), photos_used, '장'))
+        if photos_all:
+            vols.append(row('사진', photos_all, photos_used, '장'))
         if mat.get('messages'):
             vols.append(row('대화', int(mat['messages']), getattr(self, 'sweet_used', 0), '개', usedPre='인용'))
         if getattr(self, 'iv_all', 0):
@@ -1284,7 +1317,7 @@ class InkIssue:
             rest = [a for a in self.period_articles if a not in in_period]
             places = {place_label(as_dict(s)) for a in rest for s in as_list(a.get('stops'))} - {UNNAMED_PLACE}
             stops = sum(x['droppedStops'] for x in self.printed_dates)
-            pics = len(month - shown)
+            pics = photos_all - photos_used
             parts = [(n_dates - len(in_period), '데이트 {}'), (pics, '사진 {}장'), (max(n_memos - self.memos_used, self.memos_left), '메모 {}개'), (len(places), '장소 {}곳'), (stops, '정류장 {}곳')]
             kinds = [f.format(v) for v, f in parts if v > 0]
             if kinds:
@@ -1420,7 +1453,14 @@ def compose_ink(b: Any) -> Any:
                     k.postcards_used = 0
     k.shown_corners = set(parts)
 
-    love = [k.page('break-love', None, ())] if now['break_love'] else []
+    steps = list(plan.reductions)
+    padded = False
+    drawn = 4 + sum(len(v) for v in parts.values()) + now['break_love'] + now['break_days']   # 줄여 다시 짠 권은 계획보다 얇을 수 있다 - 실제 면으로 센다
+    if pads_with_love(drawn, now['break_love'] > 0, 'this_month' in parts):
+        padded = True
+        drawn += 1
+        steps = [x for x in steps if x != 'break_love']
+    love = [k.page('break-love', None, ())] if now['break_love'] or padded else []
     brk = [k.page('break-days', None, (f'd{4 if digits == 4 else 3}',), breakDays={'number': str(number)})] if now['break_days'] else []
 
     # 차례(③) - 목차 줄이 있는 코너와 쉼 면
@@ -1432,7 +1472,7 @@ def compose_ink(b: Any) -> Any:
     headline = as_dict(k.payload('this_month').get('theme')).get('headline') if 'this_month' in parts else None
     headline = headline if isinstance(headline, str) else ''
     contents = k.page('contents', None, ('with-photo' if cover else 'type-only',), cover={'photo': cover})
-    pages = [k.page('cover-photo', None, (), cover={'photo': cover, 'headline': headline.replace('\n', ' ') or f'{k.m}월의 두 사람'}),
+    pages = [k.page('cover-photo', None, (), cover={'photo': cover, 'headline': cover_title(headline.replace('\n', ' ').strip() or f'{k.m}월의 두 사람')}),
              contents, k.page('note', None, ())]
     firsts: dict = {'publication_note': 3}
     for t, ps in order:
@@ -1446,9 +1486,9 @@ def compose_ink(b: Any) -> Any:
     for n, p in enumerate(pages, 1):
         p.side = gf.side_of(n)
         p.computed.update(issue=iv, page=f'{n:02d}', toc=toc)
-    if len(pages) != plan.total and not trimmed:
+    if len(pages) != drawn or (drawn != plan.total + padded and not trimmed):
         raise InkComposeError(f'쪽 수가 계획과 다르다 ({len(pages)} != {plan.total})')
-    k.reduced_line = _reduction_line(plan.reductions)
+    k.reduced_line = _reduction_line(tuple(steps))
     note = k.note_values(set(b.shown))
     pages[2].computed['note'] = note
     k.say('fixedFrame', '@note.aiNotice', note['aiNotice'])
@@ -1463,8 +1503,8 @@ def compose_ink(b: Any) -> Any:
               'quotePages': len(parts.get('sweet_words', [])), 'timelinePages': len(parts.get('date_archive', [])),
               'timelineDroppedStops': sum(x['droppedStops'] for x in k.printed_dates), 'omittedPlaces': 0,
               'absentCorners': [t for t in c.CORNER_ORDER if t in b.corner_rows and t not in parts], 'sentences': c._sentence_summary(b.sentences),
-              'pagePlan': {'base': plan.base, 'total': len(pages), 'cap': page_plan.cap_for(INK_THEME), 'short': plan.short, 'multipleOf4': len(pages) % 4 == 0,
-                           'reductions': list(plan.reductions)},
+              'pagePlan': {'base': plan.base, 'total': len(pages), 'cap': page_plan.cap_for(INK_THEME), 'short': -len(pages) % page_plan.PAGE_MULTIPLE, 'multipleOf4': len(pages) % 4 == 0,
+                           'reductions': steps},
               'ink': {'variants': k.variants, 'missing': [{'corner': t, 'why': w} for t, w in k.missing], 'datesPrinted': len(k.printed_dates),
                       'datesTotal': len(k.period_articles), 'secondDate': second, 'sweet': {'total': getattr(k, 'sweet_total', 0), 'used': k.sweet_used,
                                                                                           'heightDropped': int(measured.get('ink:sweet') or 0)}, 'issueOrdinal': k.ordinal}}

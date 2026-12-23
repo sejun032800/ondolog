@@ -60,6 +60,13 @@ def _slots(el: Tag) -> dict:
     return {e['data-slot']: e for e in [el, *el.select('[data-slot]')] if e.has_attr('data-slot')}
 
 
+_CROP = re.compile(r'object-position:\s*[^;]+')
+
+
+def _photos(el: Tag) -> list:
+    return [e for e in [el, *el.select('img[data-src]')] if e.name == 'img' and e.has_attr('data-src')]
+
+
 def _has_ai(el: Tag) -> bool:
     return any(e.get_text(strip=True) == 'AI' for e in el.select('[data-const]'))
 
@@ -121,7 +128,8 @@ class InkFiller(SlotFiller):
         """항목에 맞는 견본. 첫 견본에서 시작해, 거기에 없는 것만 다른 견본에서 가져온다(틀 파일은 그대로).
 
         ① AI가 쓴 항목(`_ai`)은 AI 표식이 있는 견본  ② 첫 견본에 없는 칸에 값이 있으면 그 칸까지 다 있는 견본
-        ③ 첫 견본에서 비어 있던 칸의 글자 꼴은 채워진 견본의 꼴  ④ 상자 꼴(칸 사이 선 · 여백)은 첫째 · 가운데 · 끝 자리대로"""
+        ③ 첫 견본에서 비어 있던 칸의 글자 꼴은 채워진 견본의 꼴  ④ 상자 꼴(칸 사이 선 · 여백)은 첫째 · 가운데 · 끝 자리대로
+        ⑤ 사진을 자르는 위치(`object-position`)는 같은 차례 견본의 것(견본보다 많으면 고른 견본 그대로)"""
         base = samples[0]
         if len(samples) == 1 or not isinstance(item, dict):
             return _clone(base)
@@ -140,6 +148,11 @@ class InkFiller(SlotFiller):
             full = next((s for s in (_slots(x).get(name) for x in samples) if s is not None and s.get_text(strip=True)), None)
             if full is not None and full.get('style'):
                 el['style'] = full['style']
+        if index < len(samples):
+            for img, at in zip(_photos(out), _photos(samples[index])):
+                crop = _CROP.search(at.get('style') or '')
+                if crop and _CROP.search(img.get('style') or ''):
+                    img['style'] = _CROP.sub(lambda _: crop.group(0), img['style'], count=1)
         place = samples[0] if index == 0 else samples[-1] if index == count - 1 else samples[1]
         if place.name == out.name:
             if place.get('style'):

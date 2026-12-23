@@ -572,6 +572,146 @@ class CanvasDiffs(unittest.TestCase):
             self.assertEqual(page(december(sc), 'dna-match').computed['_variants'], (variant,))
 
 
+class PadAndCounts(unittest.TestCase):
+    """m20-i1 라 - 한 쪽 모자란 호 · 메모 하나 · 첫 질문 줄 · 노트의 사진 수 · 표지의 점 · 엽서 여는 글."""
+
+    @staticmethod
+    def stops(n: int) -> list:
+        return [fx.stop(i, f'{8 + i // 2:02d}:{30 * (i % 2):02d}', f'곳{i}', [dec.photo(f'pad{i}', '12-06T10:00')], [], '걸었습니다') for i in range(1, n + 1)]
+
+    def thin(self, month: bool = True):
+        """상한 때문에 각자의 하루를 줄였더니 한 사람뿐이라 계획보다 한 쪽 더 얇아진 호(39쪽)."""
+        sc = dec.scenario()
+        p = payload(sc, 'offline_setlog')
+        p['columns'][1]['entries'], p['overlap'] = [], None
+        payload(sc, 'date_archive')['articles'][0]['stops'] = self.stops(19 if month else 27)
+        if not month:
+            sc['corners'] = [x for x in sc['corners'] if x['corner_type'] != 'this_month']
+        return december(sc)
+
+    def test_rule(self):
+        self.assertTrue(ic.pads_with_love(39, False, True))
+        for total, love, month in ((39, True, True), (39, False, False), (38, False, True), (37, False, True), (40, False, True)):
+            self.assertFalse(ic.pads_with_love(total, love, month))
+
+    def test_one_page_short_takes_break_love_after_the_month(self):
+        comp = self.thin()
+        s = stems(comp)
+        self.assertEqual((len(s), s.count('break-love'), s[s.index('break-love') - 1]), (40, 1, 'tm-story-pair'))
+        self.assertEqual([p.side for p in comp.pages], ['R', 'L'] * 20)
+        self.assertEqual([p.computed['page'] for p in comp.pages], [f'{n:02d}' for n in range(1, 41)])
+        first = {}
+        for n, p in enumerate(comp.pages, 1):
+            first.setdefault(p.corner_type, n)
+        toc = {t['title']: int(t['page']) for t in comp.report['toc']}
+        self.assertEqual((toc['각자의 하루'], toc['우리 사이'], toc['두 사람의 결']), (first['offline_setlog'], first['couple_interview'], first['love_dna']))
+        plan = comp.report['pagePlan']
+        self.assertEqual((plan['total'], plan['short'], plan['multipleOf4']), (40, 0, True))
+        self.assertNotIn('break_love', plan['reductions'])
+
+    def test_without_the_month_it_stays_short(self):
+        comp = self.thin(month=False)
+        self.assertEqual((len(comp.pages), comp.report['pagePlan']['short']), (39, 1))
+        self.assertNotIn('break-love', stems(comp))
+
+    def test_volumes_that_already_use_it_stay_as_they_are(self):   # 15쪽인 세 권은 이미 한 면을 쓰고 있다 - 두 번 넣지 않는다
+        for name in ('vol2-opener-fallback', 'vol2b-opener-typeonly', 'vol4-timeline-overflow'):
+            comp = ink(dict(lv.VOLUMES)[name]())
+            self.assertEqual((len(comp.pages), stems(comp).count('break-love'), comp.report['pagePlan']['short']), (15, 1, 1))
+
+    def memos(self, notes: list):
+        sc = dec.scenario()
+        payload(sc, 'date_archive')['articles'][0]['stops'][0]['userNotes'] = notes
+        return december(sc)
+
+    def test_only_the_first_memo_is_printed(self):
+        base = int([r for r in note(self.memos([]))['materials'] if r['label'] == '메모'][0]['used'])
+        three = [fx.memo('첫 메모', dec.A), fx.memo('둘째 메모', dec.A), fx.memo('셋째 메모', dec.B)]
+        comp = self.memos(three)
+        text = filled(comp, 'da-opener').body.get_text(' ')
+        self.assertIn('첫 메모', text)
+        self.assertNotIn('둘째 메모', text)
+        self.assertNotIn('셋째 메모', text)
+        self.assertEqual([r['used'] for r in note(comp)['materials'] if r['label'] == '메모'], [str(base + 1)])
+        self.assertIn(f'메모 {7 - base - 1}개', note(comp)['notUsed'][0])
+        self.assertEqual([x['text'] for x in page(comp, 'da-opener').computed['da']['openerStops'][0]['userNotes']], ['첫 메모', '둘째 메모'])   # 둘째 칸이 오면 바로 잇는다
+
+    def test_drawing_is_not_a_memo(self):
+        drawing = {'type': 'drawing', 'path': 'c/i/d.png', 'authorId': 'u', 'authorName': dec.A}
+        a, b = self.memos([drawing]), self.memos([])
+        self.assertEqual(note(a)['materials'], note(b)['materials'])
+        self.assertEqual(note(a)['notUsed'], note(b)['notUsed'])
+        self.assertIn('뒤의 글', filled(self.memos([drawing, fx.memo('뒤의 글', dec.A)]), 'da-opener').body.get_text(' '))
+
+    def test_month_mondays(self):
+        for (y, m), want in (((2027, 1), (4, 4)), ((2026, 11), (2, 5)), ((2027, 2), (1, 4)), ((2027, 3), (1, 5)), ((2028, 2), (7, 4))):
+            d, n = ic.month_mondays(y, m)
+            self.assertEqual((d, n), (dt.date(y, m, want[0]), want[1]))
+
+    def next_rows(self, month: str, start: str = dec.START) -> list:
+        sc = dec.scenario()
+        p = payload(sc, 'appendix')
+        p['calendar']['month'] = p['nextMonth']['month'] = month
+        return page(december(sc, {'relationship_start_date': start}), 'next').computed['next']['dates']
+
+    def test_first_question_line(self):
+        self.assertEqual([(r['dateText'], r['label']) for r in self.next_rows('2027-01')],
+                         [('01.01 금', '신정 · 520일째'), ('01.04 월', '우리 사이 첫 질문 · 월요일마다 4번'), ('01.31 일', '1월의 마지막 날 · 550일째')])
+        self.assertIn(('03.01 월', '삼일절 · 579일째 · 우리 사이 첫 질문 · 월요일마다 5번'), [(r['dateText'], r['label']) for r in self.next_rows('2027-03')])   # 1일이 월요일이고 공휴일
+        for m in range(1, 13):
+            rows = self.next_rows(f'2027-{m:02d}')
+            self.assertLessEqual(len(rows), 5)
+            self.assertEqual(sum('첫 질문' in r['label'] for r in rows), 1)
+            self.assertEqual([r['dateText'] for r in rows], sorted(r['dateText'] for r in rows))
+
+    def test_photo_count_is_what_is_on_the_pages(self):
+        for name, sc, comp in [('dec', None, december()), *((n, None, ink(b())) for n, b in lv.VOLUMES)]:
+            on_page = set()
+            for p in comp.pages:
+                for el in BeautifulSoup(ip.fill_page(p, T), 'html.parser').select('img, image'):
+                    src = el.get('src') or el.get('href') or ''
+                    if '/assets/' not in src:
+                        on_page.add(src)
+            self.assertEqual(on_page, set(comp.shown_photos), name)
+            row = [v for v in note(comp)['volumes'] if v['label'] == '사진'][0]
+            old = 0 if name != 'vol6-batch4' else len(on_page) - int(row['used'])   # 다시 부른 옛 데이트의 사진은 이달 것이 아니다
+            self.assertEqual(int(row['used']), len(on_page) - old, name)
+            left = int(row['collected']) - int(row['used'])
+            line = [x for x in note(comp)['notUsed'] if x.startswith('데이트 아카이브')]
+            self.assertEqual([int(x) for t in line for x in re.findall(r'사진 (\d+)장', t)], [left] if left and line else [], name)
+
+    def test_sample_photos_sit_where_the_canvas_has_them(self):
+        comp = dec.like_canvas(december())
+        names = lambda html: [(e.get('src') or e.get('href')).rsplit('/', 1)[-1].rsplit('.', 1)[0] for e in BeautifulSoup(html, 'html.parser').select('img, image') if '/assets/' not in (e.get('src') or e.get('href') or '')]  # noqa: E731
+        seen = set()
+        for p in comp.pages:
+            mine = names(ip.fill_page(p, T))
+            seen |= set(mine)
+            self.assertEqual([dec.SAMPLE_OF[x] for x in mine], names(T[p.stem]), p.stem)
+        for stem in ('da-stops', 'appendix-postcards'):   # 자르는 위치도 자리대로(둘째 사진이 첫 사진의 위치를 물려받지 않는다)
+            crop = lambda html: [e.get('style') for e in BeautifulSoup(html, 'html.parser').select('img[data-src]')]  # noqa: E731
+            self.assertEqual(crop(ip.fill_page(page(comp, stem), T)), crop(T[stem]), stem)
+        self.assertEqual((len(seen), len(dec.SAMPLE_OF)), (29, 29))
+        self.assertEqual([v['used'] for v in note(comp)['volumes'] if v['label'] == '사진'], ['29'])
+
+    def test_cover_title_has_its_own_period(self):
+        for text, want in (('어느 달', '어느 달.'), ('어느 달.', '어느 달.'), ('갈까?', '갈까?'), ('좋았다!', '좋았다!'), ('그날…', '그날…'), ('‘우리’', '‘우리’'), ('', '')):
+            self.assertEqual(ic.cover_title(text), want)
+        comp = december()
+        self.assertEqual(page(comp, 'cover-photo').computed['cover']['headline'], '한강을 좋아했던 어느 달.')
+        self.assertFalse(filled(comp, 'tm-opener').select_one('[data-slot="payload.theme.headline"]').get_text(strip=True).endswith('.'))
+
+    def test_postcard_lead(self):
+        tail = ' 장을 엽서로 만들었습니다. 점선을 따라 오려, 뒷면에 한 줄 적어 서로에게 건네 보세요.'
+        for n, word in ((2, '두'), (1, '한')):
+            sc = dec.scenario()
+            p = payload(sc, 'appendix')
+            p['postcards'] = p['postcards'][:n]
+            view = page(december(sc), 'appendix-postcards').computed['appendix']
+            self.assertEqual(view['leadLine'], f'이달에 남긴 사진 {word}{tail}')
+            self.assertTrue(all(x['dateText'].startswith('2026.12.') for x in view['postcards']))
+
+
 class Photos(unittest.TestCase):
     def test_assets_shrink_only_above_300dpi(self):   # ⑩
         from PIL import Image

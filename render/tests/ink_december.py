@@ -23,7 +23,7 @@ START = '2025-07-31'   # 2027-01-01이 520일째 · 2026-12-12가 500일
 ISSUE_ROW = {'period_start': '2026-12-01', 'period_end': '2026-12-31', 'ordinal': 1}
 COUPLE_ROW = {'relationship_start_date': START, '_gender_by_name': {A: 'male', B: 'female'}, '_roman_by_name': {A: 'SEJUN', B: 'SEOYEONG'}}
 NAMES = [A, B]
-MATERIALS = {'messages': 120, 'photos': 64, 'dates': 3, 'memos': 7}
+MATERIALS = {'messages': 120, 'photos': 55, 'dates': 3, 'memos': 7}   # 사진 55 + 각자의 하루 9 = 견본의 64
 
 
 class Sample:
@@ -214,11 +214,10 @@ def sponsored() -> dict:
 
 
 def appendix() -> dict:
-    pc = Sample('appendix-postcards')
-    cards = [{**photo(f'dec-card{k}', at), 'capturedAt': f'2026-{at}:00+09:00'} for k, at in ((1, '11-21T14:00'), (2, '11-22T15:00'))]
+    cards = [{**photo(f'dec-card{k}', at), 'capturedAt': f'2026-{at}:00+09:00'} for k, at in ((1, '12-21T14:00'), (2, '12-22T15:00'))]   # R207-10 - 엽서는 그달 사진
     nx = Sample('next')
     return {'header': {'cornerName': '부록'}, 'payload': {
-        'calendar': {'month': '2027-01', 'marks': []}, 'postcards': cards, 'postcardLead': {'text': pc.sid('p37.006')}, 'photoBreaks': [],
+        'calendar': {'month': '2027-01', 'marks': []}, 'postcards': cards, 'photoBreaks': [],
         'nextMonth': {'month': '2027-01', 'milestones': [], 'openingCorners': nx.slots('payload.openingCorners')[:2] or [Sample.text(e) for e in nx.soup.find(
             attrs={'data-repeat': 'payload.openingCorners'}).find_all(attrs={'data-slot': '.text'})]},
         'colophon': {}, 'noteMaterials': {'personality': {'a': True, 'b': True}, 'photosCollected': 21, 'setlog': {'entries': 9, 'days': 3, 'shown': 7},
@@ -233,15 +232,36 @@ def scenario() -> dict:
     return {'corners': [fx.corner_row(t, c, seq=n) for n, (t, c) in enumerate(parts.items(), 1)], 'materials': MATERIALS}
 
 
+# 캔버스와 같은 자리에 같은 견본 사진(`ONDOLOG_ink_v4_2_5_samples.zip`의 파일 이름 - 사진은 저장소에 들이지 않는다)
+SAMPLE_OF = {
+    'dec-stop1': 'cover-rose', 'dec-hero': 'da-park', 'dec-stop2': 'da-apt', 'dec-stop3': 'da-cafe', 'dec-stop4': 'da-paint', 'dec-stop5': 'da-night', 'dec-stop6': 'da-bar',
+    'dec-river-0': 'tm-river', 'dec-tm1': 'tm-tablet', 'dec-tm2': 'tm-exhibit', 'dec-tm3': 'tm-bookcafe', 'dec-tm4': 'tm-ivy',
+    'dec-set-a1': 'setlog-a-sandwich', 'dec-set-a2': 'setlog-a-meal', 'dec-set-a3': 'setlog-a-laptop', 'dec-set-a4': 'setlog-a-laundry',
+    'dec-set-b1': 'setlog-b-toast', 'dec-set-b2': 'setlog-b-brick', 'dec-set-b3': 'setlog-b-dog',
+    'dec-river-1': 'guest-flowers', 'dec-river-2': 'guest-typewriter', 'dec-river-3': 'guest-tickets', 'dec-river-4': 'guest-cone', 'dec-river-5': 'guest-cards', 'dec-river-6': 'guest-dessert',
+    'dec-river-7': 'dna-hands', 'dec-river-9': 'calendar-cafe', 'dec-card1': 'postcard-torii', 'dec-card2': 'postcard-nanzen'}
+
+
+def like_canvas(comp):
+    """견본 사진으로 찍을 때만 - 고르는 규칙(I2 라)이 아직 캔버스와 다른 두 칸을 캔버스 자리로: 4쪽은 표지와 다른 사진 · 29쪽은 7쪽 사진을 다시 싣는다.
+    사진과 함께 29쪽의 장소 · 날짜도 그 사진의 것으로. 서로 다른 사진의 수는 그대로다(하나 늘고 하나 준다)."""
+    hero, guess = (next(p for p in comp.pages if p.stem == s) for s in ('da-opener', 'rough-guess-measured'))
+    last = hero.corner['payload']['articles'][hero.bind['i']]['stops'][-1]
+    old, new = guess.computed['guess']['photo'], last['photos'][0]['path']
+    hero.computed['da']['articleHero'] = fx.dest('dec-hero')
+    guess.computed['guess']['photo'] = new
+    guess.computed['sid'].update({'p29.006': [f" · {last['placeName']}"], 'p29.007': '26.12.06'})
+    comp.shown_photos[:] = [p for p in comp.shown_photos if p != old] + [fx.dest('dec-hero')]
+    return comp
+
+
 def photo_bytes(folder: Path | None = None):
-    """사진 - 합성 그림. `folder`(저장소 밖)를 주면 그 안의 `<사진 이름>.jpg`를 먼저 쓴다(견본 사진은 저장소에 들이지 않는다)."""
+    """사진 - 합성 그림. `folder`(저장소 밖 견본 사진 폴더)를 주면 `SAMPLE_OF`의 사진을 쓰고, 한 장이라도 없으면 멈춘다."""
     import local_volumes as lv
 
     def get(dest: str) -> bytes:
         stem = Path(dest).stem
         if folder is not None:
-            for q in (folder / f'{stem}.jpg', folder / f'{stem}.png'):
-                if q.exists():
-                    return q.read_bytes()
+            return (folder / f'{SAMPLE_OF[stem]}.jpg').read_bytes()
         return lv.ink_test_photo(sum(map(ord, stem)) % 80)
     return get

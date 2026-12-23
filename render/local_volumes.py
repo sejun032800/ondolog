@@ -468,6 +468,9 @@ def ink_facts(comp: Any, html_by_page: list) -> list:
         n = len(sweet[0].select('[data-repeat="@sw.items"] > *'))
         if n != comp.report['ink']['sweet']['used']:
             bad.append(f"다정한 말 {n}개가 실렸는데 {comp.report['ink']['sweet']['used']}개로 셌다")
+    names = {(x.get('src') or x.get('href')).rsplit('/', 1)[1].split('-fit-')[0] for s in soups for x in s.select('img, image') if '/photos/' in (x.get('src') or x.get('href') or '')}
+    if len(names) != len(set(comp.shown_photos)):   # I1 라 - 발행 노트의 '실은 사진'은 이 목록에서 센다
+        bad.append(f'지면에 놓인 사진 {len(names)}장이 실은 사진 {len(set(comp.shown_photos))}장과 다르다')
     for n, t in enumerate(texts, 1):
         for word in ('DEC.', 'DECEMBER', '서영 5분', '1ST ', '12월호'):
             if word in t:
