@@ -16,6 +16,17 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `2.0-NF` ① 새 필드 마이그레이션 (메인 세션, 2026-12-23, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **① 끝 보고 · 미커밋 · db push(사람) 전**
+- 파일: `supabase/migrations/20261223120000_m20nf_new_fields.sql`(머리 주석에 되돌리기) · 시험 `__tests__/db/newFields20nf.test.ts` · `scripts/ops/sponsorSlot.ts` 두 줄(1번 자리에 씀 - 이 스크립트는 db push 뒤에만 쓴다).
+- 새 꼴 답: `guest_replies`(사람) - `guest_reply_parts`(승인 하나 = 행 하나 · `part` A · B · C · cheer). `statement_b_who`의 a · b = `couples.user_a_id` · `user_b_id`. 받기의 `key`(보여 준 문장의 지문)가 다르면 넣지 않고 `state: changed`.
+- 셋로그 행은 쓴 사람만 고친다(제한 정책 `entries_update_setlog_own`). 데이트 사진의 위치 보정은 그대로.
+- 시험: jest 전체 2759 통과(첫 회 8 실패 = `warmthScoreBlock20s`의 "마지막 마이그레이션" 가정 → 그 가정만 고치고 전체 다시) · 루트 tsc 0 · **gate는 세 번 모두 통과 못 함**(1회 Vitest 59 실패 · 2회 smoke 2 · 3회 smoke 5 - 모두 화면 기다리기 시간 초과 · 걸린 파일과 화면은 따로 돌려 통과, 설정 화면은 따로도 1회 실패 뒤 5회 통과) → PC를 다시 켜고 혼자 한 번 더(R208-1). 게스트 웹 smoke는 따로 34 통과. 동시에 부르는 시험은 못 함(PGlite 연결 하나) - 잠금은 정의로 확인.
+- ②에서 할 것
+  - [ ] `outsideAssembly.ts`가 협찬을 차례 없이 첫 줄로 읽음 → `slot_no` 차례로 · 새 꼴의 답 읽기(`responded_at`, `id` 차례)
+  - [ ] TS 조사 함수를 DB `guest_statement_text`와 같은 입력으로 대조(받침 없는 한글만 "다" · 한글이 아니면 "이다")
+  - [ ] `src/types/database.ts`에 새 칸(지금 앱은 쓰지 않아 두었음)
+  - [ ] `docs/ONDOLOG_SCHEMA.md`(PM 문서)에 새 표 · 칸
+
 ## `I1` 가 ink v4.2.5 반입 · 렌더러 연결 (메인 세션, 2026-12-23, 위임 `phase-7/m20-i1-dispatch-ink-import-renderer.md`) - **가 `3083b05` · 뒤이은 고침 `47557c3` · 다 `0fc56fb` · 라는 끝 보고 · 미커밋 · 나는 하지 않음**
 - 기본 테마는 v2.2.0 그대로. ink는 `compose.SELECTABLE_THEMES`로만 받고 실제 호는 `render_issue --local-only --theme ink`만. 시험 권은 `local_volumes.py <저장소 밖 폴더> --theme ink`.
 - 새 파일: `render/ink_page.py`(그리기 · 재서 정하기 · 검사 · 고정 그림 줄이기) · `ink_compose.py`(지면 짜기 · 계산 값) · `ink_slots.py`(자리 채우기) · `ink_charts.py`(그래프) · `ink_calendar.py`(공휴일 2026 · 2027) · `render/issue/ink/`(94파일 - 고치지 않는다) · 시험 `test_i1_ink.py` · `ink_december.py`(12월호 시험 값 - 제품 코드에서 닿지 않음) · `ink_december_run.py`.

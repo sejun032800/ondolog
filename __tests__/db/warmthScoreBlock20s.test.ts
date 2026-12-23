@@ -69,7 +69,7 @@ beforeAll(async () => {
     grant execute on function public.t_try(text) to authenticated, service_role;
   `)
   before = await appOps()
-  expect(await applyRemaining(m)).toEqual([THIS])
+  expect((await applyRemaining(m))[0]).toBe(THIS)   // 뒤에 더해진 마이그레이션까지 모두 적용한 상태로 견준다
   expect(m.applied).toEqual(files)
   A = await user()
   B = await user()
@@ -87,9 +87,9 @@ afterAll(async () => {
 const warmth = async () => (await one(`select warmth_score, read_at, sentiment, deleted_at from messages where id = $1`, [msg]))
 
 describe('A6 - 커플은 warmth_score · sentiment를 쓰지 못한다', () => {
-  it('마이그레이션 파일이 있다(번호 = 마지막 다음)', () => {
+  it('마이그레이션 파일이 있다', () => {
     const files = listMigrationFiles()
-    expect(files[files.length - 1]).toBe('20261206120000_m20s_warmth_score_write_block.sql')
+    expect(files).toContain('20261206120000_m20s_warmth_score_write_block.sql')
   })
 
   it('UPDATE로 warmth_score 바꾸기 - 커플 둘 다 거부(42501) · 값 그대로', async () => {

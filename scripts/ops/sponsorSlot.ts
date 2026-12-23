@@ -75,8 +75,8 @@ async function main(): Promise<void> {
     const up = await db.storage.from(MAGAZINE_BUCKET).upload(imagePath, bytes, { upsert: true, contentType: imagePath.endsWith('.png') ? 'image/png' : 'image/jpeg' })
     if (up.error) throw new Error('이미지 올리기 실패')
   }
-  const row = { period_month: draft.periodMonth, brand: draft.brand, headline: draft.headline, body: draft.body, image_path: imagePath }
-  const w = await db.from('sponsor_slots').upsert(row, { onConflict: 'period_month' })
+  const row = { period_month: draft.periodMonth, slot_no: 1, brand: draft.brand, headline: draft.headline, body: draft.body, image_path: imagePath }
+  const w = await db.from('sponsor_slots').upsert(row, { onConflict: 'period_month,slot_no' })
   if (w.error) throw new Error(`쓰기 실패: ${w.error.code ?? '?'}`)
   say(`씀 1 (${has ? '바꿈' : '새로'})`)
 }
