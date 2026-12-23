@@ -342,6 +342,8 @@ export const LoveDnaPayloadSchema = z.object({
   chat: z
     .object({
       initiation: z.object({ a: z.number().int().min(0).max(100), b: z.number().int().min(0).max(100) }),
+      /** 답장을 받은 비율(한 달 · 상대가 답한 차례의 몫). 답장이 하나도 없으면 칸 없음. */
+      received: z.object({ a: z.number().int().min(0).max(100), b: z.number().int().min(0).max(100) }).optional(),
       replyWeekly: z.array(z.object({ weekLabel: z.string().min(1), a: z.number().min(0).nullable(), b: z.number().min(0).nullable() })).min(1),
       replyMedian: z.object({ a: z.number().min(0).nullable(), b: z.number().min(0).nullable() }),
       replyTrendLine: z.string().min(1).optional(),
@@ -455,8 +457,17 @@ const NoteMaterialsSchema = z.object({
   setlog: z.object({ entries: z.number().int().min(0), days: z.number().int().min(0), shown: z.number().int().min(0) }).optional(),
   /** 2.0-B 우리 사이 재료(회차 수 - "n회 중 m회" 꼴). 2.0-B 전 호에는 없다. */
   interview: z
-    .object({ monthRounds: z.number().int().min(0), openedInMonth: z.number().int().min(0), printed: z.number().int().min(0), carriedIn: z.number().int().min(0) })
+    .object({
+      monthRounds: z.number().int().min(0),
+      openedInMonth: z.number().int().min(0),
+      printed: z.number().int().min(0),
+      carriedIn: z.number().int().min(0),
+      /** 2.0-NF ④(R211-4) 모은 답의 수 - 호 전체의 수 하나(실은 회차의 답 + 공개되지 않은 회차의 답 개수). 어느 회차 · 누구 · 어느 문항인지는 적지 않는다. */
+      answersCollected: z.number().int().min(0).optional(),
+    })
     .optional(),
+  /** 2.0-NF ④ 두 사람이 고른 게스트 답 가운데 코너에 담기지 않은 수(다른 링크 · 다른 꼴 · 코너가 빠진 달의 응원). 0이면 칸 없음 · 이름과 글은 적지 않는다. */
+  guest: z.object({ textsLeft: z.number().int().min(0), marksLeft: z.number().int().min(0) }).optional(),
 })
 
 /**

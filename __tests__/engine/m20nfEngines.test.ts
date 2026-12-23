@@ -6,9 +6,9 @@ import * as path from 'path'
 import { computeChatMetrics, type ChatEvent } from '../../src/engine/chatMetrics'
 import { chatRhythmScore, chatTurnScore, computeChatDelta, computeTotalScore } from '../../src/engine/dnaScore'
 import { dnaChatFacts, replyMinutes } from '../../src/engine/dnaChat'
-import { guestIssuePayload, guestPagePayload, guestStatementPagePayload, type GuestReplyPartRow } from '../../src/engine/guest20c'
+import { guestAnswersLeft, guestIssuePayload, guestPagePayload, guestStatementPagePayload, type GuestReplyPartRow } from '../../src/engine/guest20c'
 import { issuePersonLabels } from '../../src/engine/issueSupplements'
-import { computeLeagueSeason, LEAGUE_COEFFICIENTS, observationInputOf, splitLeagueWeeks, weeklyChatMetrics } from '../../src/engine/leagueSeason'
+import { answeredShareOf, computeLeagueSeason, LEAGUE_COEFFICIENTS, observationInputOf, splitLeagueWeeks, weeklyChatMetrics } from '../../src/engine/leagueSeason'
 import { DNA_BASE_COEFFICIENTS, DNA_CHAT_DELTA_V0, DNA_COEFF_VERSION, computeLoveDnaFacts, splitChatDelta } from '../../src/engine/loveDna'
 import type { NormData } from '../../src/engine/normPercentile'
 import { computeRoughGuess } from '../../src/engine/roughGuess'
@@ -151,7 +151,38 @@ describe('25쪽 대화 칸(R197-8)', () => {
   it('채팅이 모자라면 전부 없음 · 1분보다 짧은 값은 0으로 적지 않는다', () => {
     expect(facts(day('2026-09-02', A, 60, 60).slice(0, 3), '2026-09-01', '2026-10-01').f).toBeNull()
     expect(facts([], '2026-09-01', '2026-10-01').f).toBeNull()
-    expect([20, 59, 60, 89, 90, 5400].map(replyMinutes)).toEqual([0.3, 1, 1, 1, 2, 90])
+    expect([20, 59, 60, 89, 90, 5400].map(replyMinutes)).toEqual([0.3, 0.9, 1, 1, 2, 90])
+  })
+
+  /** 그날 아홉 번: first가 말을 걸고 other가 `gap`초 뒤 답한다(first는 답하지 않는다 - 묶음 사이 1시간 30분). */
+  const oneSided = (date: string, first: string, gap = 120): ChatEvent[] =>
+    day(date, first, gap, 60).filter((_, i) => i % 3 !== 2)
+
+  it('받은 비율(R211-4) = 상대가 답한 차례의 몫 · 합 100 · 답장 0이면 칸 없음', () => {
+    const month = (dates: string[], build: (d: string) => ChatEvent[]) => facts(dates.flatMap(build), '2026-09-01', '2026-10-01').f
+    const dates = ['2026-09-02', '2026-09-03', '2026-09-09', '2026-09-16', '2026-09-23', '2026-09-28']
+    const bAnswers = month(dates, (d) => oneSided(d, A))
+    const aAnswers = month(dates, (d) => oneSided(d, B))
+    expect(bAnswers?.received).toEqual({ a: 100, b: 0 })   // 나래만 답한 달 - 받은 사람은 가람
+    expect(aAnswers?.received).toEqual({ a: 0, b: 100 })
+    expect(month(dates, (d) => day(d, A, 60, 60))?.received).toEqual({ a: 50, b: 50 })
+    expect(answeredShareOf({ a: 0, b: 0 })).toBeNull()
+    expect(answeredShareOf(null)).toBeNull()
+  })
+
+  it('25쪽과 31쪽은 같은 사람 쪽이 크다 - 같은 주만 있는 달: 받은 비율 = 저장된 주고받기 균형(답한 비율)을 바꾼 값', () => {
+    // 네 주가 모두 같은 대화 - 한 달 값과 마지막 주 값이 같다. 주마다 나래의 답 10 · 가람의 답 4
+    const events = [1, 8, 15, 22].flatMap((w) => [0, 1, 2, 3, 4].flatMap((k) => {
+      const d = `2026-09-${String(w + k).padStart(2, '0')}`
+      return k < 3 ? oneSided(d, A) : day(d, A, 60, 60)
+    }))
+    const f = facts(events, '2026-09-01', '2026-10-01').f
+    const league = computeLeagueSeason({ profiles: PROFILES, people: PEOPLE, events, periodStart: '2026-09-01', periodEndExclusive: '2026-10-01', mode: 'production', norm: NORM, coefficients: LEAGUE_COEFFICIENTS })
+    if (!league.ok || !f?.received) throw new Error(`재료 ${JSON.stringify([league.ok, f])}`)
+    const item = league.facts.matchReport.items.find((x) => x.key === 'give_take_balance')
+    expect(item?.measured).toBe(true)
+    expect(item?.valueText).toBe(`${f.received.b} : ${f.received.a}`)
+    expect(f.received.a).toBeGreaterThan(70)   // 나래가 거의 다 답했다
   })
 })
 
@@ -215,6 +246,21 @@ describe('특별 게스트 새 꼴', () => {
     expect(names(guestIssuePayload([old, inv('i1')], [ans], [one('r1', 'i1', '새', '2T10:00')]))).toEqual(['새'])
     expect(names(guestIssuePayload([old, inv('i1')], [ans], []))).toEqual(['옛'])
     expect(guestIssuePayload([], [], [])).toBeNull()
+  })
+
+  it('담기지 않은 승인된 답은 수로 남는다 - 다른 링크 · 다른 꼴 · 응원만 승인된 달. 한쪽만 고른 답 · 걸린 답은 세지 않는다', () => {
+    const left = (invs: Parameters<typeof guestIssuePayload>[0], res: Parameters<typeof guestIssuePayload>[1], reps: Parameters<typeof guestIssuePayload>[2]) =>
+      guestAnswersLeft(res, reps, guestIssuePayload(invs, res, reps))
+    const three = [part('A', 1, '글'), part('B', 2, null), part('cheer', null, '축하')]
+    const other = inv('i2', { statement_a: 'A02' })
+    const last = reply('r2', '뒤', '3T10:00', [part('A', 1, '글'), part('B', 1, null), part('C', 1, '한쪽만', 'one')], { invite_id: 'i2' })
+    expect(left([inv('i1'), other], [], [reply('r1', '앞', '2T10:00', three), last])).toEqual({ textsLeft: 2, marksLeft: 1 })
+    expect(left([other], [], [last])).toBeNull()
+    const old = { id: 'o1', milestone_type: 'days' as const, milestone_days: 500, milestone_date: '2026-12-12', question_codes: ['G1'], custom_question: null }
+    const ans = { invite_id: 'o1', nickname: '옛', answer_g1: '글', answer_g2: null, answer_custom: '둘', filtered: false, approved_by_a: true, approved_by_b: true, responded_at: '2026-12-12T10:00:00+00:00' }
+    expect(left([old, other], [ans], [last])).toEqual({ textsLeft: 2, marksLeft: 0 })
+    expect(left([inv('i1')], [], [reply('r1', '가', '2T10:00', [part('A', 1, '글', 'one'), part('cheer', null, '축하')]), reply('r2', '나', '2T11:00', three, { filtered: true })])).toEqual({ textsLeft: 1, marksLeft: 0 })
+    expect(left([], [], [])).toBeNull()
   })
 })
 

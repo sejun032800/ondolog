@@ -73,12 +73,15 @@ export type AssemblyRow = Readonly<Record<string, unknown>>
 export interface AssemblyQueryResult {
   readonly data: readonly AssemblyRow[] | null
   readonly error: { readonly message: string } | null
+  /** 개수만 세는 조회(`head`)에서만. */
+  readonly count?: number | null
 }
 
 /** `await`하면 결과가 나오는 필터 체인. 실제 Supabase 쿼리 빌더는 구조적으로 이 타입을 만족한다. */
 export interface AssemblyFilterBuilder extends PromiseLike<AssemblyQueryResult> {
   eq(column: string, value: string | boolean): AssemblyFilterBuilder
   is(column: string, value: null): AssemblyFilterBuilder
+  not(column: string, operator: 'is', value: null): AssemblyFilterBuilder
   in(column: string, values: readonly string[]): AssemblyFilterBuilder
   gte(column: string, value: string): AssemblyFilterBuilder
   lt(column: string, value: string): AssemblyFilterBuilder
@@ -87,7 +90,8 @@ export interface AssemblyFilterBuilder extends PromiseLike<AssemblyQueryResult> 
 }
 
 export interface InputAssemblyClient {
-  from(table: string): { select(columns: string): AssemblyFilterBuilder }
+  /** `head`면 행은 돌려주지 않고 개수만 센다. */
+  from(table: string): { select(columns: string, options?: { readonly count: 'exact'; readonly head: true }): AssemblyFilterBuilder }
 }
 
 // ---------------------------------------------------------------------------

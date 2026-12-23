@@ -71,7 +71,7 @@ import {
 import { assembleParticipation } from '../../supabase/functions/_shared/participationAssembly.ts'
 import { assembleOutside } from '../../supabase/functions/_shared/outsideAssembly.ts'
 import { outsideCornerOpen, outsideRowDecision, type OutsideCorner } from '../../src/engine/outsideSchedule20c.ts'
-import { guestIssuePayload } from '../../src/engine/guest20c.ts'
+import { guestAnswersLeft, guestIssuePayload } from '../../src/engine/guest20c.ts'
 import { overShoulderActive, overShoulderPayload } from '../../src/engine/overShoulder20c.ts'
 import {
   OverShoulderPayloadSchema,
@@ -797,7 +797,7 @@ export async function generateIssue(
     await ensureRow20B('couple_interview')
     const participation = await assembleParticipation(store.assemblyClient, context, issue.id, INTERVIEW_V0.carryoverIssues)
     const setlogFacts = chooseSetlogDay({ entries: participation.setlog, people: extras.people, names: extras.names })
-    const interviewFacts = interviewIssueFacts({ rounds: participation.rounds, issueMonth: params.periodStart.slice(0, 7), people: extras.people, names: extras.names })
+    const interviewFacts = interviewIssueFacts({ rounds: participation.rounds, issueMonth: params.periodStart.slice(0, 7), people: extras.people, names: extras.names, unopenedAnswers: participation.unopenedAnswers })
     /** 결정론 코너 하나 저장 - 이미 성공한 행은 그대로(17-0-6 멱등) · 재료가 없으면 빠짐(이미 같은 빠짐이면 다시 쓰지 않음). */
     const saveDeterministic = async (kind: Corner20BKind, payload: unknown | null, spec: CornerResponseSpec<unknown, unknown>): Promise<void> => {
       const row = rows.get(kind) as CornerRow
@@ -855,6 +855,7 @@ export async function generateIssue(
       sponsorSlot: outside.sponsors.length > 0,
     }
     const guestPayload = guestIssuePayload(outside.invites, outside.responses, outside.replies)
+    const guestLeft = guestAnswersLeft(outside.responses, outside.replies, guestPayload)
     const osPayload = overShoulderPayload(outside.overShoulder)
     // 지금 칸(label ~ image) = 맨 앞 자리(v2.2.0 지면) · sponsors = 그달 전부(2.0-NF)
     const firstSponsor = outside.sponsors[0]
@@ -981,6 +982,7 @@ export async function generateIssue(
               shown: setlogFacts === null ? 0 : setlogFacts.columns.reduce((n, c) => n + c.entries.length, 0),
             },
             interview: { ...interviewFacts.counts },
+            ...(guestLeft === null ? {} : { guest: { ...guestLeft } }),
           },
       }
       const subSpecs: readonly [Corner20BKind, unknown, ZodType<unknown>, ZodType<unknown>, CornerTitles][] = [

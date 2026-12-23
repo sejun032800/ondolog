@@ -16,21 +16,25 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `2.0-NF` ② 엔진 · 저장 꼴 (메인 세션, 2026-12-23, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **② 끝 보고 · 미커밋 · ④는 "진행" 뒤 · ③은 하지 않음**
+## `2.0-NF` ④ 지면 연결 (메인 세션, 2026-12-24, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **④ 끝 보고 · 미커밋 · ③은 하지 않음**
+- 받은 답장 비율: `src/engine/leagueSeason.ts` `replyTurnsOf` · `answeredShareOf`를 연애리그와 함께 씀. `give_take_balance` = **답한** 비율, `chat.received` = **받은** 비율(상대가 답한 몫). 31쪽 글이 "받은 답장의 비율"이라 ink에서만 두 사람 값을 바꿔 놓는다. 막대 폭은 `render/ink_slots.py` `apply_pair_bars`.
+- 게스트: 보낸 차례 · 글 문장마다 4 · 응원 면마다 2 · 싣지 못한 수는 노트에 코너당 한 줄(`guest_note` · v2.2.0은 `render/outside20.py` `guest_left_line`). 같은 칸에 몰리면 `line_tags`가 넘치는 칸만 "N명"까지 줄인다.
+- 모은 수: `participationAssembly.ts`가 공개 안 된 회차는 개수만 셈 → `answersCollected`. 협찬: 이미 `magazine` 버킷에 있어 복제하지 않음(복제 목록에 더하면 발행이 멈춤).
+- 다음 달 면은 기념일이 없어도 실림. 사귄 날이 없는 커플은 줄을 비우고, 쪽수를 맞추느라 면이 빠질 수 있음.
+- 시험(하나씩 차례로): 렌더 34파일 792 · 루트 tsc 0 · jest 160파일 2802 · gate 통과(288초 · Vitest 1347 + 건너뜀 1 · 법무 8 · smoke 50) · 게스트 웹 smoke 통과.
+- 열린 항목
+  - [ ] **UPDATE 정책 구멍(12월호 재현 뒤 막기 · PM 결정)**: 상대가 `data_entries.author_id`를 자기로 바꾼 뒤 `fn_delete_own_entry`로 남의 사진을 지울 수 있음 · `messages`의 `sender_id` · `body` · `media_path` · `sent_at`을 두 사람 모두 고칠 수 있음 · 조건 없는 UPDATE로 `data_entries.access_locked`가 풀림 · `deleted_at`도 켜고 꺼짐 · `dates` · `date_stops`는 상대 것도 지울 수 있음. 막을 때 살릴 상대 자격 쓰기: `messages.read_at` · `date_stops`의 `place_name` · `arrived_at` · `seq` · `dates`의 `deleted_at`(되살리기) · `photo_count` · `duration_minutes` · `has_user_note`
+  - [ ] **새 꼴 링크 화면(③)을 켜기 전에**: 답 저장(`fn_guest_receive`)과 문장 바꾸기(`fn_guest_change_statements`)를 **동시에 부르는 시험을 연결 둘로 한 번**(R212-2 · PGlite는 연결 하나라 못 함)
+  - [ ] PM: `docs/ONDOLOG_SCHEMA.md`에 새 표 · 칸(글은 ② 보고에 있음)
+  - [ ] 디자인: 22쪽 이름표 칸에 keep-all이 없어 이름 가운데서 줄이 바뀜 · 29쪽 "1분 미만"이 두 줄 · ink 틀에 협찬 제목과 그림 자리 없음
+
+## `2.0-NF` ② 엔진 · 저장 꼴 (메인 세션, 2026-12-23, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **닫음(커밋 `9b449f7`)**
 - 두 사람의 결: `src/engine/loveDna.ts` `splitChatDelta`(답장 · 주고받기 몫) · `src/engine/dnaChat.ts`(먼저 말 건 비율 · 주별 답장 · 한 달 중앙값 · 첫 주와 마지막 주 비교 문장). 주 나누기와 지표는 연애리그 함수를 그대로 부른다. LLM 요청은 그대로(`promptFacts`가 적은 칸만 넘김).
 - 특별 게스트: `src/engine/guest20c.ts` `guestIssuePayload`(그달 마지막 링크의 꼴 먼저) → `guestStatementPagePayload`(새 꼴) / `guestPagePayload`(옛 꼴 그대로). 답과 응원 모두 보낸 차례(`responded_at` · `id`).
 - 이름표(편 이름 · 로마자 · 성별 남/여) = 판권 행 `payload.colophon.people`(`issuePersonLabels`). 협찬 = `payload.sponsors[]`(옛 칸은 맨 앞 자리). 셋로그 = `entries[].placeName`.
 - 이름 뒤 "이다/다": `src/utils/josa.ts` `withIda` · `idaSuffix` · `fillNameTemplate`. DB `guest_statement_text`와 대조 시험 `__tests__/db/josaParity20nf.test.ts` - 규칙을 바꾸면 둘을 함께.
 - 시험: `__tests__/engine/m20nfEngines.test.ts` · `scripts/ops/m20nfPipeline.test.ts`(새 필드가 가득한 달과 빈 달의 LLM 요청이 바이트까지 같음) · `render/tests/test_m20nf.py`. 전체 숫자는 jest 2797 통과 · 렌더 34파일 765(한 개는 ④까지 실패로 표시해 둔 시험) · 루트 tsc 0 · gate 전부 통과(혼자 1회 179초 · Vitest 1347 + 건너뜀 1 · 법무 8 · smoke 50) · 게스트 웹 smoke 통과. 렌더 셋을 동시에 돌리면 Chromium 때문에 34분까지 걸리고 메모리가 모자라다.
-- 남은 일
-  - [ ] PM: `payload.chat.received`(받은 답장 몫) - 만들지 않음. 연애리그 `give_take_balance`는 마지막 주에 각자가 **답한** 차례의 비율이라 뜻이 다르다
-  - [ ] ④ ink가 게스트 글을 칸(O-X) 순으로 다시 놓음(`render/ink_compose.py` `guest_pages`의 `texts.sort`) → R208-2대로 뺀다. `test_m20nf.py`의 `expectedFailure` 표시도 함께 뗀다
-  - [ ] ④ ink 이름 옮기기: `chatDeltaParts` → `chatDelta.reply/balance` · `replyWeekly` → `weeklyReplyMedian` · `answers[].position` → `cell` · `cheers[]` · `slotNo` · `colophon.people` → `_gender_by_name` · `_roman_by_name`. `replyMedian`의 한쪽이 null이면 지금 ink는 "None분"이라고 적는다
-  - [ ] ④ 노트 "우리 사이 답"의 모은 수가 한 사람만 답한 회차의 답을 세지 않음(R211-4): 조립 `participationAssembly.ts`(공개된 회차의 답만 읽음) · `interviewRounds.ts` `interviewIssueFacts` · `ink_compose.py` `iv_all`
-  - [ ] ④ v2.2.0: 글이 없는 새 꼴 답(칸만 고른 사람)을 빼기
-  - [ ] ④ 협찬 로고 · 사진 파일은 복제 목록(`scripts/ops/mediaCopy.ts` `mediaPathsOf`)에 없음 - 지금 협찬 그림도 같음
-  - [ ] **새 꼴 링크 화면(③)을 켜기 전에**: 답 저장(`fn_guest_receive`)과 문장 바꾸기(`fn_guest_change_statements`)를 **동시에 부르는 시험을 연결 둘로 한 번**(R212-2 · PGlite는 연결 하나라 못 함)
-  - [ ] PM: `docs/ONDOLOG_SCHEMA.md`에 새 표 · 칸(글은 ② 보고에 있음)
+- 남은 일은 ④ 절로 옮김
 
 ## `2.0-NF` ① 새 필드 마이그레이션 (메인 세션, 2026-12-23, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **닫음(커밋 `9a3d942` · 원격 적용)**
 - 파일: `supabase/migrations/20261223120000_m20nf_new_fields.sql`(머리 주석에 되돌리기) · 시험 `__tests__/db/newFields20nf.test.ts` · `scripts/ops/sponsorSlot.ts` 두 줄(1번 자리에 씀 - 이 스크립트는 db push 뒤에만 쓴다).

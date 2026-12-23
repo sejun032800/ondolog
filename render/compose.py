@@ -1231,7 +1231,7 @@ def compose_issue(issue: dict, couple: dict, names: list, corners: list, materia
         nm = as_dict(p20.appendix.get('noteMaterials'))
         dropped = (setlog.not_used_line(int(as_dict(nm.get('setlog')).get('entries') or 0)) if setlog is not None else [])
         dropped += interview.not_used_line() if interview is not None else []
-        dropped += guest.not_used_line() if guest is not None else []
+        dropped += outside20.guest_left_line(guest.not_used_line() if guest is not None else [], nm)
         dropped += league.not_used_line() if league is not None else []
         dropped += reduction_note_line((tuple(plan.reductions) + (('date_articles',) if _date_drop else ())) if plan else ())
         note['notUsed'] = list(note['notUsed']) + dropped

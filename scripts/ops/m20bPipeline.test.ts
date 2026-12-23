@@ -35,7 +35,7 @@ const setlog = (id: string, author: string, at: string, text: string, over: Reco
 })
 const qid = (code: string) => `q-${code}`
 const answer = (round: string, user: string, ref: string, own: string | null, predicted: string | null) => ({
-  id: `${round}-${user}-${ref}`, round_id: round, couple_id: COUPLE_ID, user_id: user, question_ref: ref, own_answer: own, predicted_partner_answer: predicted,
+  id: `${round}-${user}-${ref}`, round_id: round, couple_id: COUPLE_ID, user_id: user, question_ref: ref, own_answer: own, predicted_partner_answer: predicted, submitted_at: `${Y}-09-16T09:00:00+09:00`,
 })
 
 function world(withParticipation = true) {
@@ -112,9 +112,29 @@ describe('2.0-B 파이프라인 - 각자의 하루 · 우리 사이 · 부속 �
     // 발행 노트 재료(숫자만) - 셋로그 그달 기록 4 · 날 2 · 실은 조각 3 / 인터뷰 9월 회차 2 · 그중 9월에 열린 1 · 실은 2(이월 1)
     const note = PublicationNoteStoredSchema.parse(contentOf(store, 'publication_note'))
     expect(note.payload.noteMaterials.setlog).toEqual({ entries: 4, days: 2, shown: 3 })
-    expect(note.payload.noteMaterials.interview).toEqual({ monthRounds: 2, openedInMonth: 1, printed: 2, carriedIn: 1 })
+    expect(note.payload.noteMaterials.interview).toEqual({ monthRounds: 2, openedInMonth: 1, printed: 2, carriedIn: 1, answersCollected: 12 })
     expect(report.magazine20).toMatchObject({ setlog: { status: 'material', entries: 4, days: 2 }, interview: { status: 'material', printed: 2, carriedIn: 1 } })
   })
+
+  it('모은 답(R211-4) - 공개되지 않은 회차는 개수만 센다: 한 사람 · 아무도 · 지운 답 · 지난달 회차. 답의 글은 묻지도 저장하지도 않는다', async () => {
+    const collected = async (edit: (rows: Record<string, unknown>[]) => Record<string, unknown>[], round = {}) => {
+      const w = world()
+      const t = w.tables as Record<string, Record<string, unknown>[]>
+      t.interview_answers = edit(t.interview_answers)
+      t.interview_rounds = t.interview_rounds.map((r) => (r.id === 'r-0915' ? { ...r, ...round } : r))
+      const store = memoryStore({ tables: t, couple, llmProvider: { provider: 'anthropic', model: 'claude-sonnet-5-5' } })
+      const report = await generateIssue({ store, media: w.media }, PARAMS)
+      expect(JSON.stringify([store.corners, report])).not.toContain('공개 전')
+      return PublicationNoteStoredSchema.parse(contentOf(store, 'publication_note')).payload.noteMaterials.interview?.answersCollected
+    }
+    const closed = (rows: Record<string, unknown>[]) => rows.filter((r) => r.round_id === 'r-0915')
+    const opened = 11   // 실은 회차의 답(자기 답 6 + 짐작 5)
+    expect(await collected((r) => r)).toBe(opened + 1)
+    expect(await collected((r) => [...r, answer('r-0915', SEJUN_ID, 'q2', '공개 전 둘', '공개 전 짐작')])).toBe(opened + 3)
+    expect(await collected((r) => r.filter((x) => x.round_id !== 'r-0915'))).toBe(opened)
+    expect(await collected((r) => [...r.filter((x) => x.round_id !== 'r-0915'), ...closed(r).map((x) => ({ ...x, own_answer: null })), { ...answer('r-0915', SEOYOUNG_ID, 'q1', '공개 전 쓰는 중', null), submitted_at: null }])).toBe(opened)
+    expect(await collected((r) => r, { period_start: `${Y}-08-25` })).toBe(opened)
+  }, 60_000)
 
   it('둘 다 없으면 두 코너 빠짐(insufficient_input) · 재실행은 다시 쓰지 않는다(렌더 무효 0)', async () => {
     const { store, media } = world(false)

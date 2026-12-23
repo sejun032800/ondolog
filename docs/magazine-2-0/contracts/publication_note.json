@@ -104,6 +104,10 @@
     "new_material_rows_2_0_b": [
       "noteMaterials.setlog {entries, days, shown} → 재료 줄 '각자의 하루' · '{entries}개 · {days}일' · '조각 {실은 수}개'",
       "noteMaterials.interview {monthRounds, openedInMonth, printed, carriedIn} → 재료 줄 '우리 사이 회차' · '{monthRounds}회 중 {openedInMonth}회 열림' · '{실은 회차}회'"
+    ],
+    "new_cells_m20nf": [
+      "noteMaterials.interview.answersCollected (선택 · 정수) = 실은 회차의 답 + 공개되지 않은 회차의 답 개수(호 전체의 수 하나 - 회차 · 사람 · 문항은 적지 않음). ink 노트 '우리 사이 답'의 모은 수. 없으면 실은 회차의 답만 센다(R211-4)",
+      "noteMaterials.guest {textsLeft, marksLeft} (선택 · 정수) = 두 사람이 골랐지만 코너에 담기지 않은 게스트 답의 수(다른 링크 · 다른 꼴 · 코너가 빠진 달의 응원). 노트 '싣지 않은 것'에 코너당 한 줄 · 이름과 글 0"
     ]
   }
 }

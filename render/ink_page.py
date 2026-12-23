@@ -35,6 +35,7 @@ SETTLE_STEMS = frozenset({'sweet-words', 'interview', 'da-stops', 'guest-open', 
 MAX_SETTLE = 12
 ASSET_DPI = 300
 OVERLAP_MM2 = 0.5
+SPONSOR_PREFIX = 'sponsor-'   # 작업 폴더의 협찬 로고 이름 앞 - 두 사람의 사진과 가른다
 MM_PER_PX = 25.4 / 96
 
 
@@ -110,6 +111,11 @@ def fill_page(spec: Any, templates: dict) -> str:
     soup = BeautifulSoup(html, 'html.parser')
     for img in soup.select('img[data-src]'):
         img['alt'] = ''   # 틀의 alt는 견본 사진을 설명한다 - 두 사람의 사진에 남의 설명을 달지 않는다
+    if spec.stem.startswith('guest-') and not spec.corner['payload'].get('cheers'):   # 응원이 없는 면 - 틀의 고정 제목("응원의 한마디")만 남지 않게
+        for el in soup.select('[data-const]'):
+            if el.get_text().startswith('TO THE TWO OF YOU'):
+                el.parent.decompose()
+                break
     return str(soup)
 
 
@@ -148,6 +154,17 @@ def fetch_photos(composition: Any, work: Path, issue: dict, fetch: Callable, loc
         name = render.ascii_name(parts[2])
         (work / 'photos' / name).write_bytes(data)
         local[dest] = f'../photos/{name}'
+    for dest in getattr(composition, 'sponsor_media', []):   # 협찬 로고 - 운영자가 같은 버킷의 `sponsor/`에 올린 그림(호마다 복제하지 않는다)
+        if dest in local:
+            continue
+        if not render.SPONSOR_PATH.fullmatch(dest):
+            raise InkError('협찬 그림의 경로가 아니다')
+        data = fetch(dest)
+        if data is None:
+            raise InkError(f'협찬 그림이 없다 ({dest})')
+        name = SPONSOR_PREFIX + render.ascii_name(dest.rsplit('/', 1)[1])
+        (work / 'photos' / name).write_bytes(data)
+        local[dest] = f'../photos/{name}'
 
 
 # ---------------------------------------------------------------------------
@@ -157,7 +174,22 @@ def fetch_photos(composition: Any, work: Path, issue: dict, fetch: Callable, loc
 LIMIT_JS = r"""() => [...document.querySelectorAll('[data-fit-bottom]')].some(b => b.getBoundingClientRect().bottom > parseFloat(b.dataset.fitBottom) * 96 / 25.4 + 0.5)"""
 
 
-def next_step(spec: Any, dropped: int, bad: bool, now: dict) -> dict:
+def tag_steps(spec: Any, q: int, found: list, now: dict, single: bool) -> dict:
+    """잰 결과의 글자(`found`)가 O—X 이름표의 것이면 그 칸만 이름을 하나 줄인다(사람은 "외 N명"으로 남는다). `single` = 한 사람 칸(관계를 비운다)."""
+    parts = [x.strip() for t in found for x in str(t).split(' ∩ ') if len(x.strip()) > 1]
+    tags = [t for t in spec.computed['guest'].get('lineTags', []) if (t['count'] == 1) == single]
+    hit = [t for t in tags if any(t['nickname'].startswith(x) for x in parts)] or [t for t in tags if any(t['relation'].startswith(x) for x in parts)]
+    out = {}
+    for t in hit:
+        key = f"ink:guestTag:{q}:{t['cell']}"
+        cap = now.get(key)
+        cap = min(t['count'], 4 if t['relation'] else 3) if cap is None else cap - 1
+        if cap >= 0:
+            out[key] = cap
+    return out
+
+
+def next_step(spec: Any, dropped: int, bad: bool, now: dict, found: Any = ()) -> dict:
     """잰 결과 하나 -> 바꿀 값(없으면 빈 묶음 = 이 지면은 그대로). 순수 - 시험이 따로 본다. 정할 것이 더 없으면 마지막 검사가 멈춘다."""
     stem, var = spec.stem, spec.computed.get('_variants', ())
     if stem == 'sweet-words':
@@ -172,7 +204,16 @@ def next_step(spec: Any, dropped: int, bad: bool, now: dict) -> dict:
     if stem == 'dna-hearts':   # 긴 이름이 두 원의 선에 닿는다 - 이름표를 두 줄로
         return {'ink:vennWrap': 1}
     if stem.startswith('guest-'):
-        return {f"ink:guestGrid:{spec.computed['_question']}": 1} if 'scatter' in var else {}
+        q, shown = spec.computed['_question'], len(spec.computed['guest']['qResponses'])
+        tags = tag_steps(spec, q, list(found), now, single=False)
+        if tags:   # 이름표가 닿았으면 글은 건드리지 않는다
+            return tags
+        if 'scatter' in var:
+            return {f'ink:guestGrid:{q}': 1}
+        tags = tag_steps(spec, q, list(found), now, single=True)
+        if tags:
+            return tags
+        return {f'ink:guestTexts:{q}': shown - 1} if shown > 1 else {}   # 네 칸 꼴로도 넘치면 늦게 답한 글부터 통째로
     if stem == 'league-report':
         if 'regular' in var:
             return {'ink:leagueCompact': 1}
@@ -210,11 +251,11 @@ def settle(compose_fn: Callable, templates: dict, work: Path, issue: dict, fetch
                         if not step and page.evaluate(LIMIT_JS):
                             raise InkError('다정한 말들 - 말 하나가 지면 높이를 넘는다(원문을 자르지 않는다)')
                     else:
-                        bad = any(x['k'] in LAYOUT_KINDS for x in audit_ink(page, spec.side, js, extra))
-                        step = next_step(spec, 0, bad, now)
+                        found = [x.get('t') or '' for x in audit_ink(page, spec.side, js, extra) if x['k'] in LAYOUT_KINDS]
+                        step = next_step(spec, 0, bool(found), now, found)
                     add.update({k: v for k, v in step.items() if now.get(k) != v and k not in add})
                 if not add:
-                    unused = {q.name for q in (work / 'photos').iterdir()} - {local[d].rsplit('/', 1)[1] for d in comp.shown_photos}
+                    unused = {q.name for q in (work / 'photos').iterdir()} - {local[d].rsplit('/', 1)[1] for d in [*comp.shown_photos, *getattr(comp, 'sponsor_media', [])]}
                     for name in unused:   # 앞 바퀴에서만 쓰인 사진 - 결과 폴더에 남기지 않는다
                         (work / 'photos' / name).unlink()
                     return comp, files, {'rounds': rounds, 'values': dict(sorted(now.items()))}
@@ -240,7 +281,7 @@ def fit_images(files: list, work: Path, dpi: float, quality: int) -> dict:
     from photo_fit import GRADES, PhotoFitError, fit_photo, metadata_found, summarize
     from playwright.sync_api import sync_playwright
     photos = work / 'photos'
-    originals = {q.name for q in photos.iterdir() if q.is_file()}
+    originals = {q.name for q in photos.iterdir() if q.is_file() and not q.name.startswith(SPONSOR_PREFIX)}
     made: dict = {}
     sizes: list = []
     placed: dict = {}
@@ -259,6 +300,8 @@ def fit_images(files: list, work: Path, dpi: float, quality: int) -> dict:
                 changed = False
                 for el, b in zip(els, boxes):
                     folder, name = b['src'].split('/')[1:]
+                    if name.startswith(SPONSOR_PREFIX):   # 로고는 올린 그대로(투명 · SVG)
+                        continue
                     if folder == 'assets':
                         w, h, fit = placed.get(name, (0, 0, b['fit']))
                         placed[name] = (max(w, b['w']), max(h, b['h']), 'cover')

@@ -120,6 +120,16 @@ describe('우리 사이 - 월간 호에 실을 회차(R157-8 m)', () => {
     expect(INTERVIEW_V0.carryoverIssues).toBe(1)
   })
 
+  it('모은 답(R211-4) = 실은 회차의 답 + 공개되지 않은 회차의 답 개수 - 받지 않으면 칸 없음 · 12월호 꼴 32 + 16 = 48', () => {
+    const count = (rounds: StoredRoundInput[], unopenedAnswers?: number) => interviewIssueFacts({ rounds, issueMonth: '2026-09', people: [A, B], names: NAMES, unopenedAnswers }).counts.answersCollected
+    expect(count([round({})])).toBeUndefined()
+    expect(count([round({})], 0)).toBe(4)
+    expect(count([], 3)).toBe(3)
+    const four = (['q1', 'q2', 'q3', 'q4'] as const).flatMap((x) => [ans(A, x, '글', '짐작'), ans(B, x, '글', '짐작')])
+    const full = (id: string, periodStart: string) => round({ id, periodStart, questions: [q('q1'), q('q2'), q('q3'), q('q4')], answers: four })
+    expect(count([full('r1', '2026-09-07'), full('r2', '2026-09-14')], 16)).toBe(48)
+  })
+
   it('Q4 문항은 근거 한 줄과 함께 · 문항 순서 q1 → q4', () => {
     const f = facts([round({ questions: [q('q4'), q('q1')], answers: [ans(A, 'q4', '별'), ans(B, 'q4', '라면', '모닥불'), ans(A, 'q1', '가을'), ans(B, 'q1', '여름')] })])
     expect(f.rounds[0].questions.map((x) => [x.ref, x.basis])).toEqual([['q1', null], ['q4', '9월 19일 캠핑 기록']])

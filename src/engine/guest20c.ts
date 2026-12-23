@@ -267,3 +267,32 @@ export function guestIssuePayload(
   const next = () => guestStatementPagePayload(statements, statements.map((i) => replies.filter((r) => r.invite_id === i.id)))
   return invites[invites.length - 1]?.form === 'statement' ? next() ?? old() : old() ?? next()
 }
+
+/**
+ * 두 사람 모두 고른 답 가운데 `payload`(그달 지면 재료)에 담기지 않은 수 - 발행 노트 "싣지 않은 것"이 센다(승인한 답이 말없이 빠지지 않게).
+ * 담기지 않는 까닭은 셋: 문장이 다른 링크의 답 · 그달 쓰지 않은 꼴의 답 · 코너가 빠진 달의 응원. `textsLeft` = 글(응원 포함) · `marksLeft` = 글 없이 칸만 고른 답.
+ * 수만 돌려준다(이름 · 글 0). 남은 것이 없으면 null.
+ */
+export function guestAnswersLeft(
+  responses: readonly GuestResponseRow[],
+  replies: readonly GuestReplyRow[],
+  payload: GuestPagePayload | null,
+): { readonly textsLeft: number; readonly marksLeft: number } | null {
+  const filled = (t: string | null): boolean => t !== null && t !== ''
+  let texts = 0
+  let marks = 0
+  for (const r of responses) {
+    if (!r.filtered && r.approved_by_a && r.approved_by_b) texts += [r.answer_g1, r.answer_g2, r.answer_custom].filter(filled).length
+  }
+  for (const p of replies.flatMap((r) => (r.filtered ? [] : r.parts))) {
+    if (!p.approved_by_a || !p.approved_by_b) continue
+    if (filled(p.body)) texts += 1
+    else if (p.part !== 'cheer') marks += 1
+  }
+  for (const a of payload?.responses.flatMap((r) => r.answers) ?? []) {
+    if (a.text !== '') texts -= 1
+    else if (typeof a.position === 'number') marks -= 1
+  }
+  texts -= payload?.cheers?.length ?? 0
+  return texts > 0 || marks > 0 ? { textsLeft: Math.max(0, texts), marksLeft: Math.max(0, marks) } : null
+}

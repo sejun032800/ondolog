@@ -68,13 +68,15 @@ def _spread(ys: list, gap: float) -> list:
 
 
 def reply_chart(a: Any, b: Any, names: list) -> Optional[str]:
-    """두 사람의 결 - 주마다 답장 시간 중앙값(분) 두 선(R197-8). viewBox 0 0 84 46. 두 사람 값이 주마다 다 있어야 그린다."""
-    a, b = _nums(a), _nums(b)
-    if a is None or b is None or len(a) != len(b) or len(a) < 2:
+    """두 사람의 결 - 주마다 답장 시간 중앙값(분) 두 선(R197-8). viewBox 0 0 84 46.
+    값이 없는 주(None)는 점도 없고 선도 잇지 않는다. 값이 있는 주가 둘보다 적으면 그리지 않는다. 이름은 그 사람의 마지막 점 옆(값이 하나도 없는 사람은 이름도 없다)."""
+    a, b = ([_num(v) for v in x or []] for x in (a, b))
+    if len(a) != len(b) or sum(1 for x, y_ in zip(a, b) if x is not None or y_ is not None) < 2:
         return None
-    top = max(a + b)
+    seen = [v for v in a + b if v is not None]
+    top = max(seen)
     step = next((s for s in (2, 5, 10, 15, 30, 60, 120, 240, 480) if s * 4 >= top), None)
-    if step is None or min(a + b) < 0:
+    if step is None or min(seen) < 0:
         return None
 
     def y(v: float) -> float:
@@ -86,11 +88,18 @@ def reply_chart(a: Any, b: Any, names: list) -> Optional[str]:
         out += [_line(6, yy, 84, yy, GRID, 0.2), _text(3.6, yy + 0.9, str(step * k), 2.6, SOFT, anchor='end')]
     out += [_text(x, 44, f'W{i}', 2.8, anchor='middle', extra=' letter-spacing="0.3"') for i, x in enumerate(xs, 1)]
     for vals, solid in ((a, True), (b, False)):
-        pts = [(x, y(v)) for x, v in zip(xs, vals)]
-        out.append(_polyline(pts, solid))
-        out += [_dot(px, py, solid, 1, 0.95, 0.35) for px, py in pts]
-    ends = _spread([y(a[-1]), y(b[-1])], 3.6)
-    out += [_text(xs[-1] + 2, yy + 1, n, 2.6, font=KO_FONT) for yy, n in zip(ends, names)]
+        runs: list = [[]]
+        for x, v in zip(xs, vals):
+            if v is None:
+                runs.append([])
+            else:
+                runs[-1].append((x, y(v)))
+        out += [_polyline(run, solid) for run in runs if len(run) > 1]
+        out += [_dot(px, py, solid, 1, 0.95, 0.35) for run in runs for px, py in run]
+    last = [next(((x, y(v)) for x, v in zip(reversed(xs), reversed(vals)) if v is not None), None) for vals in (a, b)]
+    if all(last) and last[0][0] == last[1][0]:
+        last = [(p[0], yy) for p, yy in zip(last, _spread([p[1] for p in last], 3.6))]
+    out += [_text(p[0] + 2, p[1] + 1, n, 2.6, font=KO_FONT) for p, n in zip(last, names) if p]
     return ''.join(out)
 
 

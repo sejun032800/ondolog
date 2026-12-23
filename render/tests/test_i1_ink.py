@@ -294,7 +294,8 @@ class EachDay(unittest.TestCase):
         for col, n, tag in ((p['columns'][0], a, 'a'), (p['columns'][1], b, 'b')):
             col['entries'] = [{'time': f'{8 + 2 * k:02d}:{10 if tag == "a" else 20}', 'text': f'{tag}{k} 기록', 'photo': dec.photo(f'x{tag}{k}', '12-17T08:00')} for k in range(n)]
         p['overlap'], p['overlapLine'] = None, None
-        return december(sc, {'_gender_by_name': gender or {}})
+        payload(sc, 'appendix')['colophon']['people'] = [{'name': n, **({'gender': gender[n]} if n in (gender or {}) else {})} for n in dec.NAMES]
+        return december(sc)
 
     def test_more_records_on_side_a(self):   # ⑲
         for (a, b), first, rows in (((6, 3), dec.A, 9), ((3, 6), dec.B, 9), ((6, 6), dec.B, 9), ((1, 0), dec.A, 1)):
@@ -337,7 +338,7 @@ class EachDay(unittest.TestCase):
 
 class Guests(unittest.TestCase):
     def tag(self, n: int, cell: int = 3) -> list:
-        return ic.line_tags([{'cell': cell, 'nickname': f'아주긴이름손님{k}', 'relation': f'고등학교 동아리 친구{k}'} for k in range(n)])
+        return ic.line_tags([{'position': cell, 'nickname': f'아주긴이름손님{k}', 'relation': f'고등학교 동아리 친구{k}'} for k in range(n)])
 
     def test_line_tags(self):   # ⑬ ⑳
         four = self.tag(4)
@@ -347,14 +348,15 @@ class Guests(unittest.TestCase):
             tag = self.tag(n)[0]
             self.assertTrue(tag['nickname'].endswith(f'외 {n - 4}명'))
             self.assertEqual(tag['relation'], '')
-        mixed = ic.line_tags([{'cell': 6, 'nickname': '가', 'relation': 'x'}, {'cell': 0, 'nickname': '나', 'relation': 'y'}, {'cell': 6, 'nickname': '다', 'relation': 'z'}, {'cell': None, 'nickname': '라'}])
+        mixed = ic.line_tags([{'position': 6, 'nickname': '가', 'relation': 'x'}, {'position': 0, 'nickname': '나', 'relation': 'y'}, {'position': 6, 'nickname': '다', 'relation': 'z'}, {'position': None, 'nickname': '라'}])
         self.assertEqual([(t['positionPct'], t['nickname']) for t in mixed], [(0.0, '나'), (100.0, '가 · 다')])
 
     def guests(self, n: int, cheers: int = 9):
         sc = dec.scenario()
         p = payload(sc, 'special_guest')
         base = p['responses'][0]
-        p['responses'] = [{**copy.deepcopy(base), 'nickname': f'손님{k}', 'cheer': f'응원 {k}' if k < cheers else None} for k in range(n)]
+        p['responses'] = [{**copy.deepcopy(base), 'nickname': f'손님{k}'} for k in range(n)]
+        p['cheers'] = [{'message': f'응원 {k}', 'author': f"{base['relation']} 손님{k}"} for k in range(min(n, cheers))]
         return december(sc)
 
     def test_words_follow_the_number_of_people(self):
@@ -364,10 +366,10 @@ class Guests(unittest.TestCase):
         self.assertIn('모두 원문 그대로 실었습니다', page(self.guests(4), 'guest-q-b').computed['guest']['responderLine'])
 
     def test_dropped_text_changes_the_sentence(self):
-        comp = self.guests(6)   # 응원은 네 개까지 - 둘이 빠진다
+        comp = self.guests(6)   # 글은 문장마다 넷 · 응원은 면마다 둘 - 여섯 + 둘이 빠진다
         self.assertIn('실은 글은 모두 원문 그대로입니다.', page(comp, 'guest-q-b').computed['guest']['responderLine'])
-        self.assertIn('특별 게스트 — 글 24개 중 22개 실음', note(comp)['notUsed'])
-        self.assertEqual(page(comp, 'guest-open').computed['_variants'], ('grid',))
+        self.assertIn('특별 게스트 — 글 24개 중 16개 실음', note(comp)['notUsed'])
+        self.assertEqual([x['nickname'] for x in page(comp, 'guest-open').computed['guest']['qResponses']], [f'손님{k}' for k in range(4)])   # 늦게 답한 글부터
 
     def test_without_statement_the_corner_leaves_with_a_line(self):   # 가-3
         comp = ink(dict(lv.VOLUMES)['vol10a-m20c-guest']())
@@ -462,7 +464,9 @@ class Settle(unittest.TestCase):
         self.assertEqual(self.step('sweet-words', ('many',), False, 2, now={'ink:sweet': 1}), {'ink:sweet': 3})
         self.assertEqual(self.step('da-stops', ('photos',), da={'pageStops': [1, 2]}, _group='ink:stops:1'), {'ink:stops:1': 1})
         self.assertEqual(self.step('da-stops', ('photos',), da={'pageStops': [1]}, _group='ink:stops:1'), {})
-        self.assertEqual(self.step('guest-q', ('scatter',), _question=1), {'ink:guestGrid:1': 1})
+        self.assertEqual(self.step('guest-q', ('scatter',), _question=1, guest={'qResponses': [1, 2]}), {'ink:guestGrid:1': 1})
+        self.assertEqual(self.step('guest-q', ('grid',), _question=1, guest={'qResponses': [1, 2, 3]}), {'ink:guestTexts:1': 2})
+        self.assertEqual(self.step('guest-q', ('grid',), _question=1, guest={'qResponses': [1]}), {})
         corner = {'payload': {'statChanges': [1, 2]}}
         self.assertEqual(self.step('league-report', ('regular',), corner=corner), {'ink:leagueCompact': 1})
         self.assertEqual(self.step('league-report', ('compact',), corner=corner), {'ink:leagueChanges': 1})
@@ -651,7 +655,7 @@ class PadAndCounts(unittest.TestCase):
     def next_rows(self, month: str, start: str = dec.START) -> list:
         sc = dec.scenario()
         p = payload(sc, 'appendix')
-        p['calendar']['month'] = p['nextMonth']['month'] = month
+        p['calendar']['month'] = month
         return page(december(sc, {'relationship_start_date': start}), 'next').computed['next']['dates']
 
     def test_first_question_line(self):

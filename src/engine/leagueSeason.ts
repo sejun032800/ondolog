@@ -453,9 +453,27 @@ export interface MatchWeekInput {
   readonly lateNightShare: number | null
 }
 
-function pctPair(a: number): string {
+/** 몫 하나 → 두 사람의 정수 %(합 100). */
+function pctShare(a: number): { a: number; b: number } {
   const pa = Math.round(a * 100)
-  return `${pa} : ${100 - pa}`
+  return { a: pa, b: 100 - pa }
+}
+
+function pctPair(a: number): string {
+  const p = pctShare(a)
+  return `${p.a} : ${p.b}`
+}
+
+/** 상대 메시지에 이어 답한 차례 수(사람별). 답한 자리가 없으면 null. 연애리그(한 주)와 25쪽(한 달)이 이 함수 하나로 센다. */
+export function replyTurnsOf(m: ChatMetrics): { a: number; b: number } | null {
+  if (m.replyGap === null) return null
+  return { a: m.replyGap.byResponder.a?.count ?? 0, b: m.replyGap.byResponder.b?.count ?? 0 }
+}
+
+/** 두 사람이 **답한** 차례의 비율(정수 % · 합 100). 답이 하나도 없으면 null. */
+export function answeredShareOf(turns: { readonly a: number; readonly b: number } | null): { a: number; b: number } | null {
+  if (turns === null || turns.a + turns.b === 0) return null
+  return pctShare(turns.a / (turns.a + turns.b))
 }
 
 /**
@@ -481,11 +499,11 @@ export function computeMatchReport(
       case 'pass_accuracy':
         if (m.chatWeek && m.turnTaking !== null) return { valueText: `${Math.round(m.turnTaking * 100)}%`, measured: true }
         return { valueText: `${100 - Math.abs(ca.stats.emp - cb.stats.emp)}%`, measured: false }
-      case 'give_take_balance':
-        if (m.chatWeek && m.replyTurns !== null && m.replyTurns.a + m.replyTurns.b > 0) {
-          return { valueText: pctPair(m.replyTurns.a / (m.replyTurns.a + m.replyTurns.b)), measured: true }
-        }
+      case 'give_take_balance': {
+        const answered = m.chatWeek ? answeredShareOf(m.replyTurns) : null
+        if (answered !== null) return { valueText: `${answered.a} : ${answered.b}`, measured: true }
         return { valueText: pctPair(ca.stats.tac / Math.max(ca.stats.tac + cb.stats.tac, 1)), measured: false }
+      }
       case 'substitution':
         return { valueText: `${ca.stats.tac} : ${cb.stats.tac}`, measured: false }
       case 'late_night':
@@ -789,7 +807,7 @@ export function computeLeagueSeason(params: LeagueSeasonParams): LeagueSeasonRes
     messageShare: messageShareOf(lastEvents, params.people),
     turnTaking: lm.turnTaking,
     emoji: lm.emoji,
-    replyTurns: lm.replyGap === null ? null : { a: lm.replyGap.byResponder.a?.count ?? 0, b: lm.replyGap.byResponder.b?.count ?? 0 },
+    replyTurns: replyTurnsOf(lm),
     lateNightShare: lateNightShareOf(lastEvents, params.people),
   })
   const month = Number(params.periodStart.slice(5, 7))

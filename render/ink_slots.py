@@ -189,6 +189,19 @@ def apply_bars(soup: BeautifulSoup, bars: dict) -> None:
         fill['style'] = re.sub(r'(^|;\s*)width:\s*[^;]+', lambda m: f'{m.group(1)}width: {min(100.0, max(0.0, float(pct))):g}%', fill['style'], count=1)
 
 
+def apply_pair_bars(soup: BeautifulSoup, bars: dict) -> None:
+    """가운데에서 양쪽으로 뻗는 막대(31쪽) - `{(왼쪽 값 sid, 오른쪽 값 sid): (폭, 폭)}`. 틀에는 견본 폭이 적혀 있어 줄마다 반드시 바꾼다."""
+    for (left, right), widths in bars.items():
+        ends = [soup.select_one(f'[data-sid="{s}"]') for s in (left, right)]
+        if None in ends:
+            continue
+        for track, pct in zip((ends[0].find_next_sibling('div'), ends[1].find_previous_sibling('div')), widths):
+            fill = track.find('div') if track is not None else None
+            if fill is None or not (fill.get('style') or '').startswith('width:'):
+                raise InkSlotError(f'막대 자리를 찾지 못했다 ({left})')
+            fill['style'] = re.sub(r'^width:\s*[^;]+', f'width: {pct}%', fill['style'])
+
+
 def apply_venn(soup: BeautifulSoup, venn: dict) -> None:
     """27쪽 닮은 점 · 다른 점 - 틀은 견본의 분류(어느 축이 가운데인지)를 고정 글자로 적어 둔다. 그달 값으로 줄을 다시 세운다(줄 꼴은 첫 줄 복제)."""
     for head_sid, key, title in (('p27.041', 'near', None), ('p27.052', 'a', venn['heads'][0]), ('p27.057', 'b', venn['heads'][1])):
@@ -228,6 +241,8 @@ def fill_ink(html: str, corner: Any = None, computed: Optional[dict] = None, bin
     c = computed if isinstance(computed, dict) else {}
     if c.get('bars'):
         apply_bars(soup, c['bars'])
+    if c.get('pairBars'):
+        apply_pair_bars(soup, c['pairBars'])
     if c.get('venn'):
         apply_venn(soup, c['venn'])
     if unnamed is not None:

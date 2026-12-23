@@ -367,7 +367,7 @@
       },
       {
         "request": "payload.chat.received",
-        "decision": "보류 - 엔진에 뜻이 다른 값이 있음(연애리그 give_take_balance = 답한 차례의 비율 · 마지막 주). PM 결정 대기"
+        "decision": "답장을 받은 비율 - 한 달 전체에서 상대가 답한 차례의 몫. 정수 % · 합 100 · 답장이 하나도 없으면 칸 없음(선택 칸). 차례는 연애리그 give_take_balance와 같은 함수(leagueSeason.ts replyTurnsOf · answeredShareOf)로 센다. 그쪽 저장 값은 각자가 답한 비율이라 ink 31쪽이 두 사람을 바꿔 놓는다(R211-4)"
       },
       {
         "request": "LLM",

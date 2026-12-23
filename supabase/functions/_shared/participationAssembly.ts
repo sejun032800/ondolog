@@ -6,6 +6,7 @@
  *   무료 티어 잠금(`access_locked`)이 걸린 항목은 유료 커플이 아니면 싣지 않는다(`is_entry_visible`과 같은 뜻).
  * - `interview_rounds`(커플 · 이월 창 안 시작일) → `interview_questions`(고정 3) · 회차의 Q4(`generated_question`) → `interview_answers`.
  *   운영 길(service_role)은 RLS를 건너뛰므로 **공개(revealed) 회차의 답만** 읽는다 - 공개 전 답은 이 파일이 아예 조회하지 않는다.
+ * - 이 달의 공개되지 않은 회차는 낸 답의 **개수만** 센다(R211-4 · `count` + `head` - 행 0). 글 · 누가 · 어느 문항인지는 읽지도 넘기지도 않는다.
  *
  * 모든 조회에 커플 조건을 걸고, 결과에 다른 커플 행이 섞이면 던진다. 순수 계산은 엔진(`src/engine/setlogDay.ts` · `interviewRounds.ts`)을 호출부가 부른다.
  */
@@ -46,6 +47,8 @@ export interface ParticipationInput {
   /** 크기를 몰라 싣지 못한 셋로그 수(조용히 빠지지 않게 - 보고 숫자). */
   readonly setlogSizeless: number
   readonly rounds: readonly ParticipationRound[]
+  /** 이 달의 공개되지 않은 회차에 낸 답의 개수(자기 답 + 상대 짐작) - 회차 여럿이어도 수 하나. */
+  readonly unopenedAnswers: number
 }
 
 async function fetchAll(table: string, make: () => AssemblyFilterBuilder, orderBy: readonly string[]): Promise<readonly AssemblyRow[]> {
@@ -189,6 +192,25 @@ export async function assembleParticipation(
   }
   assertCouple(answerRows, 'interview_answers', coupleId)
 
+  // 회차의 달 = 시작 사흘 뒤(목요일)가 든 달(`interviewRounds.ts` interviewWeekMonth). 앞 달의 닫힌 회차는 그달 호가 이미 셌다
+  const unopenedIds = roundRows
+    .filter((r) => r.status !== 'revealed' && addDays(str(r, 'period_start', 'interview_rounds').slice(0, 10), 3).slice(0, 7) === startDate.slice(0, 7))
+    .map((r) => str(r, 'id', 'interview_rounds'))
+  let unopenedAnswers = 0
+  for (const chunk of chunked(unopenedIds)) {
+    for (const column of ['own_answer', 'predicted_partner_answer']) {
+      const { count, error } = await client
+        .from('interview_answers')
+        .select('id', { count: 'exact', head: true })
+        .eq('couple_id', coupleId)
+        .in('round_id', chunk)
+        .not('submitted_at', 'is', null)
+        .not(column, 'is', null)
+      if (error !== null || typeof count !== 'number') throw new Error(`2.0-B 입력 조립: 공개 전 답의 개수를 세지 못했다${error === null ? '' : `: ${error.message}`}`)
+      unopenedAnswers += count
+    }
+  }
+
   const rounds: ParticipationRound[] = roundRows.map((r) => {
     const id = str(r, 'id', 'interview_rounds')
     const ids = Array.isArray(r.question_ids) ? (r.question_ids as unknown[]) : []
@@ -217,5 +239,5 @@ export async function assembleParticipation(
     return { id, periodStart: str(r, 'period_start', 'interview_rounds').slice(0, 10), status, revealedAt: optStr(r, 'revealed_at'), questions, answers }
   })
 
-  return { setlog, setlogSizeless, rounds }
+  return { setlog, setlogSizeless, rounds, unopenedAnswers }
 }

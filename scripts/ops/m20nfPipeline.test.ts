@@ -128,7 +128,7 @@ describe('2.0-NF 파이프라인', () => {
     expect((d.score.chatDeltaParts?.reply ?? NaN) + (d.score.chatDeltaParts?.balance ?? NaN)).toBe(d.score.chatDelta)
     expect((d.chat?.initiation.a ?? 0) + (d.chat?.initiation.b ?? 0)).toBe(100)
     expect(d.chat?.replyWeekly.length).toBeGreaterThanOrEqual(4)
-    expect(d.chat).not.toHaveProperty('received')
+    expect((d.chat?.received?.a ?? NaN) + (d.chat?.received?.b ?? NaN)).toBe(100)
   }, 60_000)
 
   it('적은 값이 없는 달에는 새 칸도 없다', async () => {

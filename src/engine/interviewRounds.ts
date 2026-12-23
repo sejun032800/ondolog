@@ -200,8 +200,11 @@ export interface IssueRound {
 
 export interface InterviewIssueFacts {
   readonly rounds: readonly IssueRound[]
-  /** 발행 노트 재료 - 이 달의 회차 수 · 그중 이 달 안에 열린 수 · 이 호에 실은 회차 수(이월 포함). 절대량(글자 수 등) 0. */
-  readonly counts: { readonly monthRounds: number; readonly openedInMonth: number; readonly printed: number; readonly carriedIn: number }
+  /**
+   * 발행 노트 재료 - 이 달의 회차 수 · 그중 이 달 안에 열린 수 · 이 호에 실은 회차 수(이월 포함). 절대량(글자 수 등) 0.
+   * `answersCollected`(R211-4) = 실은 회차의 답 + 공개되지 않은 회차의 답 개수(`unopenedAnswers`를 받은 때만).
+   */
+  readonly counts: { readonly monthRounds: number; readonly openedInMonth: number; readonly printed: number; readonly carriedIn: number; readonly answersCollected?: number }
 }
 
 function monthIndex(ym: string): number {
@@ -218,6 +221,8 @@ export function interviewIssueFacts(params: {
   readonly people: readonly [string, string]
   readonly names: readonly [string, string]
   readonly carryoverIssues?: number
+  /** 이 달의 공개되지 않은 회차에 낸 답의 개수(글 · 사람 · 문항은 받지 않는다). */
+  readonly unopenedAnswers?: number
 }): InterviewIssueFacts {
   const carry = params.carryoverIssues ?? INTERVIEW_V0.carryoverIssues
   const target = monthIndex(params.issueMonth)
@@ -259,7 +264,11 @@ export function interviewIssueFacts(params: {
     if (carried) carriedIn += 1
     out.push({ label: interviewWeekLabel(r.periodStart), periodStart: r.periodStart, carried, questions })
   }
-  return { rounds: out, counts: { monthRounds, openedInMonth, printed: out.length, carriedIn } }
+  const own = out.flatMap((r) => r.questions.flatMap((q) => q.answers.flatMap((x) => [x.own, x.predicted]))).filter((t) => t !== null && t !== '').length
+  return {
+    rounds: out,
+    counts: { monthRounds, openedInMonth, printed: out.length, carriedIn, ...(params.unopenedAnswers === undefined ? {} : { answersCollected: own + params.unopenedAnswers }) },
+  }
 }
 
 /** 답 · 짐작 입력 검사(앱 · 시험 공용) - 앞뒤 공백을 뺀 1~150자. 원문은 바꾸지 않는다(검사만). */

@@ -17,7 +17,7 @@ import type {
 } from '../inputAssembly.ts'
 
 export interface LoggedFilter {
-  readonly op: 'eq' | 'is' | 'in' | 'gte' | 'lt'
+  readonly op: 'eq' | 'is' | 'not' | 'in' | 'gte' | 'lt'
   readonly column: string
   readonly value: unknown
 }
@@ -26,6 +26,8 @@ export interface LoggedQuery {
   readonly table: string
   readonly columns: string
   readonly filters: LoggedFilter[]
+  /** 개수만 센 조회(행 0). */
+  readonly head?: true
 }
 
 export interface FakeClientOptions {
@@ -68,6 +70,11 @@ export function fakeClient(
         predicates.push((r) => (r[column] ?? null) === value)
         return self
       },
+      not(column, _operator, value) {
+        entry.filters.push({ op: 'not', column, value })
+        predicates.push((r) => (r[column] ?? null) !== value)
+        return self
+      },
       in(column, values) {
         entry.filters.push({ op: 'in', column, value: values })
         predicates.push((r) => values.includes(String(r[column])))
@@ -100,6 +107,7 @@ export function fakeClient(
           }
           return 0
         })
+        if (entry.head === true) return Promise.resolve<AssemblyQueryResult>({ data: null, error: null, count: result.length }).then(onfulfilled, onrejected)
         if (window !== null) result = result.slice(window[0], window[1] + 1)
         const value: AssemblyQueryResult = { data: result, error: null }
         return Promise.resolve(value).then(onfulfilled, onrejected)
@@ -112,8 +120,8 @@ export function fakeClient(
     log,
     from(table) {
       return {
-        select(columns) {
-          const entry: LoggedQuery = { table, columns, filters: [] }
+        select(columns, o) {
+          const entry: LoggedQuery = { table, columns, filters: [], ...(o?.head === true ? { head: true as const } : {}) }
           log.push(entry)
           return builder(entry, tables[table] ?? [])
         },
