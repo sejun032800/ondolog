@@ -16,18 +16,24 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I1` 가 ink v4.2.5 반입 · 렌더러 연결 (메인 세션, 2026-12-23, 위임 `phase-7/m20-i1-dispatch-ink-import-renderer.md`) - **가-4에서 멈춤 · 미커밋**
+## `I1` 가 ink v4.2.5 반입 · 렌더러 연결 (메인 세션, 2026-12-23, 위임 `phase-7/m20-i1-dispatch-ink-import-renderer.md`) - **가 커밋 `3083b05` · 뒤이은 고침과 다는 끝 보고 · 미커밋 · 나는 하지 않음**
 - 기본 테마는 v2.2.0 그대로. ink는 `compose.SELECTABLE_THEMES`로만 받고 실제 호는 `render_issue --local-only --theme ink`만. 시험 권은 `local_volumes.py <저장소 밖 폴더> --theme ink`.
 - 새 파일: `render/ink_page.py`(그리기 · 재서 정하기 · 검사 · 고정 그림 줄이기) · `ink_compose.py`(지면 짜기 · 계산 값) · `ink_slots.py`(자리 채우기) · `ink_charts.py`(그래프) · `ink_calendar.py`(공휴일 2026 · 2027) · `render/issue/ink/`(94파일 - 고치지 않는다) · 시험 `test_i1_ink.py` · `ink_december.py`(12월호 시험 값 - 제품 코드에서 닿지 않음) · `ink_december_run.py`.
 - 흐름: 짜기 → 채우기 → 재기 → 넘치면 다시 짜기(`ink_page.settle`) → 사진 → 검사 · PDF. ink 검사는 하나라도 걸리면 멈춤.
 - 12월호 다시 찍기: `render/.venv/Scripts/python.exe -B render/tests/ink_december_run.py <저장소 밖 출력 폴더> --canvas <캔버스를 푼 폴더>`(`--canvas`가 없으면 틀 견본과 견줌).
+- 시험(가 뒤 고침 + 다): 렌더 전체 1회 33파일 749 통과 · 실패 0 · jest 전체 1회 2740 = 2721 통과 + 19(`guestOutside20c` · `seed2025_84f` - 시험용 DB가 부하 아래 시작하지 못함 · 두 파일 단독 26 / 26 통과) · 루트 tsc 0 · v2.2.0 27권 584면 · garden 624면 채운 HTML 같음 · ink 27권 통과 25 · 멈춤 2 그대로.
+- **gate는 녹색이 아님**: web tsc · Vitest 1347 + 건너뜀 1 · 법무 8은 통과 · smoke에서 멈춤(1회째 4 · 2회째 5 실패 - 겹치는 항목 0 · 모두 화면 기다림 한도). 하나씩(worker 1) 49 / 50 · 남은 WebKit 동의 화면만 5회 반복 5 / 5 · 게스트 웹 smoke 단독 통과. `web/` 변경 0 · 웹 앱이 이번에 고친 파일을 가져오지 않음. 원인은 기계가 느린 것으로 보이나(그때 CPU 1.2 / 3.6GHz) 확정하지 않음 - 녹색 1회가 남음.
 - 남은 일
-  - [ ] 캔버스 원본과 견주기(압축 경로를 받은 뒤)
+  - [x] 캔버스 원본과 견주기 - 틀 1520 / 1520 같음 · 12월 권은 다른 쌍 21(모두 렌더러 잘못이 아님)
   - [ ] 디자이너: 멈춘 면 2 - vol6 4쪽 `da-opener` 제목 세 줄(필요 46.6 · 가용 37.0mm) / vol11f 23쪽 `colophon-errata` 정오 최악 목록(필요 302.9 · 가용 137.1mm)
-  - [ ] 디자이너: 되풀이 상자의 첫 줄이 본이 되어 잃는 꼴 2 - `setlog-table` `.overlapMark` 글자 꼴 · `da-close` 질문의 AI 표시. 그 밖의 틀 목록은 끝 보고
+  - [x] 되풀이 상자의 첫 견본에 없는 칸 · 표식 · 글자 꼴 - 렌더러가 다른 견본에서 가져온다(`ink_slots.InkFiller.sample_for`). 틀이 바뀌어 새것이 생기면 `test_every_repeat_difference_is_known`이 멈춘다
+  - [ ] PM: 한 정류장에 두 사람의 메모가 있을 때(지금은 첫 사람 것만 싣고 나머지는 노트에 셈) · "정서 안정성"(100 - n)과 앱 "신경성"(n)의 방향이 반대인 것 · 게스트 답의 차례
+  - [ ] I2: `this_month` 지시문이 근거 메시지마다 `conflict`를 묻게 하기 - 그 전에는 표시가 없어 기사 인용이 늘 빠진다(`thisMonth.ts` `pickQuote`) · `kicker` 값(사실 장부)
+  - [ ] `docs/ONDOLOG_CORNER_CONTENT.md` §7-1에 `kicker?` · `quote?`를 적기(PM 문서라 고치지 않음)
   - [ ] 새 필드(`2.0-NF`) 전까지 빠지는 코너: 특별 게스트(진술 · O-X) · 어깨너머(요일 · 시간대 비율)
   - [ ] 공휴일 표는 정부 발표 · 기사로 확인(관보 원문은 열지 않음)
-  - [ ] 다(계약 칸) · 나(PDF 두 가지)는 PE가 진행이라고 한 뒤
+  - [x] 다(계약 칸)
+  - [ ] 나(PDF 두 가지)는 PE가 진행이라고 한 뒤
 
 ## `H3b` garden v3.1.0 교체 · 렌더러 새 일 (메인 세션, 2026-12-23 닫음, 위임 `phase-7/m20-h3b-dispatch-garden-v310.md` · ROADMAP R185 · R189-1) - **닫음**
 - **H3b 코드는 닫기 시험 전에 `5eeb2c9`로 커밋됨**(메시지가 `1223 0044`라 이름으로 찾을 수 없다 · 기록은 고쳐 쓰지 않음). 시험 3개 고침은 뒤이은 커밋.

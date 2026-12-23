@@ -260,7 +260,11 @@ export const ThisMonthPayloadSchema = z.object({
       z.object({
         seq: z.number().int().min(0),
         title: stringMaxCodePoints(20),
+        /** I1 다 ③(N2 · R195-4) 제목 아래 사실 줄 - 칸만 둔다. 값은 I2의 사실 장부(R191-2)가 만들고, 그 전에는 늘 없다. */
+        kicker: z.string().min(1).optional(),
         body: z.string().min(1),
+        /** I1 다 ②(N1 · R188-6) 근거 대화 가운데 코드가 고른 한 줄 - 원문 그대로(따옴표도 붙이지 않는다). 맞는 말이 없으면 칸째 없다. */
+        quote: z.object({ messageId: z.string().min(1), text: z.string().min(1), attribution: z.string().min(1) }).optional(),
         evidence: z.array(MonthEvidenceSchema).min(1),
       }),
     )

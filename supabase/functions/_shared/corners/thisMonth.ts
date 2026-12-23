@@ -20,6 +20,11 @@
  * - `polarity`: `neutral` | `positive`. 부정 테마는 스키마가 허용하지 않는다(`schema_invalid`).
  * - 기간: 재료가 적어 넓힌 기간은 호출부가 `context.period`로 넘긴다(17-0-4-A). 호출 전 단언도 같은 기간을 본다.
  *
+ * ── 기사 인용 (I1 다 ②, ROADMAP R188-6 N1) ──────────────────────────────
+ * 기사마다 근거 대화 한 줄을 **코드가** 원문 그대로 고른다(`pickQuote`). 다툼 · 화해 제외는 다정한 말들 · 리그 인용과 같은 자기 점검
+ * 표시다(낱말 규칙이 아니라 LLM이 같은 응답에서 내는 `conflict` - R137-3 · R158-11). `false`로 표시된 말만 통과다. 표시가 없으면
+ * 통과하지 않은 것으로 본다 - 지금 지시문은 이 표시를 묻지 않으므로(지시문은 I2에서 고친다, R191-9) 그때까지 인용은 늘 빠진다.
+ *
  * ── 문서에 정확한 값이 없어 고른 것 (보고 대상) ──────────────────────────
  * - `articles[].seq`: 배열 순서대로 0부터(`DateStop.seq`의 선례).
  * - `signals`는 1개 이상이고 신호마다 근거가 1개 이상이다(`count`가 근거 개수이므로). 개수의 상한은 두지 않는다.
@@ -34,6 +39,7 @@ import type {
   ReferenceMapping,
 } from '../cornerPipeline.ts'
 import type { LlmRequest, PromptBlock } from '../llmRequest.ts'
+import { kstDateString } from '../kstTime.ts'
 import { periodLabelOf } from '../periodLabel.ts'
 import { CORNER_TITLES } from '../../../../src/types/corners/cornerTitles.ts'
 import {
@@ -75,7 +81,8 @@ export interface ThisMonthInput {
 
 /** 근거 참조 - 종류마다 ID 키가 다르다(선언이 종류별로 그 키를 가리킨다). */
 const EvidenceRefSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('message'), messageId: z.string().min(1) }),
+  /** `conflict` = 다툼 · 화해 맥락 자기 점검. 근거에서 빼는 표시가 아니라 인용 자격만 가른다. 지시문이 묻기 전이라 선택 칸이다. */
+  z.object({ type: z.literal('message'), messageId: z.string().min(1), conflict: z.boolean().optional() }),
   z.object({ type: z.literal('photo'), photoId: z.string().min(1) }),
   z.object({ type: z.literal('date'), dateId: z.string().min(1) }),
 ])
@@ -137,7 +144,7 @@ export const THIS_MONTH_REFERENCES: ReferenceMapping = {
     {
       path: 'articles[].evidence[].messageId',
       kind: 'message',
-      copy: { excerpt: 'text', at: 'at', attribution: 'attribution' },
+      copy: { excerpt: 'text', at: 'at', attribution: 'attribution', speaker: 'speaker' },
     },
     { path: 'articles[].evidence[].photoId', kind: 'photo', copy: { photoPath: 'path', at: 'at' } },
     { path: 'articles[].evidence[].dateId', kind: 'date', copy: { at: 'dateOn' } },
@@ -155,6 +162,8 @@ const FilledEvidenceSchema = z.discriminatedUnion('type', [
     excerpt: z.string(),
     at: z.string(),
     attribution: AttributionSchema,
+    speaker: z.string(),
+    conflict: z.boolean().optional(),
   }),
   z.object({ type: z.literal('photo'), photoId: z.string(), photoPath: z.string(), at: z.string() }),
   z.object({ type: z.literal('date'), dateId: z.string(), at: z.string() }),
@@ -210,6 +219,24 @@ function toStoredEvidence(e: FilledEvidence): StoredEvidence {
   }
 }
 
+/** 인용 한 줄의 상한(코드포인트). 넘는 말은 자르지 않고 고르지 않는다. ink 견본 셋(12 · 22 · 27자)을 담는 값. */
+export const THIS_MONTH_QUOTE_MAX = 30
+
+/**
+ * 기사 근거 대화에서 인용 한 줄(R188-6 N1). 근거 순서대로 첫 번째 맞는 말이고, 앞 기사가 쓴 말은 다시 쓰지 않는다. 없으면 undefined.
+ * `flagged` = 어느 기사에서든 다툼 · 화해 맥락으로 표시된 메시지. 한 곳에서라도 표시되면 싣지 않는다.
+ */
+function pickQuote(evidence: readonly FilledEvidence[], flagged: ReadonlySet<string>, used: Set<string>) {
+  for (const e of evidence) {
+    if (e.type !== 'message' || e.conflict !== false || flagged.has(e.messageId) || used.has(e.messageId)) continue
+    if (e.excerpt.trim() === '' || [...e.excerpt].length > THIS_MONTH_QUOTE_MAX) continue
+    used.add(e.messageId)
+    const [, month, day] = kstDateString(new Date(e.at)).split('-')
+    return { messageId: e.messageId, text: e.excerpt, attribution: `${month}.${day} — ${e.speaker}` }
+  }
+  return undefined
+}
+
 /** 파생값 채우기(17-0-8) - 신호별 `count`·`seq`·헤더. 저장 스키마는 모양만 본다. */
 function deriveFor(context: CornerContext) {
   const titles = CORNER_TITLES.this_month
@@ -217,6 +244,8 @@ function deriveFor(context: CornerContext) {
     const parsed = FilledSchema.safeParse(value)
     if (!parsed.success) return { ok: false, detail: parsed.error.message }
     const filled = parsed.data
+    const flagged = new Set(filled.articles.flatMap((a) => a.evidence.flatMap((e) => (e.type === 'message' && e.conflict === true ? [e.messageId] : []))))
+    const quoted = new Set<string>()
     return {
       ok: true,
       value: {
@@ -234,12 +263,16 @@ function deriveFor(context: CornerContext) {
               count: new Set(s.evidence.map(evidenceKey)).size,
             })),
           },
-          articles: filled.articles.map((a, index) => ({
-            seq: index,
-            title: a.title,
-            body: a.body,
-            evidence: a.evidence.map(toStoredEvidence),
-          })),
+          articles: filled.articles.map((a, index) => {
+            const quote = pickQuote(a.evidence, flagged, quoted)
+            return {
+              seq: index,
+              title: a.title,
+              body: a.body,
+              ...(quote === undefined ? {} : { quote }),
+              evidence: a.evidence.map(toStoredEvidence),
+            }
+          }),
           closing: filled.closing,
         },
       },

@@ -41,6 +41,34 @@
       "source": "issues.issue_number",
       "deterministic": true,
       "required": false
+    },
+    {
+      "path": "payload.errata[]",
+      "type": "array",
+      "source": "운영 입력 - scripts/ops/generateIssueCli.ts --errata (R165-7 · 앱 쓰기 0) → src/engine/issueSupplements.ts colophonFacts · 없으면 칸째 없음(I1 다 ⑤ · R188-6 N4)",
+      "deterministic": true,
+      "required": false,
+      "count": {
+        "min": 1,
+        "max": 5
+      }
+    },
+    {
+      "path": "payload.errata[].where",
+      "type": "string",
+      "source": "운영 입력 - 지난 호의 어디(\"9월호 14쪽\")",
+      "deterministic": true,
+      "required": true,
+      "max_chars": 40
+    },
+    {
+      "path": "payload.errata[].text",
+      "type": "string",
+      "source": "운영 입력 - 바로잡는 문장",
+      "deterministic": true,
+      "required": true,
+      "max_chars": 200,
+      "tone": "합니다체"
     }
   ],
   "sample": {

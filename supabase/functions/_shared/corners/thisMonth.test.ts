@@ -19,7 +19,7 @@ import {
   photo,
   scriptedLlmClient,
 } from '../testFixtures/cornerFixtures.ts'
-import { thisMonthLlmSchema, thisMonthModule, THIS_MONTH_REFERENCES, type ThisMonthInput } from './thisMonth.ts'
+import { thisMonthLlmSchema, thisMonthModule, THIS_MONTH_QUOTE_MAX, THIS_MONTH_REFERENCES, type ThisMonthInput } from './thisMonth.ts'
 
 /**
  * 17-5 이달의 우리 — 요청 만들기·응답 처리 (MASTER 17-5, §17-0-4-A, §17-0-5-D, §17-0-7 / CORNER_CONTENT §7).
@@ -226,6 +226,67 @@ describe('17-5 응답 처리 - 저장 내용', () => {
     if (!result.ok) throw new Error('정상 응답이 실패')
     const types = result.content.payload.articles.flatMap((a) => a.evidence.map((e) => e.type))
     expect(new Set(types)).toEqual(new Set(['date', 'photo', 'message']))
+  })
+})
+
+describe('17-5 기사 인용 · 부제 (I1 다 ② · ③)', () => {
+  type Ref = { type: 'message'; messageId: string; conflict?: boolean }
+  const say = (messageId: string, conflict?: boolean): Ref => ({ type: 'message', messageId, ...(conflict === undefined ? {} : { conflict }) })
+  const articlesOf = (first: readonly Ref[], second: readonly Ref[], input: ThisMonthInput = INPUT) => {
+    const r = run({ ...GOOD_OUTPUT, articles: [{ ...GOOD_OUTPUT.articles[1], evidence: first }, { ...GOOD_OUTPUT.articles[1], title: '저녁 인사', evidence: second }] }, input)
+    if (!r.ok) throw new Error(r.detail)
+    return r.content.payload.articles
+  }
+
+  it('자기 점검을 통과한(false) 첫 말을 원문 그대로 고른다 - 날짜 · 말한 사람은 코드가 붙인다', () => {
+    const [a] = articlesOf([say('m-1', false), say('m-2', false)], [say('m-3', false)])
+    expect(a.quote).toEqual({ messageId: 'm-1', text: '오늘 비 온대. 우산 챙겼어?', attribution: '08.22 — 세준' })
+  })
+
+  it('표시가 없거나 true면 고르지 않는다 - 칸째 없고, 근거는 그대로 남는다(숫자 대조용)', () => {
+    const [a, b] = articlesOf([say('m-1'), say('m-4', true)], [say('m-5', true)])
+    expect('quote' in a).toBe(false)
+    expect('quote' in b).toBe(false)
+    expect(a.evidence).toHaveLength(2)
+    expect(JSON.stringify(a.evidence)).not.toContain('conflict')
+    expect(JSON.stringify(a.evidence)).not.toContain('speaker')
+  })
+
+  it('한 기사에서라도 다툼으로 표시된 말은 다른 기사에서도 싣지 않는다', () => {
+    const [a] = articlesOf([say('m-1', false), say('m-2', false)], [say('m-1', true)])
+    expect(a.quote?.messageId).toBe('m-2')
+  })
+
+  it('같은 말을 두 기사에 싣지 않는다', () => {
+    const [a, b] = articlesOf([say('m-1', false)], [say('m-1', false)])
+    expect(a.quote?.messageId).toBe('m-1')
+    expect(b.quote).toBeUndefined()
+  })
+
+  it('상한을 넘는 말은 자르지 않고 다음 말로 넘어간다 - 상한까지는 원문 전체', () => {
+    const at = (id: string, text: string) => ({ ...CHAT_MESSAGES[0], id, source: { ...CHAT_MESSAGES[0].source, text } })
+    const full = '가'.repeat(THIS_MONTH_QUOTE_MAX)
+    const input = { ...INPUT, messages: [at('m-1', `${full}나`), at('m-2', full), CHAT_MESSAGES[2]] }
+    const [a] = articlesOf([say('m-1', false), say('m-2', false)], [say('m-3', false)], input)
+    expect(a.quote).toMatchObject({ messageId: 'm-2', text: full })
+  })
+
+  it('지금 지시문은 표시를 묻지 않는다 - 정상 응답에는 인용도 부제도 없다(I2에서 채운다)', () => {
+    const r = run(GOOD_OUTPUT)
+    if (!r.ok) throw new Error('정상 응답이 실패')
+    for (const a of r.content.payload.articles) {
+      expect('quote' in a).toBe(false)
+      expect('kicker' in a).toBe(false)
+    }
+  })
+
+  it('부제는 선택 칸이다 - LLM이 써 보내도 버리고, 저장에 있으면 스키마가 받는다', () => {
+    const r = run({ ...GOOD_OUTPUT, articles: GOOD_OUTPUT.articles.map((a) => ({ ...a, kicker: '지어낸 5번' })) })
+    if (!r.ok) throw new Error('정상 응답이 실패')
+    expect(JSON.stringify(r.content)).not.toContain('지어낸 5번')
+    const { payload } = r.content
+    const filled = { ...r.content, payload: { ...payload, articles: payload.articles.map((a) => ({ ...a, kicker: '사실 줄' })) } }
+    expect(ThisMonthStoredSchema.parse(filled).payload.articles[0].kicker).toBe('사실 줄')
   })
 })
 

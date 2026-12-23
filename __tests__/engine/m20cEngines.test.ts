@@ -2,6 +2,7 @@
  * 2.0-C 엔진(위임 `m20-c` ⓪-b · ⓪-c · ② · ③) - 바깥 코너 판정 · 게스트 지면 재료 · 어깨너머 칸 · 다음 달 사실 문장. 순수 함수 · 같은 입력 같은 출력.
  * 약속 문장 검사는 렌더러(`render/promise_check.py`)가 같은 문장으로 시험한다(`render/tests/test_m20c.py`).
  */
+import { readFileSync } from 'fs'
 import { OPENING_CORNER_GUEST, colophonFacts, nextMonthFacts } from '../../src/engine/issueSupplements'
 import { OUTSIDE_SKIP_REASONS, openingCornerTexts, outsideCornerOpen, outsideNoteLine, outsideRowDecision } from '../../src/engine/outsideSchedule20c'
 import { GUEST_CUSTOM_QUESTION_HINT, GUEST_FIXED_QUESTIONS, guestClosesOn, guestExpiresAt, guestMilestoneLabel, guestPagePayload, guestTextFiltered } from '../../src/engine/guest20c'
@@ -46,6 +47,13 @@ describe('⓪-b 다음 달 사실 문장 · 정오', () => {
     expect('errata' in colophonFacts(base)).toBe(false)
     expect('errata' in colophonFacts({ ...base, errata: [] })).toBe(false)
     expect(colophonFacts({ ...base, errata: [{ where: '9월호 14쪽', text: '바로잡습니다.' }] }).errata).toEqual([{ where: '9월호 14쪽', text: '바로잡습니다.' }])
+  })
+  it('계약 파일이 정오 목록 칸을 저장 스키마와 같은 상한으로 적는다(I1 다 ⑤)', () => {
+    const contract = JSON.parse(readFileSync('docs/magazine-2-0/contracts/colophon.json', 'utf8')) as { fields: { path: string; required: boolean; max_chars?: number; count?: { max: number } }[] }
+    const field = (path: string) => contract.fields.find((f) => f.path === path)
+    expect(field('payload.errata[]')).toMatchObject({ required: false, count: { max: 5 } })
+    expect(field('payload.errata[].where')?.max_chars).toBe(40)
+    expect(field('payload.errata[].text')?.max_chars).toBe(200)
   })
 })
 
