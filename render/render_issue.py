@@ -416,6 +416,7 @@ def load_templates(pages_dir: Path = PAGES_DIR) -> dict[str, str]:
 
 
 # 2.0-D F5(README v2.0.0 §10 ④) - 약속 문장 금지(R157-7)를 채운 출력에 거는 지면. 뒤표지는 A1부터 같은 규칙
+SPONSOR_PATH = re.compile(r'sponsor/\d{4}-\d{2}/[A-Za-z0-9._-]{1,80}')   # 운영자가 올린 협찬 그림(DB CHECK와 같은 꼴) - 같은 버킷에 있어 호마다 복제하지 않는다
 PROMISE_CHECKED_STEMS = frozenset({'next', 'colophon', 'colophon-errata', 'note', 'back', 'league-board', 'league-report', 'over-shoulder', 'sponsored'})   # 2.0-A2 - 리그 별지 출력에도(위임 m20-a2 ⑦)
 # 2.0-A2(R158-10 · R160-5 · R158-8 ①) - 리그 별지 채운 출력에 0이어야 하는 낱말(질투 · 집착 · 신경성 · 애착 유형 이름)
 LEAGUE_STEMS = frozenset({'league-board', 'league-report'})
@@ -635,7 +636,7 @@ def build_pages(composition: Composition, templates: dict[str, str], work: Path,
     local: dict[str, str] = {}
     for dest in composition.shown_photos:
         parts = dest.split('/')
-        if len(parts) != 3 or parts[0] != issue['couple_id'] or parts[1] != issue['id']:
+        if not SPONSOR_PATH.fullmatch(dest) and (len(parts) != 3 or parts[0] != issue['couple_id'] or parts[1] != issue['id']):
             raise StopError(f'content의 사진 경로가 이 호의 목적지 경로가 아니다 ({dest})')
         data = fetch(dest)
         if data is None:

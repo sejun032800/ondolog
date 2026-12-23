@@ -469,6 +469,7 @@ def ink_facts(comp: Any, html_by_page: list) -> list:
         if n != comp.report['ink']['sweet']['used']:
             bad.append(f"다정한 말 {n}개가 실렸는데 {comp.report['ink']['sweet']['used']}개로 셌다")
     names = {(x.get('src') or x.get('href')).rsplit('/', 1)[1].split('-fit-')[0] for s in soups for x in s.select('img, image') if '/photos/' in (x.get('src') or x.get('href') or '')}
+    names = {x for x in names if not x.startswith(r.ink_page.SPONSOR_PREFIX)}   # 협찬 로고는 두 사람의 사진이 아니다
     if len(names) != len(set(comp.shown_photos)):   # I1 라 - 발행 노트의 '실은 사진'은 이 목록에서 센다
         bad.append(f'지면에 놓인 사진 {len(names)}장이 실은 사진 {len(set(comp.shown_photos))}장과 다르다')
     for n, t in enumerate(texts, 1):

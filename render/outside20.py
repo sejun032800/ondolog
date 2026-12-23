@@ -114,11 +114,20 @@ class GuestPages:
         self.toc: Optional[tuple] = None
         self.total = 0
         self.shown = 0
+        self.marks_only = 0      # 새 꼴 - 글 없이 칸만 고른 사람(이 틀에는 자리가 없다)
+
+    @staticmethod
+    def _has_text(r: dict) -> bool:
+        return any(as_dict(a).get('text') for a in as_list(r.get('answers')))
 
     def pages(self, max_pages: int = GUEST_MAX_PAGES) -> list:
         p = self.p
         questions = [{'text': as_dict(q).get('text')} for q in as_list(p.get('questions'))][:3]
         resp = [as_dict(r) for r in as_list(p.get('responses')) if isinstance(r, dict)]
+        if any(as_dict(q).get('statement') for q in as_list(p.get('questions'))):
+            # 2.0-NF ④ - 새 꼴(진술)의 초대: 진술 문장이 질문 자리(`text`)에 있고, 이 틀에는 칸 · 관계 · 응원 자리가 없어 글이 있는 답만 싣는다
+            self.marks_only = sum(1 for r in resp if not self._has_text(r))
+            resp = [r for r in resp if self._has_text(r)]
         self.total = len(resp)
         texts = [[as_dict(a).get('text') or '' for a in as_list(r.get('answers'))][:len(questions)] for r in resp]
         # 어림이 한 단을 넘으면 한 단 높이로 놓는다(실측 전 · 빼지 않음) - 되받기가 잰 값이 한 단을 넘으면 `bump`가 그 값을 돌려준다
@@ -153,11 +162,29 @@ class GuestPages:
         return out
 
     def not_used_line(self) -> list:
+        if self.total == 0 and self.marks_only:
+            return [f'특별 게스트 — 글 없이 칸만 고른 답 {self.marks_only}명분을 싣지 않음']
         if self.total == 0 or self.shown == self.total:
             return []
         if self.shown == 0:   # R174-2 - 하나도 실리지 않음(면 0)
             return [f'특별 게스트 — 두 사람이 고른 글 {self.total}개 모두 싣지 않음']
         return [f'특별 게스트 — 두 사람이 고른 글 {self.total}개 중 {self.shown}개 실음']
+
+
+def guest_left(materials: Any) -> tuple:
+    """(글, 칸만 고른 답) - 두 사람이 골랐지만 저장된 코너에 담기지 않은 게스트 답의 수(엔진 `guestAnswersLeft` · `noteMaterials.guest`). 없던 호는 (0, 0)."""
+    g = as_dict(as_dict(materials).get('guest'))
+    return int(g.get('textsLeft') or 0), int(g.get('marksLeft') or 0)
+
+
+def guest_left_line(lines: list, materials: Any) -> list:
+    """지금 판의 발행 노트 줄에 담기지 않은 답의 수를 더한다 - 코너마다 한 줄이라 이미 줄이 있으면 그 줄 뒤에 붙인다. 수만(이름 · 글 0)."""
+    texts, marks = guest_left(materials)
+    if not texts + marks:
+        return lines
+    if lines:
+        return [f'{lines[0]} · 이 지면에 담기지 않은 답 {texts + marks}개']
+    return [f'특별 게스트 — 두 사람이 고른 답 가운데 이 지면에 담기지 않은 {texts + marks}개']
 
 
 def over_shoulder_pages(b: Any, PageSpec: Any, content: dict) -> list:

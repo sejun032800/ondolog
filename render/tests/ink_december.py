@@ -1,8 +1,9 @@
 """12월 합성 권의 입력 - **시험 전용**(위임 m20-i1 가-4 2). 제품 코드는 이 파일을 부르지 않는다(`test_i1_ink`가 확인).
 
 견본 글자는 옮겨 적지 않고 ink 틀(`render/issue/ink/pages/*.html`)에서 자리(sid · slot)로 읽는다 - 견본이 바뀌면 이 권도 함께 바뀐다.
-아직 저장되지 않는 새 필드(2.0-NF)의 값도 여기서만 준다: 이달의 우리 kicker · quote / 셋로그 장소 · 짧은 이름 · 성별 · 로마자 이름 / 주별 답장 간격 / 게스트 진술 · 칸 · 관계 · 응원 /
-어깨너머 요일 · 시간대 / 매치 리포트 두 사람 값 / 협찬 목록.
+2.0-NF의 칸(게스트 진술 꼴 · 응원 · 이름표 · 셋로그 장소 · 25쪽 대화 칸 · 협찬 여러 자리)은 저장 스키마(`src/types/corners/storedContent.ts`)와 같은 꼴로 준다.
+아직 저장되지 않아 여기서만 주는 값: 성격 검사를 한 달(`testMonth`) / 어깨너머 요일 · 시간대 / 매치 리포트의 유효슈팅 · 늦은 밤 · 어시스트 두 사람 값과 왕복 · 교체 횟수 /
+어림짐작의 두 줄 문장(`text`) / 협찬 로고 그림(틀의 견본 도형 - `icon`) / 셋로그 짧은 이름(칸은 계약에 있고 고르는 일은 I2 나).
 """
 
 from __future__ import annotations
@@ -21,7 +22,8 @@ from ink_page import INK_PAGES_DIR
 A, B = '세준', '서영'
 START = '2025-07-31'   # 2027-01-01이 520일째 · 2026-12-12가 500일
 ISSUE_ROW = {'period_start': '2026-12-01', 'period_end': '2026-12-31', 'ordinal': 1}
-COUPLE_ROW = {'relationship_start_date': START, '_gender_by_name': {A: 'male', B: 'female'}, '_roman_by_name': {A: 'SEJUN', B: 'SEOYEONG'}}
+COUPLE_ROW = {'relationship_start_date': START}
+LABELS = [{'name': A, 'sideLabel': '남자친구', 'romanName': 'SEJUN', 'gender': 'male'}, {'name': B, 'sideLabel': '여자친구', 'romanName': 'SEOYEONG', 'gender': 'female'}]
 NAMES = [A, B]
 MATERIALS = {'messages': 120, 'photos': 55, 'dates': 3, 'memos': 7}   # 사진 55 + 각자의 하루 9 = 견본의 64
 
@@ -131,10 +133,7 @@ PEOPLE = (('지현', '대학 동기', (0, 4, 1)), ('수아', '고등학교 친�
 
 def guest() -> dict:
     pages = [Sample(x) for x in ('guest-open', 'guest-q', 'guest-q-b')]
-    cheer = {}
-    for s in pages[1:]:
-        for m, who in zip(s.slots('.message'), s.slots('.author')):
-            cheer[who.rsplit(' ', 1)[1]] = m
+    cheers = [{'message': m, 'author': who.removeprefix('— ')} for s in pages[1:] for m, who in zip(s.slots('.message'), s.slots('.author'))]
     said = [dict(zip([x for x in s.slots('.nickname')], s.slots('.text'))) for s in pages]
     for s, d in zip(pages, said):   # 글이 있는 이름표만(선 위 이름표는 글이 없다)
         box = s.soup.find(attrs={'data-repeat': '@guest.qResponses'})
@@ -143,23 +142,23 @@ def guest() -> dict:
         d.clear()
         d.update(zip(names, texts))
     return {'header': {**fx.GUEST_HEADER, 'periodLabel': '2026년 12월'}, 'payload': {
-        'milestone': {'kind': 'd500', 'label': '500일'}, 'responderCount': 4,
-        'questions': [{'ref': f'q{k + 1}', 'text': s.slots('payload.questions[i].statement')[0], 'statement': s.slots('payload.questions[i].statement')[0]} for k, s in enumerate(pages)],
-        'responses': [{'nickname': n, 'relation': r, 'cheer': cheer[n], 'answers': [{'text': said[k][n], 'cell': cells[k]} for k in range(3)]} for n, r, cells in PEOPLE]}}
+        'milestone': {'label': '500일', 'date': '2026-12-12'}, 'responderCount': 4, 'cheers': cheers,
+        'questions': [{'ref': 'abc'[k], 'seq': k + 1, 'text': s.slots('payload.questions[i].statement')[0], 'statement': s.slots('payload.questions[i].statement')[0]} for k, s in enumerate(pages)],
+        'responses': [{'nickname': n, 'relation': r, 'answers': [{'text': said[k][n], 'position': cells[k]} for k in range(3)]} for n, r, cells in PEOPLE]}}
 
 
 def love_dna() -> dict:
     m, h = Sample('dna-match'), Sample('dna-hearts')
     out = fx.love_dna_content(78, m.sid('p25.007'))
     p = out['payload']
-    p['score'] = {'base': 71, 'chatDelta': {'total': 7, 'reply': 4, 'balance': 3}, 'chatApplied': True, 'total': 78, 'coeffVersion': 'dna_v0', 'previousTotal': None, 'delta': None, 'firstIssue': True}
+    p['score'] = {'base': 71, 'chatDelta': 7, 'chatDeltaParts': {'reply': 4, 'balance': 3}, 'chatApplied': True, 'total': 78, 'coeffVersion': 'dna_v0', 'previousTotal': None, 'delta': None, 'firstIssue': True}
     p['testMonth'] = '11월'
     big = {'o': (72, 78), 'c': (81, 58), 'e': (44, 69), 'a': (70, 74), 'n': (100 - 63, 100 - 55)}
     p['bigFive'] = [{'key': k, 'label': k, 'a': v[0], 'b': v[1]} for k, v in big.items()]
     p['sternberg'] = {k: {'a': a, 'b': b, 'shared': min(a, b)} for k, (a, b) in {'intimacy': (86, 90), 'passion': (78, 82), 'commitment': (88, 76)}.items()}
     p['attachmentCombo'] = {**p.get('attachmentCombo', {}), 'headline': h.sid('p27.036')}
-    p['chat'] = {'replyMedian': {'a': 3, 'b': 5}, 'replyTrendLine': '첫째 주보다 넷째 주의 간격이 짧았습니다.', 'initiation': {'a': 52, 'b': 48},
-                 'weeklyReplyMedian': [{'a': x, 'b': y} for x, y in zip((6, 4, 3, 3), (7, 5, 5, 4))]}
+    p['chat'] = {'replyMedian': {'a': 3, 'b': 5}, 'replyTrendLine': '첫째 주보다 넷째 주의 간격이 짧았습니다.', 'initiation': {'a': 52, 'b': 48}, 'received': {'a': 49, 'b': 51},
+                 'replyWeekly': [{'weekLabel': f'12월 {w}주차', 'a': x, 'b': y} for w, (x, y) in enumerate(zip((6, 4, 3, 3), (7, 5, 5, 4)), 1)]}
     return out
 
 
@@ -187,8 +186,10 @@ def league() -> dict:
     weekly = [{'weekLabel': f'12월 {w + 1}주차', 'chatWeek': True, 'cards': [
         {'name': cards[i]['name'], 'ovr': cards[i]['ovr'], 'stats': {**cards[i]['stats'], 'pus': weeks['pus'][i][w], 'emp': weeks['emp'][i][w]}} for i in (0, 1)]} for w in range(4)]
     item = lambda k, x, y, **m: {'key': k, 'label': k, 'measured': True, 'a': x, 'b': y, 'valueText': f'{x} : {y}', **m}  # noqa: E731
-    report = [item('possession', 47, 53), item('shots_on_target', 38, 45), item('pass_accuracy', 0, 0, rallyText=r.sid('p31.020'), descText=r.sid('p31.019')),
-              item('give_take_balance', 49, 51), item('substitution', 0, 0, countText=r.sid('p31.029')), item('late_night', 14, 19), item('assists', 21, 34)]
+    pair = lambda k, v: {'key': k, 'label': k, 'measured': True, 'valueText': v}  # noqa: E731
+    report = [pair('possession', '47 : 53'), item('shots_on_target', 38, 45), item('pass_accuracy', 0, 0, rallyText=r.sid('p31.020'), descText=r.sid('p31.019')),
+              pair('give_take_balance', '51 : 49'),   # 저장 값 = 각자가 답한 비율 - 31쪽은 받은 사람 쪽에 놓아 49 : 51
+              item('substitution', 0, 0, countText=r.sid('p31.029')), item('late_night', 14, 19), item('assists', 21, 34)]
     return {'header': {'cornerName': '연애리그'}, 'payload': {
         'season': {'label': '2026년 12월', 'weekCount': 4, 'chatWeekCount': 4}, 'chatApplied': True, 'coeffVersion': 'league_v0', 'current': {'cards': cards}, 'weeklyCards': weekly,
         'matchReport': {'weekLabel': '12월 · 4주', 'items': report}, 'statBreakdown': [], 'statChanges': [{'name': A, 'stat': 'pus', 'from': 68, 'to': 73, 'delta': 5, 'explanation': r.slots('.explanation')[0]}]}}
@@ -215,13 +216,11 @@ def sponsored() -> dict:
 
 def appendix() -> dict:
     cards = [{**photo(f'dec-card{k}', at), 'capturedAt': f'2026-{at}:00+09:00'} for k, at in ((1, '12-21T14:00'), (2, '12-22T15:00'))]   # R207-10 - 엽서는 그달 사진
-    nx = Sample('next')
     return {'header': {'cornerName': '부록'}, 'payload': {
         'calendar': {'month': '2027-01', 'marks': []}, 'postcards': cards, 'photoBreaks': [],
-        'nextMonth': {'month': '2027-01', 'milestones': [], 'openingCorners': nx.slots('payload.openingCorners')[:2] or [Sample.text(e) for e in nx.soup.find(
-            attrs={'data-repeat': 'payload.openingCorners'}).find_all(attrs={'data-slot': '.text'})]},
-        'colophon': {}, 'noteMaterials': {'personality': {'a': True, 'b': True}, 'photosCollected': 21, 'setlog': {'entries': 9, 'days': 3, 'shown': 7},
-                                          'interview': {'monthRounds': 4, 'openedInMonth': 2, 'printed': 2, 'carriedIn': 0},
+        'nextMonth': None,   # 2027년 1월에는 기념일이 없다 - 엔진(`nextMonthFacts`)이 빈 값을 낸다
+        'colophon': {'people': LABELS}, 'noteMaterials': {'personality': {'a': True, 'b': True}, 'photosCollected': 21, 'setlog': {'entries': 9, 'days': 3, 'shown': 7},
+                                          'interview': {'monthRounds': 4, 'openedInMonth': 2, 'printed': 2, 'carriedIn': 0, 'answersCollected': 48},
                                           'league': {'weekCount': 4, 'chatWeekCount': 4, 'chatApplied': True}}}}
 
 
