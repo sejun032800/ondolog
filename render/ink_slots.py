@@ -5,6 +5,7 @@
   고정 자식 지키기  칸 안에 고정 표식(`data-const` - AI · % · 여는 따옴표)이나 안쪽 칸이 있으면 글자만 바꾼다. 값이 목록이면 글자 토막마다 하나(None = 틀 글자 그대로).
                   값이 비면 표식까지 비운다(표식만 남지 않게).
   SVG 사진        표지는 `<image data-src>`다 - `src`가 아니라 `href`에 넣는다.
+  되풀이 견본      `data-repeat`의 틀은 첫 자식 하나가 원칙인데, ink 틀에는 둘째 뒤 견본에만 있는 칸 · 표식 · 글자 꼴이 있다. 버리지 않고 항목에 맞는 견본을 쓴다(`sample_for`).
   그래프          `computed['charts'] = {'p25.001': SVG 안쪽 | None}` - 다시 그린 안쪽으로 바꾼다. None이면 그래프째 뺀다(견본 모양을 남기지 않는다).
 """
 
@@ -18,7 +19,7 @@ sys.dont_write_bytecode = True
 
 from bs4 import BeautifulSoup, NavigableString, Tag  # noqa: E402
 
-from slot_fill import Context, SlotFiller, _set_text, _text, is_empty, resolve  # noqa: E402
+from slot_fill import Context, SlotFiller, _clone, _set_text, _text, is_empty, resolve  # noqa: E402
 
 SLOT_PATH = re.compile(r'^(?:@|\.)?[A-Za-z]\w*(?:\[\w+\])*(?:\.[A-Za-z]\w*(?:\[\w+\])*)*$|^\.$')
 
@@ -53,6 +54,14 @@ def _lines(soup: BeautifulSoup, text: str) -> list:
             out.append(soup.new_tag('br'))
         out.append(NavigableString(line))
     return out
+
+
+def _slots(el: Tag) -> dict:
+    return {e['data-slot']: e for e in [el, *el.select('[data-slot]')] if e.has_attr('data-slot')}
+
+
+def _has_ai(el: Tag) -> bool:
+    return any(e.get_text(strip=True) == 'AI' for e in el.select('[data-const]'))
 
 
 class InkFiller(SlotFiller):
@@ -104,6 +113,40 @@ class InkFiller(SlotFiller):
         for child in el.find_all(True, recursive=False):   # 칸 안의 칸(게시 날짜 · 활성 커플 수)
             if child.has_attr('data-slot'):
                 self.handle(child, scope)
+
+    def samples(self, children: list, template: Tag) -> list:
+        return [template, *(_clone(c) for c in children[1:])]
+
+    def sample_for(self, samples: list, item: Any, index: int, count: int) -> Tag:
+        """항목에 맞는 견본. 첫 견본에서 시작해, 거기에 없는 것만 다른 견본에서 가져온다(틀 파일은 그대로).
+
+        ① AI가 쓴 항목(`_ai`)은 AI 표식이 있는 견본  ② 첫 견본에 없는 칸에 값이 있으면 그 칸까지 다 있는 견본
+        ③ 첫 견본에서 비어 있던 칸의 글자 꼴은 채워진 견본의 꼴  ④ 상자 꼴(칸 사이 선 · 여백)은 첫째 · 가운데 · 끝 자리대로"""
+        base = samples[0]
+        if len(samples) == 1 or not isinstance(item, dict):
+            return _clone(base)
+        value = lambda name: resolve(name, item, self.ctx)  # noqa: E731
+        first, pick = _slots(base), base
+        if item.get('_ai') is True and not _has_ai(base):
+            pick = next((s for s in samples if _has_ai(s) and set(_slots(s)) >= set(first)), base)
+        extra = {n for s in samples[1:] for n in _slots(s)} - set(first)
+        need = {n for n in extra if is_path(n) and not is_empty(value(n))}
+        if need and pick is base:
+            pick = next((s for s in samples if set(_slots(s)) >= set(first) | need), base)
+        out = _clone(pick)
+        for name, el in _slots(out).items():
+            if el is out or el.get_text(strip=True) or not is_path(name) or is_empty(value(name)):
+                continue
+            full = next((s for s in (_slots(x).get(name) for x in samples) if s is not None and s.get_text(strip=True)), None)
+            if full is not None and full.get('style'):
+                el['style'] = full['style']
+        place = samples[0] if index == 0 else samples[-1] if index == count - 1 else samples[1]
+        if place.name == out.name:
+            if place.get('style'):
+                out['style'] = place['style']
+            else:
+                out.attrs.pop('style', None)
+        return out
 
     def put_src(self, el: Tag, value: Optional[str]) -> None:
         attr = 'href' if el.name == 'image' else 'src'

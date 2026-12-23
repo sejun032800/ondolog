@@ -301,6 +301,14 @@ class SlotFiller:
         elif el.has_attr('src'):
             del el.attrs['src']
 
+    def samples(self, children: list, template: Tag) -> list:
+        """되풀이 상자의 견본 - 첫 자식 하나가 틀이다(ink는 견본 전부를 본다)."""
+        return [template]
+
+    def sample_for(self, samples: list, item: Any, index: int, count: int) -> Tag:
+        """항목 하나에 쓸 틀의 새 복제본."""
+        return _clone(samples[0])
+
     @staticmethod
     def _photo_group(el: Tag) -> bool:
         """`data-optional="src"` 상자인가 - 안에 사진 자리가 하나도 없으면 묶음으로 보지 않는다(`resolve.js`의 `srcs.length`)."""
@@ -316,13 +324,14 @@ class SlotFiller:
         if not children:
             return 0, 0
         template = _clone(children[0])
+        samples = self.samples(children, template)
         for c in children:  # 첫 자식이 틀이다 - 틀과 나머지 견본을 치우고 항목마다 새로 놓는다
             c.decompose()
         template_slots = _count_slots(template)
 
         filled = empty = 0
-        for item in items:
-            clone = _clone(template)
+        for n, item in enumerate(items):
+            clone = self.sample_for(samples, item, n, len(items))
             el.append(clone)
             if template_slots == 0 and not isinstance(item, (dict, list, tuple)):
                 # 값이 글자 하나인 배열(`@note.notUsed` 등) - 틀 요소의 글자가 곧 항목이다(README §2).

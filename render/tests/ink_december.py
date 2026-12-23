@@ -64,7 +64,7 @@ def date_archive() -> dict:
         stops.append(fx.stop(i, t, p, [photo(f'dec-stop{i}', f'12-06T{"22:40" if i == 6 else t}')], [fx.memo(*n)] if n else [], st.slots('.aiCaption')[0]))
     other = lambda d, tag, n, place, note: fx.article(d, '강변 산책', '서울', [fx.stop(1, '18:10', place, [photo(f'{tag}-{k}', f'{d[5:]}T18:{10 + k}') for k in range(n)], note, '강가를 걸었습니다.')])  # noqa: E731
     main = fx.article('2026-12-06', op.slots('payload.articles[featured].title')[0], '과천, 서울', stops, featured=True)
-    main['closingQuestions'] = [{'type': '평가', 'text': x} for x in cl.slots('.text')]
+    main['closingQuestions'] = [{'type': t, 'text': x} for t, x in zip(('rating', 'recall', 'suggestion'), cl.slots('.text'))]
     return fx.date_archive([main, other('2026-12-19', 'dec-river', 14, '한강 계단', [fx.memo('강 건너 불빛이 유난히 가까웠다.', A)]),
                             other('2026-12-27', 'dec-night', 10, '한강 산책길', [])], label='2026년 12월')
 
@@ -115,7 +115,7 @@ def interview() -> dict:
         sys.path.pop(0)
     second = IV2['textSeq']
     rounds = []
-    for k, (src, start) in enumerate(((first, '2026-12-01'), (second, '2026-12-08'), (second, '2026-12-15'), (second, '2026-12-22')), 1):
+    for k, (src, start) in enumerate(((first, '2026-12-01'), (second, '2026-12-08')), 1):   # 3 · 4회차는 한 사람만 답해 열리지 않았다 - 저장되지 않고 회차 수에만 든다(`interviewRounds.ts`)
         qs = []
         for q in range(4):
             own, guess = src['.own'][2 * q:2 * q + 2], src['.predictedByPartner'][2 * q:2 * q + 2]
@@ -222,6 +222,7 @@ def appendix() -> dict:
         'nextMonth': {'month': '2027-01', 'milestones': [], 'openingCorners': nx.slots('payload.openingCorners')[:2] or [Sample.text(e) for e in nx.soup.find(
             attrs={'data-repeat': 'payload.openingCorners'}).find_all(attrs={'data-slot': '.text'})]},
         'colophon': {}, 'noteMaterials': {'personality': {'a': True, 'b': True}, 'photosCollected': 21, 'setlog': {'entries': 9, 'days': 3, 'shown': 7},
+                                          'interview': {'monthRounds': 4, 'openedInMonth': 2, 'printed': 2, 'carriedIn': 0},
                                           'league': {'weekCount': 4, 'chatWeekCount': 4, 'chatApplied': True}}}}
 
 

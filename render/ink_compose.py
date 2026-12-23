@@ -32,7 +32,6 @@ WEEKDAYS = '월화수목금토일'
 MONTHS_ABBR = ('JAN.', 'FEB.', 'MAR.', 'APR.', 'MAY', 'JUN.', 'JUL.', 'AUG.', 'SEP.', 'OCT.', 'NOV.', 'DEC.')
 SEASONS = ('WINTER', 'WINTER', 'SPRING', 'SPRING', 'SPRING', 'SUMMER', 'SUMMER', 'SUMMER', 'AUTUMN', 'AUTUMN', 'AUTUMN', 'WINTER')
 COUNT_KO = ('', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열')
-COUNT_KO_ALONE = ('', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열')
 WEEK_KO = ('', '첫째 주', '둘째 주', '셋째 주', '넷째 주', '다섯째 주', '여섯째 주')
 CIRCLED = '①②③④⑤⑥⑦⑧⑨'
 
@@ -99,9 +98,8 @@ def md_week(d: _dt.date) -> str:
     return f'{md(d)} {weekday_ko(d)}요일'
 
 
-def count_ko(n: int, alone: bool = False) -> str:
-    table = COUNT_KO_ALONE if alone else COUNT_KO
-    return table[n] if 1 <= n <= 10 else str(n)
+def count_ko(n: int) -> str:
+    return COUNT_KO[n] if 1 <= n <= 10 else str(n)
 
 
 def has_final(word: str) -> bool:
@@ -307,7 +305,7 @@ class InkIssue:
         rest = [a for a in self.period_articles if a is not self.lead]
         self.second = min(rest, key=lambda a: (-article_material(a), str(a.get('dateOn')))) if rest else None
         self.printed_dates: list = []
-        self.memos_used = 0
+        self.memos_used = self.memos_left = 0
 
     def stop_view(self, n: int, s: dict) -> dict:
         """정류장 하나. 메모 칸은 하나라, 같은 사람의 메모는 줄을 이어 싣고 다른 사람의 것은 싣지 않는다(발행 노트 '메모' 줄이 센다)."""
@@ -317,6 +315,7 @@ class InkIssue:
             who = memos[0].get('authorName')
             mine = [m for m in memos if m.get('authorName') == who]
             self.memos_used += len(mine)
+            self.memos_left += len(memos) - len(mine)
             notes = [{'text': '\n'.join(str(m['text']) for m in mine), 'authorName': f'— {who}의 메모' if who else ''}]
             self.say('memo', 'date_archive.userNotes', notes[0]['text'], people=True)
         self.say('caption', 'date_archive.aiCaption', s.get('aiCaption'))
@@ -396,7 +395,10 @@ class InkIssue:
             used.add(close_photo)
         last_photo = take(last[0]) if last else ''
         final = stops[-1] if n else {}
-        tail = self.page('da-close', corner, ('photos' if close_photo or last_photo else 'photos-0',), 'date_archive', {'i': i, 'featured': i}, da={
+        asked = [{**as_dict(q), '_ai': as_dict(q).get('type') == 'suggestion'} for q in as_list(a.get('closingQuestions'))]   # 셋째 물음만 AI가 쓴다(`dateArchive.ts`) - 표식은 틀 셋째 견본에
+        views = as_list(self.payload('date_archive').get('articles'))
+        close_corner = _views(corner, {**self.payload('date_archive'), 'articles': [{**x, 'closingQuestions': asked} if x is a else x for x in views]})
+        tail = self.page('da-close', close_corner, ('photos' if close_photo or last_photo else 'photos-0',), 'date_archive', {'i': i, 'featured': i}, da={
             **run, 'closeStops': [self.stop_view(x + 1, stops[x]) for x in close], 'lastStops': [self.stop_view(x + 1, stops[x]) for x in last],
             'closePhotos': [close_photo, last_photo],
             'lastPhotoCaption': f'{n:02d} · {clock_word(final.get("time"))} · 이날의 마지막 사진' if last_photo else ''})
@@ -464,7 +466,11 @@ class InkIssue:
         view = []
         for a in arts:
             photo = this_month_photo(as_list(a.get('evidence'))) or ''
-            view.append({**a, 'photo': photo, 'photoAiCaption': self.caption(photo) if photo else '',
+            quote = as_dict(a.get('quote'))
+            said = str(quote.get('text') or '')   # 저장은 원문 그대로 - 따옴표는 지면이 붙인다
+            self.say('quote', 'this_month.articles.quote', said, people=True)
+            quote = {**quote, 'text': said if is_blank(said) or said.startswith('“') else f'“{said}”'}
+            view.append({**a, 'quote': quote, 'photo': photo, 'photoAiCaption': self.caption(photo) if photo else '',
                          'evidence': self.b.evidence_line(as_list(a.get('evidence')), self.y).replace('근거 · ', '', 1)})
             self.say('article', 'this_month.articles', a.get('body'))
         corner = _views(self.r['this_month'], {**p, 'articles': view})
@@ -578,13 +584,37 @@ class InkIssue:
 
     # -- 우리 사이 ------------------------------------------------------------
 
+    def _round_line(self, rounds: list) -> tuple:
+        """회차 칸에 놓을 회차 [(시작일, 회차 | None = 아직 열리지 않음)]와 회차 수. 열리지 않은 회차는 내용이 저장되지 않는다 - 이달 회차 수(`noteMaterials.interview.monthRounds`)만 안다.
+
+        그 수가 이달의 주 수와 같을 때만 빈 주를 열리지 않은 회차로 놓는다. 다르면 어느 주가 빠졌는지 모르므로 저장된 회차만 놓고, 수는 문장에만 쓴다."""
+        line = [(day_of(r.get('periodStart')), r) for r in rounds]
+        own = {d: r for d, r in line if r.get('carried') is not True}
+        carried = [x for x in line if x[1].get('carried') is True]
+        n = int(as_dict(self.nm.get('interview')).get('monthRounds') or 0)
+        total = len(carried) + max(n, len(line) - len(carried))
+        if n > len(own) and own and None not in own:
+            step = _dt.timedelta(days=7)
+            d = min(own)
+            while (d - step + _dt.timedelta(days=3)).month == self.m:   # 회차의 달 = 시작 사흘 뒤가 든 달(`interviewRounds.ts` interviewWeekMonth)
+                d -= step
+            weeks = []
+            while (d + _dt.timedelta(days=3)).month == self.m:
+                weeks.append(d)
+                d += step
+            if len(weeks) == n and set(own) <= set(weeks) and len(carried) + n <= 5:   # 회차 칸은 다섯까지
+                line = carried + [(w, own.get(w)) for w in weeks]
+        return line, total
+
     def interview_pages(self, pages_max: int = IV_MAX_PAGES) -> list:
         p = self.payload('couple_interview')
         rounds = [as_dict(r) for r in as_list(p.get('rounds')) if as_list(as_dict(r).get('questions'))]
         if not rounds:
             return []
+        head_rounds, total = self._round_line(rounds)
         plan: list = []   # [(회차 번호, 회차, 질문들, 변형)]
-        for k, r in enumerate(rounds, 1):
+        for r in rounds:
+            k = next(n for n, (_d, x) in enumerate(head_rounds, 1) if x is r)
             qs = [as_dict(q) for q in as_list(r.get('questions'))]
             long = bool(measured.get(f'ink:ivLong:{k}')) or len(qs) > IV_NORMAL_Q
             size = IV_LONG_Q if long else IV_NORMAL_Q
@@ -601,8 +631,8 @@ class InkIssue:
         self.iv_all = sum(1 for r in rounds for q in as_list(r.get('questions')) for a in as_list(as_dict(q).get('answers'))
                           for f in ('own', 'predicted') if not is_blank(as_dict(a).get(f)))
         self.iv_used = 0
-        if shown < len(rounds):
-            self.not_used['couple_interview'] = f'우리 사이 — {len(rounds)}회차 중 {shown}회차 실음'
+        if shown < total:
+            self.not_used['couple_interview'] = f'우리 사이 — {total}회차 중 {shown}회차 실음'
 
         def when(r: dict) -> tuple:
             d = day_of(r.get('periodStart'))
@@ -637,13 +667,13 @@ class InkIssue:
                 view.append({'seq': f'{number:02d}', 'typeLabel': q.get('typeLabel') or IV_TYPES.get(ref, ''), 'aiMark': 'AI' if ref == 'q4' else '',
                              'text': q.get('text'), 'answers': items})
             head = []
-            for n, x in enumerate(rounds, 1):
-                s, e = when(x)
-                head.append({'currentMark': '●' if n == k else '', 'pendingMark': '', 'label': f'{n}회차', 'rangeText': f'[ {s:%m.%d} — {e:%m.%d} ]' if s else ''})
+            for n, (s, x) in enumerate(head_rounds, 1):
+                e = s + _dt.timedelta(days=6) if s else None
+                head.append({'currentMark': '●' if n == k else '', 'pendingMark': '●' if x is None else '', 'label': f'{n}회차', 'rangeText': f'[ {s:%m.%d} — {e:%m.%d} ]' if s else ''})
             s, e = when(r)
-            intro = IV_INTRO if pg == 0 else (f'{len(rounds)}회차 중 {k}회차를 실었습니다.' if k != plan[pg - 1][0] else IV_INTRO)
+            intro = IV_INTRO if pg == 0 else (f'{total}회차 중 {shown}회차를 실었습니다.' if k != plan[pg - 1][0] else IV_INTRO)
             corner = _views(self.r['couple_interview'], {**p, 'rounds': head}, questions=view)
-            out.append(self.page('interview', corner, ('r4' if len(rounds) <= 4 else 'r5', var), 'couple_interview', iv={
+            out.append(self.page('interview', corner, ('r4' if len(head_rounds) <= 4 else 'r5', var), 'couple_interview', iv={
                 'roundTitle': title(k, r), 'roundRange': f'{k}회차' + (f' · {md_week(s)} — {md_week(e)}' if s else ''), 'introLine': intro},
                 _originals=originals, _required=[], _round=k))
         self.toc_iv = f"인터뷰 · {'·'.join(str(x) for x in sorted({x[0] for x in plan}))}회차 · 본인의 답과 짐작한 답"
@@ -670,7 +700,7 @@ class InkIssue:
         answered = [x for x in people if any(not is_blank(as_dict(a).get('text')) or isinstance(as_dict(a).get('cell'), int) for a in as_list(x.get('answers')))]
         n = len(answered)
         full = sum(1 for x in answered if all(isinstance(as_dict(a).get('cell'), int) for a in (as_list(x.get('answers')) + [{}] * len(qs))[:len(qs)]))
-        intro = f'질문은 {count_ko(len(qs), True)}. 두 사람이 직접 고른 문장입니다. ' + (
+        intro = f'질문은 {count_ko(len(qs))} 개. 두 사람이 직접 고른 문장입니다. ' + (
             f'{count_ko(n)} 분이 모두 답해 주셨습니다.' if full == n else f'{count_ko(n)} 분 중 {count_ko(full)} 분이 모두 답해 주셨습니다.' if full else f'{count_ko(n)} 분이 답해 주셨습니다.')
         specs = []
         stems = ['guest-open', 'guest-q', 'guest-q-b']
@@ -1255,7 +1285,7 @@ class InkIssue:
             places = {place_label(as_dict(s)) for a in rest for s in as_list(a.get('stops'))} - {UNNAMED_PLACE}
             stops = sum(x['droppedStops'] for x in self.printed_dates)
             pics = len(month - shown)
-            parts = [(n_dates - len(in_period), '데이트 {}'), (pics, '사진 {}장'), (max(0, n_memos - self.memos_used), '메모 {}개'), (len(places), '장소 {}곳'), (stops, '정류장 {}곳')]
+            parts = [(n_dates - len(in_period), '데이트 {}'), (pics, '사진 {}장'), (max(n_memos - self.memos_used, self.memos_left), '메모 {}개'), (len(places), '장소 {}곳'), (stops, '정류장 {}곳')]
             kinds = [f.format(v) for v, f in parts if v > 0]
             if kinds:
                 lines.append(f"데이트 아카이브 — 싣지 않은 {' · '.join(kinds)}")
@@ -1326,7 +1356,7 @@ def compose_ink(b: Any) -> Any:
         b.shown.clear()
         b.sentences.clear()
         k.originals.clear()
-        k.__dict__.update(memos_used=0, printed_dates=[], missing=[], not_used={}, variants={})
+        k.__dict__.update(memos_used=0, memos_left=0, printed_dates=[], missing=[], not_used={}, variants={})
         for name in ('setlog_total', 'setlog_used', 'guest_total', 'guest_used', 'iv_all', 'iv_used', 'sweet_used', 'postcards_used', 'calendar_used'):
             k.__dict__[name] = 0
         if cover:
@@ -1401,8 +1431,9 @@ def compose_ink(b: Any) -> Any:
              ('appendix', (parts.get('calendar') or []) + (parts.get('postcards') or [])), ('next_month', parts.get('next_month')), ('colophon', parts.get('colophon'))]
     headline = as_dict(k.payload('this_month').get('theme')).get('headline') if 'this_month' in parts else None
     headline = headline if isinstance(headline, str) else ''
-    pages = [k.page('cover-photo', None, (), cover={'photo': cover, 'headline': headline or f'{k.m}월의 두 사람'}),
-             k.page('contents', None, ('with-photo' if cover else 'type-only',), cover={'photo': cover}), k.page('note', None, ())]
+    contents = k.page('contents', None, ('with-photo' if cover else 'type-only',), cover={'photo': cover})
+    pages = [k.page('cover-photo', None, (), cover={'photo': cover, 'headline': headline.replace('\n', ' ') or f'{k.m}월의 두 사람'}),
+             contents, k.page('note', None, ())]
     firsts: dict = {'publication_note': 3}
     for t, ps in order:
         if ps and t:
@@ -1410,6 +1441,7 @@ def compose_ink(b: Any) -> Any:
         pages += ps or []
     pages.append(k.back_page(headline.replace('\n', ' ')))
     toc = _toc(k, parts, firsts, headline.replace('\n', ' '))
+    contents.computed['sid'] = {'p02.010': str(len([t for t in firsts if t not in NOT_CORNERS]))}
     iv = _issue_values(k)
     for n, p in enumerate(pages, 1):
         p.side = gf.side_of(n)
@@ -1455,6 +1487,9 @@ def _issue_values(k: InkIssue) -> dict:
     band = f'{MONTHS_ABBR[k.m - 1]} {k.y}'
     return {'month': f'{k.m}월호', 'monthEn': band, 'seasonEn': SEASONS[k.m - 1], 'ordinalEn': ordinal_en(k.ordinal), 'footerBand': f'ONDOLOG — {band}',
             'monthDigits': list(f'{k.m:02d}'), 'barcodeDigits': [{'d': d} for d in f'{k.y}{k.m:02d}{k.ordinal:03d}'], 'names': [*k.names]}
+
+
+NOT_CORNERS = ('publication_note', 'next_month', 'colophon')   # 목차 머리의 수는 코너만 센다 - 줄은 있어도 코너가 아닌 세 지면
 
 
 def _toc(k: InkIssue, parts: dict, firsts: dict, headline: str) -> list:

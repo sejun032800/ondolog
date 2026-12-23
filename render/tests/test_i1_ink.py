@@ -474,6 +474,104 @@ class Settle(unittest.TestCase):
         self.assertIn('우리 사이 — 4회차 중 1회차 실음', note(comp)['notUsed'])
 
 
+class CanvasDiffs(unittest.TestCase):
+    """m20-i1 가 뒤이은 고침 - 12월 권을 캔버스와 견줘 찾은 렌더러 잘못(1-3) · 확인 다섯(2)."""
+
+    def test_contents_counts_corners_only(self):
+        comp = december()
+        self.assertEqual(filled(comp, 'contents').select_one('[data-sid="p02.010"]').get_text(), '12')
+        self.assertEqual(len(comp.report['toc']), 15)   # 발행 노트 · 다음 달 · 정오는 줄은 있고 수에는 없다
+
+    def test_cover_headline_is_one_line(self):
+        self.assertNotIn('\n', page(december(), 'cover-photo').computed['cover']['headline'])
+
+    def test_rounds_not_opened_are_marked(self):
+        comp = december()
+        iv = filled(comp, 'interview', 1)
+        self.assertEqual([x.get_text() for x in iv.select('[data-slot=".pendingMark"]')], ['', '', '●', '●'])
+        self.assertEqual([x.get_text() for x in iv.select('[data-slot=".currentMark"]')], ['', '●', '', ''])
+        self.assertEqual(page(comp, 'interview', 1).computed['iv']['introLine'], '4회차 중 2회차를 실었습니다.')
+        self.assertIn('우리 사이 — 4회차 중 2회차 실음', note(comp)['notUsed'])
+
+    def test_unknown_weeks_are_not_guessed(self):
+        sc = dec.scenario()
+        payload(sc, 'appendix')['noteMaterials']['interview']['monthRounds'] = 3   # 이달은 네 주 - 어느 주가 빠졌는지 모른다
+        comp = december(sc)
+        self.assertEqual(len(filled(comp, 'interview').select('[data-slot=".pendingMark"]')), 2)
+        self.assertEqual(page(comp, 'interview', 1).computed['iv']['introLine'], '3회차 중 2회차를 실었습니다.')
+
+    def test_middle_round_missing_keeps_its_number(self):
+        sc = dec.scenario()
+        payload(sc, 'couple_interview')['rounds'][1]['periodStart'] = '2026-12-15'
+        comp = december(sc)
+        self.assertEqual([p.computed['_round'] for p in comp.pages if p.stem == 'interview'], [1, 3])
+        self.assertEqual([x.get_text() for x in filled(comp, 'interview').select('[data-slot=".pendingMark"]')], ['', '●', '', '●'])
+
+    def test_question_count_wording(self):
+        self.assertTrue(page(december(), 'guest-q').computed['guest']['qIntroLine'].startswith('질문은 세 개. '))
+
+    def test_ai_question_has_its_mark(self):
+        rows = filled(december(), 'da-close').select('[data-repeat="payload.articles[i].closingQuestions"] > *')
+        self.assertEqual([len([e for e in r.select('[data-const]') if e.get_text(strip=True) == 'AI']) for r in rows], [0, 0, 1])
+
+    def test_samples_keep_slots_and_styles_of_later_items(self):
+        comp = december()
+        marks = [e for e in filled(comp, 'setlog-table').select('[data-slot=".overlapMark"]') if e.get_text()]
+        self.assertEqual(len(marks), 1)
+        self.assertIn('font-size: 6.5pt', marks[0]['style'])
+        rows = filled(comp, 'note').select('[data-repeat="@note.materials"] > *')
+        self.assertIn('달력', rows[-1].get_text())
+        self.assertNotIn('border-bottom', rows[-1]['style'])
+        self.assertTrue(all('border-bottom' in r['style'] for r in rows[:-1]))
+
+    def test_every_repeat_difference_is_known(self):   # 첫 견본에 없는 칸 · 표식 · 글자 꼴 - 틀이 바뀌어 새것이 생기면 여기서 멈춘다
+        found = set()
+        for f in sorted(ip.INK_PAGES_DIR.glob('*.html')):
+            for box in BeautifulSoup(f.read_text(encoding='utf-8'), 'html.parser').select('[data-repeat]'):
+                kids = box.find_all(True, recursive=False)
+                if len(kids) < 2:
+                    continue
+                first = ink_slots._slots(kids[0])
+                for k in kids[1:]:
+                    if ink_slots._has_ai(k) and not ink_slots._has_ai(kids[0]):
+                        found.add((f.stem, 'AI'))
+                    for name, el in ink_slots._slots(k).items():
+                        if name not in first:
+                            found.add((f.stem, name))
+                        elif el.get_text(strip=True) and el.get('style') != first[name].get('style'):
+                            found.add((f.stem, f'style {name}'))
+        self.assertEqual(found, {('da-close', 'AI'), ('setlog-table', 'style .overlapMark'), *(('note', x) for x in ('.used2Sep', '.used2Pre', '.used2', '.unit2'))})
+
+    def test_other_persons_memo_is_counted_in_the_note(self):
+        sc = dec.scenario()
+        stop = payload(sc, 'date_archive')['articles'][0]['stops'][0]
+        first = stop['userNotes'][0]
+        stop['userNotes'] = [first, {**first, 'text': '둘째 메모', 'authorName': dec.A}]
+        sc['materials'] = {**sc['materials'], 'memos': 0}   # 모은 수를 모르는 호에서도 말없이 빠지지 않는다
+        line = [x for x in note(december(sc))['notUsed'] if x.startswith('데이트 아카이브')]
+        self.assertEqual(len(line), 1)
+        self.assertIn('메모 1개', line[0])
+
+    def test_quote_keeps_the_original_and_adds_marks(self):
+        sc = dec.scenario()
+        arts = payload(sc, 'this_month')['articles']
+        arts[0]['quote'] = {'messageId': 'm-1', 'text': '강에서 마시자.', 'attribution': '12.07 — 세준'}
+        arts[1].pop('quote')
+        comp = december(sc)
+        self.assertEqual(filled(comp, 'tm-story').select_one('[data-slot="payload.articles[i].quote.text"]').get_text(), '“강에서 마시자.”')
+        self.assertIn('강에서 마시자.', comp.originals)
+        self.assertIsNone(filled(comp, 'tm-story-dark').select_one('[data-slot="payload.articles[i].quote.text"]'))   # 맞는 말이 없으면 인용 상자째 빠진다
+
+    def test_chat_page_follows_the_stored_flag(self):   # 참이면 늘 chat · 거짓일 때만 chat-pending
+        for applied, variant in ((True, 'chat'), (False, 'chat-pending')):
+            sc = dec.scenario()
+            p = payload(sc, 'love_dna')
+            p['score']['chatApplied'] = applied
+            if applied:
+                p['chat'] = {}
+            self.assertEqual(page(december(sc), 'dna-match').computed['_variants'], (variant,))
+
+
 class Photos(unittest.TestCase):
     def test_assets_shrink_only_above_300dpi(self):   # ⑩
         from PIL import Image
