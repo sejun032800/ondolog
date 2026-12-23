@@ -27,6 +27,8 @@ export interface ParticipationSetlogEntry {
   readonly width: number
   readonly height: number
   readonly text: string
+  /** 사람이 적은 장소(2.0-NF) - 없으면 null. 사진의 위치 값은 읽지 않는다. */
+  readonly placeName: string | null
 }
 
 /** `src/engine/interviewRounds.ts` `StoredRoundInput`과 같은 모양. */
@@ -112,7 +114,7 @@ export async function assembleParticipation(
     () =>
       client
         .from('data_entries')
-        .select('id, couple_id, author_id, entry_type, storage_path, width, height, text_content, captured_at, access_locked')
+        .select('id, couple_id, author_id, entry_type, storage_path, width, height, text_content, place_name, captured_at, access_locked')
         .eq('couple_id', coupleId)
         .eq('entry_type', 'setlog')
         .is('deleted_at', null)
@@ -142,6 +144,7 @@ export async function assembleParticipation(
       width,
       height,
       text: str(r, 'text_content', 'data_entries'),
+      placeName: optStr(r, 'place_name'),
     })
   }
 

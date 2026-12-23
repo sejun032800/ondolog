@@ -353,5 +353,26 @@
         "decision": "수락(R161-8) - partners[].bigFive{o,c,e,a,n} 정수 저장 추가(src/engine/loveDna.ts partnerOf · storedContent LoveDnaPayloadSchema - 2.0-A2 전 호는 없음/선택). 축 비교 표 bigFive[]{key,a,b,gap,relation}는 그대로(LLM 입력 · 판정 기준). 지면 표시 이름은 따로 상수(\"감정의 진폭\")"
       }
     ]
+  },
+  "decided_m20nf": {
+    "basis": "위임 m20-nf ② (ROADMAP R197-7 · R197-8 · R199-3 · R199-6 · R199-7 · R201-2 · R201-4 · R208-2)",
+    "items": [
+      {
+        "request": "payload.score.chatDeltaParts{reply, balance} (선택)",
+        "decision": "정수 · 합 = chatDelta. 식 · 자르기 · 내림 규칙은 src/engine/loveDna.ts splitChatDelta. chatDelta 숫자 칸은 그대로"
+      },
+      {
+        "request": "payload.chat (선택 · 채팅 반영 전이면 칸째 없음)",
+        "decision": "initiation{a,b} 정수 % 합 100 · replyWeekly[]{weekLabel,a,b} 분 | null(연애리그와 같은 주) · replyMedian{a,b} 분 | null · replyTrendLine(선택 - 두 사람 합친 중앙값의 첫 주 · 마지막 주 비교, 짧았습니다 · 길었습니다 · 같았습니다) - src/engine/dnaChat.ts. 분은 1분보다 짧으면 소수 한 자리"
+      },
+      {
+        "request": "payload.chat.received",
+        "decision": "보류 - 엔진에 뜻이 다른 값이 있음(연애리그 give_take_balance = 답한 차례의 비율 · 마지막 주). PM 결정 대기"
+      },
+      {
+        "request": "LLM",
+        "decision": "새 칸은 LLM 요청에 넣지 않는다(promptFacts가 적은 칸만 넘김)"
+      }
+    ]
   }
 }

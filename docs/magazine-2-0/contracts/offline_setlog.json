@@ -143,5 +143,18 @@
       "매일 알림 칸(기본 꺼짐)은 저장 칸이 없어 이번 단계에 없음 - notification_settings 칸 추가는 허가 범위(M1~M7) 밖 → ⑨ 보고",
       "틀 결함: setlog.html 두 열(.cl)에 payload.columns 반복 · 묶음이 없다 → 렌더러는 원문이 출력에 없으면 멈춘다(묶음 6 · ⑨ PM)"
     ]
+  },
+  "decided_m20nf": {
+    "basis": "위임 m20-nf ② (ROADMAP R197-7 · R197-8 · R199-3 · R199-6 · R199-7 · R201-2 · R201-4 · R208-2)",
+    "items": [
+      {
+        "request": "entries[].placeName (선택)",
+        "decision": "data_entries.place_name - 사람이 적은 글만 20자 · 빈칸뿐이면 칸 없음"
+      },
+      {
+        "request": "entries[].shortLabel (선택)",
+        "decision": "10자까지. I2 나가 채울 때까지 비어 있다(R199-8)"
+      }
+    ]
   }
 }

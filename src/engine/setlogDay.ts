@@ -38,6 +38,8 @@ export interface SetlogEntryInput {
   readonly height: number
   /** 원문 한 문장(자르지 않음). */
   readonly text: string
+  /** 사람이 적은 장소(선택 · 20자 - 2.0-NF R199-7). 사진 위치에서 옮기지 않는다. */
+  readonly placeName?: string | null
 }
 
 export interface SetlogColumnEntry {
@@ -49,6 +51,8 @@ export interface SetlogColumnEntry {
   readonly width: number
   readonly height: number
   readonly text: string
+  /** 적은 장소 그대로 - 없거나 빈칸뿐이면 칸 없음. */
+  readonly placeName?: string
 }
 
 export interface SetlogColumn {
@@ -184,7 +188,7 @@ export function chooseSetlogDay(params: {
       name,
       entries: keep.map((i) => {
         const e = xs[i]
-        return { entryId: e.id, time: hhmm(kstParts(e.at).minutes), at: e.at, path: e.path, width: e.width, height: e.height, text: e.text }
+        return { entryId: e.id, time: hhmm(kstParts(e.at).minutes), at: e.at, path: e.path, width: e.width, height: e.height, text: e.text, ...(e.placeName != null && e.placeName.trim() !== '' ? { placeName: e.placeName } : {}) }
       }),
     })
   }

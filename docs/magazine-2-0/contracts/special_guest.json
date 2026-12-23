@@ -154,5 +154,26 @@
         "decision": "한 편이라도 실리면 \"특별 게스트 — 두 사람이 고른 글 n개 중 m개 실음\" · 하나도 실리지 않으면 \"특별 게스트 — 두 사람이 고른 글 n개 모두 싣지 않음\" + 특별 게스트 면 0 · 쪽 수 다시 계산. n = 두 사람이 고른 글 수 · m = 지면 responderCount"
       }
     ]
+  },
+  "decided_m20nf": {
+    "basis": "위임 m20-nf ② (ROADMAP R197-7 · R197-8 · R199-3 · R199-6 · R199-7 · R201-2 · R201-4 · R208-2)",
+    "items": [
+      {
+        "request": "새 꼴(진술)",
+        "decision": "questions[]{ref a|b|c, text, seq, statement}(statement = text · 첫 답 때 굳힌 문장 · seq는 실린 문장만 1부터) · responses[]{nickname, relation?, answers[]{text, position 0~6|null}} · cheers[]{message, author} · responderCount = 묶음이나 응원이 하나라도 실린 사람 수"
+      },
+      {
+        "request": "승인 안 된 묶음",
+        "decision": "글 빈 글자 · position null(이름표 0). 승인된 묶음이 0인 문장은 뺀다 · 셋 다 0이면 코너 빠짐(응원만으로는 싣지 않음)"
+      },
+      {
+        "request": "차례",
+        "decision": "답을 보낸 차례(responded_at, 같으면 id) - 답과 응원 모두. src/engine/guest20c.ts guestStatementPagePayload"
+      },
+      {
+        "request": "옛 꼴",
+        "decision": "칸 · 값 그대로(guestPagePayload)"
+      }
+    ]
   }
 }

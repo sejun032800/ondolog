@@ -89,5 +89,14 @@
         "decision": "image{path}|null - 크기 칸 없음(표 승인 범위) · 변형 with-image / type-only는 경로 유무로"
       }
     ]
+  },
+  "decided_m20nf": {
+    "basis": "위임 m20-nf ② (ROADMAP R197-7 · R197-8 · R199-3 · R199-6 · R199-7 · R201-2 · R201-4 · R208-2)",
+    "items": [
+      {
+        "request": "payload.sponsors[] (선택)",
+        "decision": "slotNo 순서(1~10) - name · nameEn · category · area · headline · body · benefit · logo{path} · image{path} · word(빈 값 null). 지금 칸(label · brand · headline · body · image)은 맨 앞 자리의 값"
+      }
+    ]
   }
 }

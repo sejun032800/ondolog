@@ -293,6 +293,8 @@ export const LoveDnaPayloadSchema = z.object({
     base: z.number().min(50).max(100),
     /** v0(R158-2 · dna_v0). 채팅 지표가 하나라도 없으면 null(채팅 반영 전 · 0으로 채우지 않음). */
     chatDelta: z.number().min(-10).max(25).nullable(),
+    /** 2.0-NF(R199-3) - 답장 간격 몫 · 주고받기 몫(정수 · 합 = chatDelta). 그 전 호와 채팅 반영 전 호에는 없다. */
+    chatDeltaParts: z.object({ reply: z.number().int(), balance: z.number().int() }).optional(),
     chatApplied: z.boolean(),
     total: z.number().min(50).max(100),
     coeffVersion: z.string().min(1),
@@ -336,6 +338,15 @@ export const LoveDnaPayloadSchema = z.object({
     /** 지면 짝 이름(엔진 `ATTACHMENT_PAIR_LABELS` · R158-8 ①). 2.0-D 전에 저장된 호에는 없다. */
     pairLabel: z.string().min(1).optional(),
   }),
+  /** 2.0-NF - 25쪽 대화 칸(엔진 `src/engine/dnaChat.ts`). 채팅 반영 전이면 칸째 없음. 분 = 1분보다 짧으면 소수 한 자리. */
+  chat: z
+    .object({
+      initiation: z.object({ a: z.number().int().min(0).max(100), b: z.number().int().min(0).max(100) }),
+      replyWeekly: z.array(z.object({ weekLabel: z.string().min(1), a: z.number().min(0).nullable(), b: z.number().min(0).nullable() })).min(1),
+      replyMedian: z.object({ a: z.number().min(0).nullable(), b: z.number().min(0).nullable() }),
+      replyTrendLine: z.string().min(1).optional(),
+    })
+    .optional(),
   /** LLM 문장 칸(계약 길이 상한 = valueChecks `LOVE_DNA_VALUE_RULES`). */
   explain: stringMaxCodePoints(120),
   attachmentCombo: z.object({ headline: stringMaxCodePoints(30), body: stringMaxCodePoints(120) }),
@@ -425,6 +436,11 @@ const ColophonSchema = z.object({
   correction: z.object({ path: z.string().min(1), email: z.string().min(1) }),
   /** ⓪-b(R165-7) 지난 호 정정 - 운영 스크립트 길로만(앱 쓰기 0). 없으면 칸째 없음(지면 정오 상자째 빠짐). */
   errata: z.array(z.object({ where: z.string().min(1).max(40), text: z.string().min(1).max(200) })).max(5).optional(),
+  /** 2.0-NF - 호를 만들 때의 두 사람 이름표(편 이름 · 로마자 이름 · 성별 남/여만). 적은 값이 없는 칸은 키가 없다. */
+  people: z
+    .array(z.object({ name: z.string().min(1), sideLabel: stringMaxCodePoints(8).optional(), romanName: z.string().min(1).max(20).optional(), gender: z.enum(['male', 'female']).optional() }))
+    .length(2)
+    .optional(),
 })
 /** 발행 노트 새 재료 줄(숫자만 - 원문 · 메시지 id 0). */
 const NoteMaterialsSchema = z.object({
@@ -500,7 +516,20 @@ export const OfflineSetlogPayloadSchema = z.object({
     .array(
       z.object({
         name: z.string().min(1),
-        entries: z.array(z.object({ time: z.string().regex(/^\d{2}:\d{2}$/), photo: PrintedPhotoSchema, text: z.string().min(1) })).min(1).max(6),
+        entries: z
+          .array(
+            z.object({
+              time: z.string().regex(/^\d{2}:\d{2}$/),
+              photo: PrintedPhotoSchema,
+              text: z.string().min(1),
+              /** 2.0-NF - 사람이 적은 장소(선택). */
+              placeName: stringMaxCodePoints(20).optional(),
+              /** 표의 짧은 이름(선택) - I2 나가 채울 때까지 비어 있다(R199-8). */
+              shortLabel: stringMaxCodePoints(10).optional(),
+            }),
+          )
+          .min(1)
+          .max(6),
       }),
     )
     .min(1)
@@ -656,12 +685,23 @@ export type LeagueMonthlyStored = z.infer<typeof LeagueMonthlyStoredSchema>
 /** 특별 게스트 - 계약 `special_guest.json` · 엔진 `src/engine/guest20c.ts` `guestPagePayload`. 원문(닉네임 · 답)은 그대로(자르지 않음). */
 export const SpecialGuestPayloadSchema = z.object({
   milestone: z.object({ label: z.string().regex(/^(\d+일|\d+주년)$/), date: IsoDate }),
-  questions: z.array(z.object({ ref: z.enum(['g1', 'g2', 'custom']), text: z.string().min(1).max(60) })).min(1).max(3),
-  responses: z
-    .array(z.object({ nickname: z.string().min(1).max(20), answers: z.array(z.object({ text: z.string().max(100) })).min(1).max(3) }))
+  /** 새 꼴(진술 · 2.0-NF): ref a · b · c + `seq`(실린 문장만 1부터) + `statement`(= text · 이름과 조사까지 굳힌 문장). */
+  questions: z
+    .array(z.object({ ref: z.enum(['g1', 'g2', 'custom', 'a', 'b', 'c']), text: z.string().min(1).max(100), seq: z.number().int().min(1).max(3).optional(), statement: z.string().min(1).max(100).optional() }))
     .min(1)
-    .max(10),
-  responderCount: z.number().int().min(1).max(10),
+    .max(3),
+  responses: z
+    .array(
+      z.object({
+        nickname: stringMaxCodePoints(20),
+        relation: stringMaxCodePoints(12).optional(),
+        answers: z.array(z.object({ text: z.string().refine((s) => codePointLength(s) <= 100), position: z.number().int().min(0).max(6).nullable().optional() })).min(1).max(3),
+      }),
+    )
+    .min(1)
+    .max(30),   // 링크 하나는 10명까지. 그달에 같은 물음으로 다시 만든 링크의 답까지 합칠 수 있다
+  cheers: z.array(z.object({ message: stringMaxCodePoints(40), author: z.string().min(1) })).optional(),
+  responderCount: z.number().int().min(1).max(30),
 })
 export const SpecialGuestStoredSchema = cornerEnvelopeSchema(SpecialGuestPayloadSchema)
 export type SpecialGuestPayload = z.infer<typeof SpecialGuestPayloadSchema>
@@ -681,12 +721,33 @@ export const OverShoulderStoredSchema = cornerEnvelopeSchema(OverShoulderPayload
 export type OverShoulderPayload = z.infer<typeof OverShoulderPayloadSchema>
 
 /** 협찬 - 계약 `sponsored.json`. 표기 "협찬" 고정(빠질 수 없음) · 운영 표 `sponsor_slots`에서만 · 커플 데이터 0. */
+const SponsorImageSchema = z.object({ path: z.string().regex(/^sponsor\/\d{4}-\d{2}\/[A-Za-z0-9._-]{1,80}$/) })
 export const SponsoredPayloadSchema = z.object({
   label: z.literal('협찬'),
   brand: z.string().min(1).max(20),
   headline: z.string().min(1).max(30),
   body: z.string().min(1).max(200).nullable(),
-  image: z.object({ path: z.string().regex(/^sponsor\/\d{4}-\d{2}\/[A-Za-z0-9._-]{1,80}$/) }).nullable(),
+  image: SponsorImageSchema.nullable(),
+  /** 2.0-NF - 그달 협찬 전부(자리 순서 · 1 ~ 10). 위 다섯 칸은 맨 앞 자리의 값이다. 그 전 호에는 없다. */
+  sponsors: z
+    .array(
+      z.object({
+        slotNo: z.number().int().min(1).max(10),
+        name: z.string().min(1).max(20),
+        nameEn: z.string().min(1).max(40).nullable(),
+        category: z.string().min(1).max(20).nullable(),
+        area: z.string().min(1).max(20).nullable(),
+        headline: z.string().min(1).max(30),
+        body: z.string().min(1).max(200).nullable(),
+        benefit: z.string().min(1).max(80).nullable(),
+        logo: SponsorImageSchema.nullable(),
+        image: SponsorImageSchema.nullable(),
+        word: z.string().regex(/^[A-Za-z]{1,7}$/).nullable(),
+      }),
+    )
+    .min(1)
+    .max(10)
+    .optional(),
 })
 export const SponsoredStoredSchema = cornerEnvelopeSchema(SponsoredPayloadSchema)
 export type SponsoredPayload = z.infer<typeof SponsoredPayloadSchema>

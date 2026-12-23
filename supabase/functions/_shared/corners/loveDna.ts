@@ -45,7 +45,7 @@ import {
 import { createNumberFacts, runContentChecks, type ContentTarget, type NumberFacts } from '../../../../src/engine/corners/contentChecks.ts'
 
 /** 엔진이 정한 숫자 칸 + 실행 팁 허용 여부. */
-export type LoveDnaFactsInput = Pick<LoveDnaPayload, 'score' | 'partners' | 'bigFive' | 'sternberg' | 'attachment'> & {
+export type LoveDnaFactsInput = Pick<LoveDnaPayload, 'score' | 'partners' | 'bigFive' | 'sternberg' | 'attachment' | 'chat'> & {
   readonly actionTipsAllowed: boolean
 }
 
@@ -106,6 +106,7 @@ function coeffNote(facts: LoveDnaFactsInput): string {
     : '이번 일치율은 성격 검사로 정한 기저만으로 냈다. 대화는 아직 반영하지 않았다(채팅 반영 전). 대화가 숫자를 움직였다고 쓰지 않는다.'
 }
 
+/** LLM에 넘기는 값 - 적은 칸만. 2.0-NF의 새 칸(`score.chatDeltaParts` · `chat`)은 저장에만 싣고 여기 넣지 않는다. */
 function promptFacts(facts: LoveDnaFactsInput): Record<string, unknown> {
   return {
     partners: facts.partners.map((p) => ({ name: p.name, typeLabel: p.labelKo })),

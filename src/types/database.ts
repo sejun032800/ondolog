@@ -756,6 +756,204 @@ export type Database = {
           },
         ]
       }
+      guest_invites: {
+        Row: {
+          couple_id: string
+          created_at: string
+          created_by: string | null
+          custom_question: string | null
+          expires_at: string
+          form: string
+          id: string
+          max_responses: number
+          milestone_date: string
+          milestone_days: number
+          milestone_type: string
+          question_codes: string[]
+          revoked_at: string | null
+          statement_a: string | null
+          statement_a_text: string | null
+          statement_b: string | null
+          statement_b_text: string | null
+          statement_b_who: string | null
+          statement_c: string | null
+          statement_c_text: string | null
+          token: string
+        }
+        Insert: {
+          couple_id: string
+          created_at?: string
+          created_by?: string | null
+          custom_question?: string | null
+          expires_at: string
+          form?: string
+          id?: string
+          max_responses?: number
+          milestone_date: string
+          milestone_days: number
+          milestone_type: string
+          question_codes?: string[]
+          revoked_at?: string | null
+          statement_a?: string | null
+          statement_a_text?: string | null
+          statement_b?: string | null
+          statement_b_text?: string | null
+          statement_b_who?: string | null
+          statement_c?: string | null
+          statement_c_text?: string | null
+          token: string
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          created_by?: string | null
+          custom_question?: string | null
+          expires_at?: string
+          form?: string
+          id?: string
+          max_responses?: number
+          milestone_date?: string
+          milestone_days?: number
+          milestone_type?: string
+          question_codes?: string[]
+          revoked_at?: string | null
+          statement_a?: string | null
+          statement_a_text?: string | null
+          statement_b?: string | null
+          statement_b_text?: string | null
+          statement_b_who?: string | null
+          statement_c?: string | null
+          statement_c_text?: string | null
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_invites_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guest_invites_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_replies: {
+        Row: {
+          couple_id: string
+          filtered: boolean
+          id: string
+          invite_id: string
+          nickname: string
+          relation: string | null
+          responded_at: string
+        }
+        Insert: {
+          couple_id: string
+          filtered?: boolean
+          id?: string
+          invite_id: string
+          nickname: string
+          relation?: string | null
+          responded_at?: string
+        }
+        Update: {
+          couple_id?: string
+          filtered?: boolean
+          id?: string
+          invite_id?: string
+          nickname?: string
+          relation?: string | null
+          responded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_replies_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guest_replies_invite_id_fkey"
+            columns: ["invite_id"]
+            isOneToOne: false
+            referencedRelation: "guest_invites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_reply_parts: {
+        Row: {
+          approved_by_a: boolean
+          approved_by_b: boolean
+          body: string | null
+          couple_id: string
+          id: string
+          part: string
+          position: number | null
+          reply_id: string
+        }
+        Insert: {
+          approved_by_a?: boolean
+          approved_by_b?: boolean
+          body?: string | null
+          couple_id: string
+          id?: string
+          part: string
+          position?: number | null
+          reply_id: string
+        }
+        Update: {
+          approved_by_a?: boolean
+          approved_by_b?: boolean
+          body?: string | null
+          couple_id?: string
+          id?: string
+          part?: string
+          position?: number | null
+          reply_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_reply_parts_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guest_reply_parts_reply_id_fkey"
+            columns: ["reply_id"]
+            isOneToOne: false
+            referencedRelation: "guest_replies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_statements: {
+        Row: {
+          code: string
+          part: string
+          text: string
+        }
+        Insert: {
+          code: string
+          part: string
+          text: string
+        }
+        Update: {
+          code?: string
+          part?: string
+          text?: string
+        }
+        Relationships: []
+      }
       issues: {
         Row: {
           couple_id: string
@@ -1185,6 +1383,8 @@ export type Database = {
           privacy_agreed_at: string
           purge_scheduled_at: string | null
           reference_photo_path: string | null
+          roman_name: string | null
+          side_label: string | null
           terms_agreed_at: string
           updated_at: string
         }
@@ -1207,6 +1407,8 @@ export type Database = {
           privacy_agreed_at: string
           purge_scheduled_at?: string | null
           reference_photo_path?: string | null
+          roman_name?: string | null
+          side_label?: string | null
           terms_agreed_at: string
           updated_at?: string
         }
@@ -1229,8 +1431,64 @@ export type Database = {
           privacy_agreed_at?: string
           purge_scheduled_at?: string | null
           reference_photo_path?: string | null
+          roman_name?: string | null
+          side_label?: string | null
           terms_agreed_at?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      sponsor_slots: {
+        Row: {
+          area: string | null
+          benefit: string | null
+          body: string | null
+          brand: string
+          category: string | null
+          created_at: string
+          headline: string
+          id: string
+          image_path: string | null
+          label: string
+          logo_path: string | null
+          name_en: string | null
+          period_month: string
+          slot_no: number
+          word_en: string | null
+        }
+        Insert: {
+          area?: string | null
+          benefit?: string | null
+          body?: string | null
+          brand: string
+          category?: string | null
+          created_at?: string
+          headline: string
+          id?: string
+          image_path?: string | null
+          label?: string
+          logo_path?: string | null
+          name_en?: string | null
+          period_month: string
+          slot_no?: number
+          word_en?: string | null
+        }
+        Update: {
+          area?: string | null
+          benefit?: string | null
+          body?: string | null
+          brand?: string
+          category?: string | null
+          created_at?: string
+          headline?: string
+          id?: string
+          image_path?: string | null
+          label?: string
+          logo_path?: string | null
+          name_en?: string | null
+          period_month?: string
+          slot_no?: number
+          word_en?: string | null
         }
         Relationships: []
       }
@@ -1526,6 +1784,24 @@ export type Database = {
       }
       fn_connect_couple: { Args: { p_invite_code: string }; Returns: string }
       fn_delete_own_entry: { Args: { p_entry_id: string }; Returns: boolean }
+      fn_guest_approve_part: {
+        Args: { p_approve: boolean; p_part_id: string }
+        Returns: undefined
+      }
+      fn_guest_change_statements: {
+        Args: {
+          p_a: string
+          p_b: string
+          p_b_who: string
+          p_c: string
+          p_invite_id: string
+        }
+        Returns: undefined
+      }
+      fn_guest_create_statement_invite: {
+        Args: { p_a: string; p_b: string; p_b_who: string; p_c: string }
+        Returns: Json
+      }
       fn_issue_progress: {
         Args: never
         Returns: {

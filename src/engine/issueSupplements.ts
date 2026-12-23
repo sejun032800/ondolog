@@ -253,6 +253,35 @@ export interface ColophonFacts {
   readonly correction: { readonly path: string; readonly email: string }
   /** ⓪-b(R165-7) 지난 호 정정(운영 스크립트 길로만 - 앱 쓰기 0). 없으면 칸째 없음. */
   readonly errata?: readonly { readonly where: string; readonly text: string }[]
+  /** 2.0-NF - 호를 만들 때의 두 사람 이름표(a 먼저). 적은 값이 하나도 없으면 칸째 없음. */
+  readonly people?: readonly IssuePersonLabel[]
+}
+
+/** 호를 만들 때의 값(나중에 프로필을 바꿔도 지난 호는 그대로). 빈 칸은 키가 없다 - 지면은 이름으로 대신한다. LLM 요청에는 넣지 않는다. */
+export interface IssuePersonLabel {
+  readonly name: string
+  /** 편 이름("남자친구"). */
+  readonly sideLabel?: string
+  readonly romanName?: string
+  /** 가입 값 가운데 남 · 여만("그 밖"은 비움 - R201-2). */
+  readonly gender?: 'male' | 'female'
+}
+
+/** 프로필 값 → 이름표. 두 사람 모두 적은 값이 없으면 undefined(칸째 없음). */
+export function issuePersonLabels(
+  names: readonly [string, string],
+  raw: readonly { readonly sideLabel: string | null; readonly romanName: string | null; readonly gender: string | null }[],
+): IssuePersonLabel[] | undefined {
+  const out = names.map((name, i): IssuePersonLabel => {
+    const r = raw[i]
+    return {
+      name,
+      ...(r?.sideLabel ? { sideLabel: r.sideLabel } : {}),
+      ...(r?.romanName ? { romanName: r.romanName } : {}),
+      ...(r?.gender === 'male' || r?.gender === 'female' ? { gender: r.gender } : {}),
+    }
+  })
+  return out.some((p) => Object.keys(p).length > 1) ? out : undefined
 }
 
 export const COLOPHON_MAKER = '온도록'
@@ -269,6 +298,7 @@ export function colophonFacts(params: {
   readonly contactEmail: string
   /** ⓪-b - 운영자가 넣은 지난 호 정정(`scripts/ops/generateIssueCli.ts` `--errata`). 비면 칸째 빼고 넣지 않는다. */
   readonly errata?: readonly { readonly where: string; readonly text: string }[]
+  readonly people?: readonly IssuePersonLabel[]
 }): ColophonFacts {
   const [y, m] = civilFromDays(parseDay(params.periodStart))
   return {
@@ -281,5 +311,6 @@ export function colophonFacts(params: {
     nickname: params.nickname,
     correction: { path: COLOPHON_CORRECTION_PATH, email: params.contactEmail },
     ...(params.errata && params.errata.length > 0 ? { errata: params.errata.map((e) => ({ where: e.where, text: e.text })) } : {}),
+    ...(params.people === undefined ? {} : { people: params.people }),
   }
 }

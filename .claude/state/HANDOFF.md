@@ -16,16 +16,27 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `2.0-NF` ① 새 필드 마이그레이션 (메인 세션, 2026-12-23, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **① 끝 보고 · 미커밋 · db push(사람) 전**
+## `2.0-NF` ② 엔진 · 저장 꼴 (메인 세션, 2026-12-23, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **② 끝 보고 · 미커밋 · ④는 "진행" 뒤 · ③은 하지 않음**
+- 두 사람의 결: `src/engine/loveDna.ts` `splitChatDelta`(답장 · 주고받기 몫) · `src/engine/dnaChat.ts`(먼저 말 건 비율 · 주별 답장 · 한 달 중앙값 · 첫 주와 마지막 주 비교 문장). 주 나누기와 지표는 연애리그 함수를 그대로 부른다. LLM 요청은 그대로(`promptFacts`가 적은 칸만 넘김).
+- 특별 게스트: `src/engine/guest20c.ts` `guestIssuePayload`(그달 마지막 링크의 꼴 먼저) → `guestStatementPagePayload`(새 꼴) / `guestPagePayload`(옛 꼴 그대로). 답과 응원 모두 보낸 차례(`responded_at` · `id`).
+- 이름표(편 이름 · 로마자 · 성별 남/여) = 판권 행 `payload.colophon.people`(`issuePersonLabels`). 협찬 = `payload.sponsors[]`(옛 칸은 맨 앞 자리). 셋로그 = `entries[].placeName`.
+- 이름 뒤 "이다/다": `src/utils/josa.ts` `withIda` · `idaSuffix` · `fillNameTemplate`. DB `guest_statement_text`와 대조 시험 `__tests__/db/josaParity20nf.test.ts` - 규칙을 바꾸면 둘을 함께.
+- 시험: `__tests__/engine/m20nfEngines.test.ts` · `scripts/ops/m20nfPipeline.test.ts`(새 필드가 가득한 달과 빈 달의 LLM 요청이 바이트까지 같음) · `render/tests/test_m20nf.py`. 전체 숫자는 jest 2797 통과 · 렌더 34파일 765(한 개는 ④까지 실패로 표시해 둔 시험) · 루트 tsc 0 · gate 전부 통과(혼자 1회 179초 · Vitest 1347 + 건너뜀 1 · 법무 8 · smoke 50) · 게스트 웹 smoke 통과. 렌더 셋을 동시에 돌리면 Chromium 때문에 34분까지 걸리고 메모리가 모자라다.
+- 남은 일
+  - [ ] PM: `payload.chat.received`(받은 답장 몫) - 만들지 않음. 연애리그 `give_take_balance`는 마지막 주에 각자가 **답한** 차례의 비율이라 뜻이 다르다
+  - [ ] ④ ink가 게스트 글을 칸(O-X) 순으로 다시 놓음(`render/ink_compose.py` `guest_pages`의 `texts.sort`) → R208-2대로 뺀다. `test_m20nf.py`의 `expectedFailure` 표시도 함께 뗀다
+  - [ ] ④ ink 이름 옮기기: `chatDeltaParts` → `chatDelta.reply/balance` · `replyWeekly` → `weeklyReplyMedian` · `answers[].position` → `cell` · `cheers[]` · `slotNo` · `colophon.people` → `_gender_by_name` · `_roman_by_name`. `replyMedian`의 한쪽이 null이면 지금 ink는 "None분"이라고 적는다
+  - [ ] ④ 노트 "우리 사이 답"의 모은 수가 한 사람만 답한 회차의 답을 세지 않음(R211-4): 조립 `participationAssembly.ts`(공개된 회차의 답만 읽음) · `interviewRounds.ts` `interviewIssueFacts` · `ink_compose.py` `iv_all`
+  - [ ] ④ v2.2.0: 글이 없는 새 꼴 답(칸만 고른 사람)을 빼기
+  - [ ] ④ 협찬 로고 · 사진 파일은 복제 목록(`scripts/ops/mediaCopy.ts` `mediaPathsOf`)에 없음 - 지금 협찬 그림도 같음
+  - [ ] **새 꼴 링크 화면(③)을 켜기 전에**: 답 저장(`fn_guest_receive`)과 문장 바꾸기(`fn_guest_change_statements`)를 **동시에 부르는 시험을 연결 둘로 한 번**(R212-2 · PGlite는 연결 하나라 못 함)
+  - [ ] PM: `docs/ONDOLOG_SCHEMA.md`에 새 표 · 칸(글은 ② 보고에 있음)
+
+## `2.0-NF` ① 새 필드 마이그레이션 (메인 세션, 2026-12-23, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **닫음(커밋 `9a3d942` · 원격 적용)**
 - 파일: `supabase/migrations/20261223120000_m20nf_new_fields.sql`(머리 주석에 되돌리기) · 시험 `__tests__/db/newFields20nf.test.ts` · `scripts/ops/sponsorSlot.ts` 두 줄(1번 자리에 씀 - 이 스크립트는 db push 뒤에만 쓴다).
 - 새 꼴 답: `guest_replies`(사람) - `guest_reply_parts`(승인 하나 = 행 하나 · `part` A · B · C · cheer). `statement_b_who`의 a · b = `couples.user_a_id` · `user_b_id`. 받기의 `key`(보여 준 문장의 지문)가 다르면 넣지 않고 `state: changed`.
 - 셋로그 행은 쓴 사람만 고친다(제한 정책 `entries_update_setlog_own`). 데이트 사진의 위치 보정은 그대로.
 - 시험: jest 전체 2759 통과(첫 회 8 실패 = `warmthScoreBlock20s`의 "마지막 마이그레이션" 가정 → 그 가정만 고치고 전체 다시) · 루트 tsc 0 · **gate는 세 번 모두 통과 못 함**(1회 Vitest 59 실패 · 2회 smoke 2 · 3회 smoke 5 - 모두 화면 기다리기 시간 초과 · 걸린 파일과 화면은 따로 돌려 통과, 설정 화면은 따로도 1회 실패 뒤 5회 통과) → PC를 다시 켜고 혼자 한 번 더(R208-1). 게스트 웹 smoke는 따로 34 통과. 동시에 부르는 시험은 못 함(PGlite 연결 하나) - 잠금은 정의로 확인.
-- ②에서 할 것
-  - [ ] `outsideAssembly.ts`가 협찬을 차례 없이 첫 줄로 읽음 → `slot_no` 차례로 · 새 꼴의 답 읽기(`responded_at`, `id` 차례)
-  - [ ] TS 조사 함수를 DB `guest_statement_text`와 같은 입력으로 대조(받침 없는 한글만 "다" · 한글이 아니면 "이다")
-  - [ ] `src/types/database.ts`에 새 칸(지금 앱은 쓰지 않아 두었음)
-  - [ ] `docs/ONDOLOG_SCHEMA.md`(PM 문서)에 새 표 · 칸
 
 ## `I1` 가 ink v4.2.5 반입 · 렌더러 연결 (메인 세션, 2026-12-23, 위임 `phase-7/m20-i1-dispatch-ink-import-renderer.md`) - **가 `3083b05` · 뒤이은 고침 `47557c3` · 다 `0fc56fb` · 라는 끝 보고 · 미커밋 · 나는 하지 않음**
 - 기본 테마는 v2.2.0 그대로. ink는 `compose.SELECTABLE_THEMES`로만 받고 실제 호는 `render_issue --local-only --theme ink`만. 시험 권은 `local_volumes.py <저장소 밖 폴더> --theme ink`.

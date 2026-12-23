@@ -3,7 +3,7 @@
  *
  * 지금 입력 조립(`inputAssembly.ts` - 3코너 입력)은 **고치지 않는다**. 이 파일이 따로 읽는다(읽기 전용 · 같은 조회 클라이언트):
  * - `couples` — 두 사람 id(a = `user_a_id`, b = `user_b_id`) · 사귄 날짜 · 별명. **`profiles.birth_date`는 읽지 않는다**(R157-6).
- * - `profiles.display_name` — 두 사람 이름.
+ * - `profiles.display_name` — 두 사람 이름 · `side_label` · `roman_name` · `gender`(2.0-NF - 판권 행의 이름표에만. 성격 데이터 · LLM 요청에는 넣지 않는다).
  * - `personality_profiles` → `personality_assessments`(활성 검사 한 행) → `love_type_labels.label_ko` — 성격 데이터.
  * - `messages`(커플 · 미삭제 · 기간 안) — **채팅 지표 입력**: id · 보낸 사람 · 시각 · 종류(본문 있음 = text, 없음 = media) · 본문.
  *   본문은 채팅 지표 엔진이 이모지 판정에만 쓴다. 이 파일은 본문을 남기거나 기록하지 않는다.
@@ -56,6 +56,8 @@ export interface PhotoDetail {
 export interface IssueExtras {
   readonly people: readonly [string, string]
   readonly names: readonly [string, string]
+  /** 2.0-NF 이름표 값(a 먼저 · 적지 않은 칸 null). */
+  readonly personLabels: readonly { readonly sideLabel: string | null; readonly romanName: string | null; readonly gender: string | null }[]
   readonly nickname: string | null
   /** 'YYYY-MM-DD' 또는 null. */
   readonly relationshipStart: string | null
@@ -136,13 +138,17 @@ export async function assembleIssueExtras(
   const startRaw = optStr(couple, 'relationship_start_date')
   const relationshipStart = startRaw === null ? null : startRaw.slice(0, 10)
 
-  const profileRows = await fetchAll('profiles', () => client.from('profiles').select('id, display_name').in('id', [aId, bId]), ['id'])
+  const profileRows = await fetchAll('profiles', () => client.from('profiles').select('id, display_name, side_label, roman_name, gender').in('id', [aId, bId]), ['id'])
   const nameOf = (id: string): string => {
     const row = profileRows.find((r) => r.id === id)
     if (row === undefined) throw new Error(`2.0 입력 조립: profiles 행(${id})이 없다`)
     return str(row, 'display_name', 'profiles')
   }
   const names: [string, string] = [nameOf(aId), nameOf(bId)]
+  const personLabels = [aId, bId].map((id) => {
+    const row = profileRows.find((r) => r.id === id) as AssemblyRow
+    return { sideLabel: optStr(row, 'side_label'), romanName: optStr(row, 'roman_name'), gender: optStr(row, 'gender') }
+  })
 
   // ── 성격 데이터 ───────────────────────────────────────────────────────
   const ppRows = await fetchAll(
@@ -273,6 +279,7 @@ export async function assembleIssueExtras(
   return {
     people: [aId, bId],
     names,
+    personLabels,
     nickname: optStr(couple, 'nickname'),
     relationshipStart,
     profiles: { a: profileOf(aId, names[0]), b: profileOf(bId, names[1]) },

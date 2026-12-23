@@ -34,6 +34,8 @@ import {
   DNA_SCORE_MIN,
   computeChatDelta,
   computeDnaBaseScore,
+  chatRhythmScore,
+  chatTurnScore,
   computeTotalScore,
   type ChatDeltaCoefficients,
   type DnaBaseScoreCoefficients,
@@ -91,6 +93,8 @@ export interface LoveDnaFacts {
     readonly base: number
     /** 채팅 지표(답장 간격 중앙값 · 주고받기 비율)가 하나라도 없으면 null(채팅 반영 전). */
     readonly chatDelta: number | null
+    /** 2.0-NF(R199-3) - `chatDelta`를 답장 간격 몫과 주고받기 몫으로 나눈 정수. 합 = chatDelta. 채팅 반영 전이면 칸 없음. */
+    readonly chatDeltaParts?: ChatDeltaParts
     readonly chatApplied: boolean
     readonly total: number
     readonly coeffVersion: string
@@ -161,6 +165,33 @@ export function chatDeltaOf(chat: DnaChatInput): number | null {
   return computeChatDelta({ replyGapMedianSeconds: median, turnTakingRatio: chat.turnTaking }, DNA_CHAT_DELTA_V0)
 }
 
+export interface ChatDeltaParts {
+  readonly reply: number
+  readonly balance: number
+}
+
+/**
+ * `chatDelta`(정수 total − 기저)를 답장 간격 몫 · 주고받기 몫으로 나눈다(2.0-NF · R199-3). 두 몫의 합 = `chatDelta`.
+ * ① 몫 = 식의 바닥(−10)과 폭(35)을 가중(0.5씩)대로 나눈 것: `−5 + 17.5 × r` · `−5 + 17.5 × t`.
+ * ② 일치율이 50 · 100에서 잘리면 넘친 만큼을 **같은 부호의 몫에서 크기에 비례해** 덜어 낸다.
+ * ③ 둘 다 내림하고 모자란 만큼 1씩 소수가 큰 쪽부터(같으면 답장부터) 더한다.
+ */
+export function splitChatDelta(base: number, r: number, t: number, chatDelta: number, c: ChatDeltaCoefficients = DNA_CHAT_DELTA_V0): ChatDeltaParts {
+  const span = c.max - c.min
+  const raw = [c.rhythmWeight * (c.min + span * r), (1 - c.rhythmWeight) * (c.min + span * t)]
+  const sum = base + raw[0] + raw[1]
+  const excess = sum > DNA_SCORE_MAX ? sum - DNA_SCORE_MAX : sum < DNA_SCORE_MIN ? sum - DNA_SCORE_MIN : 0
+  const same = raw.map((x) => (x * excess > 0 ? x : 0))
+  const pool = same[0] + same[1]
+  const parts = raw.map((x, i) => (excess === 0 ? x : x - (excess * same[i]) / pool))
+  const out = parts.map(Math.floor)
+  const order = parts[1] - out[1] > parts[0] - out[0] ? [1, 0] : [0, 1]
+  const short = chatDelta - out[0] - out[1]
+  if (short < 0 || short > 2) throw new RangeError(`splitChatDelta: 몫의 합이 맞지 않는다 (${short})`)
+  for (let i = 0; i < short; i += 1) out[order[i]] += 1
+  return { reply: out[0] + 0, balance: out[1] + 0 }   // + 0: -0을 0으로
+}
+
 /**
  * 지면 숫자 칸. `previousTotal`은 지난 호에 저장된 일치율(없으면 null = 첫 호). `chat`은 그 기간의 채팅 지표.
  * 두 사람 중 한 명이라도 성격 데이터가 없으면 빠진다(기획서 2절 4.).
@@ -174,6 +205,11 @@ export function computeLoveDnaFacts(profiles: CoupleProfiles, previousTotal: num
   // 지난 호 값도 정수로 읽어 뺀다(2.0-X 전에 저장된 소수 값 83.66 → 84). LLM 입력 · 숫자 대조 · 지면이 모두 이 정수를 본다.
   const total = Math.round(computeTotalScore(base, chatDeltaRaw ?? 0))   // null이면 기저만(채팅 반영 전) - chatDelta 칸은 null 그대로
   const chatDelta = chatDeltaRaw === null ? null : total - base
+  const median = chat.replyGap?.all.median
+  const parts =
+    chatDelta === null || median === undefined || chat.turnTaking === null
+      ? null
+      : splitChatDelta(base, chatRhythmScore(median, DNA_CHAT_DELTA_V0), chatTurnScore(chat.turnTaking, DNA_CHAT_DELTA_V0), chatDelta)
   const previous = previousTotal === null ? null : Math.round(previousTotal)
   const delta = previous === null ? null : total - previous
   return {
@@ -182,6 +218,7 @@ export function computeLoveDnaFacts(profiles: CoupleProfiles, previousTotal: num
       score: {
         base,
         chatDelta,
+        ...(parts === null ? {} : { chatDeltaParts: parts }),
         chatApplied: chatDelta !== null,
         total,
         coeffVersion: DNA_COEFF_VERSION,

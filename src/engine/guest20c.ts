@@ -113,13 +113,50 @@ export interface GuestInviteRow {
   readonly custom_question: string | null
 }
 
+/** 새 꼴(진술 · 2.0-NF)의 초대. `statement_*_text` = 첫 답 때 굳힌 문장(답이 없으면 null). */
+export interface GuestStatementInviteRow extends GuestInviteRow {
+  readonly form?: 'question' | 'statement'
+  readonly statement_a?: string | null
+  readonly statement_b?: string | null
+  readonly statement_b_who?: string | null
+  readonly statement_c?: string | null
+  readonly statement_a_text?: string | null
+  readonly statement_b_text?: string | null
+  readonly statement_c_text?: string | null
+}
+
+export interface GuestReplyPartRow {
+  readonly part: 'A' | 'B' | 'C' | 'cheer'
+  readonly position: number | null
+  readonly body: string | null
+  readonly approved_by_a: boolean
+  readonly approved_by_b: boolean
+}
+
+export interface GuestReplyRow {
+  readonly id: string
+  readonly nickname: string
+  readonly relation: string | null
+  readonly filtered: boolean
+  readonly responded_at: string
+  readonly parts: readonly GuestReplyPartRow[]
+}
+
 export interface GuestPagePayload {
   readonly milestone: { readonly label: string; readonly date: string }
   /** 지면 질문 순서(①②③) - G1 · G2 · 커플 질문 중 초대에 있는 것. */
-  readonly questions: readonly { readonly ref: 'g1' | 'g2' | 'custom'; readonly text: string }[]
+  readonly questions: readonly { readonly ref: 'g1' | 'g2' | 'custom' | 'a' | 'b' | 'c'; readonly text: string; readonly seq?: number; readonly statement?: string }[]
   /** 한 사람의 글 - answers[i]는 questions[i]의 답(없으면 빈 글자 - 지면에서 줄째 빠짐). 원문 그대로. */
-  readonly responses: readonly { readonly nickname: string; readonly answers: readonly { readonly text: string }[] }[]
-  /** 실린 글을 쓴 사람 수(= responses 길이 · 사실 대조). */
+  readonly responses: readonly {
+    readonly nickname: string
+    /** 새 꼴만 - 적은 사람만. */
+    readonly relation?: string
+    /** 새 꼴: `position` 0(O 그렇다) ~ 6(X 아니다) · 두 사람 모두 승인하지 않은 묶음은 null(이름표 0) + 빈 글자. */
+    readonly answers: readonly { readonly text: string; readonly position?: number | null }[]
+  }[]
+  /** 새 꼴의 응원(승인된 것만 · 보낸 차례). `author` = "관계 닉네임"(관계가 없으면 닉네임). 옛 꼴에는 칸 없음. */
+  readonly cheers?: readonly { readonly message: string; readonly author: string }[]
+  /** 실린 글을 쓴 사람 수(옛 꼴 = responses 길이). 새 꼴은 묶음이나 응원이 하나라도 실린 사람 수(응원만 실린 사람 포함). */
   readonly responderCount: number
 }
 
@@ -155,4 +192,78 @@ export function guestPagePayload(invites: readonly GuestInviteRow[], responsesBy
     responses: picked.map((x) => ({ nickname: x.r.nickname, answers: x.answers })),
     responderCount: picked.length,
   }
+}
+
+const STATEMENT_PARTS = [
+  { part: 'A', ref: 'a' },
+  { part: 'B', ref: 'b' },
+  { part: 'C', ref: 'c' },
+] as const
+
+const statementKey = (i: GuestStatementInviteRow): string => [i.statement_a, i.statement_b, i.statement_b_who, i.statement_c].join('|')
+
+/**
+ * 새 꼴(진술)의 지면 재료(2.0-NF ② · R197-7 · R208-2). 두 사람 모두 승인한 묶음만 - 승인 안 된 묶음은 글도 칸(O—X 이름표)도 0.
+ * 싣는 차례 = 답을 보낸 차례(서버 시각 `responded_at`, 같으면 id) - 세 문장과 응원이 모두 같은 차례이고 렌더러는 다시 섞지 않는다.
+ * 승인된 묶음이 0인 문장은 빼고 `seq`를 1부터 다시 센다. 셋 다 0이면 null(응원만으로는 싣지 않는다 - 지금 빠짐 규칙).
+ * 그달 링크가 여럿이면 고른 답이 있는 마지막 링크의 문장으로, 같은 문장 셋을 쓴 링크의 답만 함께 싣는다(문장이 다르면 다른 물음의 답이다).
+ */
+export function guestStatementPagePayload(
+  invites: readonly GuestStatementInviteRow[],
+  repliesByInvite: readonly (readonly GuestReplyRow[])[],
+): GuestPagePayload | null {
+  const both = (p: GuestReplyPartRow): boolean => p.approved_by_a && p.approved_by_b
+  const answered = invites
+    .map((inv, i) => ({ inv, replies: (repliesByInvite[i] ?? []).filter((r) => !r.filtered) }))
+    .filter((x) => x.inv.statement_a_text != null && x.inv.statement_b_text != null && x.inv.statement_c_text != null)
+    .filter((x) => x.replies.some((r) => r.parts.some((p) => p.part !== 'cheer' && both(p))))
+  const last = answered[answered.length - 1]
+  if (last === undefined) return null
+  const texts = [last.inv.statement_a_text, last.inv.statement_b_text, last.inv.statement_c_text] as string[]
+  const people = answered
+    .filter((x) => statementKey(x.inv) === statementKey(last.inv))
+    .flatMap((x) => x.replies)
+    .map((r) => ({ r, parts: r.parts.filter(both) }))
+    .filter((x) => x.parts.length > 0)
+    .sort((x, y) => (x.r.responded_at < y.r.responded_at ? -1 : x.r.responded_at > y.r.responded_at ? 1 : x.r.id < y.r.id ? -1 : x.r.id > y.r.id ? 1 : 0))
+  const shown = STATEMENT_PARTS.map((s, i) => ({ ...s, text: texts[i] })).filter((s) => people.some((x) => x.parts.some((p) => p.part === s.part)))
+  if (shown.length === 0) return null
+  const relationOf = (r: GuestReplyRow): string | null => (r.relation !== null && r.relation.trim() !== '' ? r.relation : null)
+  return {
+    milestone: { label: guestMilestoneLabel(last.inv.milestone_type, last.inv.milestone_days), date: last.inv.milestone_date },
+    questions: shown.map((s, i) => ({ ref: s.ref, text: s.text, seq: i + 1, statement: s.text })),
+    responses: people
+      .filter((x) => x.parts.some((p) => p.part !== 'cheer'))
+      .map((x) => {
+        const relation = relationOf(x.r)
+        return {
+          nickname: x.r.nickname,
+          ...(relation === null ? {} : { relation }),
+          answers: shown.map((s) => {
+            const p = x.parts.find((q) => q.part === s.part)
+            return { text: p?.body ?? '', position: p?.position ?? null }
+          }),
+        }
+      }),
+    cheers: people.flatMap((x) =>
+      x.parts.filter((p) => p.part === 'cheer' && p.body !== null).map((p) => ({ message: p.body as string, author: [relationOf(x.r), x.r.nickname].filter((v) => v !== null).join(' ') })),
+    ),
+    responderCount: people.length,
+  }
+}
+
+/**
+ * 그달 게스트 지면 재료 하나 - 마지막 링크의 꼴을 먼저 보고, 그 꼴에 실을 것이 없으면 다른 꼴을 본다(고른 글이 조용히 사라지지 않게).
+ * 옛 꼴만 있는 달은 `guestPagePayload`와 같은 값이다.
+ */
+export function guestIssuePayload(
+  invites: readonly (GuestStatementInviteRow & { readonly id: string })[],
+  responses: readonly (GuestResponseRow & { readonly invite_id: string })[],
+  replies: readonly (GuestReplyRow & { readonly invite_id: string })[],
+): GuestPagePayload | null {
+  const statements = invites.filter((i) => i.form === 'statement')
+  const questions = invites.filter((i) => i.form !== 'statement')
+  const old = () => guestPagePayload(questions, questions.map((i) => responses.filter((r) => r.invite_id === i.id)))
+  const next = () => guestStatementPagePayload(statements, statements.map((i) => replies.filter((r) => r.invite_id === i.id)))
+  return invites[invites.length - 1]?.form === 'statement' ? next() ?? old() : old() ?? next()
 }

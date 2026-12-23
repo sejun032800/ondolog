@@ -71,7 +71,7 @@ import {
 import { assembleParticipation } from '../../supabase/functions/_shared/participationAssembly.ts'
 import { assembleOutside } from '../../supabase/functions/_shared/outsideAssembly.ts'
 import { outsideCornerOpen, outsideRowDecision, type OutsideCorner } from '../../src/engine/outsideSchedule20c.ts'
-import { guestPagePayload } from '../../src/engine/guest20c.ts'
+import { guestIssuePayload } from '../../src/engine/guest20c.ts'
 import { overShoulderActive, overShoulderPayload } from '../../src/engine/overShoulder20c.ts'
 import {
   OverShoulderPayloadSchema,
@@ -87,6 +87,7 @@ import type { ZodType } from 'zod'
 // 2.0-A1 엔진(`src/engine/` - 확장자 없는 import를 갖는 파일이라 Deno 실행은 `--unstable-sloppy-imports`가 필요하다. 명령은 `generateIssueCli.ts` 머리말)
 import { computeChatMetrics } from '../../src/engine/chatMetrics.ts'
 import { computeLoveDnaFacts } from '../../src/engine/loveDna.ts'
+import { dnaChatFacts } from '../../src/engine/dnaChat.ts'
 import { computeRoughGuess } from '../../src/engine/roughGuess.ts'
 // 2.0-A2 연애리그 별지(위임 `m20-a2` ⑧) - 관측 · 수축 v0(`LEAGUE_COEFFICIENTS = LEAGUE_V0` · r161 R161-4)
 import { LEAGUE_COEFFICIENTS, computeLeagueSeason, splitLeagueWeeks, type LeagueCoefficients, type LeagueSeasonResult } from '../../src/engine/leagueSeason.ts'
@@ -99,6 +100,7 @@ import {
   choosePhotoBreaks,
   choosePostcards,
   colophonFacts,
+  issuePersonLabels,
   monthCalendar,
   nextMonthFacts,
   nextMonthOf,
@@ -742,7 +744,20 @@ export async function generateIssue(
 
     // 두 사람의 결 - 지난 호 값은 저장된 지난 코너에서(첫 호면 null). chatDelta v0(R158-2)는 같은 채팅 지표에서 - 없으면 채팅 반영 전.
     const dna = computeLoveDnaFacts(profiles, await previousDnaTotal(store, params), metrics)
-    const dnaInput: LoveDnaInput = { facts: dna.ok ? { ...dna.facts, partners: [...dna.facts.partners], bigFive: [...dna.facts.bigFive] } : null }
+    // 2.0-NF - 25쪽 대화 칸. 연애리그와 같은 주 · 같은 함수. 채팅 반영 전이면 칸째 없음. LLM 요청에는 들어가지 않는다(`promptFacts`가 적은 칸만 넘긴다)
+    const dnaChat = dna.ok && dna.facts.score.chatApplied
+      ? dnaChatFacts(metrics, splitLeagueWeeks(params.periodStart, params.periodEndExclusive, 'production'), extras.chatEvents, extras.people)
+      : null
+    const dnaInput: LoveDnaInput = {
+      facts: dna.ok
+        ? {
+            ...dna.facts,
+            partners: [...dna.facts.partners],
+            bigFive: [...dna.facts.bigFive],
+            ...(dnaChat === null ? {} : { chat: { ...dnaChat, replyWeekly: [...dnaChat.replyWeekly] } }),
+          }
+        : null,
+    }
     reports.push(await runLlmCorner(LOVE_DNA_ENTRY, rows.get('love_dna') as CornerRow, dnaInput, true))
 
     // 어림짐작 - 7번 LLM 입력은 그날(KST) 메시지만.
@@ -814,7 +829,7 @@ export async function generateIssue(
             dayText: setlogFacts.dayText,
             columns: setlogFacts.columns.map((c) => ({
               name: c.name,
-              entries: c.entries.map((e) => ({ time: e.time, photo: { path: e.path, width: e.width, height: e.height, capturedAt: e.at }, text: e.text })),
+              entries: c.entries.map((e) => ({ time: e.time, photo: { path: e.path, width: e.width, height: e.height, capturedAt: e.at }, text: e.text, ...(e.placeName === undefined ? {} : { placeName: e.placeName }) })),
             })),
             overlap: setlogFacts.overlap,
             overlapLine: setlogFacts.overlapLine,
@@ -837,13 +852,22 @@ export async function generateIssue(
       month: params.periodStart.slice(0, 7),
       relationshipStart: extras.relationshipStart,
       activeCouples: overShoulderActive(outside.overShoulder),
-      sponsorSlot: outside.sponsor !== null,
+      sponsorSlot: outside.sponsors.length > 0,
     }
-    const guestPayload = guestPagePayload(outside.invites, outside.invites.map((i) => outside.responses.filter((r) => r.invite_id === i.id)))
+    const guestPayload = guestIssuePayload(outside.invites, outside.responses, outside.replies)
     const osPayload = overShoulderPayload(outside.overShoulder)
-    const sponsorPayload = outside.sponsor === null
+    // 지금 칸(label ~ image) = 맨 앞 자리(v2.2.0 지면) · sponsors = 그달 전부(2.0-NF)
+    const firstSponsor = outside.sponsors[0]
+    const pathOf = (path: string | null) => (path === null ? null : { path })
+    const sponsorPayload = firstSponsor === undefined
       ? null
-      : { label: '협찬' as const, brand: outside.sponsor.brand, headline: outside.sponsor.headline, body: outside.sponsor.body, image: outside.sponsor.image_path === null ? null : { path: outside.sponsor.image_path } }
+      : {
+          label: '협찬' as const, brand: firstSponsor.brand, headline: firstSponsor.headline, body: firstSponsor.body, image: pathOf(firstSponsor.image_path),
+          sponsors: outside.sponsors.map((s) => ({
+            slotNo: s.slot_no, name: s.brand, nameEn: s.name_en, category: s.category, area: s.area, headline: s.headline, body: s.body, benefit: s.benefit,
+            logo: pathOf(s.logo_path), image: pathOf(s.image_path), word: s.word_en,
+          })),
+        }
     const outsideMaterial: Record<Corner20CKind, unknown | null> = {
       special_guest: guestPayload,
       over_shoulder: osPayload === null || osPayload === 'empty' ? null : osPayload,
@@ -938,6 +962,7 @@ export async function generateIssue(
             nickname: extras.nickname,
             contactEmail: LEGAL_CONTACT_EMAIL,
             errata: params.errata,
+            people: issuePersonLabels(extras.names, extras.personLabels),
           }),
           noteMaterials: {
             personality: { a: profiles.a !== null, b: profiles.b !== null },
