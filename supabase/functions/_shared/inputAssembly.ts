@@ -129,6 +129,11 @@ export interface AssembledInput {
   /** 위 셋을 이은 전체 - 골격의 `scopedRecords`에 넘기는 값. */
   readonly records: readonly (ChatMessageRecord | PhotoRecord | DateRecord)[]
   readonly exclusions: InputExclusions
+  /**
+   * 사진 ID마다 촬영 시각을 아는지(I2 가 ① · R204-2). false = `captured_at`이 비어 데이트 날짜의 00:00을 넣은 사진이다 - 00:00이라는 값으로 가리지
+   * 않는다(정말 자정에 찍은 사진은 true). 사실 장부(`src/engine/corners/factLedger.ts`)만 읽는다. 레코드와 LLM 입력에는 싣지 않는다.
+   */
+  readonly photoTimeKnown: Readonly<Record<string, boolean>>
 }
 
 // ---------------------------------------------------------------------------
@@ -558,6 +563,7 @@ export async function assembleCornerInput(
     if (e.entry_type === 'photo') photoEntries.set(String(e.id), e)
   }
   const photos: PhotoRecord[] = []
+  const photoTimeKnown: Record<string, boolean> = {}
   for (const e of [...photoEntries.values()].sort((a, b) => compare(String(a.id), String(b.id)))) {
     const id = reqStr(e, 'id', 'data_entries')
     if (optNum(e, 'width', 'data_entries') === null || optNum(e, 'height', 'data_entries') === null) {
@@ -571,6 +577,7 @@ export async function assembleCornerInput(
     const occurredAt = captured !== null ? reqDate(e, 'captured_at', 'data_entries') : owner?.occurredAt
     if (occurredAt === undefined) continue
     if (!isRecordInPeriod({ occurredAt, recalled: false }, period)) continue
+    photoTimeKnown[id] = captured !== null
     photos.push({
       id,
       coupleId,
@@ -590,7 +597,7 @@ export async function assembleCornerInput(
     lockedEntries: lockedIds.size,
   }
 
-  return { messages, photos, dates, records: [...messages, ...photos, ...dates], exclusions }
+  return { messages, photos, dates, records: [...messages, ...photos, ...dates], exclusions, photoTimeKnown }
 }
 
 // ---------------------------------------------------------------------------

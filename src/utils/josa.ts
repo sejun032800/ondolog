@@ -23,3 +23,44 @@ export function withIda(name: string): string {
 export function fillNameTemplate(template: string, name: string): string {
   return template.split('{이름}이다').join(withIda(name)).split('{이름}').join(trimSpaces(name))
 }
+
+// ---------------------------------------------------------------------------
+// 받침에 따라 갈리는 조사 여섯 쌍(I2 가 ④-2) - 이름 · 수 · 영문 별명까지. "이다/다"는 위 함수(DB와 같은 규칙)를 그대로 쓴다.
+// ---------------------------------------------------------------------------
+
+/** 앞 = 받침이 있을 때, 뒤 = 없을 때. "으로/로"만 ㄹ 받침도 뒤쪽을 쓴다. */
+export const JOSA_PAIRS = [
+  ['은', '는'],
+  ['이', '가'],
+  ['을', '를'],
+  ['과', '와'],
+  ['으로', '로'],
+  ['이었', '였'],
+] as const
+export type JosaPair = (typeof JOSA_PAIRS)[number]
+
+/** 숫자는 읽는 소리의 끝(영 · 일 · 이 · 삼 …)으로 본다. 십 · 백 · 천 · 만도 0처럼 받침이 있다. */
+const DIGIT_CODA = ['other', 'rieul', 'none', 'other', 'none', 'none', 'other', 'rieul', 'rieul', 'none'] as const
+
+/** 낱말 끝소리: 받침 없음 · ㄹ 받침 · 그 밖의 받침. 끝의 부호는 건너뛴다. 영문은 글자로 어림한다(Jun은 · Amy는 · Paul로). */
+export function codaOf(word: string): 'none' | 'rieul' | 'other' {
+  if (/%[^\p{L}\p{N}]*$/u.test(word)) return 'none' // 퍼센트
+  const chars = Array.from(word.replace(/[^\p{L}\p{N}]+$/u, ''))
+  const last = chars[chars.length - 1]
+  if (last === undefined) return 'other'
+  const code = last.codePointAt(0) ?? 0
+  if (code >= 0xac00 && code <= 0xd7a3) {
+    const j = (code - 0xac00) % 28
+    return j === 0 ? 'none' : j === 8 ? 'rieul' : 'other'
+  }
+  if (/[0-9]/.test(last)) return DIGIT_CODA[Number(last)]
+  if (/l/i.test(last)) return 'rieul'
+  if (/[bckmnpqg]/i.test(last)) return 'other'
+  return /[a-z]/i.test(last) ? 'none' : 'other'
+}
+
+/** 낱말 뒤에 올 조사. */
+export function pickJosa(word: string, pair: JosaPair): string {
+  const coda = codaOf(word)
+  return coda === 'none' || (coda === 'rieul' && pair[0] === '으로') ? pair[1] : pair[0]
+}

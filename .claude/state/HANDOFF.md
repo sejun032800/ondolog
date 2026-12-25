@@ -16,6 +16,16 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `I2` 가 사실 장부 (메인 세션, 2026-12-24, 위임 `phase-7/m20-i2a-dispatch-fact-ledger.md`) - **끝 보고 · 미커밋**
+- 부르는 차례(I2 나): `buildFactLedger(조립 결과, { month, timeBands: TIME_OF_DAY_LABELS, groups?, words?, received? })` → 목록 `factListText` · 기록 옆 번호 `ledger.refs[id]` → AI 글 → `resolveFactText(ledger, { text, position, evidence, blockedIds })` → `failed` / `clean` / `suspect`(`settle({ 문장 번호: '맞다' })`로만 글이 나옴) → `evidenceFactLine` · `subtitleFactLine`.
+- 정류장 · 메모는 입력에 id가 없어 자리로 만든 id를 씀: `데이트id#seq` · `데이트id#seq#m1` · `데이트id#day#m1`.
+- 새 엔진 모듈은 확장자 없는 import라 Edge 쪽에서 부르면 Deno에 `--unstable-sloppy-imports`가 필요함(생성 명령은 이미 씀 · `deno check` 통과).
+- `__tests__/engine/factLedgerUnused.test.ts`는 "부르는 곳 0"을 묶는 시험 - I2 나에서 연결하면 지운다.
+- 시험: 루트 tsc 0 · `supabase/functions` tsc 0 · jest 162파일 2925 · gate 통과(192초 · Vitest 1347 + 건너뜀 1 · 법무 8 · smoke 50) · 게스트 웹 smoke 통과.
+- 열린 항목
+  - [ ] I2 나: 메모에 `data_entries.id`, 정류장에 `date_stops.id`를 싣기 · 다툼 메시지 id 목록 만들기 · 시각 모르는 사진의 00:00 고치기(R204-2)
+  - [ ] ⑥ 궁합표 판 번호: `daily_temperature` · `dna_scores`에 쓰는 코드가 생길 때 함께(R203-8)
+
 ## `2.0-NF` ④ 지면 연결 (메인 세션, 2026-12-24, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **④ 끝 보고 · 미커밋 · ③은 하지 않음**
 - 받은 답장 비율: `src/engine/leagueSeason.ts` `replyTurnsOf` · `answeredShareOf`를 연애리그와 함께 씀. `give_take_balance` = **답한** 비율, `chat.received` = **받은** 비율(상대가 답한 몫). 31쪽 글이 "받은 답장의 비율"이라 ink에서만 두 사람 값을 바꿔 놓는다. 막대 폭은 `render/ink_slots.py` `apply_pair_bars`.
 - 게스트: 보낸 차례 · 글 문장마다 4 · 응원 면마다 2 · 싣지 못한 수는 노트에 코너당 한 줄(`guest_note` · v2.2.0은 `render/outside20.py` `guest_left_line`). 같은 칸에 몰리면 `line_tags`가 넘치는 칸만 "N명"까지 줄인다.
