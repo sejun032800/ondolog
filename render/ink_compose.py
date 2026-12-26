@@ -414,6 +414,8 @@ class InkIssue:
         stops = [s for s in as_list(a.get('stops')) if isinstance(s, dict)]
         i = self.articles.index(a)
         corner = self.r['date_archive']
+        if as_list(a.get('titleLines')):   # 두 줄로 나눠 저장한 제목
+            corner = _views(corner, {**self.payload('date_archive'), 'articles': [{**x, 'title': '\n'.join(as_list(x.get('titleLines')))} if x is a else x for x in as_list(self.payload('date_archive').get('articles'))]})
         view = lambda x: self.stop_view(x + 1, stops[x], a in self.period_articles)  # noqa: E731
         key = f'ink:stops:{no}'
         n = len(stops)
@@ -475,9 +477,10 @@ class InkIssue:
             used.add(close_photo)
         last_photo = take(last[0]) if last else ''
         final = stops[-1] if n else {}
-        asked = [{**as_dict(q), '_ai': as_dict(q).get('type') == 'suggestion'} for q in as_list(a.get('closingQuestions'))]   # 셋째 물음만 AI가 쓴다(`dateArchive.ts`) - 표식은 틀 셋째 견본에
-        views = as_list(self.payload('date_archive').get('articles'))
-        close_corner = _views(corner, {**self.payload('date_archive'), 'articles': [{**x, 'closingQuestions': asked} if x is a else x for x in views]})
+        # AI 표시 - 누가 쓴 물음인지 저장돼 있으면 그대로(대체 문구에는 붙이지 않는다), 옛 호는 셋째 물음만 AI가 썼다
+        asked = [{**as_dict(q), '_ai': as_dict(q)['source'] == 'ai' if as_dict(q).get('source') else as_dict(q).get('type') == 'suggestion'} for q in as_list(a.get('closingQuestions'))]
+        views = as_list(as_dict(corner['payload']).get('articles'))
+        close_corner = _views(corner, {**self.payload('date_archive'), 'articles': [{**x, 'closingQuestions': asked} if k == i else x for k, x in enumerate(views)]})
         tail = self.page('da-close', close_corner, ('photos' if close_photo or last_photo else 'photos-0',), 'date_archive', {'i': i, 'featured': i}, da={
             **run, 'closeStops': [view(x) for x in close], 'lastStops': [view(x) for x in last],
             'closePhotos': [close_photo, last_photo],
@@ -487,9 +490,13 @@ class InkIssue:
         lead = f'두 사람은 {count_ko(len(printed))} 곳을 거쳤습니다.'
         if where and UNNAMED_PLACE not in where:
             lead = f'{where[0]}에서 시작해 {where[1]}까지, {lead}'
+        opening = a.get('opening')
+        if not is_blank(opening):
+            lead = str(opening)
         start, end = next((str(s['time']) for s in stops if hour_of(s) is not None), ''), next((t for t in (self.day_end(a, s) for s in reversed(stops)) if t), '')
         sw, ew = clock_word(start).split(' '), clock_word(end).split(' ')
-        self.say('dateLead', '@da.lead', lead)
+        if not is_blank(opening) or not self.ink_text('date_archive'):   # ink의 글에서 코드가 만든 여는 글은 AI 글로 세지 않는다
+            self.say('dateLead', '@da.lead', lead)
         for q in as_list(a.get('closingQuestions')):
             self.say('question', 'date_archive.closingQuestions', as_dict(q).get('text'))
         region = a.get('region')
@@ -498,7 +505,8 @@ class InkIssue:
             'dateRegionLine': ' · '.join(x for x in (f'{d:%Y.%m.%d} {weekday_ko(d)}요일' if d else '', region if isinstance(region, str) else '') if x),
             'lead': lead, 'startTime': sw[0], 'startWordLine': f'시작 · {sw[1]}' if len(sw) > 1 else '',
             'endTime': ew[0], 'endWordLine': f'종료 · {ew[1]}' if len(ew) > 1 else '',
-            'stopCount': str(len(printed)), 'photoCount': str(len([p for p in used if p])), 'articleHero': hero, 'openerStops': opener_view}))
+            'stopCount': str(len(printed)), 'photoCount': str(len([p for p in used if p])), 'articleHero': hero, 'openerStops': opener_view},
+            _leadByCode=is_blank(opening) and self.ink_text('date_archive')))
         self.printed_dates.append({'article': a, 'stops': len(printed), 'droppedStops': n - len(printed)})
         return pages + body + [tail]
 
@@ -610,7 +618,8 @@ class InkIssue:
         corner = _views(self.r['this_month'], {**p, 'theme': {**theme, 'headline': '\n'.join(as_list(theme.get('headlineLines'))) or theme.get('headline'), 'lead': lead}, 'closing': closing, 'articles': items})
         if not theme.get('headlineByCode'):
             self.say('headline', 'this_month.headline', theme.get('headline'))
-        self.say('lead', 'this_month.lead', lead)
+        if not theme.get('leadByCode'):   # 코드가 장부로 만든 글은 AI 글로 세지 않는다(테마 제목과 같다)
+            self.say('lead', 'this_month.lead', lead)
         for a in view:
             self.use(a['photo'])
             self.say('article', 'this_month.articles', '\n\n'.join(x for x in (a['left'], a['right']) if x))
@@ -624,7 +633,8 @@ class InkIssue:
             out.append(self.page('tm-story-pair', corner, (), 'this_month', {'i': 2}, tm={
                 'runHead': RUN_TM.format(s=' · '.join(f'{k + 3:02d}' for k in range(len(pair)))), 'pairPhotos': [a['photo'] for a in pair], 'pairPhotoCaption': [a['photoAiCaption'] for a in pair],
                 'pairArticles': [{'storyLabel': f'STORY {k + 3:02d}', 'title': a['title'], 'body': a['left']} for k, a in enumerate(pair)]}, **left('2:left', '3:left', 'closing')))
-            self.say('closing', 'this_month.closing', closing)
+            if not p.get('closingByCode'):
+                self.say('closing', 'this_month.closing', closing)
         # 발행 노트의 인용 수 - 큰 인용은 놓인 것, 본문 속 인용은 놓인 판에 그 원문이 있을 때만
         said_in = ' '.join(x for a in view for x in (a['left'], a['right']))
         big = {q for a in [*view[:2], *([{'quote': pair_quote}] if pair else [])] for q in (a['quote'].get('messageId'), as_dict(a['quote'].get('second')).get('messageId')) if q}

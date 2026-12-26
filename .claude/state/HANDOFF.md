@@ -16,12 +16,20 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I2` 나 2부 이달의 우리 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **2부 끝 보고 · 미커밋 · 3부는 승인 뒤**
+## `I2` 나 3부 데이트 아카이브 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **3부 끝 보고 · 미커밋**
+
+- 차례와 판정은 `supabase/functions/_shared/dateArchiveInkRun.ts`, 요청과 응답 꼴은 `corners/dateArchiveInk.ts`, 지시문은 `corners/dateInkPrompts.ts`, 길이 · 둘째 데이트 고르기 · 코드 제목은 `src/engine/corners/dateInk.ts`. 이달의 우리와 함께 쓰는 문장 검사는 `inkSentence.ts`, 부르기는 `inkCalls.ts`.
+- `secondDate`(엔진)와 `pick_dates`(렌더러)는 같은 규칙이어야 한다 - 한쪽을 바꾸면 글을 받은 데이트와 지면에 실리는 데이트가 어긋난다. `render/tests/test_i2b_dates.py`가 견준다.
+- 저장 견본 `render/tests/i2b_date_content.json`은 `scripts/ops/i2bDateArchive.test.ts`가 생성 길의 결과와 같은지 본다 - 생성 쪽을 바꾸면 견본도 새로 만든다.
+- 틀의 `@da.lead`에는 AI 배지가 늘 있다. ink 글에서 여는 글이 코드의 것이면 렌더러가 뗀다(옛 호는 그대로).
+- 렌더 시험과 gate를 함께 돌리면 webkit 스모크의 1초 기다림이 넘칠 수 있다 - gate는 따로 돌린다.
+- 남은 일: PM이 볼 말(대체 물음 · 코드가 만드는 문장) → 3부 커밋 뒤 다시 돌린 호의 비용 합계(따로 커밋) → PE의 2부 요청 고침 → I2 다 · 라. `CLAUDE.md`의 모델 줄은 PM 답을 기다린다.
+
+## `I2` 나 2부 이달의 우리 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **닫음(커밋 `2506388`)**
 
 - 차례와 판정은 `supabase/functions/_shared/thisMonthInkRun.ts`, 요청과 응답 꼴은 `corners/thisMonthInk.ts`, 지시문은 `corners/monthInkPrompts.ts`, 자리 · 길이 · 금지어는 `src/engine/corners/monthInk.ts` 하나에 있다. 길이를 바꾸면 지시문과 검사가 함께 바뀐다.
 - 지어낸 응답 한 벌은 `scripts/ops/fixtures/dec2026/monthInkReplies.ts`. 저장 견본 `render/tests/i2b_month_content.json`은 `scripts/ops/i2bThisMonth.test.ts`가 생성 길의 결과와 같은지 본다 - 생성 쪽을 바꾸면 견본도 새로 만든다.
 - 호가 멈추면 이달의 우리는 `pending`으로 남고 경보(`usage_over`, stage `this_month:…`)가 하나 선다. 경보를 닫고 같은 명령을 다시 치면 그 코너부터 이어진다. 다시 해도 안 될 때만 `--without-this-month`.
-- 남은 일: 3부(데이트 아카이브) → 그 뒤 다시 돌린 호의 비용 합계(따로 커밋) → I2 다(사진 설명) · I2 라. `CLAUDE.md`의 모델 줄은 PM 답을 기다린다.
 
 ## `I2` 나 1부 요청 규칙 · 모르는 시각 · 짧은 이름 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **닫음(커밋 `5c5f3d7`)**
 - 길(`Edition` = basic · ink)마다 모델 · 시간이 갈린다: `src/engine/corners/llmSafety.ts` `EDITION_LLM_MODELS` · `EDITION_LIMITS` · `resolveEditionModel`. 모델마다의 요청 규칙은 `requestRulesOf` 표 하나(요청의 `max_tokens`와 최악 비용이 같이 읽음).

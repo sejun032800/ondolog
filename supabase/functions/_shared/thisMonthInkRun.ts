@@ -6,11 +6,10 @@
  * - 첫째나 둘째 기사를 못 쓰면 멈춘다(`halted`). 호출부가 호를 멈추고 경보를 남긴다.
  * - 운영 기록(`MonthInkLog`)에는 수 · 까닭의 갈래 · id만 남긴다. 문장 내용은 넣지 않는다.
  */
-import type { ZodType } from 'zod'
 import type { LlmClient } from './llmClient.ts'
-import type { LlmRequest } from './llmRequest.ts'
-import { INPUT_TOKEN_STOP_BAND, INPUT_TOKEN_STOP_LIMIT, estimateRequestTokens } from './tokenEstimate.ts'
+import { Halt, askWith, type Ask as AskOf } from './inkCalls.ts'
 import { TIME_OF_DAY_LABELS } from './timeOfDayLabel.ts'
+import { checkSentences, factLine, kindOfReason, reviewItemOf, same, settleAll, verdictOf, type Line } from './inkSentence.ts'
 import { EXAMPLE_TEXTS } from './corners/monthInkPrompts.ts'
 import {
   articleSchema, checkRequest, checkSchema, headlineSchema, pickRequest, pickSchema, recordBook, reviewRequest, reviewSchema, sentencesSchema, writeRequest, writeSchema,
@@ -56,28 +55,12 @@ export type MonthInkResult =
   | { readonly outcome: 'none'; readonly log: MonthInkLog }
   | { readonly outcome: 'halted'; readonly stage: string; readonly detail: string; readonly log: MonthInkLog }
 
-class Halt extends Error {
-  constructor(readonly stage: string, readonly detail: string) {
-    super(`${stage}: ${detail}`)
-  }
-}
-
 const COUNTED_WORDS_MAX = 5
 const GROUPS_MAX = 4
 const PHOTO_EVIDENCE_MAX = 6
 type PartName = 'lead' | 'closing' | Slot
 const partLabel = (p: PartName): string => (p === 'lead' ? '여는 글' : p === 'closing' ? '맺음' : `기사 ${p}`)
 const partKey = (p: PartName): string => (typeof p === 'number' ? `articles의 slot ${p}` : p)
-/** 까닭에서 지면의 글자를 뺀다 - 운영 기록에는 갈래만. */
-const kindOfReason = (why: string): string => why.replace(/「[^」]*」/g, '').replace(/\s+/g, ' ').trim()
-
-interface Line extends MonthSentence {
-  readonly raw: WrittenSentence
-  readonly ask: boolean
-  readonly usedIds: readonly string[]
-  readonly quotedIds: readonly string[]
-  readonly look: readonly string[]
-}
 interface Draft {
   readonly part: PartName
   readonly lines: readonly Line[]
@@ -97,15 +80,7 @@ export async function runThisMonthInk(input: MonthInkInput, client: LlmClient): 
     groups: { offered: 0, checked: 0, kept: 0, placesDropped: 0 }, quotes: { offered: 0, checked: 0, kept: 0 }, checkFailed: false,
     dropped: {}, rewritten: [], byCode: [], missingSlots: [], sentences: [],
   }
-  /** 한 번 부르고 JSON으로 읽는다. 호출 실패는 `Halt`, 꼴이 틀리면 null. */
-  const ask = async <T>(step: MonthInkStep, request: LlmRequest, schema: ZodType<T>): Promise<T | null> => {
-    const tokens = estimateRequestTokens(request, INPUT_TOKEN_STOP_BAND)
-    if (tokens > INPUT_TOKEN_STOP_LIMIT) throw new Halt('input_token_limit', `${step}: 추정 입력 토큰 ${tokens}이(가) 상한 ${INPUT_TOKEN_STOP_LIMIT}을 넘음`)
-    log.calls[step] += 1
-    const result = await client.call(request)
-    if (!result.ok) throw new Halt(result.stop ?? `${step}_failed`, result.detail)
-    return readJson(result.text, schema)
-  }
+  const ask = askWith(client, log.calls)
 
   try {
     // ① 장부
@@ -129,16 +104,7 @@ export async function runThisMonthInk(input: MonthInkInput, client: LlmClient): 
     throw error
   }
 }
-type Ask = <T>(step: MonthInkStep, request: LlmRequest, schema: ZodType<T>) => Promise<T | null>
-
-function readJson<T>(text: string, schema: ZodType<T>): T | null {
-  try {
-    const parsed = schema.safeParse(JSON.parse(text))
-    return parsed.success ? parsed.data : null
-  } catch {
-    return null
-  }
-}
+type Ask = AskOf<MonthInkStep>
 
 function ledgerOf(input: MonthInkInput, groups: readonly PlaceGroup[], words: readonly string[]): FactLedger {
   const r = buildFactLedger(input.source, { month: input.month, timeBands: TIME_OF_DAY_LABELS, groups, words, received: input.received })
@@ -429,7 +395,7 @@ async function writeOnce(desk: Desk, ask: Ask, subject: string, parts: readonly 
   }
 
   // 교정 - 남은 문장과 제목을 지면의 차례대로
-  const items: { item: ReviewItem; apply: (ok: boolean, r: number) => void }[] = []
+  const items: { item: ReviewItem; apply: (ok: boolean, why: string) => void }[] = []
   const lines = new Map(drafts.map((d) => [d.part, [...d.lines]] as const))
   const headline = titles.get('headline')
   const themeRecords = [...new Set(desk.picked.pick.signals.flatMap((s) => s.evidence))].filter((id) => book.has(id) && !desk.picked.blocked.has(id))
@@ -454,15 +420,15 @@ async function writeOnce(desk: Desk, ask: Ask, subject: string, parts: readonly 
       if (!l.on) return
       items.push({
         item: reviewItem(desk, d.part, l),
-        apply: (ok, r) => { if (!ok) list[i] = { ...l, on: false, why: `교정 ${r >= 1 && r <= 4 ? `${r}번` : '답 없음'}` } },
+        apply: (ok, why) => { if (!ok) list[i] = { ...l, on: false, why } },
       })
     })
   }
   if (items.length > 0) {
     const checks = (await ask('review', reviewRequest(book, items.map((x) => x.item)), reviewSchema))?.checks ?? []
     items.forEach((x, i) => {
-      const mine = checks.filter((c) => c.n === i + 1)
-      x.apply(mine.length === 1 && mine[0].v === 'yes', mine[0]?.r ?? 0)
+      const verdict = verdictOf(checks, i + 1)
+      x.apply(verdict.ok, verdict.why)
     })
   }
 
@@ -490,28 +456,8 @@ function droppedNote(list: readonly Line[]): string {
   return out.length === 0 ? '' : `. 뺀 문장: ${out.join(', ')}`
 }
 
-const factLine = (ledger: FactLedger, id: string): string => {
-  const f = ledger.facts.find((x) => x.id === id)
-  return f === undefined ? '' : `${f.name}: ${factValueText(f, 'body', ledger.timeBands)}`
-}
-
-function reviewItem(desk: Desk, part: PartName, l: Line): ReviewItem {
-  const { book, briefs } = desk
-  const refs = [...new Set([...l.raw.e, ...l.usedIds])]
-  const facts = refs.flatMap((id) => {
-    if (/^f\d+$/.test(id)) return [factLine(book.ledger, id)]
-    const day = book.ledger.dates[id]
-    if (day !== undefined) return [`날짜: ${dateText(day)} ${weekdayText(day)}`]
-    const slot = /^a([1-4])$/.exec(id)?.[1]
-    return slot === undefined ? [] : [`기사 ${slot}이 다루는 것: ${briefs.find((b) => b.slot === Number(slot))?.angle ?? ''}`]
-  })
-  return {
-    part: partLabel(part), text: l.text, facts,
-    records: [...new Set([...l.raw.e, ...l.quotedIds])].filter((id) => book.has(id)),
-    ...(l.ask ? { ask: 1 as const } : {}),
-    ...(l.look.length > 0 ? { look: l.look } : {}),
-  }
-}
+const reviewItem = (desk: Desk, part: PartName, l: Line): ReviewItem =>
+  reviewItemOf(desk.book, partLabel(part), l, (slot) => desk.briefs.find((b) => b.slot === slot)?.angle ?? '')
 
 // ---------------------------------------------------------------------------
 // 코드 검사(6절)
@@ -523,60 +469,13 @@ function checkPart(desk: Desk, part: PartName, raws: readonly { side: Side; raw:
   const evidence = desk.recordsOf(part)
   const given = new Set(evidence)
   const brief = briefs.find((b) => b.slot === part)
-  const names = [...ledger.placeNames, ...book.input.names]
-  const originals = [...ledger.texts.values()].map((t) => t.text)
-  const examples = EXAMPLE_TEXTS.flatMap((x) => ownWords(x, []))
-  const why = new Set<string>()
-  let unusable = false
-  let quotedOnce = false
-  const out: Line[] = []
-  raws.forEach(({ side, raw }, i) => {
-    const last = i === raws.length - 1
-    const ask = part === 'closing' && last && i > 0
-    const off = (reason: string): void => {
-      out.push({ side, raw, text: '', k: raw.k, leans: false, on: false, why: reason, ask, usedIds: [], quotedIds: [], look: [] })
-    }
-    const known = (id: string): boolean =>
-      given.has(id) || (ledger.shown.has(id)) || ledger.dates[id] !== undefined || ledger.times[id] !== undefined || (part === 'lead' && briefs.some((b) => id === `a${b.slot}`))
-    if (raw.e.some((id) => !known(id))) {
-      why.add('e에 주지 않은 id가 있음')
-      return off('모르는 근거 id')
-    }
-    if (raw.e.length === 0 && !ask) return off('근거 없음')
-    const own = ownWords(raw.x, names)
-    if (copiesFrom(own, examples)) {
-      why.add('지시문의 예문과 같은 글')
-      unusable = true
-      return off('예문과 같음')
-    }
-    if (copiesFrom(own, originals)) return off('원문을 옮겨 적음')
-    const before = out[out.length - 1]
-    const r = resolveFactText(ledger, {
-      text: raw.x, position: 'body', evidence, blockedIds: picked.blocked,
-      ink: {
-        people: book.input.names, quotable: new Set(brief?.quotable ?? []), bigQuotes: new Set(brief?.quote ?? []),
-        previous: before?.on === true ? { text: before.text, dateIds: before.usedIds.filter((id) => id.startsWith('d')) } : null,
-      },
-    })
-    if (r.status === 'failed') return off(r.failures[0])
-    const settled = r.status === 'clean' ? r : r.settle(Object.fromEntries(r.suspects.map((s) => [s.index, '맞다'])))
-    const text = settled.text
-    if (!toneOk(text, ask)) return off(ask ? '묻는 꼴이 아님' : '말투')
-    const banned = bannedIn(text, names)
-    if (banned.length > 0) return off(banned[0])
-    if (/\{w:/.test(raw.x)) {
-      if (quotedOnce || (raw.x.match(/\{w:/g) ?? []).length > 1) return off('한 기사에 원문이 둘')
-      quotedOnce = true
-    }
-    // 근거가 사진뿐이면 사진 속 모습을 말한 것일 수 있다
-    const kinds = raw.e.map(book.kindOf)
-    const photosOnly = kinds.includes('photo') && raw.e.every((id, n) => kinds[n] === 'photo' || /^[dt]\d+$/.test(id))
-    out.push({
-      side, raw, text, k: raw.k, leans: r.leans || pointsBack(text), on: true, ask, usedIds: settled.usedIds, quotedIds: r.quotedIds,
-      look: [...(r.status === 'suspect' ? r.suspects.flatMap((s) => s.reasons).map((x) => x.replace(/\{f\d+\}가 센/, '문장의 수가 센')) : []), ...(photosOnly ? ['근거가 사진의 장소와 시각뿐임'] : [])],
-    })
-  })
-  const lines = dropLeaning(out)
+  const checked = checkSentences({
+    book, evidence, blocked: picked.blocked, quotable: new Set(brief?.quotable ?? []), bigQuotes: new Set(brief?.quote ?? []), examples: EXAMPLE_TEXTS,
+    known: (id) => given.has(id) || ledger.shown.has(id) || ledger.dates[id] !== undefined || ledger.times[id] !== undefined || (part === 'lead' && briefs.some((b) => id === `a${b.slot}`)),
+    ...(part === 'closing' && raws.length > 1 ? { askAt: raws.length - 1 } : {}),
+  }, raws)
+  const { lines, why } = checked
+  let unusable = checked.unusable
   const opening = lines.find((l) => l.on)?.text
   if (typeof part === 'number' && opening !== undefined && book.input.recent.some((x) => x.articles.some((a) => same(a.first, opening)))) {
     why.add('지난 호의 첫 문장과 같음')
@@ -584,7 +483,6 @@ function checkPart(desk: Desk, part: PartName, raws: readonly { side: Side; raw:
   }
   return { part, lines, why: [...why], unusable }
 }
-const same = (a: string, b: string): boolean => a.replace(/\s+/g, '') === b.replace(/\s+/g, '')
 
 function checkTitle(desk: Desk, at: Slot | 'headline', raw: readonly string[]): TitleDraft {
   const { book, picked } = desk
@@ -596,7 +494,7 @@ function checkTitle(desk: Desk, at: Slot | 'headline', raw: readonly string[]): 
   for (const l of raw) {
     const r = resolveFactText(book.ledger, { text: l.trim(), position: 'body', evidence: desk.recordsOf(at === 'headline' ? 'lead' : at), blockedIds: picked.blocked, ink: { people: book.input.names, quotable: new Set(), bigQuotes: new Set() } })
     if (r.status === 'failed') return fail
-    lines.push(r.status === 'clean' ? r.text : r.settle(Object.fromEntries(r.suspects.map((s) => [s.index, '맞다']))).text)
+    lines.push(settleAll(r).text)
   }
   const text = lines.join(' ')
   const like = at === 'headline' && saysLiked(text) && desk.likeOk && findMentions(text, picked.pick.subject.trim()).length > 0
@@ -711,12 +609,14 @@ function payloadOf(book: RecordBook, picked: Picked, briefs: readonly ArticleBri
       ...(written.headlineByCode ? { headlineByCode: true as const } : {}),
       lead: lead || `${month}의 기록입니다.`,
       ...(leadShort === undefined ? {} : { leadShort }),
+      ...(written.lead === null ? { leadByCode: true as const } : {}),
       polarity: pick.polarity,
       signals: signals.length > 0 ? signals : [{ kind: 'activity', value: month, count: briefs[0].evidence.length }],
     },
     articles,
     closing: closing || `${month}의 기록입니다.`,
     ...(closingShort === undefined ? {} : { closingShort }),
+    ...(written.closing === null ? { closingByCode: true as const } : {}),
     quotedMessageIds: [...quoted].sort(),
   }
 }
@@ -736,13 +636,23 @@ function quoteOf(book: RecordBook, ids: readonly string[] | null): ThisMonthPayl
   }
 }
 
-/** 저장 계약의 근거 셋(메시지 · 사진 · 데이트). 정류장과 메모는 그 데이트로 적고, 사진을 고르지 않았으면 그 데이트의 사진을 더한다. */
+/**
+ * 기사 근거에 이미 든 정류장에서 그날 찍은 사진(차례대로). 정류장이나 사진을 짚었으면 그 정류장만 보고, 데이트를 통째로 골랐으면 그 하루의 정류장이 모두 근거다.
+ * 정류장 없는 사진과 자정을 넘겨 찍은 사진은 넣지 않는다 - 그 기사의 장면이라고 말할 수 없다.
+ */
+function photosNear(book: RecordBook, ids: readonly string[]): string[] {
+  const stops = ids.flatMap((id) => book.stopOf(id) ?? [])
+  const named = new Set(ids.filter((id) => ['stop', 'photo'].includes(book.kindOf(id) ?? '')).map((id) => book.dateOf(id)))
+  const whole = book.expand(ids.filter((id) => book.kindOf(id) === 'date' && !named.has(id))).filter((id) => book.kindOf(id) === 'stop')
+  return [...new Set([...stops, ...whole])].flatMap((stop) => book.expand([stop]).filter((id) => book.kindOf(id) === 'photo' && book.dayOf(id) === book.dayOf(stop)))
+}
+
+/** 저장 계약의 근거 셋(메시지 · 사진 · 데이트). 정류장과 메모는 그 데이트로 적고, 고른 사진 뒤에 그 정류장들의 사진을 더한다. */
 function evidenceOf(book: RecordBook, ids: readonly string[]): ThisMonthPayload['articles'][number]['evidence'] {
   const { source, names, whoOf } = book.input
   const picked = ids.filter((id) => book.kindOf(id) === 'photo')
-  const near = book.expand(ids.filter((id) => book.kindOf(id) === 'stop' || book.kindOf(id) === 'note'))
   const dates = [...new Set(ids.flatMap((id) => (['date', 'stop', 'note'].includes(book.kindOf(id) ?? '') ? [book.dateOf(id) as string] : [])))]
-  const photos = [...new Set([...picked, ...near, ...book.expand(dates)])].filter((id) => book.kindOf(id) === 'photo').slice(0, Math.max(PHOTO_EVIDENCE_MAX, picked.length))
+  const photos = [...new Set([...picked, ...photosNear(book, ids)])].slice(0, Math.max(PHOTO_EVIDENCE_MAX, picked.length))
   return [
     ...ids.flatMap((id) => {
       const m = book.kindOf(id) === 'message' ? source.messages.find((x) => x.id === id) : undefined

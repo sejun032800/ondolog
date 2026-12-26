@@ -12,7 +12,8 @@ import { DEC_RAW, buildDecTables, decSecrets } from './fixtures/dec2026/tables.t
 import { COUPLE_ID, SEJUN_ID, SEOYOUNG_ID } from './fixtures/m1-month/dataset.ts'
 import { CORNER_TABLE, INK_CALL_BUDGETS, generateIssue, type GenerateParams, type LiveClientConfig, type LiveDeps } from './generateIssue.ts'
 import { memoryMedia, memoryStore } from './opsMemoryStore.ts'
-import { monthInkResponder, monthStepOf, type MonthAsk } from './fixtures/dec2026/monthInkReplies.ts'
+import { inkResponder } from './fixtures/dec2026/dateInkReplies.ts'
+import type { MonthAsk } from './fixtures/dec2026/monthInkReplies.ts'
 
 const AGREED = '2026-01-01T00:00:00+09:00'
 const BASIC: GenerateParams = { coupleId: COUPLE_ID, periodStart: '2026-12-01', periodEndExclusive: '2027-01-01', cadence: 'monthly', mode: 'live' }
@@ -30,13 +31,14 @@ function world(model = 'claude-sonnet-5-5') {
   return { tables, store, media }
 }
 
-async function run(params: GenerateParams, labelReply: (body: Body) => Reply = () => ({ text: '{"labels":[]}' }), w = world(), monthDown?: (step: string) => Reply | false) {
+async function run(params: GenerateParams, labelReply: (body: Body) => Reply = () => ({ text: '{"labels":[]}' }), w = world(), inkDown?: (step: string) => Reply | false) {
   const context = { coupleId: COUPLE_ID, cadence: 'monthly' as const, period: { start: new Date('2026-12-01T00:00:00+09:00'), end: new Date('2027-01-01T00:00:00+09:00') } }
   const assembled = await assembleCornerInput(w.store.assemblyClient, context, 'issue-1')
   const samples = CORNER_TABLE.map((e) => JSON.stringify(e.sampleOf(e.inputOf(assembled))))
   const bodies: Body[] = []
   const configs: LiveClientConfig[] = []
-  const month = monthInkResponder()
+  const ink = inkResponder()
+  const steps: string[] = []
   let clock = 1_000_000
   const live: LiveDeps = {
     now: () => clock,
@@ -50,8 +52,10 @@ async function run(params: GenerateParams, labelReply: (body: Body) => Reply = (
           bodies.push(body)
           clock += 1000
           const ask = askOf(body)
-          const down = monthStepOf(ask) !== null && monthDown?.(monthStepOf(ask) as string)
-          const r: Reply = isLabelAsk(body) ? labelReply(body) : down ? down : { text: month(ask) ?? samples[nth] ?? '{}' }
+          const mine = ink(ask)
+          if (mine !== null) steps.push(mine.step)
+          const down = mine !== null && inkDown?.(mine.step)
+          const r: Reply = isLabelAsk(body) ? labelReply(body) : down ? down : { text: mine?.text ?? samples[nth] ?? '{}' }
           const out = { content: [{ type: 'thinking', thinking: '생각' }, { type: 'text', text: r.text ?? '' }], stop_reason: r.stop ?? 'end_turn', usage: { input_tokens: 1000, output_tokens: 200 } }
           const status = r.status ?? 200
           return { ok: status === 200, status, text: async () => JSON.stringify(out), json: async () => out } as unknown as Response
@@ -61,7 +65,7 @@ async function run(params: GenerateParams, labelReply: (body: Body) => Reply = (
   }
   const report = await generateIssue({ store: w.store, media: w.media, live }, params)
   const row = (type: string) => w.store.corners.find((c) => c.corner_type === type)
-  return { ...w, report, bodies, configs, row }
+  return { ...w, report, bodies, configs, row, steps }
 }
 const askOf = (b: Body): MonthAsk => ({ system: (b.system ?? []).map((x) => x.text).join('\n\n'), user: b.messages.flatMap((m) => m.content.map((c) => c.text)).join('\n\n') })
 const isLabelAsk = (b: Body): boolean => b.system?.[0]?.text.startsWith(LABEL_ASK) === true
@@ -82,7 +86,7 @@ describe('보내지 않는 것(시험 1) - 12월 재료의 요청 본문', () =>
 
   it.each([['ink', INK], ['v2.2.0', BASIC]] as const)('%s: 시각을 모르는 사진은 날짜만 · 정말 자정에 찍은 사진은 00:00 그대로', async (_n, params) => {
     const { bodies } = await run(params)
-    if (_n === 'ink') return expect(JSON.stringify(bodies.filter((b) => monthStepOf(askOf(b)) !== null))).not.toMatch(/T00:00|2026-12-21T/) // ink의 꼴은 `i2bThisMonth.test.ts`가 본다
+    if (_n === 'ink') return expect(JSON.stringify(bodies.filter((b) => inkResponder()(askOf(b)) !== null))).not.toMatch(/T00:00|2026-12-21T/) // ink의 꼴은 `i2bThisMonth.test.ts`가 본다
     const month = bodies.find((b) => lineOf(b, 'p25') !== undefined) as Body
     expect(lineOf(month, 'p25')).toEqual({ id: 'p25', date: '2026-12-21', weekday: '월요일' })
     expect(lineOf(month, 'p33')).toEqual({ id: 'p33', date: '2026-12-30', weekday: '수요일' })
@@ -159,12 +163,41 @@ describe('각자의 하루 짧은 이름(3절 · 시험 8)', () => {
   })
 })
 
+const MONTH_STEPS = ['month:pick', 'month:check', 'month:write', 'month:review']
+const DATE_STEPS = ['date:d06:write', 'date:d06:review', 'date:d12:write', 'date:d12:review']
+
+describe('데이트 아카이브(3부) - 생성 길', () => {
+  const dates = (r: { report: { corners: readonly { cornerType: string }[] } }) => r.report.corners.find((c) => c.cornerType === 'date_archive')
+
+  it('대표와 둘째만 네 번 부르고 모든 데이트를 저장한다 · 쓴 데이트 id와 토큰이 남고 기록에 문장이 없다', async () => {
+    const { steps, row, report } = await run(INK)
+    expect(steps).toEqual([...DATE_STEPS, ...MONTH_STEPS])
+    expect(row('date_archive')).toMatchObject({ status: 'ready', generation_attempts: 4, llm_usage: { attempts: 4, output: 800, failure: null } })
+    const { payload } = DateArchiveStoredSchema.parse(row('date_archive')?.content)
+    expect([payload.articles.length, payload.articles.filter((a) => a.opening !== undefined).map((a) => a.dateId)]).toEqual([11, ['d06', 'd12']])
+    expect(row('date_archive')?.source_date_ids).toHaveLength(11)
+    expect(JSON.stringify(dates({ report }))).not.toMatch(/습니다|놀이공원/)
+  })
+
+  it.each(['date:d06:write', 'date:d06:review', 'date:d12:write', 'date:d12:review'])('%s 호출이 실패하면 호를 멈춘다 - 저장 0 · 경보 하나 · 다시 실행하면 이어진다', async (step) => {
+    const w = world()
+    const halted = await run(INK, undefined, w, (s) => (s === step ? { stop: 'refusal', text: '{}' } : false))
+    expect(dates(halted)).toMatchObject({ outcome: 'halted_pending', status: 'pending' })
+    expect(halted.row('date_archive')?.content).toEqual({})
+    expect(halted.steps.some((s) => s.startsWith('month:'))).toBe(false)
+    expect(w.store.alerts).toHaveLength(1)
+    expect(JSON.stringify(w.store.alerts[0].detail)).toContain('date_archive:')
+    for (const a of w.store.alerts) (a as { resolved_at?: string }).resolved_at = '2027-01-01T00:00:00+09:00'
+    expect((await run(INK, undefined, w)).steps).toEqual([...DATE_STEPS, ...MONTH_STEPS])
+  })
+})
+
 describe('이달의 우리(2부) - 생성 길', () => {
   const month = (r: { report: { corners: readonly { cornerType: string }[] } }) => r.report.corners.find((c) => c.cornerType === 'this_month')
 
   it('네 번 부르고 저장한다 · 부른 수와 토큰이 코너에 남고 기록에 문장이 없다', async () => {
-    const { bodies, row, report } = await run(INK)
-    expect(bodies.map((b) => monthStepOf(askOf(b))).filter((s) => s !== null)).toEqual(['pick', 'check', 'write', 'review'])
+    const { steps, row, report } = await run(INK)
+    expect(steps.filter((s) => s.startsWith('month:'))).toEqual(MONTH_STEPS)
     expect(row('this_month')).toMatchObject({ status: 'ready', generation_attempts: 4, llm_usage: { attempts: 4, output: 800, failure: null } })
     const content = ThisMonthStoredSchema.parse(row('this_month')?.content)
     expect(content.payload.articles).toHaveLength(4)
@@ -173,7 +206,7 @@ describe('이달의 우리(2부) - 생성 길', () => {
 
   it.each([['고르기', 'pick', 2], ['쓰기', 'write', 2], ['교정', 'review', 2]] as const)('%s 호출이 실패하면 호를 멈춘다 - 경보 하나 · 다시 실행하면 끝난 코너는 부르지 않는다', async (_n, step) => {
     const w = world()
-    const halted = await run(INK, undefined, w, (s) => (s === step ? { stop: 'refusal', text: '{}' } : false))
+    const halted = await run(INK, undefined, w, (s) => (s === `month:${step}` ? { stop: 'refusal', text: '{}' } : false))
     expect(month(halted)).toMatchObject({ outcome: 'halted_pending', status: 'pending' })
     expect(halted.row('this_month')?.content).toEqual({})
     expect(w.store.alerts).toHaveLength(1)
@@ -182,13 +215,13 @@ describe('이달의 우리(2부) - 생성 길', () => {
     for (const a of w.store.alerts) (a as { resolved_at?: string }).resolved_at = '2027-01-01T00:00:00+09:00'
     const again = await run(INK, undefined, w)
     expect(month(again)).toMatchObject({ outcome: 'ready' })
-    expect(again.bodies.map((b) => monthStepOf(askOf(b))).filter((s) => s !== null)).toEqual(['pick', 'check', 'write', 'review'])
+    expect(again.steps).toEqual(MONTH_STEPS)
     expect(again.bodies).toHaveLength(5) // 이달의 우리 넷 + 짧은 이름 하나
   })
 
   it('운영자가 적었을 때만 이달의 우리 없이 이어 간다 · ink가 아니면 거절', async () => {
-    const { bodies, row, report } = await run({ ...INK, withoutThisMonth: true })
-    expect(bodies.some((b) => monthStepOf(askOf(b)) !== null)).toBe(false)
+    const { steps, row, report } = await run({ ...INK, withoutThisMonth: true })
+    expect(steps.some((s) => s.startsWith('month:'))).toBe(false)
     expect([row('this_month')?.status, row('publication_note')?.status]).toEqual(['failed', 'ready'])
     expect(month({ report })).toMatchObject({ outcome: 'failed', detail: 'operator_without_this_month' })
     await expect(run({ ...BASIC, withoutThisMonth: true })).rejects.toThrow('--edition ink에서만')

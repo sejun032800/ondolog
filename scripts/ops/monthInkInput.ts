@@ -61,16 +61,8 @@ function receivedOf(extras: IssueExtras, periodStart: string, periodEndExclusive
   return chat?.received === undefined ? undefined : { names: extras.names, a: chat.received.a, b: chat.received.b }
 }
 
-export function monthInkInput(from: {
-  readonly assembled: AssembledInput
-  readonly extras: IssueExtras
-  readonly setlog: MonthInkInput['source']['setlog']
-  readonly recent: readonly RecentIssue[]
-  readonly usedQuotes: ReadonlySet<string>
-  readonly periodStart: string
-  readonly periodEndExclusive: string
-}): MonthInkInput {
-  const { assembled, extras } = from
+/** 메시지 · 메모 · 사진 id → 두 사람 가운데 누구인가(`extras.names`의 차례). 지난 데이트의 메모도 든다. */
+export function whoWrote(assembled: AssembledInput, extras: IssueExtras): ReadonlyMap<string, 0 | 1> {
   const whoOf = new Map<string, 0 | 1>()
   const put = (id: string, person: string): void => {
     const i = extras.people.indexOf(person)
@@ -81,11 +73,24 @@ export function monthInkInput(from: {
   for (const d of assembled.dates) {
     for (const n of [...d.source.stops.flatMap((s) => s.userNotes), ...(d.source.dateLevel?.userNotes ?? [])]) put(n.id as string, n.authorId)
   }
+  return whoOf
+}
+
+export function monthInkInput(from: {
+  readonly assembled: AssembledInput
+  readonly extras: IssueExtras
+  readonly setlog: MonthInkInput['source']['setlog']
+  readonly recent: readonly RecentIssue[]
+  readonly usedQuotes: ReadonlySet<string>
+  readonly periodStart: string
+  readonly periodEndExclusive: string
+}): MonthInkInput {
+  const { assembled, extras } = from
   return {
     month: from.periodStart.slice(0, 7),
     source: { ...assembled, setlog: from.setlog },
     names: extras.names,
-    whoOf,
+    whoOf: whoWrote(assembled, extras),
     recent: from.recent,
     usedQuotes: from.usedQuotes,
     received: receivedOf(extras, from.periodStart, from.periodEndExclusive),

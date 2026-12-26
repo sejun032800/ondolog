@@ -130,6 +130,8 @@ export const ClosingQuestionSchema = z.object({
   type: z.enum(['rating', 'recall', 'suggestion']),
   text: z.string().min(1),
   basis: z.string().min(1).optional(),
+  /** ink - 누가 쓴 물음인가: AI · 코드의 고정 문구 · AI가 못 썼을 때의 대체 문구. 옛 호에는 없다. */
+  source: z.enum(['ai', 'fixed', 'fallback']).optional(),
 })
 
 export const DateArticleSchema = z
@@ -141,6 +143,8 @@ export const DateArticleSchema = z
     title: z.string().min(1),
     /** ink - 제목 두 줄 · 데이트 여는 글. 옛 호에는 없다. */
     titleLines: TitleLines.optional(),
+    /** ink - 코드가 만든 제목(AI 표시를 붙이지 않는다). */
+    titleByCode: z.literal(true).optional(),
     opening: z.string().min(1).optional(),
     featured: z.boolean(),
     recalled: z.boolean(),
@@ -273,6 +277,8 @@ export const ThisMonthPayloadSchema = z.object({
     /** ink - 코드가 만든 제목. AI가 쓴 글이 아니라 AI 표시를 붙이지 않는다. 기사의 `titleByCode`도 같다. */
     headlineByCode: z.literal(true).optional(),
     leadShort: z.string().min(1).optional(),
+    /** ink - 코드가 장부로 만든 여는 글. */
+    leadByCode: z.literal(true).optional(),
     /** 'negative'는 스키마상 허용하지 않는다(§7-1). */
     polarity: z.enum(['neutral', 'positive']),
     signals: z
@@ -323,6 +329,8 @@ export const ThisMonthPayloadSchema = z.object({
     .max(4),
   closing: z.string().min(1),
   closingShort: z.string().min(1).optional(),
+  /** ink - 코드가 장부로 만든 맺음. */
+  closingByCode: z.literal(true).optional(),
   /** ink - 지면에 원문이 실린 메시지(큰 인용 · 본문 속 짧은 인용). 발행 노트가 센다. 메모는 넣지 않는다. */
   quotedMessageIds: z.array(z.string().min(1)).optional(),
 })

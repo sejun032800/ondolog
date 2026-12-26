@@ -467,3 +467,26 @@ describe('⑤ 목록 · 사실 줄', () => {
     expect(evidenceFactLine(ledger, [])).toBeNull()
   })
 })
+
+describe('데이트 하나의 장부(I2 나 11절)', () => {
+  const stop = (id: string, seq: number, placeName: string | null, photos: number) => ({ id, seq, time: `1${seq}:00`, placeName, photos: Array.from({ length: photos }, (_x, i) => ({ path: `${id}-${i}` })), userNotes: [] })
+  const facts = (stops: ReturnType<typeof stop>[], day: { photos: boolean }, sizeLess = 0): string[] => {
+    const r = buildFactLedger({
+      messages: [], dates: [{ id: 'a', source: { dateOn: '2026-12-06', stops } }], photoTimeKnown: {},
+      photos: stops.flatMap((s) => s.photos.map((p) => ({ id: p.path, source: { path: p.path, at: '2026-12-06' } }))),
+      sizeLessPhotos: Array.from({ length: sizeLess }, (_x, i) => ({ id: `z${i}`, at: '2026-12-06', timeKnown: false, dateId: 'a', stopId: 's1' })),
+    }, { month: '2026-12', timeBands: [], day })
+    if (!r.ok) throw new Error(r.problems.join())
+    return r.ledger.facts.map((f) => `${f.name}=${f.value.kind === 'count' ? f.value.n : ''}`)
+  }
+  it('들른 곳 수 · 정류장마다 사진 수(크기를 모르는 사진까지) · 그날의 사진 수만 센다', () => {
+    expect(facts([stop('s1', 1, '강', 2), stop('s2', 2, '카페', 0), stop('s3', 3, '공방', 1)], { photos: true }, 1)).toEqual(['이날 들른 곳 수=3', '강에서 찍은 사진 수=3', '공방에서 찍은 사진 수=1', '이날 데이트의 사진 수=4'])
+  })
+  it('이름 없는 곳이 있거나 같은 곳을 두 번 갔으면 몇 곳인지 말하지 않는다 · 같은 곳은 몇 번째인지 가른다', () => {
+    expect(facts([stop('s1', 1, '강', 1), stop('s2', 2, null, 1)], { photos: true })).toEqual(['강에서 찍은 사진 수=1', '이날 데이트의 사진 수=2'])
+    expect(facts([stop('s1', 1, '강', 2), stop('s2', 2, '카페', 0), stop('s3', 3, '강', 1)], { photos: true })).toEqual(['1번째 들른 강에서 찍은 사진 수=2', '2번째 들른 강에서 찍은 사진 수=1', '이날 데이트의 사진 수=3'])
+  })
+  it('사진을 다 세지 못한 날이면 장수를 만들지 않는다', () => {
+    expect(facts([stop('s1', 1, '강', 2), stop('s2', 2, '카페', 0)], { photos: false })).toEqual(['이날 들른 곳 수=2'])
+  })
+})

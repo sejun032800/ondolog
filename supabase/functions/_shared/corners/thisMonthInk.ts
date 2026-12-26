@@ -49,6 +49,8 @@ export interface RecordBook {
   readonly expand: (ids: readonly string[]) => string[]
   /** 이 기록이 속한 데이트. 메시지처럼 없으면 null. */
   readonly dateOf: (id: string) => string | null
+  /** 이 기록이 속한 정류장. 없으면 null. */
+  readonly stopOf: (id: string) => string | null
   readonly placeOf: (id: string) => string | null
   readonly dayOf: (id: string) => string
   /** 쓰기에 보내는 한 줄(번호 · p1 · p2). */
@@ -100,8 +102,9 @@ export function recordBook(input: MonthInkInput, ledger: FactLedger): RecordBook
         entries.set(n.id as string, { kind: 'note', dateId: d.id, stopId, children: [], view: (w) => ({ ...noteView(n, w), date: d.source.dateOn, place }) })
         return n.id as string
       })
+    // 크기를 몰라 실을 수 없는 사진이 있으면 장부의 장수와 다르다 - 두 가지 수를 함께 보내지 않는다
     const stopView = (s: (typeof d.source.stops)[number], w: Words): Record<string, unknown> => ({
-      ...w.mark(s.id as string), ...w.when(s.id as string), place: s.placeName, photoCount: s.photos.length, notes: s.userNotes.map((n) => noteView(n, w)),
+      ...w.mark(s.id as string), ...w.when(s.id as string), place: s.placeName, photoCount: input.source.sizeLessPhotos.some((p) => p.stopId === s.id) ? undefined : s.photos.length, notes: s.userNotes.map((n) => noteView(n, w)),
     })
     const stopIds = d.source.stops.map((s) => {
       const id = s.id as string
@@ -161,6 +164,7 @@ export function recordBook(input: MonthInkInput, ledger: FactLedger): RecordBook
     kindOf: (id) => entries.get(id)?.kind ?? null,
     expand,
     dateOf: (id) => entries.get(id)?.dateId ?? null,
+    stopOf: (id) => entries.get(id)?.stopId ?? null,
     placeOf: (id) => {
       const stopId = entries.get(id)?.stopId ?? null
       return stopId === null ? null : (dates.flatMap((d) => d.source.stops).find((s) => s.id === stopId)?.placeName ?? null)

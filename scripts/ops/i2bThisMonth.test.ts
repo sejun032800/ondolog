@@ -53,6 +53,10 @@ const printed = (p: ThisMonthPayload): string =>
 const article = (w: WriteReply, slot: number) => (w.articles ?? []).find((a) => a.slot === slot)
 const text = (x: string, e: string[], k = 0): Sentence => ({ x, e, k })
 
+/** 근거를 줄여도 쓸 수 있는 둘째 기사 - 대화만 근거로 삼는다. */
+const LONG_LEFT = [text('아침에는 {p2}가 전시 시각을 확인했고, {p1}는 여의도 역에서 만나자고 답했습니다.', ['m117', 'm118'], 1), text('두 사람은 전시를 보러 가는 길에도 시각과 만날 곳을 대화로 나누어 정했습니다.', ['m117', 'm118'], 1)]
+const LONG_RIGHT = [text('밤에는 {p1}가 {p2}에게 추천받은 노래를 들었다고 적었습니다.', ['m119'], 1), text('{p2}는 노을을 볼 때 듣기 좋은 노래라고 답했습니다.', ['m120'], 1), text('두 사람은 그 노래를 두고 대화를 이어 갔습니다.', ['m119', 'm120'], 1)]
+
 describe('처음부터 끝까지(12월 재료)', () => {
   it('네 번 부르고 네 편을 저장한다 · 렌더 시험이 쓰는 견본과 같다', async () => {
     const r = await run()
@@ -66,6 +70,31 @@ describe('처음부터 끝까지(12월 재료)', () => {
     expect(p.articles[0].evidence).toContainEqual({ type: 'photo', at: '2026-12-09T18:57:00+09:00', photoPath: `${COUPLE_ID}/issue-1/p10.jpg`, placeName: '강가 계단', takenBy: '다영' })
     const sample = JSON.parse(readFileSync(join(__dirname, '../../render/tests/i2b_month_content.json'), 'utf8')) as unknown
     expect(sample).toEqual(JSON.parse(JSON.stringify(p)))
+  })
+
+  it('근거의 사진 - 통째로 고른 데이트는 그날의 정류장 모두 · 짚은 정류장이 있으면 그곳만 · 자정을 넘긴 사진과 정류장 없는 사진은 뺀다', async () => {
+    const photos = async (evidence: string[], over: Partial<MonthInkInput> = {}): Promise<string[]> => {
+      const p = saved(await run({ pick: (x) => { x.articles[1].evidence = [...evidence, 'm117', 'm118', 'm119', 'm120', 'd14']; if (!evidence.includes('d14')) x.articles[1].evidence.pop(); x.articles[1].quoteIds = []; return x },
+        write: (w) => { const a = article(w, 2); if (a !== undefined) Object.assign(a, { left: LONG_LEFT, right: LONG_RIGHT }); return w } }, over))
+      return p.articles[1].evidence.flatMap((e) => (e.type === 'photo' ? [/(p\d+)\.jpg/.exec(e.photoPath)?.[1] ?? ''] : []))
+    }
+    expect(await photos(['d14'])).toEqual(['p17', 'p18', 'p19'])
+    expect(await photos(['d14-s1'])).toEqual(['p17'])
+    expect(await photos(['p18'])).toEqual(['p18', 'p19'])
+    expect(await photos(['d14', 'd14-s1'])).toEqual(['p17'])
+    const late = { ...base.source, photos: base.source.photos.map((p) => (p.id === 'p19' ? { ...p, source: { ...p.source, at: '2026-12-15T00:20:00+09:00' } } : p)) }
+    expect(await photos(['d14'], { source: late })).toEqual(['p17', 'p18'])
+  })
+
+  it('여는 글과 맺음을 쓰지 못하면 장부의 사실로 만들고, 코드가 만들었다고 적는다 · 다음 호의 말이 없다', async () => {
+    const p = saved(await run({ write: (w) => ({ ...w, ...(w.lead === undefined ? {} : { lead: [text('행복한 달이었습니다.', ['m001'])] }), ...(w.closing === undefined ? {} : { closing: [text('다음 호에서 만납니다.', [])] }) }) }))
+    expect(p.theme.leadByCode).toBe(true)
+    expect(p.closingByCode).toBe(true)
+    expect(p.theme.lead.split('. ').every((x) => /[은는] .+입니다\.?$/.test(x))).toBe(true)
+    expect(p.closing).toMatch(/[은는] .+입니다\.$/)
+    expect(`${p.theme.lead} ${p.closing}`).not.toMatch(/다음|까요|바랍/)
+    const ok = saved(await run())
+    expect([ok.theme.leadByCode, ok.closingByCode]).toEqual([undefined, undefined])
   })
 
   it('과천의 물가는 확인에서 빠지고 강은 아홉 날 그대로 · 확인 호출이 실패하면 묶음 0 · 인용 0으로 이어 간다', async () => {

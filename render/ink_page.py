@@ -17,7 +17,7 @@ from typing import Any, Callable, Optional
 
 sys.dont_write_bytecode = True
 
-from bs4 import BeautifulSoup  # noqa: E402
+from bs4 import BeautifulSoup, NavigableString  # noqa: E402
 
 import ink_slots  # noqa: E402
 import measured  # noqa: E402
@@ -102,6 +102,27 @@ def choose(spec: Any, names: frozenset) -> str:
     return hit[0]
 
 
+# 글자마다 줄을 바꾸는 칸(`word-break: break-all`)에서 갈라지면 안 되는 덩어리 - 숫자와 바로 뒤의 세는 말("12월" · "40분"), 이어진 로마자 낱말
+KEEP_WHOLE = re.compile(r"[A-Za-z0-9]+(?:['’.,:&_-][A-Za-z0-9]+)*(?:(?<=\d)(?:시간|개월|주년|주일|학년|호선|퍼센트|[가-힣%℃]))?")
+KEEP_WHOLE_MAX = 24   # 이보다 길면 칸보다 넓을 수 있어 묶지 않는다
+
+
+def keep_whole(soup: BeautifulSoup) -> None:
+    """그런 칸의 글자를 덩어리마다 줄바꿈 금지로 싼다. 글자는 바꾸지 않는다."""
+    for el in soup.select('[style*="word-break: break-all"]'):
+        for node in [n for n in el.find_all(string=True) if KEEP_WHOLE.search(n)]:
+            at, out, text = 0, [], str(node)
+            for m in KEEP_WHOLE.finditer(text):
+                if not 1 < len(m.group()) <= KEEP_WHOLE_MAX:
+                    continue
+                whole = soup.new_tag('span', style='white-space: nowrap')
+                whole.string = m.group()
+                out += [NavigableString(text[at:m.start()]), whole]
+                at = m.end()
+            if out:
+                node.replace_with(*[x for x in (*out, NavigableString(text[at:])) if str(x)])
+
+
 def fill_page(spec: Any, templates: dict) -> str:
     if spec.stem not in templates:
         raise InkError(f'지면 HTML이 없다 ({spec.stem})')
@@ -113,6 +134,10 @@ def fill_page(spec: Any, templates: dict) -> str:
     soup = BeautifulSoup(html, 'html.parser')
     for img in soup.select('img[data-src]'):
         img['alt'] = ''   # 틀의 alt는 견본 사진을 설명한다 - 두 사람의 사진에 남의 설명을 달지 않는다
+    keep_whole(soup)
+    if spec.computed.get('_leadByCode'):   # 틀은 여는 글에 늘 AI 표시를 단다 - 코드가 만든 글이면 뗀다
+        for el in soup.select('[data-slot="@da.lead"] [data-const]'):
+            el.decompose()
     if spec.stem.startswith('guest-') and not spec.corner['payload'].get('cheers'):   # 응원이 없는 면 - 틀의 고정 제목("응원의 한마디")만 남지 않게
         for el in soup.select('[data-const]'):
             if el.get_text().startswith('TO THE TWO OF YOU'):

@@ -114,9 +114,11 @@ import { LEGAL_CONTACT_EMAIL } from '../../web/src/legal/consent.ts'
 import { mediaPathsOf } from './mediaCopy.ts'
 // I2 나 2부 - ink의 이달의 우리(여러 단계)
 import { runThisMonthInk, type MonthInkLog } from '../../supabase/functions/_shared/thisMonthInkRun.ts'
+import { runDateArchiveInk, type DateInkLog } from '../../supabase/functions/_shared/dateArchiveInkRun.ts'
+import { dateArchiveAnswer, dateArchiveInkSpec } from '../../supabase/functions/_shared/corners/dateArchiveInk.ts'
 import { CORNER_TITLES } from '../../src/types/corners/cornerTitles.ts'
 import { ThisMonthPayloadSchema, ThisMonthStoredSchema } from '../../src/types/corners/storedContent.ts'
-import { monthInkInput, recentIssues, sweetMessageIds } from './monthInkInput.ts'
+import { monthInkInput, recentIssues, sweetMessageIds, whoWrote } from './monthInkInput.ts'
 import { copyIssueMedia, type MediaCopyReport } from './mediaCopy.ts'
 import { OpsStopError, assertTestCouple } from './opsGuards.ts'
 import { assertLiveTargetAllowed } from './phoneTestCouple.ts'
@@ -375,7 +377,7 @@ export interface CornerReport {
   readonly realApiCalls: number
   readonly detail: string | null
   /** ink의 이달의 우리만 - 부른 횟수 · 뺀 문장의 수와 까닭 · 문장마다의 근거 id(문장 내용 0). */
-  readonly log?: MonthInkLog
+  readonly log?: MonthInkLog | DateInkLog
 }
 
 export interface GenerateReport {
@@ -786,6 +788,36 @@ export async function generateIssue(
     if (attempts > 0) await store.setCornerUsage(row.id, opened.record(result.stage))
     return { report: { ...base, outcome: 'halted_pending', status: row.status, skipReason: null, realApiCalls: attempts, detail: `${result.stage}: ${result.detail}`, log: result.log }, stopped: true }
   }
+  /** I2 나 10절 - ink의 데이트 아카이브. 글은 대표와 둘째만 받고 나머지는 부르지 않는다. 호출이 실패하면 이달의 우리처럼 호를 멈춘다. */
+  const runDateInk = async (row: CornerRow, live_: LiveDeps, model_: AllowedLlmModel, meter_: CostMeter, deadline: Deadline): Promise<{ readonly report: CornerReport; readonly stopped: boolean }> => {
+    const extras = await assembleIssueExtras(store.assemblyClient, context, assembled.photos.map((p) => p.id))
+    const input = { dates: assembled.dates }
+    const opened = openLiveClient('date_archive', live_, model_, meter_, deadline)
+    const result = await runDateArchiveInk({
+      source: { ...assembled, setlog: [] }, names: extras.names, whoOf: whoWrote(assembled, extras), sizeLessSomewhere: assembled.exclusions.photosWithoutSize > 0,
+    }, opened.client)
+    const attempts = opened.attempts()
+    const base = { cornerType: 'date_archive' as const, cornerId: row.id, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: attempts, log: result.log }
+    const engineVersion = `${LIVE_ENGINE_VERSION_PREFIX}${model_}`
+    if (result.outcome === 'success') {
+      const validated = validateCornerResponse(JSON.stringify(dateArchiveAnswer(input, result.leadId, result.texts)), dateArchiveInkSpec(input, context, result.texts), context, input.dates)
+      if (!validated.ok) throw new OpsStopError(`date_archive content가 검증을 통과하지 못했다 (${validated.reason})`)
+      regenerated = true
+      await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: attempts, engineVersion })
+      await store.setCornerUsage(row.id, opened.record(null))
+      await store.setCornerSourceDates(row.id, dateIdsOf(validated.content))
+      return { report: { ...base, outcome: 'ready', status: 'ready', skipReason: null, detail: null }, stopped: false }
+    }
+    if (result.outcome === 'none') {
+      regenerated = true
+      await saveCornerFailure(store.cornersTable, { cornerId: row.id, reason: 'insufficient_input', detail: 'no_material', generationAttempts: attempts, engineVersion })
+      return { report: { ...base, outcome: 'skipped_insufficient_input', status: 'skipped', skipReason: 'insufficient_input', detail: null }, stopped: false }
+    }
+    const alert = await store.insertAlert({ kind: 'usage_over', couple_id: params.coupleId, issue_id: issue.id, detail: { stage: `date_archive:${result.stage}`, cornerType: 'date_archive', attempts } })
+    alertIds.push(alert.id)
+    if (attempts > 0) await store.setCornerUsage(row.id, opened.record(result.stage))
+    return { report: { ...base, outcome: 'halted_pending', status: row.status, skipReason: null, detail: `${result.stage}: ${result.detail}` }, stopped: true }
+  }
 
   let stopped = false
   for (const entry of CORNER_TABLE) {
@@ -795,8 +827,8 @@ export async function generateIssue(
       regenerated = true
       await saveCornerFailure(store.cornersTable, { cornerId: row.id, reason: 'generation_failed', detail: WITHOUT_THIS_MONTH, generationAttempts: 0, engineVersion: WITHOUT_THIS_MONTH })
       reports.push({ cornerType: 'this_month', cornerId: row.id, outcome: 'failed', status: 'failed', skipReason: 'generation_failed', estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: WITHOUT_THIS_MONTH })
-    } else if (entry.kind === 'this_month' && !done && edition === 'ink' && live !== null && model !== null && meter !== null && issueDeadline !== null) {
-      const r = await runMonthInk(row, live, model, meter, issueDeadline)
+    } else if ((entry.kind === 'this_month' || entry.kind === 'date_archive') && !done && edition === 'ink' && live !== null && model !== null && meter !== null && issueDeadline !== null) {
+      const r = await (entry.kind === 'this_month' ? runMonthInk : runDateInk)(row, live, model, meter, issueDeadline)
       reports.push(r.report)
       stopped = r.stopped
     } else {

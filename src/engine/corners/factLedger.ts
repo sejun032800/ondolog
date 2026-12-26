@@ -83,6 +83,8 @@ export interface LedgerOptions {
   readonly words?: readonly string[]
   /** 답장을 **받은** 몫 - `dnaChatFacts().received`(= `payload.chat.received`)를 그대로. 연애리그의 저장된 값(각자가 답한 몫)을 넣으면 뒤바뀐다(R214-2). */
   readonly received?: { readonly names: readonly [string, string]; readonly a: number; readonly b: number }
+  /** 데이트 하나의 장부(I2 나 11절) - 그날의 들른 곳 수와 사진 수만 센다. `photos`가 false면 사진은 세지 않는다(다 세지 못한 날). */
+  readonly day?: { readonly photos: boolean }
 }
 
 // ---------------------------------------------------------------------------
@@ -328,7 +330,7 @@ export function buildFactLedger(source: LedgerSource, options: LedgerOptions): L
     photosOfDate.set(d.id, mine)
   }
 
-  const drafts = [
+  const drafts = (options.day !== undefined ? dayDrafts(dates, visits, photosOfDate, options.day.photos) : [
     ...placeDrafts(visits, options),
     ...stopSpanDrafts(visits),
     ...pairDrafts(visits),
@@ -336,7 +338,7 @@ export function buildFactLedger(source: LedgerSource, options: LedgerOptions): L
     ...totalDrafts(dates, visits, shots, memos, messages),
     ...wordDrafts(messages, options.words ?? []),
     ...receivedDrafts(options.received, messages.map((m) => m.id)),
-  ].sort((a, b) => a.tier - b.tier || b.weight - a.weight || cmp(a.key, b.key))
+  ]).sort((a, b) => a.tier - b.tier || b.weight - a.weight || cmp(a.key, b.key))
   const facts: Fact[] = drafts.map(({ tier: _t, weight: _w, captionLabel, superlative, ...f }, i) => ({
     ...f,
     id: `f${i + 1}`,
@@ -553,6 +555,30 @@ function pairDrafts(visits: readonly Visit[]): Draft[] {
     }
   }
   return out
+}
+
+/** 하루의 사실 - 들른 곳 수 · 정류장마다 사진 수 · 그날의 사진 수. */
+function dayDrafts(dates: readonly LedgerDate[], visits: readonly Visit[], photosOfDate: ReadonlyMap<string, readonly Shot[]>, withPhotos: boolean): Draft[] {
+  return dates.flatMap((d): Draft[] => {
+    const day = d.source.dateOn
+    const mine = visits.filter((v) => v.dateId === d.id).sort(visitOrder)
+    const base = { dates: [day], weight: 0 }
+    const out: Draft[] = []
+    // 이름 없는 곳이나 두 번 들른 곳이 있으면 몇 곳인지 알 수 없다 - 틀린 수보다 없는 수가 낫다
+    if (mine.length > 0 && mine.length === d.source.stops.length && new Set(mine.map((v) => v.place)).size === mine.length) {
+      out.push({ ...base, key: `dayStops|${d.id}`, name: '이날 들른 곳 수', subjects: [{ kind: 'topic', anyOf: ['곳'] }], value: { kind: 'count', n: mine.length, unit: '곳' }, evidence: [d.id, ...mine.map((v) => v.stopId)], tier: 1 })
+    }
+    if (!withPhotos) return out
+    mine.forEach((v, i) => {
+      if (v.shots.length === 0) return
+      const same = mine.filter((x) => x.place === v.place)
+      const which = same.length > 1 ? `${same.indexOf(v) + 1}번째 들른 ` : ''
+      out.push({ ...base, key: `stopPhotos|${v.stopId}`, name: `${which}${v.place}에서 찍은 사진 수`, subjects: [{ kind: 'place', anyOf: [v.place] }, { kind: 'topic', anyOf: ['사진'] }], value: { kind: 'count', n: v.shots.length, unit: '장' }, evidence: [v.stopId, ...v.shots.map((s) => s.id)], tier: 2, weight: -i })
+    })
+    const all = photosOfDate.get(d.id) ?? []
+    if (all.length > 0) out.push({ ...base, key: `dayPhotos|${d.id}`, name: '이날 데이트의 사진 수', subjects: [{ kind: 'topic', anyOf: ['사진'] }], value: { kind: 'count', n: all.length, unit: '장' }, evidence: [d.id, ...all.map((s) => s.id)], tier: 3 })
+    return out
+  })
 }
 
 function visitOrder(x: Visit, y: Visit): number {

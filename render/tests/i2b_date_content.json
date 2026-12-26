@@ -1,0 +1,1109 @@
+{
+ "summary": {
+  "dateCount": 11,
+  "regionCount": 2,
+  "regions": [
+   "서울",
+   "과천, 서울"
+  ]
+ },
+ "articles": [
+  {
+   "dateId": "d05",
+   "dateOn": "2026-12-05",
+   "region": "서울",
+   "title": "빨간 문 북카페에서 한강공원까지",
+   "titleLines": [
+    "빨간 문 북카페에서",
+    "한강공원까지"
+   ],
+   "titleByCode": true,
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "13:10",
+     "placeName": "빨간 문 북카페",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p01.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-05T13:22:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    },
+    {
+     "seq": 2,
+     "time": "15:20",
+     "placeName": "한강공원",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p02.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-05T15:41:00+09:00"
+      },
+      {
+       "path": "couple-m1/issue-1/p03.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-05T15:58:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 데이트에서 해보고 싶은 것이 있나요?",
+     "source": "fallback"
+    }
+   ]
+  },
+  {
+   "dateId": "d06",
+   "dateOn": "2026-12-06",
+   "region": "과천, 서울",
+   "title": "놀이공원의 오전에서 작은 술집의 밤까지",
+   "titleLines": [
+    "놀이공원의 오전에서",
+    "작은 술집의 밤까지"
+   ],
+   "opening": "놀이공원 광장에서 시작해 작은 술집까지, 두 사람은 여섯 곳을 들렀습니다.",
+   "featured": true,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "11:20",
+     "placeName": "놀이공원 광장",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p04.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-06T11:20:00+09:00"
+      }
+     ],
+     "userNotes": [
+      {
+       "authorId": "user-seoyoung",
+       "authorName": "다영",
+       "type": "memo",
+       "text": "문 열자마자 들어가서 광장이 텅 비어 있었다. 하늘이 너무 파래서 사진을 찍으면 전부 거짓말처럼 나왔다. 시계탑 앞에 한참 서 있다가 꽃 아치 아래로 천천히 걸어 들어갔다. 오늘은 아무것도 안 타도 좋겠다고 둘이 동시에 말해서 한참 웃었다."
+      }
+     ],
+     "aiCaption": null
+    },
+    {
+     "seq": 2,
+     "time": "12:40",
+     "placeName": "단지 산책길",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p05.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-06T12:40:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": "놀이공원 광장에서 나와 낮 12시 40분에 단지 산책길로 갔습니다. 이곳에서 찍은 사진은 1장입니다."
+    },
+    {
+     "seq": 3,
+     "time": "14:10",
+     "placeName": "빨간 문 북카페",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p06.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-06T14:10:00+09:00"
+      }
+     ],
+     "userNotes": [
+      {
+       "authorId": "user-sejun",
+       "authorName": "하준",
+       "type": "memo",
+       "text": "빨간 문이 있는 북카페. 피자랑 파스타를 시키고 맥주는 밤까지 참기로 했다. 창가 자리로 햇빛이 길게 들어와서, 책보다 서로 얼굴을 더 오래 봤다."
+      }
+     ],
+     "aiCaption": null
+    },
+    {
+     "seq": 4,
+     "time": "16:30",
+     "placeName": "그림 공방",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p07.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-06T16:52:00+09:00"
+      }
+     ],
+     "userNotes": [
+      {
+       "authorId": "user-seoyoung",
+       "authorName": "다영",
+       "type": "memo",
+       "text": "처음 해 보는 나이프 페인팅. 하준이는 보라색만 잔뜩 올렸고 나는 파스텔을 이것저것 섞었다. 다 그린 두 장을 이젤에 나란히 세워 두니 꼭 우리 둘 같았다. 물감이 마르는 데 일주일이 걸린다고 해서, 다음 주에 같이 찾으러 오기로 했다."
+      }
+     ],
+     "aiCaption": null
+    },
+    {
+     "seq": 5,
+     "time": "19:50",
+     "placeName": "과천 물가 밤거리",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p08.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-06T19:50:00+09:00"
+      }
+     ],
+     "userNotes": [
+      {
+       "authorId": "user-sejun",
+       "authorName": "하준",
+       "type": "memo",
+       "text": "물가를 따라 불빛이 길게 이어져 있었다. 해가 지니까 바람이 갑자기 차가워져서 다영이가 내 주머니에 손을 넣었다. 빨간 파라솔 아래 벤치에 잠깐 앉아 물 위에 비친 불빛을 보다가, 배가 고파져서 일어났다."
+      }
+     ],
+     "aiCaption": null
+    },
+    {
+     "seq": 6,
+     "time": "21:30",
+     "placeName": "작은 술집",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p09.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-06T22:40:00+09:00"
+      }
+     ],
+     "userNotes": [
+      {
+       "authorId": "user-seoyoung",
+       "authorName": "다영",
+       "type": "memo",
+       "text": "오늘의 마지막은 크림 새우와 생맥주. 테이블 위로 무지개 빛이 비쳐서 사진을 몇 번이나 다시 찍었다. 잔을 부딪치면서 오늘 하루 몇 걸음 걸었는지 맞히기 내기를 했다. 진 사람이 다음 데이트 코스를 짜기로 했는데, 아마 내가 졌다."
+      }
+     ],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다 마른 그림을 찾으러 갈 때는 어디에 들러 볼까요?",
+     "basis": "그림 공방에 남긴 메모",
+     "source": "ai"
+    }
+   ]
+  },
+  {
+   "dateId": "d09",
+   "dateOn": "2026-12-09",
+   "region": "서울",
+   "title": "강가 계단",
+   "titleLines": [
+    "강가 계단"
+   ],
+   "titleByCode": true,
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "18:50",
+     "placeName": "강가 계단",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p10.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-09T18:57:00+09:00"
+      },
+      {
+       "path": "couple-m1/issue-1/p11.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-09T19:30:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 데이트에서 해보고 싶은 것이 있나요?",
+     "source": "fallback"
+    }
+   ]
+  },
+  {
+   "dateId": "d12",
+   "dateOn": "2026-12-12",
+   "region": "서울",
+   "title": "동네 공원에서 강가 계단의 케이크까지",
+   "titleLines": [
+    "동네 공원에서",
+    "강가 계단의 케이크까지"
+   ],
+   "opening": "동네 공원에서 시작해 강가 계단까지, 두 사람은 세 곳을 들렀습니다.",
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "15:00",
+     "placeName": "동네 공원",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p12.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-12T15:06:00+09:00"
+      },
+      {
+       "path": "couple-m1/issue-1/p13.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-12T15:20:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": "이날의 첫 곳이고, 낮 3시에 도착했습니다. 이곳에서 사진 2장을 남겼습니다."
+    },
+    {
+     "seq": 2,
+     "time": "17:30",
+     "placeName": "빨간 문 북카페",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p14.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-12T17:48:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": "공원을 나와 저녁 5시 30분에 빨간 문 북카페로 옮겼습니다."
+    },
+    {
+     "seq": 3,
+     "time": "20:10",
+     "placeName": "강가 계단",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p15.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-12T20:21:00+09:00"
+      },
+      {
+       "path": "couple-m1/issue-1/p16.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-12T20:40:00+09:00"
+      }
+     ],
+     "userNotes": [
+      {
+       "authorId": "user-sejun",
+       "authorName": "하준",
+       "type": "memo",
+       "text": "촛불이 바람에 자꾸 꺼져서 여섯 번째에 겨우 불었다. 500일 케이크를 계단에서 먹는 사람은 우리뿐이었다."
+      },
+      {
+       "authorId": "user-seoyoung",
+       "authorName": "다영",
+       "type": "memo",
+       "text": "계단이 차가워서 책을 깔고 앉았다. 케이크보다 핫팩이 더 고마운 500일."
+      }
+     ],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 기념일에는 어디에서 케이크를 먹어 볼까요?",
+     "source": "ai"
+    }
+   ]
+  },
+  {
+   "dateId": "d14",
+   "dateOn": "2026-12-14",
+   "region": "서울",
+   "title": "애니메이션 전시장에서 한강공원까지",
+   "titleLines": [
+    "애니메이션 전시장에서",
+    "한강공원까지"
+   ],
+   "titleByCode": true,
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "15:10",
+     "placeName": "애니메이션 전시장",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p17.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-14T15:32:00+09:00"
+      }
+     ],
+     "userNotes": [
+      {
+       "authorId": "user-sejun",
+       "authorName": "하준",
+       "type": "memo",
+       "text": "화면 속 노을 보다가, 진짜 노을 보러 나왔어."
+      }
+     ],
+     "aiCaption": null
+    },
+    {
+     "seq": 2,
+     "time": "16:50",
+     "placeName": "한강공원",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p18.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-14T16:55:00+09:00"
+      },
+      {
+       "path": "couple-m1/issue-1/p19.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-14T17:06:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 데이트에서 해보고 싶은 것이 있나요?",
+     "source": "fallback"
+    }
+   ]
+  },
+  {
+   "dateId": "d19",
+   "dateOn": "2026-12-19",
+   "region": "서울",
+   "title": "시장 골목에서 강가 계단까지",
+   "titleLines": [
+    "시장 골목에서",
+    "강가 계단까지"
+   ],
+   "titleByCode": true,
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "17:40",
+     "placeName": "시장 골목",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p20.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-19T17:52:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    },
+    {
+     "seq": 2,
+     "time": "19:30",
+     "placeName": "강가 계단",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p21.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-19T19:44:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    },
+    {
+     "seq": 3,
+     "time": "20:50",
+     "placeName": "강변 편의점",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p22.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-19T20:58:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    },
+    {
+     "seq": 4,
+     "time": "21:40",
+     "placeName": "강가 계단",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [],
+     "userNotes": [],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 데이트에서 해보고 싶은 것이 있나요?",
+     "source": "fallback"
+    }
+   ]
+  },
+  {
+   "dateId": "d20",
+   "dateOn": "2026-12-20",
+   "region": "서울",
+   "title": "빨간 문 북카페에서 한강 둔치까지",
+   "titleLines": [
+    "빨간 문 북카페에서",
+    "한강 둔치까지"
+   ],
+   "titleByCode": true,
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "14:10",
+     "placeName": "빨간 문 북카페",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p23.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-20T14:32:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    },
+    {
+     "seq": 2,
+     "time": "16:20",
+     "placeName": "한강 둔치",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p24.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-20T16:31:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 데이트에서 해보고 싶은 것이 있나요?",
+     "source": "fallback"
+    }
+   ]
+  },
+  {
+   "dateId": "d21",
+   "dateOn": "2026-12-21",
+   "region": "서울",
+   "title": "다영 학교 앞에서 학교 앞 카페까지",
+   "titleLines": [
+    "다영 학교 앞에서",
+    "학교 앞 카페까지"
+   ],
+   "titleByCode": true,
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "16:00",
+     "placeName": "다영 학교 앞",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p25.jpg",
+       "width": 1200,
+       "height": 1600
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    },
+    {
+     "seq": 2,
+     "time": "17:00",
+     "placeName": "학교 앞 카페",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p26.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-21T17:12:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 데이트에서 해보고 싶은 것이 있나요?",
+     "source": "fallback"
+    }
+   ]
+  },
+  {
+   "dateId": "d23",
+   "dateOn": "2026-12-23",
+   "region": "서울",
+   "title": "강가 계단",
+   "titleLines": [
+    "강가 계단"
+   ],
+   "titleByCode": true,
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "21:10",
+     "placeName": "강가 계단",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p27.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-23T21:18:00+09:00"
+      },
+      {
+       "path": "couple-m1/issue-1/p28.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-23T22:40:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 데이트에서 해보고 싶은 것이 있나요?",
+     "source": "fallback"
+    }
+   ]
+  },
+  {
+   "dateId": "d27",
+   "dateOn": "2026-12-27",
+   "region": "서울",
+   "title": "빨간 문 북카페에서 강가 계단까지",
+   "titleLines": [
+    "빨간 문 북카페에서",
+    "강가 계단까지"
+   ],
+   "titleByCode": true,
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "18:30",
+     "placeName": "빨간 문 북카페",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p29.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-27T18:41:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    },
+    {
+     "seq": 2,
+     "time": "20:00",
+     "placeName": "강가 계단",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p30.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-27T20:12:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 데이트에서 해보고 싶은 것이 있나요?",
+     "source": "fallback"
+    }
+   ]
+  },
+  {
+   "dateId": "d30",
+   "dateOn": "2026-12-30",
+   "region": "서울",
+   "title": "미술관에서 한강 둔치까지",
+   "titleLines": [
+    "미술관에서",
+    "한강 둔치까지"
+   ],
+   "titleByCode": true,
+   "featured": false,
+   "recalled": false,
+   "stops": [
+    {
+     "seq": 1,
+     "time": "11:00",
+     "placeName": "미술관",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p31.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-30T11:08:00+09:00"
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    },
+    {
+     "seq": 2,
+     "time": "13:20",
+     "placeName": "한강 둔치",
+     "lat": 37.123456,
+     "lng": 127.654321,
+     "photos": [
+      {
+       "path": "couple-m1/issue-1/p32.jpg",
+       "width": 1200,
+       "height": 1600,
+       "capturedAt": "2026-12-30T13:31:00+09:00"
+      },
+      {
+       "path": "couple-m1/issue-1/p33.jpg",
+       "width": 1200,
+       "height": 1600
+      }
+     ],
+     "userNotes": [],
+     "aiCaption": null
+    }
+   ],
+   "closingQuestions": [
+    {
+     "type": "rating",
+     "text": "이날의 데이트는 10점 만점에 몇 점인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "recall",
+     "text": "이날 중 가장 기억에 남는 건 무엇인가요?",
+     "source": "fixed"
+    },
+    {
+     "type": "suggestion",
+     "text": "다음 데이트에서 해보고 싶은 것이 있나요?",
+     "source": "fallback"
+    }
+   ]
+  }
+ ],
+ "mapInfographic": {
+  "bounds": {
+   "north": 37.123456,
+   "south": 37.123456,
+   "east": 127.654321,
+   "west": 127.654321
+  },
+  "pins": [
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "빨간 문 북카페",
+    "dateOn": "2026-12-05",
+    "order": 1
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "한강공원",
+    "dateOn": "2026-12-05",
+    "order": 2
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "놀이공원 광장",
+    "dateOn": "2026-12-06",
+    "order": 3
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "단지 산책길",
+    "dateOn": "2026-12-06",
+    "order": 4
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "빨간 문 북카페",
+    "dateOn": "2026-12-06",
+    "order": 5
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "그림 공방",
+    "dateOn": "2026-12-06",
+    "order": 6
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "과천 물가 밤거리",
+    "dateOn": "2026-12-06",
+    "order": 7
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "작은 술집",
+    "dateOn": "2026-12-06",
+    "order": 8
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "강가 계단",
+    "dateOn": "2026-12-09",
+    "order": 9
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "동네 공원",
+    "dateOn": "2026-12-12",
+    "order": 10
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "빨간 문 북카페",
+    "dateOn": "2026-12-12",
+    "order": 11
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "강가 계단",
+    "dateOn": "2026-12-12",
+    "order": 12
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "애니메이션 전시장",
+    "dateOn": "2026-12-14",
+    "order": 13
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "한강공원",
+    "dateOn": "2026-12-14",
+    "order": 14
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "시장 골목",
+    "dateOn": "2026-12-19",
+    "order": 15
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "강가 계단",
+    "dateOn": "2026-12-19",
+    "order": 16
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "강변 편의점",
+    "dateOn": "2026-12-19",
+    "order": 17
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "강가 계단",
+    "dateOn": "2026-12-19",
+    "order": 18
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "빨간 문 북카페",
+    "dateOn": "2026-12-20",
+    "order": 19
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "한강 둔치",
+    "dateOn": "2026-12-20",
+    "order": 20
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "다영 학교 앞",
+    "dateOn": "2026-12-21",
+    "order": 21
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "학교 앞 카페",
+    "dateOn": "2026-12-21",
+    "order": 22
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "강가 계단",
+    "dateOn": "2026-12-23",
+    "order": 23
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "빨간 문 북카페",
+    "dateOn": "2026-12-27",
+    "order": 24
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "강가 계단",
+    "dateOn": "2026-12-27",
+    "order": 25
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "미술관",
+    "dateOn": "2026-12-30",
+    "order": 26
+   },
+   {
+    "lat": 37.123456,
+    "lng": 127.654321,
+    "label": "한강 둔치",
+    "dateOn": "2026-12-30",
+    "order": 27
+   }
+  ]
+ }
+}

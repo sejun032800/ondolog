@@ -138,11 +138,13 @@ export function ownWords(raw: string, names: readonly string[]): string[] {
 // 제목(7-2)
 // ---------------------------------------------------------------------------
 
-export type TitleKind = { readonly at: 'headline'; readonly mayLike: boolean } | { readonly at: 'article'; readonly slot: Slot }
+export type TitleKind = { readonly at: 'headline'; readonly mayLike: boolean } | { readonly at: 'article'; readonly slot: Slot } | { readonly at: 'date' }
+/** 데이트 제목(10절) - 두 줄, 줄당 13자. */
+export const DATE_TITLE_LINE = { min: 2, max: 13, lines: 2 } as const
 
 /** 줄마다의 길이 · 끝맺음 · 금지어. 걸린 갈래만. */
 export function titleProblems(lines: readonly string[], kind: TitleKind, names: readonly string[]): string[] {
-  const box = kind.at === 'headline' ? HEADLINE_LINE : TITLE_LINE[kind.slot]
+  const box = kind.at === 'headline' ? HEADLINE_LINE : kind.at === 'date' ? DATE_TITLE_LINE : TITLE_LINE[kind.slot]
   const text = lines.join(' ')
   const out: string[] = []
   if (lines.length === 0 || lines.length > box.lines || lines.some((l) => lengthOf(l) < TITLE_LINE_MIN || lengthOf(l) > box.max)) out.push('줄 길이')
