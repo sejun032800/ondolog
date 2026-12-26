@@ -219,6 +219,23 @@ describe('이달의 우리(2부) - 생성 길', () => {
     expect(again.bodies).toHaveLength(5) // 이달의 우리 넷 + 짧은 이름 하나
   })
 
+  it('멈춘 호를 다시 돌리면 앞선 실행의 사용량에 더한다 - 이달의 우리 · 데이트 · 호 합계(고침 B)', async () => {
+    const costs = (r: Awaited<ReturnType<typeof run>>): number => r.store.corners.reduce((s, c) => s + ((c.llm_usage as { costUsd?: number } | undefined)?.costUsd ?? 0), 0)
+    const w = world()
+    const reopen = (): void => { for (const a of w.store.alerts) (a as { resolved_at?: string }).resolved_at = '2027-01-01T00:00:00+09:00' }
+    const one = await run(INK, undefined, w, (s) => (s === 'date:d12:write' ? { stop: 'refusal', text: '{}' } : false))
+    expect(one.row('date_archive')?.llm_usage).toMatchObject({ attempts: 3, output: 600 })
+    reopen()
+    const two = await run(INK, undefined, w, (s) => (s === 'month:review' ? { stop: 'refusal', text: '{}' } : false))
+    expect(two.row('date_archive')?.llm_usage).toMatchObject({ attempts: 7, output: 1400, failure: null })
+    expect(two.row('this_month')?.llm_usage).toMatchObject({ attempts: 4, output: 800, failure: 'review_failed' })
+    reopen()
+    const three = await run(INK, undefined, w)
+    expect(three.row('this_month')?.llm_usage).toMatchObject({ attempts: 8, output: 1600, failure: null })
+    expect(three.report.issueCostUsd).toBeCloseTo(one.report.costUsd + two.report.costUsd + three.report.costUsd, 12)
+    expect(three.report.issueCostUsd).toBeCloseTo(costs(three), 12)
+  })
+
   it('운영자가 적었을 때만 이달의 우리 없이 이어 간다 · ink가 아니면 거절', async () => {
     const { steps, row, report } = await run({ ...INK, withoutThisMonth: true })
     expect(steps.some((s) => s.startsWith('month:'))).toBe(false)

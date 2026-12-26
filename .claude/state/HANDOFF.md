@@ -16,14 +16,24 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I2` 나 3부 데이트 아카이브 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **3부 끝 보고 · 미커밋**
+## `I2` 나 고침 A · B (메인 세션, 2026-12-26) - **끝 보고 · 미커밋**
+
+- 글쓰기의 장부는 `buildFactLedger`의 `focus`로 차례만 바꾼다(`focusOrder`). 값은 같고 번호와 60개 안에 드는 것이 달라진다. AI 1의 장부에는 `focus`를 넘기지 않는다.
+- 코드가 만드는 여는 글 · 맺음의 말은 `src/engine/corners/factSentence.ts`의 표 하나. 표에 없는 갈래는 쓰지 않는다.
+- 기사의 근거 사진은 `thisMonthInkRun.ts`의 `coveredStops`(다루는 곳) → `photosOf` → `choosePhotos`(여섯 장).
+- 비용: `CostMeter`의 `startUsd` = 저장된 `corners.llm_usage`의 합. 실제 모드에서 그 값을 읽을 수 없으면 부르지 않고 멈춘다. `report.costUsd` = 이번 실행, `issueCostUsd` = 호 전체.
+- 열린 항목
+  - [ ] 합계가 $2에 닿은 호는 다시 돌려도 이어지지 않는다 - 어떻게 할지 PM
+  - [ ] 프로그램이 코너 도중에 죽으면 그 코너에서 쓴 금액은 남지 않는다
+- 남은 일: I2 다(사진 설명) · I2 라. `CLAUDE.md`의 모델 줄은 PM 답을 기다린다.
+
+## `I2` 나 3부 데이트 아카이브 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **닫음(커밋 `e427f38`)**
 
 - 차례와 판정은 `supabase/functions/_shared/dateArchiveInkRun.ts`, 요청과 응답 꼴은 `corners/dateArchiveInk.ts`, 지시문은 `corners/dateInkPrompts.ts`, 길이 · 둘째 데이트 고르기 · 코드 제목은 `src/engine/corners/dateInk.ts`. 이달의 우리와 함께 쓰는 문장 검사는 `inkSentence.ts`, 부르기는 `inkCalls.ts`.
 - `secondDate`(엔진)와 `pick_dates`(렌더러)는 같은 규칙이어야 한다 - 한쪽을 바꾸면 글을 받은 데이트와 지면에 실리는 데이트가 어긋난다. `render/tests/test_i2b_dates.py`가 견준다.
 - 저장 견본 `render/tests/i2b_date_content.json`은 `scripts/ops/i2bDateArchive.test.ts`가 생성 길의 결과와 같은지 본다 - 생성 쪽을 바꾸면 견본도 새로 만든다.
 - 틀의 `@da.lead`에는 AI 배지가 늘 있다. ink 글에서 여는 글이 코드의 것이면 렌더러가 뗀다(옛 호는 그대로).
 - 렌더 시험과 gate를 함께 돌리면 webkit 스모크의 1초 기다림이 넘칠 수 있다 - gate는 따로 돌린다.
-- 남은 일: PM이 볼 말(대체 물음 · 코드가 만드는 문장) → 3부 커밋 뒤 다시 돌린 호의 비용 합계(따로 커밋) → PE의 2부 요청 고침 → I2 다 · 라. `CLAUDE.md`의 모델 줄은 PM 답을 기다린다.
 
 ## `I2` 나 2부 이달의 우리 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **닫음(커밋 `2506388`)**
 
@@ -41,7 +51,7 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - 시험: 루트 tsc 0 · `supabase/functions` tsc 0 · `deno check` 생성 명령 0 · jest 164파일 2973 · 렌더 35파일 800 · gate 통과(179초, 게스트 웹 smoke 포함).
 - 열린 항목
   - [ ] 2부 시작 때 0-1(진짜 id · 스토리 빼기 · 그날의 첫 사진 등) · `factLedgerUnused.test.ts` 삭제
-  - [ ] 다시 돌린 호의 비용이 실행마다 0부터(R124-3 $2를 넘을 수 있음) - 고칠 자리만 보고함
+  - [x] 다시 돌린 호의 비용이 실행마다 0부터 - 고침 B
   - [ ] ink와 옛 글이 섞인 호: 이미 `ready`인 코너는 `--edition`을 바꿔 돌려도 그대로 남는다
 
 ## `I2` 가 사실 장부 (메인 세션, 2026-12-24, 위임 `phase-7/m20-i2a-dispatch-fact-ledger.md`) - **끝 보고 · 미커밋**

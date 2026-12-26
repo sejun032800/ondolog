@@ -194,7 +194,8 @@ export function formatUsd(value: number): string {
 
 /**
  * 누적 비용 계량기 - 실제 사용량을 더하고, 다음 호출 전에 상한을 본다. 순수 상태 객체(시계 0).
- * `canAfford(worst)`: 지금까지 + 이번 최악이 상한 **이하**면 참(상한과 같으면 허용).
+ * `startUsd`: 그 호가 앞선 실행에서 이미 쓴 금액 - 다시 돌린 호도 한 상한 안에 있게 한다.
+ * `canAfford(worst)`: 앞선 금액 + 지금까지 + 이번 최악이 상한 **이하**면 참(상한과 같으면 허용).
  */
 export class CostMeter {
   private spent = 0
@@ -203,6 +204,7 @@ export class CostMeter {
   constructor(
     readonly model: AllowedLlmModel,
     readonly budgetUsd: number,
+    readonly startUsd = 0,
   ) {}
 
   record(usage: LlmUsage): void {
@@ -210,6 +212,7 @@ export class CostMeter {
     this.spent += usageCostUsd(this.model, usage)
   }
 
+  /** 이번 실행에서 쓴 금액. */
   spentUsd(): number {
     return this.spent
   }
@@ -219,7 +222,7 @@ export class CostMeter {
   }
 
   canAfford(worstNextUsd: number): boolean {
-    return this.spent + worstNextUsd <= this.budgetUsd
+    return this.startUsd + this.spent + worstNextUsd <= this.budgetUsd
   }
 }
 

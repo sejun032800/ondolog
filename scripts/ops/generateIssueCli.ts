@@ -165,7 +165,7 @@ const report = await generateIssue(
 )
 
 say(
-  `호 ${report.issueId} (${report.issueCreated ? '새로 만듦' : '기존 초안 재사용'}) / ${report.mode === 'live' ? `실제 모드 (${report.model})` : '샘플 출력 모드'} / 실제 API 호출 ${report.realApiCalls}회 / 비용 $${report.costUsd.toFixed(4)}`,
+  `호 ${report.issueId} (${report.issueCreated ? '새로 만듦' : '기존 초안 재사용'}) / ${report.mode === 'live' ? `실제 모드 (${report.model})` : '샘플 출력 모드'} / 실제 API 호출 ${report.realApiCalls}회 / 비용 $${report.costUsd.toFixed(4)} (이 호 합계 $${report.issueCostUsd.toFixed(4)})`,
 )
 say(`입력: 메시지 ${report.counts.messages} · 사진 ${report.counts.photos} · 데이트 ${report.counts.dates}`)
 say(`제외 건수: ${JSON.stringify(report.exclusions)}`)

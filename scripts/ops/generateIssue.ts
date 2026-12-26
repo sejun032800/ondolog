@@ -386,7 +386,10 @@ export interface GenerateReport {
   readonly realApiCalls: number
   /** 84-a: 실제 모드의 모델(샘플은 null) · 누적 비용(USD). */
   readonly model: string | null
+  /** 이번 실행에서 쓴 금액. */
   readonly costUsd: number
+  /** 이 호에 쓴 금액 전부(앞선 실행 + 이번) - 1호 상한은 이 값으로 본다. 샘플 모드는 0. */
+  readonly issueCostUsd: number
   readonly coupleId: string
   readonly issueId: string
   readonly issueCreated: boolean
@@ -481,7 +484,6 @@ export async function generateIssue(
   }
   const live = mode === 'live' ? (deps.live as LiveDeps) : null
   const issueDeadline: Deadline | null = live ? { startedAtMs: live.now(), limitMs: limits.issueMs, stop: SAFETY_STOP.issueTime } : null
-  const meter = model !== null ? new CostMeter(model, ISSUE_BUDGET_USD) : null
   let realApiCalls = 0
 
   // ── P0 호 준비: 기간당 한 행(유일 제약). 다시 돌려도 같다 ────────────────
@@ -514,7 +516,16 @@ export async function generateIssue(
   }
 
   // 코너 행(없는 것만 만든다). 순서는 `CORNER_TABLE`.
-  const rows = new Map<string, CornerRow>((await store.listCorners(issue.id)).map((c) => [c.corner_type, c]))
+  const saved = await store.listCorners(issue.id)
+  // 다시 돌린 호: 앞선 실행에서 쓴 금액이 시작값이고, 같은 코너를 다시 부르면 사용량을 덮지 않고 더한다
+  const usedBefore = new Map(saved.flatMap((c) => (model === null || c.llm_usage === undefined || c.llm_usage === null ? [] : [[c.id, readUsage(c)] as const])))
+  const startUsd = [...usedBefore.values()].reduce((sum, u) => sum + u.costUsd, 0)
+  const meter = model !== null ? new CostMeter(model, ISSUE_BUDGET_USD, startUsd) : null
+  const saveUsage = (cornerId: string, now: CornerLlmUsage): Promise<void> => {
+    const before = usedBefore.get(cornerId)
+    return store.setCornerUsage(cornerId, before === undefined ? now : addCornerUsage(before, now))
+  }
+  const rows = new Map<string, CornerRow>(saved.map((c) => [c.corner_type, c]))
   for (const [index, entry] of CORNER_TABLE.entries()) {
     if (!rows.has(entry.kind)) {
       rows.set(
@@ -680,7 +691,7 @@ export async function generateIssue(
         engineVersion,
       })
       const used = usageRecord(null)
-      if (used !== null) await store.setCornerUsage(row.id, used)
+      if (used !== null) await saveUsage(row.id, used)
       if (entry.kind === 'date_archive') {
         await store.setCornerSourceDates(row.id, dateIdsOf(result.content))
       }
@@ -705,7 +716,7 @@ export async function generateIssue(
         engineVersion,
       })
       const used = usageRecord(result.reason)
-      if (used !== null) await store.setCornerUsage(row.id, used)
+      if (used !== null) await saveUsage(row.id, used)
       return {
         cornerType: entry.kind,
         cornerId: row.id,
@@ -726,7 +737,7 @@ export async function generateIssue(
       const alert = await store.insertAlert({ kind: 'usage_over', couple_id: params.coupleId, issue_id: issue.id, detail })
       alertIds.push(alert.id)
       const used = usageRecord(result.haltedFor)
-      if (used !== null && cornerAttempts > 0) await store.setCornerUsage(row.id, used)
+      if (used !== null && cornerAttempts > 0) await saveUsage(row.id, used)
       return {
         cornerType: entry.kind,
         cornerId: row.id,
@@ -771,21 +782,24 @@ export async function generateIssue(
         ...spec,
         derive: (value) => ({ ok: true, value: { schemaVersion: CORNER_SCHEMA_VERSION, edition: 'ink', header: { cornerName: titles.cornerName, title: titles.pageTitle, periodLabel: periodLabelOf(context) }, payload: value } }),
       }, context, [])
-      if (!validated.ok) throw new OpsStopError(`this_month content가 검증을 통과하지 못했다 (${validated.reason})`)
+      if (!validated.ok) {
+        await saveUsage(row.id, opened.record(validated.reason)) // 돈은 이미 썼다
+        throw new OpsStopError(`this_month content가 검증을 통과하지 못했다 (${validated.reason})`)
+      }
       regenerated = true
       await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: attempts, engineVersion })
-      await store.setCornerUsage(row.id, opened.record(null))
+      await saveUsage(row.id, opened.record(null))
       return { report: { ...base, outcome: 'ready', status: 'ready', skipReason: null, realApiCalls: attempts, detail: null, log: result.log }, stopped: false }
     }
     if (result.outcome === 'none') {
       const r = await none(attempts, result.log)
-      await store.setCornerUsage(row.id, opened.record('insufficient_input'))
+      await saveUsage(row.id, opened.record('insufficient_input'))
       return r
     }
     // 멈춤 - 코너는 pending 그대로, 경보에는 단계와 횟수만
     const alert = await store.insertAlert({ kind: 'usage_over', couple_id: params.coupleId, issue_id: issue.id, detail: { stage: `this_month:${result.stage}`, cornerType: 'this_month', attempts } })
     alertIds.push(alert.id)
-    if (attempts > 0) await store.setCornerUsage(row.id, opened.record(result.stage))
+    if (attempts > 0) await saveUsage(row.id, opened.record(result.stage))
     return { report: { ...base, outcome: 'halted_pending', status: row.status, skipReason: null, realApiCalls: attempts, detail: `${result.stage}: ${result.detail}`, log: result.log }, stopped: true }
   }
   /** I2 나 10절 - ink의 데이트 아카이브. 글은 대표와 둘째만 받고 나머지는 부르지 않는다. 호출이 실패하면 이달의 우리처럼 호를 멈춘다. */
@@ -801,10 +815,13 @@ export async function generateIssue(
     const engineVersion = `${LIVE_ENGINE_VERSION_PREFIX}${model_}`
     if (result.outcome === 'success') {
       const validated = validateCornerResponse(JSON.stringify(dateArchiveAnswer(input, result.leadId, result.texts)), dateArchiveInkSpec(input, context, result.texts), context, input.dates)
-      if (!validated.ok) throw new OpsStopError(`date_archive content가 검증을 통과하지 못했다 (${validated.reason})`)
+      if (!validated.ok) {
+        await saveUsage(row.id, opened.record(validated.reason)) // 돈은 이미 썼다
+        throw new OpsStopError(`date_archive content가 검증을 통과하지 못했다 (${validated.reason})`)
+      }
       regenerated = true
       await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: attempts, engineVersion })
-      await store.setCornerUsage(row.id, opened.record(null))
+      await saveUsage(row.id, opened.record(null))
       await store.setCornerSourceDates(row.id, dateIdsOf(validated.content))
       return { report: { ...base, outcome: 'ready', status: 'ready', skipReason: null, detail: null }, stopped: false }
     }
@@ -815,7 +832,7 @@ export async function generateIssue(
     }
     const alert = await store.insertAlert({ kind: 'usage_over', couple_id: params.coupleId, issue_id: issue.id, detail: { stage: `date_archive:${result.stage}`, cornerType: 'date_archive', attempts } })
     alertIds.push(alert.id)
-    if (attempts > 0) await store.setCornerUsage(row.id, opened.record(result.stage))
+    if (attempts > 0) await saveUsage(row.id, opened.record(result.stage))
     return { report: { ...base, outcome: 'halted_pending', status: row.status, skipReason: null, detail: `${result.stage}: ${result.detail}` }, stopped: true }
   }
 
@@ -961,7 +978,7 @@ export async function generateIssue(
       const validated = validateCornerResponse(JSON.stringify(payload), spec, context, [])
       if (!validated.ok) throw new OpsStopError(`${kind} content가 검증을 통과하지 못했다 (${validated.reason}) - 엔진 결과를 확인`)
       await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: made?.attempts ?? 0, engineVersion: PARTICIPATION_ENGINE_VERSION })
-      if (made !== null && made.usage !== null) await store.setCornerUsage(row.id, made.usage)
+      if (made !== null && made.usage !== null) await saveUsage(row.id, made.usage)
       regenerated = true
       reports.push({ cornerType: kind, cornerId: row.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: made?.attempts ?? 0, detail: made?.detail ?? null })
     }
@@ -1258,6 +1275,7 @@ export async function generateIssue(
     realApiCalls,
     model,
     costUsd: meter?.spentUsd() ?? 0,
+    issueCostUsd: startUsd + (meter?.spentUsd() ?? 0),
     coupleId: params.coupleId,
     issueId: issue.id,
     issueCreated,
@@ -1274,6 +1292,22 @@ export async function generateIssue(
 /** 리그가 빠진 호의 주 수(발행 노트 재료) - 엔진의 주 나누기 그대로. */
 function weeksOfLeague(params: GenerateParams): number {
   return splitLeagueWeeks(params.periodStart, params.periodEndExclusive, 'production').length
+}
+
+const USAGE_NUMBERS = ['input', 'output', 'cacheWrite', 'cacheRead', 'costUsd', 'attempts', 'latencyMs'] as const
+
+/** 저장된 사용량. 읽을 수 없는 값이면 멈춘다 - 0으로 치면 상한을 넘겨 쓸 수 있다. */
+function readUsage(corner: CornerRow): CornerLlmUsage {
+  const u = corner.llm_usage as Partial<Record<string, unknown>>
+  if (typeof u !== 'object' || USAGE_NUMBERS.some((k) => typeof u[k] !== 'number' || !Number.isFinite(u[k]) || (u[k] as number) < 0)) {
+    throw new OpsStopError(`저장된 사용량을 읽을 수 없어 앞서 쓴 금액을 알 수 없다 (${corner.corner_type} · corners.llm_usage)`)
+  }
+  return u as unknown as CornerLlmUsage
+}
+
+/** 숫자는 더하고, 모델과 실패 사유는 마지막 실행의 것을 적는다. */
+function addCornerUsage(before: CornerLlmUsage, now: CornerLlmUsage): CornerLlmUsage {
+  return { ...now, ...(Object.fromEntries(USAGE_NUMBERS.map((k) => [k, before[k] + now[k]])) as Pick<CornerLlmUsage, (typeof USAGE_NUMBERS)[number]>) }
 }
 
 /** 17-1 저장 content의 기사들이 가리키는 데이트 ID(실린 데이트, 17-0-10-E). */

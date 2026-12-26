@@ -207,6 +207,56 @@ describe('84-a 실제 모드 - 가드 안 + fail-closed 통과 -> 실제 클라�
     expect(report.costUsd).toBeCloseTo(1.99, 10)
   })
 
+  describe('다시 돌린 호의 비용(I2 나 고침 B)', () => {
+    const close = (store: ReturnType<typeof world>['store']): void => { for (const a of store.alerts) (a as { resolved_at: string | null }).resolved_at = '2027-01-01T00:00:00+09:00' }
+    /** 첫 코너에서 $1.99를 쓰고 나머지가 상한에 걸린 호. */
+    const spentOut = async () => {
+      const w = world()
+      const samples = await sampleTexts(w.tables)
+      const live = liveDeps(samples, { usage: () => ({ input_tokens: 0, output_tokens: 199_000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }) })
+      await generateIssue({ store: w.store, media: w.media, live: live.deps }, LIVE)
+      close(w.store)
+      return { ...w, samples }
+    }
+
+    it('앞선 실행의 금액이 시작값이다 - 경보를 닫고 다시 돌려도 상한을 넘겨 부르지 않는다', async () => {
+      const { store, media, samples } = await spentOut()
+      const again = liveDeps(samples)
+      const report = await generateIssue({ store, media, live: again.deps }, LIVE)
+      expect(again.fetchCount()).toBe(0)
+      expect(three(report).map((c) => c.outcome)).toEqual(['kept_ready', 'halted_pending', 'halted_pending'])
+      expect(report.costUsd).toBe(0)
+      expect(report.issueCostUsd).toBeCloseTo(1.99, 10)
+      expect(store.corners.find((c) => c.corner_type === 'date_archive')?.llm_usage).toMatchObject({ output: 199_000, attempts: 1 })
+    })
+
+    it('같은 코너를 다시 부르면 덮지 않고 더한다 - 실패 사유는 마지막 실행의 것', async () => {
+      const { store, media, tables } = world()
+      const samples = await sampleTexts(tables)
+      const first = await generateIssue({ store, media, live: liveDeps(samples, { status: () => 400 }).deps }, LIVE)
+      expect(first.issueCostUsd).toBe(0)
+      const row = store.corners.findIndex((c) => c.corner_type === 'date_archive')
+      const before = { model: 'claude-sonnet-5-5', input: 10, output: 20, cacheWrite: 30, cacheRead: 40, costUsd: 0.5, attempts: 2, latencyMs: 7, failure: 'schema_invalid' }
+      store.corners[row] = { ...store.corners[row], status: 'pending', llm_usage: before }
+      const report = await generateIssue({ store, media, live: liveDeps(samples).deps }, LIVE)
+      const each = usageCostUsd('claude-sonnet-5-5', { input: 1000, output: 200, cacheWrite: 300, cacheRead: 400 })
+      const got = store.corners[row].llm_usage as { costUsd: number }
+      expect(got).toMatchObject({ input: 1010, output: 220, cacheWrite: 330, cacheRead: 440, attempts: 3, latencyMs: 1007, failure: null })
+      expect(got.costUsd).toBeCloseTo(0.5 + each, 12)
+      expect(report.issueCostUsd).toBeCloseTo(0.5 + report.costUsd, 12)
+      expect(report.issueCostUsd).toBeCloseTo(store.corners.reduce((s, c) => s + ((c.llm_usage as { costUsd?: number } | undefined)?.costUsd ?? 0), 0), 12)
+    })
+
+    it('저장된 금액을 읽을 수 없으면 부르지 않고 멈춘다 · 샘플 모드는 보지 않는다', async () => {
+      const { store, media, samples } = await spentOut()
+      store.corners[0] = { ...store.corners[0], llm_usage: { model: 'x' } }
+      const again = liveDeps(samples)
+      await expect(generateIssue({ store, media, live: again.deps }, LIVE)).rejects.toThrow('앞서 쓴 금액을 알 수 없다')
+      expect(again.fetchCount()).toBe(0)
+      await expect(generateIssue({ store, media }, PARAMS)).resolves.toMatchObject({ issueCostUsd: 0 })
+    })
+  })
+
   it('코너 8분: 첫 응답이 형식 오류이고 8분이 지났으면 재요청 0 -> 그 코너만 안전 정지 · 나머지는 그대로', async () => {
     const { store, media, tables } = world()
     const live = liveDeps(await sampleTexts(tables), {
