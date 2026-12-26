@@ -136,9 +136,9 @@ describe('① 장부 - 손으로 센 답과 견주기', () => {
     expect(f?.dates).toEqual(['2026-12-02', '2026-12-24'])
   })
 
-  it('촬영 시각 없는 사진: 조립은 00:00을 넣고 모른다고 표시한다 · 정말 자정에 찍은 사진은 안다', () => {
+  it('촬영 시각 없는 사진: 조립은 날짜만 넣고 모른다고 표시한다 · 정말 자정에 찍은 사진은 안다', () => {
     const timeOf = (id: string): string | undefined => input.photos.find((p) => p.id === id)?.source.at.slice(11, 16)
-    expect([timeOf('p05'), input.photoTimeKnown.p05]).toEqual(['00:00', false])
+    expect([timeOf('p05'), input.photoTimeKnown.p05]).toEqual(['', false])
     expect([timeOf('p12'), input.photoTimeKnown.p12]).toEqual(['00:00', true])
     expect(ledger.refs.p05).toEqual({ d: ledger.refs.D12.d })
     expect(ledger.refs.p12.t).toBeDefined()

@@ -52,13 +52,13 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 sys.path.insert(0, str(HERE))
 
-from compose import ComposeError, Composition, PageSpec, choose_variant, compose_issue  # noqa: E402
+from compose import ComposeError, Composition, PageSpec, assert_edition, choose_variant, compose_issue  # noqa: E402
 from render_feedback import FeedbackStop, has_items, render_with_feedback  # noqa: E402
 from page_audit import (  # noqa: E402
     audit_page, compare_with_design, design_audit_js, mark_original_overset, original_clipped, original_overset, overset_by_page,
     recorded_clipped, route,
 )
-from slot_fill import fill  # noqa: E402
+from slot_fill import fill, optional_times  # noqa: E402
 from promise_check import promise_violations  # noqa: E402
 from measure_env import env_warnings, env_warnings_for  # noqa: E402
 import garden_page  # noqa: E402  (H3 - garden 틀의 렌더러 일. 지금 판 길은 부르지 않는다)
@@ -438,7 +438,7 @@ def fill_page(spec: PageSpec, theme: str, templates: dict[str, str]) -> str:
     """지면 하나를 채운다. 테마는 `<html data-theme>` 값 하나만 바꾼다(README §4)."""
     if spec.stem not in templates:
         raise StopError(f'지면 HTML이 없다 ({spec.stem})')
-    template = templates[spec.stem]
+    template = optional_times(templates[spec.stem], spec.stem, spec.corner, spec.computed)
     html = fill(template, spec.corner, spec.computed, spec.bind,
                 chooser=lambda names, scope: choose_variant(spec, names, scope), widths=spec.widths)
     html, n = re.subn(r'(<html\b[^>]*\bdata-theme=")[^"]*(")', rf'\g<1>{theme}\g<2>', html, count=1)
@@ -1006,6 +1006,10 @@ def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, 
         corners = [{**c, 'status': 'ready'} if c.get('status') == 'published' else c for c in corners]
     if not any(c.get('status') == 'ready' for c in corners):
         raise StopError(f'ready 코너가 없어 지면을 만들지 않는다 ({issue_id})')
+    try:
+        assert_edition(couple.get('magazine_theme'), corners)
+    except ComposeError as e:
+        raise StopError(str(e)) from None
     dpi = read_digital_dpi(api)   # 74-h5b - 읽지 못하면 여기서 멈춘다(작업 폴더를 만들기 전)
     names = couple_names(api, couple)
     materials = collect_materials(api, issue, couple)

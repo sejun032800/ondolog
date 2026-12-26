@@ -584,7 +584,7 @@ export async function assembleCornerInput(
       kind: 'photo',
       occurredAt,
       recalled: false,
-      source: { path: photoPathOf(e), at: kstIsoString(occurredAt) },
+      source: { path: photoPathOf(e), at: captured === null ? kstIsoString(occurredAt).slice(0, 10) : kstIsoString(occurredAt) },
     })
   }
   photos.sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime() || compare(a.id, b.id))

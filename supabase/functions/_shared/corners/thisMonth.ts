@@ -54,8 +54,8 @@ import {
   COMMON_PRINCIPLES_BLOCK,
   dateLine,
   inChronologicalOrder,
-  jsonLine,
   messageLine,
+  photoLine,
   type ChatMessageRecord,
   type DateRecord,
   type PhotoRecord,
@@ -66,7 +66,7 @@ import {
   THIS_MONTH_VALUE_RULES,
   findThisMonthBodyCapViolations,
 } from '../../../../src/engine/corners/valueChecks.ts'
-import { kstWeekdayOf, runContentChecks, type ContentTarget } from '../../../../src/engine/corners/contentChecks.ts'
+import { runContentChecks, type ContentTarget } from '../../../../src/engine/corners/contentChecks.ts'
 import { factsOf, recordDates, target } from './contentTargets.ts'
 
 export interface ThisMonthInput {
@@ -250,6 +250,7 @@ function deriveFor(context: CornerContext) {
       ok: true,
       value: {
         schemaVersion: CORNER_SCHEMA_VERSION,
+        ...(context.edition === undefined ? {} : { edition: context.edition }),
         header: { cornerName: titles.cornerName, title: titles.pageTitle, periodLabel: periodLabelOf(context) },
         payload: {
           theme: {
@@ -333,7 +334,7 @@ function buildRequest(input: ThisMonthInput, context: CornerContext): LlmRequest
       {
         text: [
           '사진(한 줄이 한 건, 시각 순):',
-          ...inChronologicalOrder(input.photos).map((p) => jsonLine({ id: p.id, at: p.source.at, weekday: kstWeekdayOf(p.source.at) })),
+          ...inChronologicalOrder(input.photos).map(photoLine),
         ].join('\n'),
       },
       { text: ['데이트(한 줄이 한 건, 날짜 순):', ...inChronologicalOrder(input.dates).map((d) => dateLine(d, false))].join('\n') },

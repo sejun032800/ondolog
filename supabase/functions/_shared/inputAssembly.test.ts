@@ -257,7 +257,7 @@ describe('필드 채우기와 사유별 제외 건수 (F)', () => {
     const byId = new Map(r.photos.map((p) => [p.id, p]))
     expect([...byId.keys()].sort()).toEqual(['e-by-date', 'e-by-stop'])
     expect(byId.get('e-by-stop')?.occurredAt.getTime()).toBe(Date.parse('2026-08-19T00:00:00+09:00'))
-    expect(byId.get('e-by-stop')?.source.at).toBe('2026-08-19T00:00:00+09:00')
+    expect(byId.get('e-by-stop')?.source.at).toBe('2026-08-19') // 날짜만 - 00:00을 지어내지 않는다(R204-2)
     expect(r.exclusions.standalonePhotosWithoutTime).toBe(1)
   })
 

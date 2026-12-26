@@ -104,6 +104,8 @@ export interface CornerContext {
    * 만든다(17-0-8) - 따로 받으면 기간과 어긋난 값이 들어올 수 있다.
    */
   readonly cadence: 'daily' | 'monthly'
+  /** ink로 만드는 호(생성 명령의 `--edition ink`)만. 이달의 우리 · 데이트 아카이브의 저장 내용에 적힌다. 없으면 지금 길. */
+  readonly edition?: 'ink'
 }
 
 /**

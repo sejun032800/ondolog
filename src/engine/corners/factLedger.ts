@@ -36,7 +36,8 @@ interface LedgerPhotoRef {
 export interface LedgerStop {
   readonly seq: number
   /** "14:20". 앱이 늘 실제 시각만 저장한다(R30-2). */
-  readonly time: string
+  /** 모르면 칸째 없다(R204-2) - 시각으로 세는 사실에 들지 않는다. */
+  readonly time?: string
   readonly placeName: string | null
   readonly photos: readonly LedgerPhotoRef[]
   readonly userNotes: readonly LedgerNote[]
@@ -215,7 +216,8 @@ interface Visit {
   readonly date: string
   readonly seq: number
   readonly place: string
-  readonly minute: number
+  /** 모르면 null - "때"를 세지 않는다. */
+  readonly minute: number | null
   /** 앞 정류장보다 이른 시각 = 자정을 넘긴 정류장. 어느 날짜의 시각인지 입력에 없어 "때"를 세지 않는다. */
   readonly pastMidnight: boolean
   readonly shots: readonly Shot[]
@@ -287,7 +289,7 @@ export function buildFactLedger(source: LedgerSource, options: LedgerOptions): L
 
   const shotsOf = (refs: readonly LedgerPhotoRef[]): Shot[] => refs.flatMap((r) => shotByPath.get(r.path) ?? [])
   const visits: Visit[] = []
-  const stops: { id: string; dateId: string; date: string; minute: number }[] = []
+  const stops: { id: string; dateId: string; date: string; minute: number | null }[] = []
   const memos: { id: string; dateId: string; date: string; text: string }[] = []
   const photosOfDate = new Map<string, Shot[]>()
   for (const d of dates) {
@@ -302,14 +304,14 @@ export function buildFactLedger(source: LedgerSource, options: LedgerOptions): L
     let latest = -1
     for (const s of [...d.source.stops].sort((a, b) => a.seq - b.seq)) {
       const id = stopIdOf(d.id, s.seq)
-      const minute = clockMinute(s.time)
+      const minute = s.time === undefined ? null : clockMinute(s.time)
       const own = shotsOf(s.photos)
       mine.push(...own)
       stops.push({ id, dateId: d.id, date: dateOn, minute })
       notes(s.userNotes, String(s.seq))
       const place = placeOf.get(id)
-      if (place !== undefined) visits.push({ stopId: id, dateId: d.id, date: dateOn, seq: s.seq, place, minute, pastMidnight: minute < latest, shots: own })
-      latest = Math.max(latest, minute)
+      if (place !== undefined) visits.push({ stopId: id, dateId: d.id, date: dateOn, seq: s.seq, place, minute, pastMidnight: minute !== null && minute < latest, shots: own })
+      if (minute !== null) latest = Math.max(latest, minute)
     }
     photosOfDate.set(d.id, mine)
   }
@@ -423,7 +425,7 @@ function placeDrafts(visits: readonly Visit[], options: LedgerOptions): Draft[] 
 
     // 때 - 그 날짜에 찍힌 사진 · 정류장 시각
     const moments = list.flatMap((v) => [
-      ...(v.pastMidnight ? [] : [{ v, id: v.stopId, minute: v.minute }]),
+      ...(v.pastMidnight || v.minute === null ? [] : [{ v, id: v.stopId, minute: v.minute }]),
       ...v.shots.flatMap((s) => (s.minute === null || s.date !== v.date ? [] : [{ v, id: s.id, minute: s.minute }])),
     ])
     const daysWhere = (kind: string, tier: number, label: string, hit: (m: (typeof moments)[number]) => boolean): void => {
@@ -520,7 +522,8 @@ function pairDrafts(visits: readonly Visit[]): Draft[] {
 }
 
 function visitOrder(x: Visit, y: Visit): number {
-  return x.dateId === y.dateId ? x.seq - y.seq : x.minute - y.minute
+  if (x.dateId === y.dateId) return x.seq - y.seq
+  return x.minute === null || y.minute === null ? 0 : x.minute - y.minute
 }
 
 function photoDayDrafts(shots: readonly Shot[], options: LedgerOptions): Draft[] {

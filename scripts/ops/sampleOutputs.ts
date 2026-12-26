@@ -83,7 +83,7 @@ export function sampleDateArchive(input: DateArchiveInput): unknown {
         // 유저 기록이 없고 장소명이 있는 구간에만 - 장소명과 시각만 쓴다(없는 사실을 지어내지 않는다).
         stopCaptions: stops
           .filter((s) => s.userNotes.length === 0 && s.placeName !== null)
-          .map((s) => ({ seq: s.seq, caption: `${koreanClock(s.time)} ${s.placeName}` })),
+          .map((s) => ({ seq: s.seq, caption: s.time === undefined ? String(s.placeName) : `${koreanClock(s.time)} ${s.placeName}` })),
         tailoredQuestion: {
           text: firstNamed === undefined ? '다음 데이트에서 해보고 싶은 것이 있나요?' : `다음에 ${firstNamed.placeName}에 다시 간다면 무엇을 해보고 싶은가요?`,
           basis: firstNamed === undefined ? '입력의 데이트 기록에서' : `${d.source.dateOn} 기록에 ${firstNamed.placeName} 구간이 있어서`,

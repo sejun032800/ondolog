@@ -18,7 +18,7 @@ import {
   type FieldTone,
   type NumberFacts,
 } from '../../../../src/engine/corners/contentChecks.ts'
-import type { ChatMessageRecord, DateRecord, PhotoRecord } from './cornerCommon.ts'
+import { isDateOnly, type ChatMessageRecord, type DateRecord, type PhotoRecord } from './cornerCommon.ts'
 
 /** 레코드 하나의 KST 날짜(들). */
 export function recordDates(record: ChatMessageRecord | PhotoRecord | DateRecord): string[] {
@@ -32,7 +32,7 @@ function addDate(facts: ReturnType<typeof createNumberFacts>, d: DateRecord): vo
   facts.addDate(d.source.dateOn)
   let total = 0
   for (const s of d.source.stops) {
-    facts.addClock(s.time)
+    if (s.time !== undefined) facts.addClock(s.time)
     facts.addNumber(s.seq)
     facts.addPhotoCount(s.photos.length)
     total += s.photos.length
@@ -63,7 +63,8 @@ export function factsOf(
   }
   const photosByDay = new Map<string, number>()
   for (const p of photos) {
-    facts.addInstant(p.source.at)
+    if (isDateOnly(p.source.at)) facts.addDate(p.source.at)
+    else facts.addInstant(p.source.at)
     const day = kstParts(p.source.at)?.date
     if (day !== undefined) photosByDay.set(day, (photosByDay.get(day) ?? 0) + 1)
   }

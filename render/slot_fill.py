@@ -367,6 +367,38 @@ class SlotFiller:
                 c.decompose()
 
 
+DATE_TIME_SLOTS = ('@da.startTime', '@da.endTime')
+
+
+def _blank_time(value: Any) -> bool:
+    """보기 값 안에 시각을 모르는 정류장이나 시작 · 종료 시각이 있는가."""
+    if isinstance(value, dict):
+        if 'placeName' in value and ('time' in value or 'seq' in value) and is_empty(value.get('time')):
+            return True
+        if any(k in value and is_empty(value[k]) for k in ('startTime', 'endTime')):
+            return True
+        return any(_blank_time(v) for v in value.values())
+    return isinstance(value, (list, tuple)) and any(_blank_time(v) for v in value)
+
+
+def optional_times(html: str, stem: str, corner: Any, computed: Any) -> str:
+    """모르는 시각(R204-2) - 그 자리를 앞뒤의 구분점 · 빈 줄 · 이름표까지 비운다.
+    모르는 시각이 든 데이트 지면에서만 시각 칸을 `data-optional`로 바꾼다. 그 밖의 지면은 받은 글자 그대로 돌려준다."""
+    if not stem.startswith('da-') or not (_blank_time(as_payload(corner)) or _blank_time(computed)):
+        return html
+    soup = BeautifulSoup(html, 'html.parser')
+    for el in soup.select('[data-slot=".time"]'):
+        el['data-optional'] = ''
+    for name in DATE_TIME_SLOTS:
+        for el in soup.select(f'[data-slot="{name}"]'):   # 시작과 종료를 함께 담은 줄 · 숫자와 이름표를 함께 담은 칸
+            el.parent['data-optional'] = ''
+    return str(soup)
+
+
+def as_payload(corner: Any) -> Any:
+    return corner.get('payload') if isinstance(corner, dict) else None
+
+
 def fill(html: str, corner: Any = None, computed: Optional[dict] = None, bind: Optional[dict] = None,
          chooser: Optional[VariantChooser] = None, widths: Optional[dict] = None) -> str:
     """HTML 문자열 + 데이터 -> 채워진 HTML 문자열. 지면 구조는 건드리지 않는다.

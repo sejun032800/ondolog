@@ -15,7 +15,7 @@ import type { LlmClient } from '../../supabase/functions/_shared/llmClient.ts'
 import type { LlmRequest } from '../../supabase/functions/_shared/llmRequest.ts'
 import { estimateRequestTokens, INPUT_TOKEN_STOP_BAND } from '../../supabase/functions/_shared/tokenEstimate.ts'
 import { interviewQ4Module } from '../../supabase/functions/_shared/corners/interviewQ4.ts'
-import { HARNESS_BUDGET_USD, ISSUE_BUDGET_USD, LLM_MAX_TOKENS, worstCallCostUsd, type AllowedLlmModel } from '../../src/engine/corners/llmSafety.ts'
+import { HARNESS_BUDGET_USD, ISSUE_BUDGET_USD, worstCallCostUsd, type AllowedLlmModel } from '../../src/engine/corners/llmSafety.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
 import { generateIssue, type GenerateReport, type LiveClientConfig } from './generateIssue.ts'
 import { generateInterviewQ4, INTERVIEW_Q4_BUDGET_USD, type InterviewQ4ClientConfig } from './interviewQ4.ts'
@@ -114,7 +114,8 @@ export interface PlanCall {
   readonly maxRequests: number
 }
 
-const worst = (input: number) => worstCallCostUsd(MEASURE_MODEL, input, LLM_MAX_TOKENS)
+/** 출력 상한은 그 모델 요청의 `max_tokens`(`requestRulesOf`)와 같은 값 하나에서 온다. */
+const worst = (input: number) => worstCallCostUsd(MEASURE_MODEL, input)
 
 export async function planQ4(client: InputAssemblyClient, issue: MeasureIssue, rounds: readonly { id: string; period_start: string }[]): Promise<PlanCall[]> {
   const out: PlanCall[] = []

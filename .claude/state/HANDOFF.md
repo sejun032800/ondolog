@@ -16,6 +16,19 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
+## `I2` 나 1부 요청 규칙 · 모르는 시각 · 짧은 이름 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **1부 끝 보고 · 미커밋 · 2부는 승인 뒤**
+- 길(`Edition` = basic · ink)마다 모델 · 시간이 갈린다: `src/engine/corners/llmSafety.ts` `EDITION_LLM_MODELS` · `EDITION_LIMITS` · `resolveEditionModel`. 모델마다의 요청 규칙은 `requestRulesOf` 표 하나(요청의 `max_tokens`와 최악 비용이 같이 읽음).
+- ink의 모델은 코드 상수 5.6. `app_config.llm_provider`는 켜짐 / 꺼짐만 본다(값 없음 · tbd · 모르는 모델이면 ink도 멈춤) - 그 줄을 5.6으로 바꾸면 v2.2.0 길이 거부 코드 3으로 멈춘다.
+- 여러 단계 코너의 호출 총수는 `scripts/ops/generateIssue.ts` `INK_CALL_BUDGETS`(이달의 우리 10 · 데이트 11 - 통신 재시도 3 포함). 요청 하나의 다시 보내기는 여전히 3번까지.
+- 모르는 시각: 사진 `source.at` = 날짜만(`isDateOnly` · `photoLine`). 정류장 `time`은 선택 칸. 지면은 `render/slot_fill.py` `optional_times`가 모르는 시각이 든 데이트 지면에서만 칸을 뺀다(틀 파일은 그대로).
+- 저장의 `edition: 'ink'` · 두 줄 제목 등 선택 칸은 `storedContent.ts`에 자리만 있고 글을 넣는 것은 2 · 3부. 넓은 제목 상한은 `edition`이 있을 때만.
+- 12월 재료 → DB 행: `scripts/ops/fixtures/dec2026/tables.ts`(시험 전용). 게스트 글 · 좌표 · 파일 이름을 일부러 넣어 둔다.
+- 시험: 루트 tsc 0 · `supabase/functions` tsc 0 · `deno check` 생성 명령 0 · jest 164파일 2973 · 렌더 35파일 800 · gate 통과(179초, 게스트 웹 smoke 포함).
+- 열린 항목
+  - [ ] 2부 시작 때 0-1(진짜 id · 스토리 빼기 · 그날의 첫 사진 등) · `factLedgerUnused.test.ts` 삭제
+  - [ ] 다시 돌린 호의 비용이 실행마다 0부터(R124-3 $2를 넘을 수 있음) - 고칠 자리만 보고함
+  - [ ] ink와 옛 글이 섞인 호: 이미 `ready`인 코너는 `--edition`을 바꿔 돌려도 그대로 남는다
+
 ## `I2` 가 사실 장부 (메인 세션, 2026-12-24, 위임 `phase-7/m20-i2a-dispatch-fact-ledger.md`) - **끝 보고 · 미커밋**
 - 부르는 차례(I2 나): `buildFactLedger(조립 결과, { month, timeBands: TIME_OF_DAY_LABELS, groups?, words?, received? })` → 목록 `factListText` · 기록 옆 번호 `ledger.refs[id]` → AI 글 → `resolveFactText(ledger, { text, position, evidence, blockedIds })` → `failed` / `clean` / `suspect`(`settle({ 문장 번호: '맞다' })`로만 글이 나옴) → `evidenceFactLine` · `subtitleFactLine`.
 - 정류장 · 메모는 입력에 id가 없어 자리로 만든 id를 씀: `데이트id#seq` · `데이트id#seq#m1` · `데이트id#day#m1`.
@@ -23,7 +36,7 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - `__tests__/engine/factLedgerUnused.test.ts`는 "부르는 곳 0"을 묶는 시험 - I2 나에서 연결하면 지운다.
 - 시험: 루트 tsc 0 · `supabase/functions` tsc 0 · jest 162파일 2925 · gate 통과(192초 · Vitest 1347 + 건너뜀 1 · 법무 8 · smoke 50) · 게스트 웹 smoke 통과.
 - 열린 항목
-  - [ ] I2 나: 메모에 `data_entries.id`, 정류장에 `date_stops.id`를 싣기 · 다툼 메시지 id 목록 만들기 · 시각 모르는 사진의 00:00 고치기(R204-2)
+  - [ ] I2 나: 메모에 `data_entries.id`, 정류장에 `date_stops.id`를 싣기 · 다툼 메시지 id 목록 만들기 (시각 모르는 사진의 00:00은 1부에서 고침)
   - [ ] ⑥ 궁합표 판 번호: `daily_temperature` · `dna_scores`에 쓰는 코드가 생길 때 함께(R203-8)
 
 ## `2.0-NF` ④ 지면 연결 (메인 세션, 2026-12-24, 위임 `phase-7/m20-nf-dispatch-new-fields.md`) - **④ 끝 보고 · 미커밋 · ③은 하지 않음**

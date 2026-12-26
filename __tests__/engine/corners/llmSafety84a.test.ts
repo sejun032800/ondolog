@@ -20,8 +20,11 @@ import {
   callBudgetMs,
   resolveHarnessModel,
   resolveLlmModel,
+  EDITION_LIMITS,
+  isEditionModel,
+  requestRulesOf,
+  resolveEditionModel,
   usageCostUsd,
-  WORST_OUTPUT_TOKENS,
   worstCallCostUsd,
 } from '../../../src/engine/corners/llmSafety'
 import {
@@ -35,8 +38,8 @@ import {
 } from '../../../src/engine/corners/valueChecks'
 
 describe('84-a 모델 fail-closed (R124-2 · R21-1)', () => {
-  it('허용 목록 = Sonnet 5.5(기본) · Opus 5.5', () => {
-    expect([...ALLOWED_LLM_MODELS]).toEqual(['claude-sonnet-5-5', 'claude-opus-5-5'])
+  it('허용 목록 = Sonnet 5.5(기본) · Opus 5.5 · Sonnet 5.6(ink 길 전용)', () => {
+    expect([...ALLOWED_LLM_MODELS]).toEqual(['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-sonnet-5-6'])
     expect(DEFAULT_LLM_MODEL).toBe('claude-sonnet-5-5')
   })
 
@@ -67,6 +70,23 @@ describe('84-a 모델 fail-closed (R124-2 · R21-1)', () => {
     expect(resolveHarnessModel('')).toEqual({ ok: false, code: 1 })
     expect(resolveHarnessModel('tbd')).toEqual({ ok: false, code: 2 })
     expect(resolveHarnessModel('claude-sonnet-5')).toEqual({ ok: false, code: 3 })
+    expect(resolveHarnessModel('claude-sonnet-5-6')).toEqual({ ok: false, code: 3 }) // 하네스는 v2.2.0 지시문을 잰다
+  })
+})
+
+describe('I2 나 길마다의 모델', () => {
+  const config = (model: string) => ({ provider: 'anthropic', model })
+  it('ink는 설정이 켜져 있으면 5.6 하나 · v2.2.0은 설정의 모델(5.6은 거부)', () => {
+    for (const m of ALLOWED_LLM_MODELS) expect(resolveEditionModel('ink', config(m))).toEqual({ ok: true, model: 'claude-sonnet-5-6' })
+    expect(resolveEditionModel('basic', config('claude-opus-5-5'))).toEqual({ ok: true, model: 'claude-opus-5-5' })
+    expect(resolveEditionModel('basic', config('claude-sonnet-5-6'))).toEqual({ ok: false, code: 3 })
+    expect(resolveLlmModel(config('claude-sonnet-5-6'))).toEqual({ ok: false, code: 3 })
+  })
+  it('설정이 꺼져 있거나 모르는 모델이면 ink도 멈춘다 · Opus 5.6은 어느 길에서도 거부', () => {
+    expect(resolveEditionModel('ink', null)).toEqual({ ok: false, code: 1 })
+    expect(resolveEditionModel('ink', config('tbd'))).toEqual({ ok: false, code: 2 })
+    for (const e of ['basic', 'ink'] as const) expect(resolveEditionModel(e, config('claude-opus-5-6'))).toEqual({ ok: false, code: 3 })
+    expect(['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-opus-5-6'].map((m) => isEditionModel('ink', m))).toEqual([false, false, false])
   })
 })
 
@@ -85,11 +105,14 @@ describe('84-a 비용 (R124-3)', () => {
   })
 
   it('최악 비용 = 입력 추정 상한 × 캐시 쓰기 단가 + 출력 max_tokens(84-a2: 16,000 - 생각 포함) × 출력 단가', () => {
-    expect(WORST_OUTPUT_TOKENS).toBe(LLM_MAX_TOKENS)
     expect(LLM_MAX_TOKENS).toBe(16_000)
     expect(worstCallCostUsd('claude-sonnet-5-5', 10_000)).toBeCloseTo((10_000 * 2.5 + 16_000 * 10) / 1e6, 12)
     // Opus 5.5: 출력만 16,000 × $20/MTok = $0.32
     expect(worstCallCostUsd('claude-opus-5-5', 0)).toBeCloseTo(0.32, 12)
+    // Sonnet 5.6: 요청의 상한 20,000과 같은 값 · 생각한 양까지 출력으로 센다
+    expect(requestRulesOf('claude-sonnet-5-6').maxTokens).toBe(20_000)
+    expect(worstCallCostUsd('claude-sonnet-5-6', 10_000)).toBeCloseTo((10_000 * 2.5 + 20_000 * 10) / 1e6, 12)
+    expect(usageCostUsd('claude-sonnet-5-6', { input: 1_000_000, output: 100_000, cacheWrite: 200_000, cacheRead: 3_000_000 })).toBeCloseTo(3.8, 10)
   })
 
   it('상한 직전 호출은 허용 · 넘을 호출은 거부(같으면 허용)', () => {
@@ -107,6 +130,10 @@ describe('84-a 시간 상한 (R124-3) - 주입 시계', () => {
     expect(LLM_CALL_TIMEOUT_MS).toBe(120_000)
     expect(CORNER_TIME_LIMIT_MS).toBe(480_000)
     expect(ISSUE_TIME_LIMIT_MS).toBe(1_200_000)
+    expect(EDITION_LIMITS).toEqual({
+      basic: { callMs: 120_000, cornerMs: 480_000, issueMs: 1_200_000 },
+      ink: { callMs: 180_000, cornerMs: 900_000, issueMs: 1_800_000 },
+    })
   })
 
   const corner = { startedAtMs: 0, limitMs: CORNER_TIME_LIMIT_MS, stop: SAFETY_STOP.cornerTime }

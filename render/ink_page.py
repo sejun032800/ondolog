@@ -21,6 +21,7 @@ from bs4 import BeautifulSoup  # noqa: E402
 
 import ink_slots  # noqa: E402
 import measured  # noqa: E402
+from slot_fill import optional_times  # noqa: E402
 from garden_page import GardenError, leak_check, set_side  # noqa: E402  (R186-1 - 같은 일은 한 벌)
 
 HERE = Path(__file__).resolve().parent
@@ -104,7 +105,7 @@ def fill_page(spec: Any, templates: dict) -> str:
     if spec.stem not in templates:
         raise InkError(f'지면 HTML이 없다 ({spec.stem})')
     try:
-        html = ink_slots.fill_ink(templates[spec.stem], spec.corner, spec.computed, spec.bind, chooser=lambda names, _scope: choose(spec, names), widths=spec.widths)
+        html = ink_slots.fill_ink(optional_times(templates[spec.stem], spec.stem, spec.corner, spec.computed), spec.corner, spec.computed, spec.bind, chooser=lambda names, _scope: choose(spec, names), widths=spec.widths)
         html = set_side(html, spec.side)
     except (ink_slots.InkSlotError, GardenError) as e:
         raise InkError(f'ink 지면을 채울 수 없다 ({spec.stem}): {e}') from None

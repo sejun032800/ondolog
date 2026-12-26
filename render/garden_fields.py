@@ -73,6 +73,9 @@ def kst_mmdd(iso: Any) -> str:
     """Q5 - ISO 시각(오프셋 포함) -> KST "MM.DD". 오프셋이 없거나 모양이 아니면 빈 값(시간대를 짐작하지 않는다)."""
     if not isinstance(iso, str):
         return ''
+    day = re.fullmatch(r'\d{4}-(\d{2})-(\d{2})', iso)   # 시각을 모르는 사진 - 저장된 날짜 그대로(R204-2)
+    if day:
+        return f'{day[1]}.{day[2]}'
     try:
         t = _dt.datetime.fromisoformat(iso.replace('Z', '+00:00'))
     except ValueError:

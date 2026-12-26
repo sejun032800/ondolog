@@ -44,8 +44,11 @@ import { sweetWordsModule } from '../../supabase/functions/_shared/corners/sweet
 import { thisMonthModule } from '../../supabase/functions/_shared/corners/thisMonth.ts'
 import { loveDnaModule, type LoveDnaInput } from '../../supabase/functions/_shared/corners/loveDna.ts'
 import { roughGuessModule, type RoughGuessInput } from '../../supabase/functions/_shared/corners/roughGuess.ts'
+import { setlogLabelsModule } from '../../supabase/functions/_shared/corners/setlogLabels.ts'
+import { fallbackSetlogLabel, setlogTableEntries } from '../../src/engine/corners/setlogLabel.ts'
 import { leagueModule, leagueResponseSpec, type LeagueInput } from '../../supabase/functions/_shared/corners/leagueMonthly.ts'
 import { assembleIssueExtras } from '../../supabase/functions/_shared/extrasAssembly.ts'
+import { timeOfDayLabel } from '../../supabase/functions/_shared/timeOfDayLabel.ts'
 import { periodLabelOf } from '../../supabase/functions/_shared/periodLabel.ts'
 import { NEW_PAGE_TITLES, OUTSIDE_PAGE_TITLES, PARTICIPATION_PAGE_TITLES, type CornerTitles } from '../../src/types/corners/cornerTitles.ts'
 import {
@@ -116,15 +119,14 @@ import type { CornerLlmUsage, CornerRow, IssueRow, IssueType, MediaStore, OpsSto
 import type { BeforeAttemptResult, LlmClient, LlmResponseInfo } from '../../supabase/functions/_shared/llmClient.ts'
 import type { LlmRequest } from '../../supabase/functions/_shared/llmRequest.ts'
 import {
-  CORNER_TIME_LIMIT_MS,
+  EDITION_LIMITS,
   CostMeter,
   ISSUE_BUDGET_USD,
-  ISSUE_TIME_LIMIT_MS,
   SAFETY_STOP,
   ZERO_USAGE,
   addUsage,
   callBudgetMs,
-  resolveLlmModel,
+  resolveEditionModel,
   usageCostUsd,
   worstCallCostUsd,
   type AllowedLlmModel,
@@ -289,6 +291,23 @@ export interface GenerateParams {
   readonly mode?: 'sample' | 'live'
   /** 2.0-C ⓪-b(R165-7): 지난 호 정정 - 운영자만(CLI `--errata` 파일). 비면 판권에 칸째 없음. 부록을 새로 만들 때만 실린다(이미 ready면 그대로). */
   readonly errata?: readonly { readonly where: string; readonly text: string }[]
+  /** I2 나 0-2: ink 틀에 맞는 글로 만든다(CLI `--edition ink`만 - 환경 변수로 받지 않는다). 없으면 지금 길 그대로. */
+  readonly edition?: 'ink'
+}
+
+/**
+ * ink에서 여러 단계로 부르는 코너의 HTTP 시도 총수(0-3) = 단계 수(이달의 우리 7 · 데이트 둘 × 4) + 통신 오류로 다시 보내는 것 3.
+ * 적지 않은 코너는 기본 3이다.
+ */
+export const INK_CALL_BUDGETS: Readonly<Partial<Record<string, number>>> = { this_month: 7 + 3, date_archive: 8 + 3 }
+
+/** 멈춘 호를 이어 돌리는 순서 - 경보를 닫아야 다시 돈다. 이미 끝난 코너는 다시 부르지 않는다. */
+export function resumeSteps(alertIds: readonly string[], edition: 'ink' | undefined): string[] {
+  return [
+    '이어 돌리려면:',
+    `  1) 까닭을 본 뒤 SQL 편집기에서 경보 닫기: update public.ops_alerts set resolved_at = now() where id in (${alertIds.map((id) => `'${id}'`).join(', ')});`,
+    `  2) 같은 생성 명령을 같은 인자로 다시 실행${edition === 'ink' ? '(--edition ink를 빼지 않는다)' : ''}`,
+  ]
 }
 
 /** 84-a: 실제 모드 코너 클라이언트에 넘기는 것(키는 호출부가 더한다 - 이 파일은 키를 모른다). */
@@ -296,6 +315,9 @@ export interface LiveClientConfig {
   readonly model: AllowedLlmModel
   readonly beforeAttempt: (request: LlmRequest) => BeforeAttemptResult
   readonly onResponse: (info: LlmResponseInfo) => void
+  /** ink 길에서만 - 호출 1번의 시간 상한 · HTTP 시도 총수. 없으면 클라이언트의 기본값(120초 · 3). */
+  readonly callTimeoutMs?: number
+  readonly callBudget?: number
 }
 
 /** 84-a: 실제 모드 의존성 - CLI는 `createLlmClient`, 시험은 가짜. 시계는 주입(시험은 실제 시계 0). */
@@ -374,6 +396,7 @@ function toPeriod(params: GenerateParams): CornerContext {
       start: new Date(`${params.periodStart}T00:00:00${KST}`),
       end: new Date(`${params.periodEndExclusive}T00:00:00${KST}`),
     },
+    ...(params.edition === undefined ? {} : { edition: params.edition }),
   }
 }
 
@@ -404,6 +427,8 @@ export async function generateIssue(
 ): Promise<GenerateReport> {
   const { store, media } = deps
   const mode = params.mode ?? 'sample'
+  const edition = params.edition ?? 'basic'
+  const limits = EDITION_LIMITS[edition]
   if (mode === 'live' && deps.live === undefined) throw new OpsStopError('실제 모드에는 실제 클라이언트 의존성이 필요하다')
   assertDateString(params.periodStart, '기간 시작')
   assertDateString(params.periodEndExclusive, '기간 끝')
@@ -433,14 +458,14 @@ export async function generateIssue(
   // ── 84-a 모델 fail-closed(R21-1): 호 행을 만들기 전에 - 거부면 LLM 0 · DB 쓰기 0 ─────────
   let model: AllowedLlmModel | null = null
   if (mode === 'live') {
-    const resolution = resolveLlmModel(await store.llmProviderConfig())
+    const resolution = resolveEditionModel(edition, await store.llmProviderConfig())
     if (!resolution.ok) {
       throw new OpsStopError(`모델 설정이 생성을 허용하지 않는다 (거부 코드 ${resolution.code}) - app_config.llm_provider 확인`)
     }
     model = resolution.model
   }
   const live = mode === 'live' ? (deps.live as LiveDeps) : null
-  const issueDeadline: Deadline | null = live ? { startedAtMs: live.now(), limitMs: ISSUE_TIME_LIMIT_MS, stop: SAFETY_STOP.issueTime } : null
+  const issueDeadline: Deadline | null = live ? { startedAtMs: live.now(), limitMs: limits.issueMs, stop: SAFETY_STOP.issueTime } : null
   const meter = model !== null ? new CostMeter(model, ISSUE_BUDGET_USD) : null
   let realApiCalls = 0
 
@@ -468,7 +493,9 @@ export async function generateIssue(
   // 미해결 경보가 있는 호는 건너뛴다(17-0-10-F, 반복 방지).
   const openAlerts = await store.openAlerts(issue.id)
   if (openAlerts.length > 0) {
-    throw new OpsStopError(`이 호에 열린 운영 경보가 ${openAlerts.length}건 있다 (${issue.id}) - 처리(resolved_at) 전에는 생성하지 않는다`)
+    throw new OpsStopError(
+      [`이 호에 열린 운영 경보가 ${openAlerts.length}건 있다 (${issue.id}) - 처리(resolved_at) 전에는 생성하지 않는다`, ...resumeSteps(openAlerts.map((a) => a.id), params.edition)].join('\n'),
+    )
   }
 
   // 코너 행(없는 것만 만든다). 순서는 `CORNER_TABLE`.
@@ -509,6 +536,46 @@ export async function generateIssue(
   const reports: CornerReport[] = []
   const alertIds: string[] = []
   let regenerated = false
+  /** 실제 모드의 클라이언트 하나 - 코너와 짧은 이름이 같은 길(시간 · 비용 · 사용량)을 쓴다. 시간 · 비용은 시도 직전마다 보고 사용량은 응답마다 더한다. */
+  const openLiveClient = (kind: string, deps_: LiveDeps, activeModel: AllowedLlmModel, activeMeter: CostMeter, activeIssueDeadline: Deadline) => {
+    let usage: LlmUsage = ZERO_USAGE
+    let attempts = 0
+    let latencyMs = 0
+    const cornerDeadline: Deadline = { startedAtMs: deps_.now(), limitMs: limits.cornerMs, stop: SAFETY_STOP.cornerTime }
+    const callBudget = INK_CALL_BUDGETS[kind]
+    const client = deps_.createClient({
+      model: activeModel,
+      beforeAttempt: (request) => {
+        const worst = worstCallCostUsd(activeModel, estimateRequestTokens(request, 'high'))
+        if (!activeMeter.canAfford(worst)) return { ok: false, stop: SAFETY_STOP.cost }
+        const budget = callBudgetMs([cornerDeadline, activeIssueDeadline], deps_.now(), limits.callMs)
+        if (!budget.ok) return { ok: false, stop: budget.stop }
+        attempts += 1
+        realApiCalls += 1
+        return { ok: true, timeoutMs: budget.timeoutMs }
+      },
+      onResponse: (info) => {
+        latencyMs += info.latencyMs
+        if (info.usage !== null) {
+          activeMeter.record(info.usage)
+          usage = addUsage(usage, info.usage)
+        }
+      },
+      ...(edition === 'ink' ? { callTimeoutMs: limits.callMs, ...(callBudget === undefined ? {} : { callBudget }) } : {}),
+    })
+    const record = (failure: string | null): CornerLlmUsage => ({
+      model: activeModel,
+      input: usage.input,
+      output: usage.output,
+      cacheWrite: usage.cacheWrite,
+      cacheRead: usage.cacheRead,
+      costUsd: usageCostUsd(activeModel, usage),
+      attempts,
+      latencyMs,
+      failure,
+    })
+    return { client, attempts: () => attempts, record }
+  }
   /** 코너 하나(LLM 경로)를 골격으로 돌린다 - 3코너와 2.0 코너가 같은 길(시간 · 비용 · 사용량 · 저장 · 경보)을 쓴다.
    *  `noClientWithoutMaterial`: 2.0 코너만 true - 재료가 없으면 실제 클라이언트를 만들지 않는다(호출 0은 같다). */
   const runLlmCorner = async (entry: LlmCornerEntry, row: CornerRow, input: unknown, noClientWithoutMaterial: boolean): Promise<CornerReport> => {
@@ -572,55 +639,19 @@ export async function generateIssue(
     // 2.0 코너(`noClientWithoutMaterial`)는 재료가 없으면 실제 클라이언트를 만들지 않는다 - 골격이 호출 전에 멈추므로 샘플 자리로 충분하다.
     const offline = live === null || (noClientWithoutMaterial && estimate === null)
     const sample = offline ? createSampleLlmClient(JSON.stringify(entry.sampleOf(input))) : null
-    // 84-a 실제 모드: 코너 8분 · 1호 20분 · 1호 $2를 시도 직전마다 본다. 사용량은 응답마다 더한다.
-    let cornerUsage: LlmUsage = ZERO_USAGE
-    let cornerAttempts = 0
-    let cornerLatencyMs = 0
-    let client: LlmClient
-    if (!offline && live !== null && model !== null && meter !== null && issueDeadline !== null) {
-      const activeModel = model
-      const activeMeter = meter
-      const activeIssueDeadline = issueDeadline
-      const cornerDeadline: Deadline = { startedAtMs: live.now(), limitMs: CORNER_TIME_LIMIT_MS, stop: SAFETY_STOP.cornerTime }
-      client = live.createClient({
-        model: activeModel,
-        beforeAttempt: (request) => {
-          const worst = worstCallCostUsd(activeModel, estimateRequestTokens(request, 'high'))
-          if (!activeMeter.canAfford(worst)) return { ok: false, stop: SAFETY_STOP.cost }
-          const budget = callBudgetMs([cornerDeadline, activeIssueDeadline], live.now())
-          if (!budget.ok) return { ok: false, stop: budget.stop }
-          cornerAttempts += 1
-          realApiCalls += 1
-          return { ok: true, timeoutMs: budget.timeoutMs }
-        },
-        onResponse: (info) => {
-          cornerLatencyMs += info.latencyMs
-          if (info.usage !== null) {
-            activeMeter.record(info.usage)
-            cornerUsage = addUsage(cornerUsage, info.usage)
-          }
-        },
-      })
-    } else {
-      client = sample as LlmClient
-    }
+    // 84-a 실제 모드: 코너 · 1호의 시간과 1호 $2를 시도 직전마다 본다.
+    const opened =
+      !offline && live !== null && model !== null && meter !== null && issueDeadline !== null ? openLiveClient(entry.kind, live, model, meter, issueDeadline) : null
+    const client: LlmClient = opened === null ? (sample as LlmClient) : opened.client
     const result = await runCornerModule(entry.module, { input, context, llmClient: client })
     const engineVersion = model !== null ? `${LIVE_ENGINE_VERSION_PREFIX}${model}` : SAMPLE_ENGINE_VERSION
-    const usedModel = model
+    const cornerAttempts = opened?.attempts() ?? 0
     const usageRecord = (failure: string | null): CornerLlmUsage | null =>
-      usedModel === null
-        ? null
-        : {
-            model: usedModel,
-            input: cornerUsage.input,
-            output: cornerUsage.output,
-            cacheWrite: cornerUsage.cacheWrite,
-            cacheRead: cornerUsage.cacheRead,
-            costUsd: usageCostUsd(usedModel, cornerUsage),
-            attempts: cornerAttempts,
-            latencyMs: cornerLatencyMs,
-            failure,
-          }
+      opened !== null
+        ? opened.record(failure)
+        : model === null
+          ? null
+          : { model, input: 0, output: 0, cacheWrite: 0, cacheRead: 0, costUsd: 0, attempts: 0, latencyMs: 0, failure }
     const sampleResponses = sample?.calls() ?? 0
 
     if (result.outcome === 'success') {
@@ -799,7 +830,12 @@ export async function generateIssue(
     const setlogFacts = chooseSetlogDay({ entries: participation.setlog, people: extras.people, names: extras.names })
     const interviewFacts = interviewIssueFacts({ rounds: participation.rounds, issueMonth: params.periodStart.slice(0, 7), people: extras.people, names: extras.names, unopenedAnswers: participation.unopenedAnswers })
     /** 결정론 코너 하나 저장 - 이미 성공한 행은 그대로(17-0-6 멱등) · 재료가 없으면 빠짐(이미 같은 빠짐이면 다시 쓰지 않음). */
-    const saveDeterministic = async (kind: Corner20BKind, payload: unknown | null, spec: CornerResponseSpec<unknown, unknown>): Promise<void> => {
+    const saveDeterministic = async (
+      kind: Corner20BKind,
+      payload: unknown | null,
+      spec: CornerResponseSpec<unknown, unknown>,
+      made: { readonly attempts: number; readonly usage: CornerLlmUsage | null; readonly detail: string } | null = null,
+    ): Promise<void> => {
       const row = rows.get(kind) as CornerRow
       const now = (await store.listCorners(issue.id)).find((c) => c.id === row.id) ?? row
       if (now.status === 'ready' || now.status === 'published') {
@@ -816,10 +852,39 @@ export async function generateIssue(
       }
       const validated = validateCornerResponse(JSON.stringify(payload), spec, context, [])
       if (!validated.ok) throw new OpsStopError(`${kind} content가 검증을 통과하지 못했다 (${validated.reason}) - 엔진 결과를 확인`)
-      await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: 0, engineVersion: PARTICIPATION_ENGINE_VERSION })
+      await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: made?.attempts ?? 0, engineVersion: PARTICIPATION_ENGINE_VERSION })
+      if (made !== null && made.usage !== null) await store.setCornerUsage(row.id, made.usage)
       regenerated = true
-      reports.push({ cornerType: kind, cornerId: row.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: null })
+      reports.push({ cornerType: kind, cornerId: row.id, outcome: 'ready', status: 'ready', skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: made?.attempts ?? 0, detail: made?.detail ?? null })
     }
+    /**
+     * I2 나 3절(R199-8) 표의 짧은 이름 - ink 길에서만, 표에 실리는 기록을 한 요청으로. 받지 못한 이름은 코드가 붙인다.
+     * 실패 · 시간 · 비용 정지 어느 것도 경보나 멈춤이 되지 않는다. 이미 저장된 코너면 부르지 않는다.
+     */
+    const setlogLabels = async (): Promise<{ readonly byId: ReadonlyMap<string, string>; readonly attempts: number; readonly usage: CornerLlmUsage | null; readonly detail: string } | null> => {
+      const status = rows.get('offline_setlog')?.status
+      if (edition !== 'ink' || setlogFacts === null || status === 'ready' || status === 'published') return null
+      const records = setlogTableEntries(setlogFacts.columns).map((e) => ({
+        id: e.entryId,
+        text: e.text,
+        ...(e.placeName === undefined ? {} : { place: e.placeName }),
+        timeband: timeOfDayLabel(new Date(e.at)),
+      }))
+      const byId = new Map(records.map((r) => [r.id, fallbackSetlogLabel(r)]))
+      if (live === null || model === null || meter === null || issueDeadline === null) return { byId, attempts: 0, usage: null, detail: `짧은 이름: AI 0 · 대체 ${records.length}` }
+      const opened = openLiveClient('offline_setlog', live, model, meter, issueDeadline)
+      const result = await runCornerModule(setlogLabelsModule, { input: { records }, context, llmClient: opened.client })
+      const received = result.outcome === 'success' ? result.content.labels : []
+      for (const x of received) byId.set(x.id, x.label)
+      const failure = result.outcome === 'success' ? null : result.outcome === 'failure' ? result.reason : result.haltedFor
+      return {
+        byId,
+        attempts: opened.attempts(),
+        usage: opened.attempts() > 0 ? opened.record(failure) : null,
+        detail: `짧은 이름: AI ${received.length} · 대체 ${records.length - received.length}${failure === null ? '' : ` (${failure})`}`,
+      }
+    }
+    const labels = await setlogLabels()
     await saveDeterministic(
       'offline_setlog',
       setlogFacts === null
@@ -829,13 +894,14 @@ export async function generateIssue(
             dayText: setlogFacts.dayText,
             columns: setlogFacts.columns.map((c) => ({
               name: c.name,
-              entries: c.entries.map((e) => ({ time: e.time, photo: { path: e.path, width: e.width, height: e.height, capturedAt: e.at }, text: e.text, ...(e.placeName === undefined ? {} : { placeName: e.placeName }) })),
+              entries: c.entries.map((e) => ({ time: e.time, photo: { path: e.path, width: e.width, height: e.height, capturedAt: e.at }, text: e.text, ...(e.placeName === undefined ? {} : { placeName: e.placeName }), ...(labels?.byId.has(e.entryId) ? { shortLabel: labels.byId.get(e.entryId) } : {}) })),
             })),
             overlap: setlogFacts.overlap,
             overlapLine: setlogFacts.overlapLine,
             notShown: setlogFacts.counts.notShown,
           },
       deterministicSpec(context, PARTICIPATION_PAGE_TITLES.offline_setlog, OfflineSetlogPayloadSchema as ZodType<unknown>, OfflineSetlogStoredSchema as ZodType<unknown>),
+      labels,
     )
     await saveDeterministic(
       'couple_interview',

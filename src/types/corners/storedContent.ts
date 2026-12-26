@@ -41,6 +41,13 @@ export function stringMaxCodePoints(max: number) {
 
 const IsoDateTime = z.iso.datetime({ offset: true })
 const IsoDate = z.iso.date()
+/** 사진의 촬영 시각. 시각을 모르는 사진은 **날짜만** 적는다(R204-2) - 00:00을 지어내지 않는다. 진짜 자정은 시각까지 적힌다. */
+const IsoInstantOrDate = z.union([IsoDateTime, IsoDate])
+
+/** ink로 쓴 코너 표시(I2 나 0-2). 있으면 ink 틀로만 찍는다. 옛 호에는 없다. */
+const EditionMark = z.literal('ink').optional()
+/** ink 두 줄 제목 - 한 낱말이면 한 줄. */
+const TitleLines = z.array(z.string().min(1)).min(1).max(2)
 
 export const PhotoRefSchema = z.object({
   path: z.string().min(1),
@@ -105,7 +112,8 @@ export function cornerEnvelopeSchema<P extends z.ZodType>(payload: P) {
 export const DateStopSchema = z
   .object({
     seq: z.number().int().min(0),
-    time: z.string().min(1),
+    /** 모르면 칸째 없다(R204-2) - 지면은 그 자리를 비운다. */
+    time: z.string().min(1).optional(),
     placeName: z.string().min(1).nullable(),
     lat: z.number().nullable(),
     lng: z.number().nullable(),
@@ -129,7 +137,11 @@ export const DateArticleSchema = z
     dateId: z.string().min(1),
     dateOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     region: z.string().min(1).nullable(),
-    title: stringMaxCodePoints(20),
+    /** 20자(ink는 27자) - 상한은 `edition`을 아는 봉투(`DateArchiveStoredSchema`)가 본다. */
+    title: z.string().min(1),
+    /** ink - 제목 두 줄 · 데이트 여는 글. 옛 호에는 없다. */
+    titleLines: TitleLines.optional(),
+    opening: z.string().min(1).optional(),
     featured: z.boolean(),
     recalled: z.boolean(),
     recallReason: z.enum(['anniversary', 'sparse_month', 'never_featured']).optional(),
@@ -172,7 +184,17 @@ export const DateArchivePayloadSchema = z
     path: ['articles'],
   })
 
+/** ink의 넓은 제목 상한 - 두 줄 제목을 띄어 이은 길이(13 + 1 + 13). */
+export const DATE_TITLE_MAX = { basic: 20, ink: 27 } as const
+
 export const DateArchiveStoredSchema = cornerEnvelopeSchema(DateArchivePayloadSchema)
+  .extend({ edition: EditionMark })
+  .superRefine((c, ctx) => {
+    const max = DATE_TITLE_MAX[c.edition ?? 'basic']
+    c.payload.articles.forEach((a, i) => {
+      if (codePointLength(a.title) > max) ctx.addIssue({ code: 'custom', message: `${max}자(코드포인트)를 넘는다`, path: ['payload', 'articles', i, 'title'] })
+    })
+  })
 
 export type DateArchivePayload = z.infer<typeof DateArchivePayloadSchema>
 export type DateArchiveStored = z.infer<typeof DateArchiveStoredSchema>
@@ -240,8 +262,12 @@ export const MonthEvidenceSchema = z
 
 export const ThisMonthPayloadSchema = z.object({
   theme: z.object({
-    headline: stringMaxCodePoints(16),
+    /** 16자(ink는 21자) - 상한은 `edition`을 아는 봉투(`ThisMonthStoredSchema`)가 본다. */
+    headline: z.string().min(1),
     lead: z.string().min(1),
+    /** ink - 두 줄 제목 · 여는 글의 짧은 판. 옛 호에는 없다. */
+    headlineLines: TitleLines.optional(),
+    leadShort: z.string().min(1).optional(),
     /** 'negative'는 스키마상 허용하지 않는다(§7-1). */
     polarity: z.enum(['neutral', 'positive']),
     signals: z
@@ -263,8 +289,22 @@ export const ThisMonthPayloadSchema = z.object({
         /** I1 다 ③(N2 · R195-4) 제목 아래 사실 줄 - 칸만 둔다. 값은 I2의 사실 장부(R191-2)가 만들고, 그 전에는 늘 없다. */
         kicker: z.string().min(1).optional(),
         body: z.string().min(1),
+        /** ink - 두 줄 제목 · 왼쪽과 오른쪽 글 · 넘칠 때 쓰는 짧은 판. `body`에는 왼쪽과 오른쪽을 문단으로 이어 넣는다. 옛 호에는 없다. */
+        titleLines: TitleLines.optional(),
+        left: z.string().min(1).optional(),
+        right: z.string().min(1).optional(),
+        leftShort: z.string().min(1).optional(),
+        rightShort: z.string().min(1).optional(),
         /** I1 다 ②(N1 · R188-6) 근거 대화 가운데 코드가 고른 한 줄 - 원문 그대로(따옴표도 붙이지 않는다). 맞는 말이 없으면 칸째 없다. */
-        quote: z.object({ messageId: z.string().min(1), text: z.string().min(1), attribution: z.string().min(1) }).optional(),
+        quote: z
+          .object({
+            messageId: z.string().min(1),
+            text: z.string().min(1),
+            attribution: z.string().min(1),
+            /** ink - 바로 이어서 주고받은 상대의 말(첫 기사만). */
+            second: z.object({ messageId: z.string().min(1), text: z.string().min(1) }).optional(),
+          })
+          .optional(),
         evidence: z.array(MonthEvidenceSchema).min(1),
       }),
     )
@@ -273,7 +313,17 @@ export const ThisMonthPayloadSchema = z.object({
   closing: z.string().min(1),
 })
 
+/** ink의 넓은 테마 제목 상한 - 두 줄 제목을 띄어 이은 길이(10 + 1 + 10). 기사 제목은 ink도 20자 안이다(9 + 1 + 9). */
+export const THEME_HEADLINE_MAX = { basic: 16, ink: 21 } as const
+
 export const ThisMonthStoredSchema = cornerEnvelopeSchema(ThisMonthPayloadSchema)
+  .extend({ edition: EditionMark })
+  .superRefine((c, ctx) => {
+    const max = THEME_HEADLINE_MAX[c.edition ?? 'basic']
+    if (codePointLength(c.payload.theme.headline) > max) {
+      ctx.addIssue({ code: 'custom', message: `${max}자(코드포인트)를 넘는다`, path: ['payload', 'theme', 'headline'] })
+    }
+  })
 
 export type MonthEvidence = z.infer<typeof MonthEvidenceSchema>
 export type ThisMonthPayload = z.infer<typeof ThisMonthPayloadSchema>
@@ -410,7 +460,7 @@ export const RoughGuessStoredSchema = cornerEnvelopeSchema(RoughGuessPayloadSche
 export type RoughGuessPayload = z.infer<typeof RoughGuessPayloadSchema>
 export type RoughGuessStored = z.infer<typeof RoughGuessStoredSchema>
 
-const PrintedPhotoSchema = z.object({ path: z.string().min(1), width: z.number(), height: z.number(), capturedAt: IsoDateTime })
+const PrintedPhotoSchema = z.object({ path: z.string().min(1), width: z.number(), height: z.number(), capturedAt: IsoInstantOrDate })
 const CalendarMarkSchema = z.object({ date: IsoDate, label: z.string().min(1) })
 
 /** 사진 한 장(부속) 후보 - 최대 2. */

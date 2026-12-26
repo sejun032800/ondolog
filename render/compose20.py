@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import calendar
 import datetime as _dt
+import re
 import sys
 from typing import Any
 
@@ -96,6 +97,9 @@ def _kst_mmdd(iso: Any) -> str:
     """ISO 시각(오프셋 포함) -> KST 'MM.DD'(엔진 `kstMmDd`와 같은 꼴 - README §2 `@appendix.postcards` 캡션)."""
     if not isinstance(iso, str):
         return ''
+    day = re.fullmatch(r'\d{4}-(\d{2})-(\d{2})', iso)   # 시각을 모르는 사진 - 저장된 날짜 그대로(R204-2)
+    if day:
+        return f'{day[1]}.{day[2]}'
     t = _dt.datetime.fromisoformat(iso.replace('Z', '+00:00'))
     if t.tzinfo is None:
         return ''

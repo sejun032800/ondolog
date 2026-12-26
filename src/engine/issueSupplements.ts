@@ -30,7 +30,7 @@ export interface PhotoCandidate {
   readonly path: string
   readonly width: number
   readonly height: number
-  /** ISO8601. */
+  /** ISO8601. 시각을 모르는 사진은 날짜만(R204-2). */
   readonly capturedAt: string
   /** 위치 값이 하나라도 있으면 true → 후보에서 뺀다. */
   readonly hasLocation: boolean
@@ -164,12 +164,17 @@ export function monthCalendar(month: string, relationshipStart: string | null): 
 // 사진
 // ---------------------------------------------------------------------------
 
+/** 줄 세우는 값. 시각을 모르는 사진(날짜만)은 그날의 맨 앞이다. */
+function sortKeyOf(capturedAt: string): number {
+  return Date.parse(capturedAt.length === 10 ? `${capturedAt}T00:00:00+09:00` : capturedAt)
+}
+
 function sortedCandidates(photos: readonly PhotoCandidate[]): PhotoCandidate[] {
   return photos
     .filter((p) => !p.hasLocation)
     .sort((x, y) => {
-      const dx = Date.parse(x.capturedAt)
-      const dy = Date.parse(y.capturedAt)
+      const dx = sortKeyOf(x.capturedAt)
+      const dy = sortKeyOf(y.capturedAt)
       return dx - dy || (x.entryId < y.entryId ? -1 : x.entryId > y.entryId ? 1 : 0)
     })
 }

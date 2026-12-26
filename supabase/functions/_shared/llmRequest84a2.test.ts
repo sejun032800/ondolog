@@ -6,10 +6,11 @@
  *       https://platform.claude.com/docs/en/build-with-claude/thinking
  * 실제 네트워크 · 실제 시계 0: fetch · 대기 · 타이머를 모두 주입한다. LLM 호출 0.
  */
-import { ALLOWED_LLM_MODELS, LLM_MAX_TOKENS, usageCostUsd } from '../../../src/engine/corners/llmSafety.ts'
+import { CostMeter, EDITION_LLM_MODELS, LLM_MAX_TOKENS, worstCallCostUsd, usageCostUsd } from '../../../src/engine/corners/llmSafety.ts'
 import {
   CORNER_LLM_CALL_BUDGET,
   REQUEST_BODY_KEYS,
+  requestBodyKeysOf,
   createLlmClient,
   extractResponseText,
   isRetryableStatus,
@@ -44,7 +45,7 @@ function capture(reply: () => Response = () => response(200, { content: [{ type:
 }
 
 describe('84-a2 ① 요청 본문 고정 - 두 모델 각각', () => {
-  for (const model of ALLOWED_LLM_MODELS) {
+  for (const model of EDITION_LLM_MODELS.basic) {
     it(`${model}: 허용 키만(model · max_tokens · system · messages) · 샘플링 값 · thinking · effort · prefill 0`, async () => {
       const { bodies, fetchImpl } = capture()
       const client = createLlmClient({ apiKey: 'k', model, fetchImpl, sleepImpl: noSleep, ...timers })
@@ -70,6 +71,63 @@ describe('84-a2 ① 요청 본문 고정 - 두 모델 각각', () => {
     const client = createLlmClient({ apiKey: 'k', model: 'claude-sonnet-5-5', fetchImpl, sleepImpl: noSleep, ...timers })
     await client.call({ system: [], user: [{ text: 'x' }] })
     expect(Object.keys(bodies[0]).sort()).toEqual(['max_tokens', 'messages', 'model'])
+  })
+})
+
+describe('I2 나 Sonnet 5.6 요청과 응답', () => {
+  const thinking = { type: 'thinking', thinking: '비밀 생각', signature: 's' }
+  const answer = (over: Record<string, unknown>) => response(200, { content: [thinking, { type: 'text', text: '{"a":1}' }], stop_reason: 'end_turn', ...over })
+  const ask = async (reply: () => Response) => {
+    const { bodies, fetchImpl } = capture(reply)
+    const infos: LlmResponseInfo[] = []
+    const result = await createLlmClient({ apiKey: 'k', model: 'claude-sonnet-5-6', fetchImpl, sleepImpl: noSleep, onResponse: (i) => infos.push(i), ...timers }).call(FULL_REQUEST)
+    return { bodies, infos, result }
+  }
+
+  it('본문 = 지금 넷 + output_config(effort만) · max_tokens 20,000 · thinking · 샘플링 · prefill 0', async () => {
+    const { bodies, result } = await ask(() => answer({}))
+    expect(bodies).toEqual([{
+      model: 'claude-sonnet-5-6', max_tokens: 20_000, output_config: { effort: 'medium' },
+      system: [{ type: 'text', text: '역할과 형식', cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: '입력 레코드' }] }],
+    }])
+    expect(Object.keys(bodies[0]).sort()).toEqual([...requestBodyKeysOf('claude-sonnet-5-6')].sort())
+    expect(result).toEqual({ ok: true, text: '{"a":1}' }) // 생각 조각이 먼저 와도 글 조각만
+  })
+
+  it.each([
+    ['refusal', 'refusal'], ['max_tokens', 'max_tokens'], ['model_context_window_exceeded', 'model_context_window_exceeded'],
+    ['pause_turn', 'pause_turn'], ['새로 생긴 값', '모르는 값'], [null, '없음'],
+  ])('멈춤 이유 %s -> 글이 있어도 읽지 않고, 다시 부르지 않고, 실패', async (stop, named) => {
+    const { bodies, infos, result } = await ask(() => answer({ stop_reason: stop }))
+    expect(bodies).toHaveLength(1)
+    expect(result).toEqual({ ok: false, reason: 'generation_failed', detail: `멈춤 이유: ${named}` })
+    expect(JSON.stringify([infos, result])).not.toContain('비밀 생각')
+  })
+
+  it('글 조각이 없으면 빈 글(생각을 글로 읽지 않는다)', async () => {
+    const { infos, result } = await ask(() => answer({ content: [thinking] }))
+    expect(result).toEqual({ ok: true, text: '' })
+    expect(JSON.stringify([infos, result])).not.toContain('비밀 생각')
+  })
+
+  it('비용 = usage의 출력(생각한 양이 이미 들어 있다) · 상한까지 쓴 호출이 여러 번이어도 $2 안에서 헛되이 멈추지 않는다', async () => {
+    const { infos } = await ask(() => answer({ usage: { input_tokens: 12_000, output_tokens: 9_000, output_tokens_details: { thinking_tokens: 7_000 } } }))
+    expect(infos[0].usage).toEqual({ input: 12_000, output: 9_000, cacheWrite: 0, cacheRead: 0 })
+    expect(usageCostUsd('claude-sonnet-5-6', infos[0].usage!)).toBeCloseTo(0.114, 10)
+    const meter = new CostMeter('claude-sonnet-5-6', 2)
+    // 입력 3만 · 출력 6천을 쓰는 호출 열네 번 뒤에도 최악(입력 3만 + 출력 2만)의 다음 호출이 된다
+    for (let i = 0; i < 14; i += 1) meter.record({ input: 30_000, output: 6_000, cacheWrite: 0, cacheRead: 0 })
+    expect(meter.canAfford(worstCallCostUsd('claude-sonnet-5-6', 30_000))).toBe(true)
+  })
+
+  it('호출 예산을 만들 때 받는다 - 기본 3 · 크게 주면 여러 단계 · 요청 하나의 다시 보내기는 여전히 3번까지', async () => {
+    const down = jest.fn(async () => response(529, { error: { type: 'overloaded_error', message: 'm' } }))
+    const client = createLlmClient({ apiKey: 'k', model: 'claude-sonnet-5-6', callBudget: 10, fetchImpl: down as unknown as typeof fetch, sleepImpl: noSleep, ...timers })
+    await client.call(FULL_REQUEST)
+    expect(down).toHaveBeenCalledTimes(3)
+    for (let i = 0; i < 5; i += 1) await client.call(FULL_REQUEST)
+    expect(down).toHaveBeenCalledTimes(10)
   })
 })
 

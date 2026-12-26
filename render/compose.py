@@ -320,7 +320,7 @@ def split_timeline(stops: list) -> tuple:
         h = stop_height(stop)
         cap = heights.TIMELINE_CAPACITY_PX   # H3 - 그 호 테마의 높이표 - 지금 판은 `TIMELINE_CAPACITY_PX`와 같은 값
         if h > cap:
-            raise ComposeError(f"타임라인의 한 구간({stop.get('time')} {stop.get('placeName') or '장소 없음'})이 한 면을 넘는다 "
+            raise ComposeError(f"타임라인의 한 구간({stop.get('time') or '시각 모름'} {stop.get('placeName') or '장소 없음'})이 한 면을 넘는다 "
                                f'(높이 {h}px, 가용 {cap}px) - 구간을 두 면에 쪼개지 않는다')
         if pages[-1] and used + h > cap:
             if len(pages) >= TIMELINE_MAX_PAGES:
@@ -580,8 +580,9 @@ class _Builder:
         summary = as_dict(payload.get('summary'))
 
         stops = [s for s in as_list(art.get('stops')) if isinstance(s, dict)]
-        first_time = hhmm(stops[0].get('time')) if stops else None   # README §11 ③ `14:20`
-        last_time = hhmm(stops[-1].get('time')) if stops else None
+        known_times = [s['time'] for s in stops if not is_blank(s.get('time'))]   # 시각을 모르는 정류장은 시작 · 종료에서 뺀다(R204-2)
+        first_time = hhmm(known_times[0]) if known_times else None   # README §11 ③ `14:20`
+        last_time = hhmm(known_times[-1]) if known_times else None
 
         # 타임라인 분할(README §5) - 메모 없는 그림 메모 stop은 보기 사본에서 메모로 세지 않는다.
         # 구간 라벨 `사진 3 / 4`(R50-2)의 숫자는 호의 사실(`facts.stop_photo_counts`)에서 온다 - 여기서 세지 않는다.
@@ -1005,11 +1006,19 @@ def _without_dates(corners: list, drop: tuple) -> list:
     return out
 
 
+def assert_edition(theme: Any, corners: list) -> None:
+    """ink에 맞춘 글(`edition: 'ink'`)은 ink 틀로만 찍는다 - 긴 글이 옛 틀에서 넘친다. 옛 글을 ink로 찍는 것은 된다."""
+    found = sorted({str(c.get('corner_type')) for c in corners if c.get('status') == 'ready' and as_dict(c.get('content')).get('edition') == INK_THEME})
+    if found and theme != INK_THEME:
+        raise ComposeError(f"ink로 쓴 호다({', '.join(found)}) - ink 틀로만 찍는다(지금 테마 {theme})")
+
+
 def compose_issue(issue: dict, couple: dict, names: list, corners: list, materials: Optional[dict] = None,
                   _date_drop: tuple = ()) -> Composition:
     """호 하나를 지면 목록으로 짠다. `corners`는 `corners` 행(corner_type · status · content · skip_reason · last_error).
     `_date_drop`은 R171-4 ⑦이 한 번 더 부를 때만(36쪽을 넘어 뺀 데이트 기사 dateId) - 호출부가 넘기지 않는다."""
     # H3 - 이 호 테마의 높이표(garden = `issue/garden/measure.json` · 그 밖 = 지금 판 표). 지면 나누기 · 되받기 · 판권 '조판' 줄이 같은 표를 읽는다
+    assert_edition(as_dict(couple).get('magazine_theme'), corners)
     heights.activate(as_dict(couple).get('magazine_theme'))
     if as_dict(couple).get('magazine_theme') == INK_THEME:   # m20-i1 ② - ink 호는 여기서 갈라진다(아래 지금 판 · garden 길은 그대로)
         import ink_compose  # noqa: E402  (순환 import 피함)

@@ -49,7 +49,7 @@ export interface ChatMessageRecord extends ScopedRecord {
 export type PhotoSource = {
   /** 목적지 경로 `{couple_id}/{issue_id}/{entry_id}.{ext}`(§17-0-10-D) - 입력 조립이 처음부터 싣는다. 사후 치환은 없다. */
   readonly path: string
-  /** 촬영 시각 ISO8601. */
+  /** 촬영 시각 ISO8601. 시각을 모르는 사진은 날짜만("2026-12-21" · R204-2) - 00:00을 지어내지 않는다. */
   readonly at: string
 }
 
@@ -61,8 +61,8 @@ export interface PhotoRecord extends ScopedRecord {
 /** 데이트 한 건의 정거장(17-1). 사진·유저 기록은 입력 조립이 채운다. */
 export type DateStopSource = {
   readonly seq: number
-  /** 표시용 문자열 "14:20". */
-  readonly time: string
+  /** 표시용 문자열 "14:20". 모르면 칸째 없다(R204-2). */
+  readonly time?: string
   readonly placeName: string | null
   readonly lat: number | null
   readonly lng: number | null
@@ -154,6 +154,17 @@ export function messageLine(record: ChatMessageRecord): string {
     weekday: kstWeekdayOf(record.source.at),
     text: record.source.text,
   })
+}
+
+/** 날짜만 있는 값인가 - 시각을 모른다는 표시다. 값이 00:00인지로 가리지 않는다(진짜 자정은 시각까지 적혀 있다). */
+export function isDateOnly(at: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(at)
+}
+
+/** 사진을 프롬프트에 싣는 줄(17-5). 시각을 모르면 시각 칸(`at`) 없이 날짜만 보낸다. */
+export function photoLine(record: PhotoRecord): string {
+  const at = record.source.at
+  return jsonLine({ id: record.id, ...(isDateOnly(at) ? { date: at } : { at }), weekday: kstWeekdayOf(at) })
 }
 
 /** 레코드를 시각 오름차순으로(같으면 id) - 프롬프트에 싣는 순서를 입력 순서와 무관하게 결정론으로 만든다. */

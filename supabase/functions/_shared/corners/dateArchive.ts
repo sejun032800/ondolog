@@ -114,7 +114,7 @@ export const DATE_ARCHIVE_REFERENCES: ReferenceMapping = {
 
 const FilledStopSchema = z.object({
   seq: z.number().int().min(0),
-  time: z.string(),
+  time: z.string().optional(),
   placeName: z.string().nullable(),
   lat: z.number().nullable(),
   lng: z.number().nullable(),
@@ -199,7 +199,7 @@ function deriveFor(input: DateArchiveInput, context: CornerContext) {
         }
         storedStops.push({
           seq: s.seq,
-          time: s.time,
+          ...(s.time === undefined ? {} : { time: s.time }),
           placeName: s.placeName,
           lat: s.lat,
           lng: s.lng,
@@ -257,6 +257,7 @@ function deriveFor(input: DateArchiveInput, context: CornerContext) {
       ok: true,
       value: {
         schemaVersion: CORNER_SCHEMA_VERSION,
+        ...(context.edition === undefined ? {} : { edition: context.edition }),
         header: { cornerName: titles.cornerName, title: titles.pageTitle, periodLabel: periodLabelOf(context) },
         payload: {
           summary: { dateCount: thisPeriod.length, regionCount: regions.length, regions },

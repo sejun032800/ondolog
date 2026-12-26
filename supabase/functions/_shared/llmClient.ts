@@ -68,16 +68,22 @@
  * - 응답: `type === "text"` 블록만 순서대로 이어 붙인다(앞에 `thinking` 블록이 올 수 있음 - 첫 블록 가정 0).
  *   text 블록이 없거나 `stop_reason`이 `max_tokens`(잘림)이면 빈 텍스트 = 형식 오류(`schema_invalid`, 지면에 싣지 않음).
  * - 오류 본문은 `error.type` · `error.message`만 남긴다(요청 id 등은 버림 - 파일 · 로그 · 보고에 넣지 않음).
+ *
+ * ── I2 나 Sonnet 5.6 (위임 `m20-i2b` 1절) ───────────────────────────────
+ * 모델마다 다른 것은 `llmSafety.ts` `requestRulesOf` 표 하나에서 읽는다(5.5의 요청은 한 글자도 바뀌지 않는다).
+ * - 5.6 요청 = 위의 넷 + `output_config`(안에는 `effort`만). `thinking`은 여전히 0 - 5.6은 끄거나 예산을 주면 400이다.
+ * - 5.6 응답은 `stop_reason`이 `end_turn`일 때만 읽는다. 다른 값(`refusal` · `max_tokens` · `model_context_window_exceeded` · 모르는 값)은
+ *   다시 부르지 않고 `generation_failed`. 생각 조각의 글은 읽지도, 알리지도 않는다.
  */
 
 import type { LlmRequest, PromptBlock } from './llmRequest.ts'
-import { LLM_CALL_TIMEOUT_MS, LLM_MAX_TOKENS, type LlmUsage, type SafetyStop } from '../../../src/engine/corners/llmSafety.ts'
+import { LLM_CALL_TIMEOUT_MS, requestRulesOf, type LlmUsage, type SafetyStop } from '../../../src/engine/corners/llmSafety.ts'
 
 /** 이 모듈 안에만 있는 엔드포인트 상수 (정적 규칙 C가 지키는 값). */
 const LLM_ENDPOINT_HOST = 'api.anthropic.com'
 const LLM_ENDPOINT_URL = `https://${LLM_ENDPOINT_HOST}/v1/messages`
 
-/** 코너 1건당 총 LLM 호출(HTTP 시도) 상한. Part 17-0-5-A "최대 3회". */
+/** 코너 1건당 총 LLM 호출(HTTP 시도) 상한의 기본값. Part 17-0-5-A "최대 3회". 한 번의 `call` 안에서 다시 보내는 상한도 이 값이다. */
 export const CORNER_LLM_CALL_BUDGET = 3
 
 /** 요청 하나에 실을 수 있는 캐시 표시 개수 상한(전송 쪽이 허용하는 수). 넘으면 요청을 만들지 않는다. */
@@ -135,7 +141,10 @@ export interface LlmClientConfig {
   apiKey: string
   /** 실제 API가 받는 모델 식별자. 하드코딩 금지(CLAUDE.md "config화 필수") — 호출부가 app_config 등에서 정해 넘긴다. */
   model: string
+  /** 없으면 그 모델의 값(`requestRulesOf`) - 최악 비용 계산도 같은 값을 읽는다. */
   maxTokens?: number
+  /** 이 클라이언트가 보낼 HTTP 시도의 총수. 기본 `CORNER_LLM_CALL_BUDGET`(3). ink의 여러 단계 코너만 크게 준다. */
+  callBudget?: number
   /** 테스트 주입용. 기본값은 전역 `fetch`(Deno 전역, 이 파일은 import하지 않는다). */
   fetchImpl?: typeof fetch
   /** 테스트 주입용 지연 함수. 기본은 실제 `setTimeout` 기반 대기. */
@@ -184,6 +193,14 @@ function assertValidRequest(request: LlmRequest): void {
 
 /** 84-a2: 요청 본문에 들어가도 되는 키 전부(시험이 이 목록 밖의 키가 없음을 단언한다). */
 export const REQUEST_BODY_KEYS = ['model', 'max_tokens', 'system', 'messages'] as const
+
+/** 모델마다의 요청 본문 키(R131). effort를 직접 보내는 모델만 `output_config`가 하나 더 있다. */
+export function requestBodyKeysOf(model: string): readonly string[] {
+  return requestRulesOf(model).effort === null ? REQUEST_BODY_KEYS : [...REQUEST_BODY_KEYS, 'output_config']
+}
+
+/** 실패 상세에 적어도 되는 멈춤 이유(그 밖은 "모르는 값"으로만 적는다 - 응답의 글을 기록에 옮기지 않는다). */
+const KNOWN_STOP_REASONS: readonly string[] = ['end_turn', 'max_tokens', 'stop_sequence', 'tool_use', 'pause_turn', 'refusal', 'model_context_window_exceeded']
 
 /**
  * 84-a2: 다시 보내도 되는 HTTP 상태인가 - 408(시간 초과) · 429 · 5xx만. 그 밖(400 · 401 · 403 · 404 등)은 같은
@@ -257,13 +274,15 @@ type AttemptResult =
 
 /**
  * 코너 1건에 묶이는 LLM 클라이언트를 만든다. 반환된 인스턴스가 호출
- * 횟수 예산(`CORNER_LLM_CALL_BUDGET`)을 스스로 들고 있다 — 파이프라인이
+ * 횟수 예산(`callBudget`, 기본 `CORNER_LLM_CALL_BUDGET`)을 스스로 들고 있다 — 파이프라인이
  * 몇 번을 다시 부르든, 예산을 소진하면 네트워크 요청 없이 즉시 거부한다.
  */
 export function createLlmClient(config: LlmClientConfig): LlmClient {
   const fetchFn = config.fetchImpl ?? fetch
   const sleepFn = config.sleepImpl ?? defaultSleep
-  const maxTokens = config.maxTokens ?? LLM_MAX_TOKENS
+  const rules = requestRulesOf(config.model)
+  const maxTokens = config.maxTokens ?? rules.maxTokens
+  const callBudget = config.callBudget ?? CORNER_LLM_CALL_BUDGET
   const callTimeoutMs = config.callTimeoutMs ?? LLM_CALL_TIMEOUT_MS
   const now = config.nowImpl ?? (() => Date.now())
   const setTimer = config.setTimerImpl ?? ((fn: () => void, ms: number) => setTimeout(fn, ms))
@@ -291,12 +310,13 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
           'x-api-key': config.apiKey,
           'anthropic-version': '2023-06-01',
         },
-        // 84-a2: 키는 `REQUEST_BODY_KEYS` 안의 것만. 샘플링 값 · thinking · effort · assistant prefill 0.
+        // 84-a2: 키는 `requestBodyKeysOf` 안의 것만. 샘플링 값 · thinking · assistant prefill 0.
         body: JSON.stringify({
           model: config.model,
           max_tokens: maxTokens,
           ...(request.system.length > 0 ? { system: toWireBlocks(request.system) } : {}),
           messages: [{ role: 'user', content: toWireBlocks(request.user) }],
+          ...(rules.effort === null ? {} : { output_config: { effort: rules.effort } }),
         }),
       })
 
@@ -324,6 +344,10 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
         usage: usageOf(json.usage),
         stopReason,
       })
+      if (rules.endTurnOnly && stopReason !== 'end_turn') {
+        const named = stopReason === null ? '없음' : KNOWN_STOP_REASONS.includes(stopReason) ? stopReason : '모르는 값'
+        return { ok: false, detail: `멈춤 이유: ${named}`, transport: false, retryable: false }
+      }
       // 84-a2: text 블록만 이어 붙인다(thinking 블록은 건너뜀). 잘린 응답(`stop_reason=max_tokens`)은 글이 있어도 버린다.
       const text = stopReason === 'max_tokens' ? null : extractResponseText(json.content)
       // HTTP 2xx인데 텍스트 블록이 없거나 잘렸으면 빈 문자열로 돌려준다 - 파싱할 것이 없는 응답이고, 파이프라인의
@@ -344,9 +368,12 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
       // 요청이 잘못됐으면 예산을 쓰지 않고 거부한다(전송 실패가 아니다).
       assertValidRequest(request)
       let lastDetail = '호출 예산 소진'
+      // 총수가 커도 요청 하나를 다시 보내는 것은 지금처럼 3번까지다(통신 장애 때 한 단계가 예산을 다 쓰며 기다리지 않게).
+      let attempts = 0
 
-      while (callsUsed < CORNER_LLM_CALL_BUDGET) {
+      while (callsUsed < callBudget && attempts < CORNER_LLM_CALL_BUDGET) {
         callsUsed += 1
+        attempts += 1
 
         // 직전 호출이 전송 실패였을 때만 기다린다. HTTP로 성공한 뒤의 재호출(파이프라인의
         // `schema_invalid` 재시도)은 기다리지 않는다.

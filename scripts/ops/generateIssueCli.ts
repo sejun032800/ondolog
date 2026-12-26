@@ -31,7 +31,7 @@
  */
 
 import { createLlmClient } from '../../supabase/functions/_shared/llmClient.ts'
-import { generateIssue, type LiveDeps } from './generateIssue.ts'
+import { generateIssue, resumeSteps, type LiveDeps } from './generateIssue.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
 import { OpsStopError, isSeedListFile, seedListCoupleIds } from './opsGuards.ts'
 import { CONNECTED_LINE, parseFlags, printer, requireFlag, writeJson } from './opsCli.ts'
@@ -42,7 +42,7 @@ import { resolveAllowlistPath } from './resetAllowlist.ts'
 import { connectOps } from './supabaseOps.ts'
 
 const switches = splitSwitches(Deno.args, [PHONE_TEST_COUPLE_FLAG, DRY_RUN_FLAG])
-const flags = parseFlags(switches.rest, ['couple-id', 'period-start', 'period-end', 'cadence', 'mode', 'errata'])
+const flags = parseFlags(switches.rest, ['couple-id', 'period-start', 'period-end', 'cadence', 'mode', 'errata', 'edition'])
 /** 2.0-C ⓪-b(R165-7) 지난 호 정정 - 운영자가 만든 JSON 파일([{ where, text }] · 5줄 · 40/200자). 이 인자를 줄 때만 읽는다(`--allow-read`에 그 파일을 더함). */
 async function readErrata(path: string | undefined): Promise<{ where: string; text: string }[] | undefined> {
   if (path === undefined) return undefined
@@ -54,6 +54,9 @@ async function readErrata(path: string | undefined): Promise<{ where: string; te
   return list.map((e) => ({ where: String(e.where), text: String(e.text) }))
 }
 const cadence = flags.get('cadence') ?? 'monthly'
+// I2 나 0-2: ink 틀에 맞는 글로 만들 때만 적는다. 환경 변수로는 받지 않는다 - 적지 않으면 지금 길 그대로.
+const edition = flags.get('edition')
+if (edition !== undefined && edition !== 'ink') throw new OpsStopError(`--edition은 ink만 받는다 (${edition})`)
 if (cadence !== 'monthly' && cadence !== 'daily') throw new OpsStopError(`--cadence는 monthly 또는 daily다 (${cadence})`)
 // 51- ③: 플래그 조합 - 접속 전(네트워크 0).
 const runKind = phoneRunKind({
@@ -142,7 +145,7 @@ const live: LiveDeps | undefined =
         seedCoupleIds: seedListCoupleIds(await readSeedLists()),
         phoneTestCoupleId,
         createClient: (config) =>
-          createLlmClient({ apiKey: apiKey as string, model: config.model, beforeAttempt: config.beforeAttempt, onResponse: config.onResponse }),
+          createLlmClient({ apiKey: apiKey as string, ...config }),
       }
 
 const report = await generateIssue(
@@ -154,6 +157,7 @@ const report = await generateIssue(
     cadence,
     mode,
     errata: await readErrata(flags.get('errata')),
+    ...(edition === undefined ? {} : { edition }),
   },
 )
 
@@ -166,7 +170,10 @@ for (const c of report.corners) {
   say(`코너 ${c.cornerType}: ${c.outcome} (status=${c.status}${c.skipReason ? ', ' + c.skipReason : ''}) 추정 입력 토큰 ${c.estimatedInputTokens ?? '-'} · 실제 호출 ${c.realApiCalls}`)
 }
 say(`미디어 복제: 새로 ${report.media.copied} · 이미 있음 ${report.media.alreadyPresent} · 원본 없음 ${report.media.missingSources.length}`)
-if (report.alertIds.length > 0) say(`운영 경보 ${report.alertIds.length}건: ${report.alertIds.join(', ')}`)
+if (report.alertIds.length > 0) {
+  say(`운영 경보 ${report.alertIds.length}건: ${report.alertIds.join(', ')}`)
+  for (const line of resumeSteps(report.alertIds, edition)) say(line)
+}
 
 const file = `scripts/ops/out/generate-${report.issueId}.json`
 await writeJson(file, report, hidden)

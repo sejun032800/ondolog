@@ -322,7 +322,7 @@ class InkIssue:
                     self.meta.setdefault(p['path'], {'at': p.get('capturedAt'), 'place': '' if place == UNNAMED_PLACE else place, 'day': a.get('dateOn')})
         for p in as_list(self.appendix.get('postcards')):
             if isinstance(p, dict) and isinstance(p.get('path'), str):
-                self.meta.setdefault(p['path'], {'at': p.get('capturedAt'), 'place': '', 'day': None})
+                self.meta.setdefault(p['path'], {'at': p.get('capturedAt'), 'place': '', 'day': p.get('capturedAt')})
         for a in as_list(self.payload('this_month').get('articles')):   # 근거의 시각은 날짜까지만 쓴다
             for e in as_list(as_dict(a).get('evidence')):
                 e = as_dict(e)
@@ -391,7 +391,7 @@ class InkIssue:
         return {'seq': f'{n:02d}', 'placeName': place_label(s), 'time': clock_word(s.get('time')), 'userNotes': notes, 'aiCaption': s.get('aiCaption') or ''}
 
     def day_end(self, a: dict, last: dict) -> str:
-        """하루의 끝 = 마지막 정류장 시각과 그 정류장에서 그날 찍은 마지막 사진 시각 가운데 늦은 쪽."""
+        """하루의 끝 = 마지막 정류장 시각과 그 정류장에서 그날 찍은 마지막 사진 시각 가운데 늦은 쪽. 모르면 빈 값(R204-2)."""
         times = [str(last.get('time'))] if hour_of(last) is not None else []
         for p in valid_photos(last):
             k = gf.kst_time(p.get('capturedAt'))
@@ -471,13 +471,13 @@ class InkIssue:
         tail = self.page('da-close', close_corner, ('photos' if close_photo or last_photo else 'photos-0',), 'date_archive', {'i': i, 'featured': i}, da={
             **run, 'closeStops': [view(x) for x in close], 'lastStops': [view(x) for x in last],
             'closePhotos': [close_photo, last_photo],
-            'lastPhotoCaption': f'{n:02d} · {clock_word(final.get("time"))} · 이날의 마지막 사진' if last_photo else ''})
+            'lastPhotoCaption': ' · '.join(x for x in (f'{n:02d}', clock_word(final.get('time')), '이날의 마지막 사진') if x) if last_photo else ''})
         d = day_of(a.get('dateOn'))
         where = [place_label(stops[x]) for x in ([0, n - 1] if n >= 2 else [])]
         lead = f'두 사람은 {count_ko(len(printed))} 곳을 거쳤습니다.'
         if where and UNNAMED_PLACE not in where:
             lead = f'{where[0]}에서 시작해 {where[1]}까지, {lead}'
-        start, end = str(stops[0].get('time') or '') if n else '', self.day_end(a, final) if n else ''
+        start, end = next((str(s['time']) for s in stops if hour_of(s) is not None), ''), next((t for t in (self.day_end(a, s) for s in reversed(stops)) if t), '')
         sw, ew = clock_word(start).split(' '), clock_word(end).split(' ')
         self.say('dateLead', '@da.lead', lead)
         for q in as_list(a.get('closingQuestions')):
