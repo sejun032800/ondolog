@@ -129,11 +129,11 @@ async function writeOnce(desk: DateDesk, ask: Ask<DateInkStep>, log: DateInkDayL
   const lines = new Map<Part, Line[]>()
   const limits = new Map<Part, LengthLimit>()
   const whys = new Map<Part, string[]>()
-  const put = (part: Part, limit: LengthLimit, raws: readonly { x: string; e: string[] }[], before?: string): void => {
+  const put = (part: Part, limit: LengthLimit, raws: readonly { x: string; e: string[] }[], stopId?: string): void => {
     // 길면 뒤 문장부터 뺀다 - 첫 문장만 꼭 남길 문장으로 본다
     const r = checkSentences({
       book, evidence: desk.records, known: (id) => desk.given.has(id), blocked: NONE, quotable: NONE, bigQuotes: NONE, examples: DATE_EXAMPLE_TEXTS,
-      ...(before === undefined ? {} : { before: { text: before, dateIds: [] } }),
+      ...(stopId === undefined ? {} : { stopId }),
       also: (text) => (date.recalled === true ? recalledWords(text)[0] ?? null : null),
     }, raws.map((raw, i) => ({ side: 'left' as const, raw: { ...raw, k: i === 0 ? 1 as const : 0 as const } })))
     lines.set(part, r.unusable ? r.lines.map((l) => (l.on ? { ...l, on: false, why: '예문과 같음' } : l)) : r.lines)
@@ -167,7 +167,7 @@ async function writeOnce(desk: DateDesk, ask: Ask<DateInkStep>, log: DateInkDayL
     // 두 사람의 글이 있는 곳과 이름을 모르는 곳에는 싣지 않는다 - 다시 묻지도 않는다
     if (s.userNotes.length > 0 || s.placeName === null || mine.length > 1) count(log, s.userNotes.length > 0 ? '두 사람의 글이 있는 곳의 캡션' : s.placeName === null ? '이름 없는 곳의 캡션' : '한 곳에 캡션 둘')
     else if (!mine[0].parsed.success) whys.set(part, [BAD_SHAPE])
-    else put(part, CAPTION_LIMIT, mine[0].parsed.data.s, s.placeName)
+    else put(part, CAPTION_LIMIT, mine[0].parsed.data.s, s.id as string)
   }
 
   // 교정 - 지면의 차례대로. 그날의 기록을 통째로 함께 보낸다(들른 차례가 있어야 "시작해 …까지"를 가릴 수 있다)

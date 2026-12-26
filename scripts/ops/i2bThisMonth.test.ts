@@ -50,6 +50,7 @@ function saved(r: Ran): ThisMonthPayload {
 const steps = (r: Ran): string => r.asks.map((a) => a.step).join(' ')
 const printed = (p: ThisMonthPayload): string =>
   [p.theme.headline, p.theme.lead, p.theme.leadShort, p.closing, p.closingShort, ...p.articles.flatMap((a) => [a.title, a.body, a.leftShort, a.rightShort, a.quote?.text, a.quote?.second?.text])].filter((x) => x !== undefined).join('\n')
+const photoIds = (a: ThisMonthPayload['articles'][number]): string[] => a.evidence.flatMap((e) => (e.type === 'photo' ? [/(p\d+)\.jpg/.exec(e.photoPath)?.[1] ?? ''] : []))
 const article = (w: WriteReply, slot: number) => (w.articles ?? []).find((a) => a.slot === slot)
 const text = (x: string, e: string[], k = 0): Sentence => ({ x, e, k })
 
@@ -68,6 +69,14 @@ describe('처음부터 끝까지(12월 재료)', () => {
     expect(p.quotedMessageIds).toEqual(['m055', 'm068', 'm069', 'm162'])
     expect(p.articles[3].left).toContain('하준 씨가 ‘비 그치면 강 가자’라고 적었습니다.')
     expect(p.articles[0].evidence).toContainEqual({ type: 'photo', at: '2026-12-09T18:57:00+09:00', photoPath: `${COUPLE_ID}/issue-1/p10.jpg`, placeName: '강가 계단', takenBy: '다영' })
+    // 고침 1 - 첫 기사는 강 · 셋째는 북카페의 사진만. 하루인 기사는 그날 모두. 본문이 말한 가장 늦은 사진(p28)이 든다
+    expect(p.articles.map(photoIds)).toEqual([['p10', 'p11', 'p21', 'p27', 'p28', 'p30'], ['p17', 'p18', 'p19'], ['p01', 'p06', 'p23', 'p29'], ['p25', 'p26']])
+    // 고침 2 · 3 - AI 3의 사실 목록
+    const [toPick, , toWrite] = r.asks.map((a) => a.ask.user)
+    for (const fact of ['강에 간 날 수 | 아홉 날', '해 진 뒤 강에 간 날 수 | 다섯 날', '강에서 찍은 사진 수 | 15장', '강에서 찍은 가장 늦은 사진의 시각(12월 23일) | 밤 10시 40분', '빨간 문 북카페에 간 날 수 | 다섯 날',
+      '빨간 문 북카페에 간 뒤 같은 날 강에도 간 날 수 | 나흘', '‘무서운 이야기’가 나온 메시지 수 | 8개', '12월 14일 강에서 찍은 첫 사진과 마지막 사진 사이 | 11분', '12월 23일 강에서 찍은 첫 사진과 마지막 사진 사이 | 1시간 22분', '데이트한 날 수 | 11일', '글로 대화가 오간 날 수 | 31일']) expect(toWrite).toContain(` | ${fact}\n`)
+    expect([toWrite.includes('다시 가기까지'), toPick.includes('다시 가기까지')]).toEqual([false, true])
+    expect(r.asks[3].ask.user).toMatch(/기사 1이 다루는 것: .*기사 2가 다루는 것: .*기사 3이 다루는 것: .*기사 4가 다루는 것: /)
     const sample = JSON.parse(readFileSync(join(__dirname, '../../render/tests/i2b_month_content.json'), 'utf8')) as unknown
     expect(sample).toEqual(JSON.parse(JSON.stringify(p)))
   })
@@ -76,7 +85,7 @@ describe('처음부터 끝까지(12월 재료)', () => {
     const photos = async (evidence: string[], over: Partial<MonthInkInput> = {}): Promise<string[]> => {
       const p = saved(await run({ pick: (x) => { x.articles[1].evidence = [...evidence, 'm117', 'm118', 'm119', 'm120', 'd14']; if (!evidence.includes('d14')) x.articles[1].evidence.pop(); x.articles[1].quoteIds = []; return x },
         write: (w) => { const a = article(w, 2); if (a !== undefined) Object.assign(a, { left: LONG_LEFT, right: LONG_RIGHT }); return w } }, over))
-      return p.articles[1].evidence.flatMap((e) => (e.type === 'photo' ? [/(p\d+)\.jpg/.exec(e.photoPath)?.[1] ?? ''] : []))
+      return photoIds(p.articles[1])
     }
     expect(await photos(['d14'])).toEqual(['p17', 'p18', 'p19'])
     expect(await photos(['d14-s1'])).toEqual(['p17'])
@@ -86,12 +95,27 @@ describe('처음부터 끝까지(12월 재료)', () => {
     expect(await photos(['d14'], { source: late })).toEqual(['p17', 'p18'])
   })
 
+  it('여러 날을 다루는 기사 - 곳을 정할 수 없으면 문장이 가리킨 정류장의 사진만 · 날마다 고르게 · 묶이지 않은 곳도 같다', async () => {
+    // 두 곳의 사실을 하나씩만 쓰면 같은 수라 정할 수 없다
+    const tie = await run({ write: (w) => { const a = article(w, 3); if (a) a.left = [
+      text('두 사람이 {m}에 빨간 문 북카페와 강에 같은 날 간 날은 {F:강과 빨간 문 북카페에 같은 날 간 날 수}입니다.', ['F:강과 빨간 문 북카페에 같은 날 간 날 수'], 1),
+      text('{D:d20} {T:d20-s1}에는 창가 자리에 앉아 피자와 파스타를 먹었습니다.', ['d20', 'T:d20-s1'], 1),
+      text('{D:d27} {T:d27-s1}에도 두 사람은 같은 곳에 들렀고 밤에는 계단으로 갔습니다.', ['d27', 'T:d27-s1'], 1)]; return w } })
+    expect(photoIds(saved(tie).articles[2])).toEqual(['p23', 'p29'])
+    // 강 사진이 여섯 장보다 많다 - 이른 날이 자리를 다 차지하지 않는다
+    const many = await run({ pick: (p) => { p.articles[0].evidence.push('d05', 'd12', 'd14', 'd30'); return p } })
+    const got = photoIds(saved(many).articles[0])
+    expect(got).toHaveLength(6)
+    expect(got).toContain('p28')
+    expect(new Set(got.map((id) => base.source.photos.find((x) => x.id === id)?.source.at.slice(0, 10))).size).toBe(6)
+  })
+
   it('여는 글과 맺음을 쓰지 못하면 장부의 사실로 만들고, 코드가 만들었다고 적는다 · 다음 호의 말이 없다', async () => {
     const p = saved(await run({ write: (w) => ({ ...w, ...(w.lead === undefined ? {} : { lead: [text('행복한 달이었습니다.', ['m001'])] }), ...(w.closing === undefined ? {} : { closing: [text('다음 호에서 만납니다.', [])] }) }) }))
     expect(p.theme.leadByCode).toBe(true)
     expect(p.closingByCode).toBe(true)
-    expect(p.theme.lead.split('. ').every((x) => /[은는] .+입니다\.?$/.test(x))).toBe(true)
-    expect(p.closing).toMatch(/[은는] .+입니다\.$/)
+    expect(p.theme.lead).toBe('강에 간 날은 아홉 날입니다. 빨간 문 북카페에 간 날은 다섯 날입니다. 해 진 뒤 강에 간 날은 다섯 날입니다.')
+    expect(p.closing).toBe('‘무서운 이야기’가 나온 메시지는 8개입니다.')
     expect(`${p.theme.lead} ${p.closing}`).not.toMatch(/다음|까요|바랍/)
     const ok = saved(await run())
     expect([ok.theme.leadByCode, ok.closingByCode]).toEqual([undefined, undefined])

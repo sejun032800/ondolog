@@ -26,6 +26,8 @@ export interface InkTextRules {
   readonly bigQuotes: ReadonlySet<string>
   /** 바로 앞 문장(번호를 바꾼 뒤). 문장을 하나씩 부를 때 번호의 대상을 여기서도 찾는다. */
   readonly previous?: { readonly text: string; readonly dateIds: readonly string[] } | null
+  /** 이 글이 놓인 정류장(데이트의 캡션). 이곳에서 센 값이면 문장에 장소 이름이 없어도 된다. */
+  readonly stopId?: string
 }
 
 export interface FactTextInput {
@@ -374,7 +376,7 @@ export function resolveFactText(ledger: FactLedger, input: FactTextInput): FactT
     for (const f of facts) {
       for (const subject of f.subjects) {
         const label = subject.kind === 'date' ? subject.anyOf.map(dateText).join(' · ') : subject.anyOf[0]
-        if (names(s, subject, ledger)) continue
+        if (names(s, subject, ledger) || (subject.kind === 'place' && input.ink?.stopId !== undefined && f.evidence.includes(input.ink.stopId))) continue
         if (previous !== null && names(previous, subject, ledger)) leansOnPrevious[i] = true
         else reasons[i].push(`{${f.id}}가 센 「${label}」이 이 문장과 앞 문장에 없음`)
       }

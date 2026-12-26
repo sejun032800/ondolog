@@ -5,6 +5,7 @@ import type { ZodType } from 'zod'
 import type { RecordBook, ReviewItem, WrittenSentence } from './corners/thisMonthInk.ts'
 import { dateText, factValueText, weekdayText, type FactLedger } from '../../../src/engine/corners/factLedger.ts'
 import { resolveFactText } from '../../../src/engine/corners/factText.ts'
+import { pickJosa } from '../../../src/utils/josa.ts'
 import { bannedIn, copiesFrom, dropLeaning, ownWords, pointsBack, toneOk, type MonthSentence, type Side } from '../../../src/engine/corners/monthInk.ts'
 
 export interface Line extends MonthSentence {
@@ -44,8 +45,8 @@ export interface SentenceRules {
   readonly examples: readonly string[]
   /** 묻는 문장이 오는 자리(차례). */
   readonly askAt?: number
-  /** 첫 문장 앞에 이미 있는 말(캡션 위의 장소 이름). */
-  readonly before?: { readonly text: string; readonly dateIds: readonly string[] }
+  /** 이 글이 놓인 정류장(캡션). */
+  readonly stopId?: string
   /** 자리에 따른 검사 - 걸린 까닭. */
   readonly also?: (text: string, raw: WrittenSentence) => string | null
 }
@@ -83,7 +84,8 @@ export function checkSentences(rules: SentenceRules, raws: readonly { side: Side
       text: raw.x, position: 'body', evidence, blockedIds: rules.blocked,
       ink: {
         people: book.input.names, quotable: rules.quotable, bigQuotes: rules.bigQuotes,
-        previous: before?.on === true ? { text: before.text, dateIds: before.usedIds.filter((id) => id.startsWith('d')) } : i === 0 ? (rules.before ?? null) : null,
+        previous: before?.on === true ? { text: before.text, dateIds: before.usedIds.filter((id) => id.startsWith('d')) } : null,
+        ...(rules.stopId === undefined ? {} : { stopId: rules.stopId }),
       },
     })
     if (r.status === 'failed') return off(r.failures[0])
@@ -121,7 +123,7 @@ export function reviewItemOf(book: RecordBook, part: string, l: Line, angleOf: (
     const day = book.ledger.dates[id]
     if (day !== undefined) return [`날짜: ${dateText(day)} ${weekdayText(day)}`]
     const slot = /^a([1-4])$/.exec(id)?.[1]
-    return slot === undefined ? [] : [`기사 ${slot}이 다루는 것: ${angleOf(Number(slot))}`]
+    return slot === undefined ? [] : [`기사 ${slot}${pickJosa(slot, ['이', '가'])} 다루는 것: ${angleOf(Number(slot))}`]
   })
   return {
     part, text: l.text, facts,

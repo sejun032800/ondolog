@@ -4,7 +4,7 @@
  */
 import { assembleCornerInput, type AssembledInput } from '../../supabase/functions/_shared/inputAssembly.ts'
 import { TIME_OF_DAY_LABELS } from '../../supabase/functions/_shared/timeOfDayLabel.ts'
-import { FACT_LIST_MAX, buildFactLedger, factListText, factValueText, type FactLedger, type LedgerSource } from '../../src/engine/corners/factLedger'
+import { FACT_LIST_MAX, buildFactLedger, factListText, factValueText, type FactLedger, type LedgerFocus, type LedgerSource } from '../../src/engine/corners/factLedger'
 import { buildDecTables } from './fixtures/dec2026/tables.ts'
 import { COUPLE_ID } from './fixtures/m1-month/dataset.ts'
 import { memoryStore } from './opsMemoryStore.ts'
@@ -19,8 +19,8 @@ beforeAll(async () => {
 })
 const riverStops = (src: LedgerSource): string[] =>
   src.dates.flatMap((d) => d.source.stops).filter((s) => RIVER.includes(s.placeName ?? '')).map((s) => s.id as string)
-function build(src: LedgerSource): FactLedger {
-  const r = buildFactLedger(src, { month: '2026-12', timeBands: TIME_OF_DAY_LABELS, words: ['무서운 이야기'], groups: [{ name: '강', stopIds: riverStops(src) }] })
+function build(src: LedgerSource, focus?: LedgerFocus): FactLedger {
+  const r = buildFactLedger(src, { month: '2026-12', timeBands: TIME_OF_DAY_LABELS, words: ['무서운 이야기'], groups: [{ name: '강', stopIds: riverStops(src) }], focus })
   if (!r.ok) throw new Error(r.problems.join('\n'))
   return r.ledger
 }
@@ -42,6 +42,26 @@ it('60개 안에 있어야 하는 일곱(R218-3) - 값과 목록에서의 순번
   const ranks = want.map(([key]) => l.facts.findIndex((f) => f.key === key) + 1)
   expect({ total: l.facts.length, ranks }).toEqual({ total: 141, ranks: [2, 4, 15, 22, 3, 7, 5] })
   expect(factListText(l).split('\n')).toHaveLength(FACT_LIST_MAX)
+})
+
+it('기사에 맞춘 차례(고침 2) - 일곱이 앞에, 고른 기사의 날과 곳이 그다음, "다시 가기까지"는 맨 뒤. 값은 같다', () => {
+  const plain = build(source)
+  const stopIds = new Set(['d09-s1', 'd14-s1', 'd14-s2', 'd23-s1'])
+  const l = build(source, { stopIds, dates: ['2026-12-14', '2026-12-09', '2026-12-23'] })
+  const names = factListText(l).split('\n')
+  expect(names).toHaveLength(FACT_LIST_MAX)
+  const at = (key: string): number => l.facts.findIndex((f) => f.key === key) + 1
+  const seven = ['visitDays|강', 'afterDark|강', 'photos|강', 'latestPhoto|강', 'visitDays|빨간 문 북카페', 'bThenA|강|빨간 문 북카페', 'word|무서운 이야기']
+  expect(seven.map(at).filter((n) => n >= 1 && n <= 30)).toHaveLength(7)
+  expect([read(l, 'stopSpan|d14-s2'), read(l, 'stopSpan|d23-s1')]).toEqual(['11분', '1시간 22분'])
+  for (const key of ['stopSpan|d14-s2', 'stopSpan|d23-s1', 'dayFirst|2026-12-14', 'dayLast|2026-12-23', 'lastDay|강']) expect(at(key)).toBeLessThanOrEqual(FACT_LIST_MAX)
+  expect(at('dayLast|2026-12-14')).toBeLessThan(at('dayLast|2026-12-09'))
+  expect(at('lastDay|강')).toBeLessThan(at('dayFirst|2026-12-14')) // 마지막으로 간 날(12/30)이 근거 밖이어도 기사가 다루는 곳의 사실이다
+  const gaps = l.facts.filter((f) => f.key.startsWith('gap:')).length
+  expect(l.facts.slice(-gaps).every((f) => f.key.startsWith('gap:'))).toBe(true)
+  expect(names.filter((n) => n.includes('다시 가기까지'))).toEqual([])
+  const table = (x: FactLedger): string[] => x.facts.map((f) => `${f.key}=${read(x, f.key)}`).sort()
+  expect(table(l)).toEqual(table(plain))
 })
 
 it('시각 없는 사진이 한 장 있는 12월 30일은 그대로 아는 날 · 시각을 하나도 모르는 날이 더해지면 "해 진 뒤"만 없어진다(R218-2)', () => {

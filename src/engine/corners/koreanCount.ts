@@ -13,8 +13,8 @@ export type TextPosition = 'body' | 'caption'
 export type CountUnit = '날' | '번' | '곳' | '사람' | '장' | '편' | '개' | '분' | '%'
 
 const NATIVE = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'] as const
-const SPAN = ['', '하루', '이틀', '사흘', '나흘', '닷새', '엿새', '이레', '여드레', '아흐레', '열흘'] as const
-/** 숫자와 함께 쓸 때의 세는 말. "5날" · "11사람"은 우리말이 아니다. */
+const SPAN = ['', '하루', '이틀', '사흘', '나흘'] as const
+/** 숫자와 함께 쓸 때의 세는 말. "5날" · "11사람"은 우리말이 아니다. 날은 부제와 근거 줄에서 "번"("간 날 9번"), 본문에서 "일"("간 날은 11일"). */
 const DIGIT_UNIT: Partial<Record<CountUnit, string>> = { 날: '번', 사람: '명' }
 
 export function countText(n: number, unit: CountUnit, position: TextPosition): string {
@@ -22,12 +22,13 @@ export function countText(n: number, unit: CountUnit, position: TextPosition): s
     if (unit === '날' && n <= 4) return SPAN[n] // "세 날" · "네 날"은 쓰지 않는 말이다(R218-4). 다섯부터는 그대로
     return `${NATIVE[n]} ${unit}`
   }
+  if (position === 'body' && unit === '날') return `${n}일`
   return `${n}${DIGIT_UNIT[unit] ?? unit}`
 }
 
-/** 며칠 사이("다시 가기까지 사흘"). */
+/** 며칠 사이("다시 가기까지 사흘"). 닷새부터는 숫자로 쓴다 - "이레" · "여드레"는 낯설다. */
 export function daySpanText(n: number, position: TextPosition): string {
-  return position === 'body' && n >= 1 && n <= 10 ? SPAN[n] : `${n}일`
+  return position === 'body' && n >= 1 && n <= 4 ? SPAN[n] : `${n}일`
 }
 
 /** 걸린 시간(분). */

@@ -15,13 +15,14 @@ import {
   articleSchema, checkRequest, checkSchema, headlineSchema, pickRequest, pickSchema, recordBook, reviewRequest, reviewSchema, sentencesSchema, writeRequest, writeSchema,
   type ArticleBrief, type MonthInkInput, type MonthPick, type PlaceQuestion, type RecordBook, type ReviewItem, type RewriteNote, type WrittenSentence,
 } from './corners/thisMonthInk.ts'
+import { inChronologicalOrder } from './corners/cornerCommon.ts'
 import {
-  buildFactLedger, dateText, evidenceFactLine, factValueText, subtitleFactLine, weekdayText,
-  type FactLedger, type PlaceGroup,
+  buildFactLedger, dateText, evidenceFactLine, subtitleFactLine, weekdayText,
+  type FactLedger, type LedgerFocus, type PlaceGroup,
 } from '../../../src/engine/corners/factLedger.ts'
 import { resolveFactText, wholeQuoteText } from '../../../src/engine/corners/factText.ts'
 import { findMentions } from '../../../src/engine/corners/koreanCount.ts'
-import { pickJosa } from '../../../src/utils/josa.ts'
+import { codeClosing, codeLead } from '../../../src/engine/corners/factSentence.ts'
 import {
   ARTICLE_LIMITS, CLOSING_LIMIT, HEADLINE_LINE, LEAD_LIMIT, TITLE_LINE,
   bannedIn, copiesFrom, dropLeaning, fitSides, fitsQuoteBox, isShort, ownWords, pointsBack, printableShort, readConflicts, saysLiked, shortOf, splitTitle, textOf, titleProblems, toneOk,
@@ -93,7 +94,7 @@ export async function runThisMonthInk(input: MonthInkInput, client: LlmClient): 
 
     // ③ 확인 → 다시 세기
     const confirmed = await confirm(baseBook, picked, ask, log)
-    const book = recordBook(input, ledgerOf(input, confirmed.groups, confirmed.words))
+    const book = recordBook(input, ledgerOf(input, confirmed.groups, confirmed.words, focusOf(baseBook, picked)))
     const briefs = briefsOf(book, picked, confirmed.quotes)
 
     // ④ ~ ⑥ 쓰기 · 검사 · 교정
@@ -106,8 +107,18 @@ export async function runThisMonthInk(input: MonthInkInput, client: LlmClient): 
 }
 type Ask = AskOf<MonthInkStep>
 
-function ledgerOf(input: MonthInkInput, groups: readonly PlaceGroup[], words: readonly string[]): FactLedger {
-  const r = buildFactLedger(input.source, { month: input.month, timeBands: TIME_OF_DAY_LABELS, groups, words, received: input.received })
+/** 고른 기사의 정류장과 날. 하루만 다루는 기사의 날을 앞에 둔다 - 그 기사는 그날의 사실 말고는 쓸 것이 적다. */
+function focusOf(book: RecordBook, { pick }: Picked): LedgerFocus {
+  const daysOf = pick.articles.map((a) => [...new Set(a.evidence.map(book.dayOf))].sort())
+  const ids = pick.articles.flatMap((a) => a.evidence)
+  return {
+    stopIds: new Set([...book.expand(ids), ...ids.flatMap((id) => book.stopOf(id) ?? [])].filter((id) => book.kindOf(id) === 'stop')),
+    dates: [...new Set([...daysOf.filter((d) => d.length === 1).flat(), ...daysOf.flat()])],
+  }
+}
+
+function ledgerOf(input: MonthInkInput, groups: readonly PlaceGroup[], words: readonly string[], focus?: LedgerFocus): FactLedger {
+  const r = buildFactLedger(input.source, { month: input.month, timeBands: TIME_OF_DAY_LABELS, groups, words, received: input.received, focus })
   if (!r.ok) throw new Halt('ledger', r.problems.join(' / '))
   return r.ledger
 }
@@ -533,15 +544,6 @@ function codeTitle(book: RecordBook, brief: ArticleBrief): string[] {
   return lines ?? [dateText(most(ids.map(book.dayOf))[0])]
 }
 
-/** 여는 글이나 맺음을 하나도 남기지 못했을 때 - 장부의 사실만으로 된 문장. */
-function factSentences(ledger: FactLedger, from: number, count: number): string {
-  return ledger.facts
-    .filter((f) => ledger.shown.has(f.id) && f.value.kind === 'count' && f.value.unit !== '%')
-    .slice(from, from + count)
-    .map((f) => `${f.name}${pickJosa(f.name, ['은', '는'])} ${factValueText(f, 'body', ledger.timeBands)}입니다.`)
-    .join(' ')
-}
-
 // ---------------------------------------------------------------------------
 // ⑦ 저장할 값(9절)
 // ---------------------------------------------------------------------------
@@ -584,7 +586,7 @@ function payloadOf(book: RecordBook, picked: Picked, briefs: readonly ArticleBri
       ...(rightShort === undefined ? {} : { rightShort }),
       ...(quote === null ? {} : { quote }),
       ...(line === null ? {} : { evidenceLine: line }),
-      evidence: evidenceOf(book, brief.evidence),
+      evidence: evidenceOf(book, brief.evidence, on),
     }
   })
 
@@ -597,9 +599,9 @@ function payloadOf(book: RecordBook, picked: Picked, briefs: readonly ArticleBri
   })
   if (written.lead === null) log.byCode.push('여는 글')
   if (written.closing === null) log.byCode.push('맺음')
-  const lead = written.lead === null ? factSentences(ledger, 0, 3) : textOf(written.lead, 'left')
+  const lead = written.lead === null ? codeLead(ledger) : textOf(written.lead, 'left')
   const leadShort = written.lead === null ? undefined : short(written.lead, 'left')
-  const closing = written.closing === null ? factSentences(ledger, 3, 1) || factSentences(ledger, 0, 1) : textOf(written.closing, 'left')
+  const closing = written.closing === null ? codeClosing(ledger, lead) : textOf(written.closing, 'left')
   const closingShort = written.closing === null ? undefined : short(written.closing, 'left')
   const month = `${Number(input.month.slice(5, 7))}월`
   return {
@@ -607,14 +609,14 @@ function payloadOf(book: RecordBook, picked: Picked, briefs: readonly ArticleBri
       headline: written.headline.join(' '),
       headlineLines: [...written.headline],
       ...(written.headlineByCode ? { headlineByCode: true as const } : {}),
-      lead: lead || `${month}의 기록입니다.`,
+      lead,
       ...(leadShort === undefined ? {} : { leadShort }),
       ...(written.lead === null ? { leadByCode: true as const } : {}),
       polarity: pick.polarity,
       signals: signals.length > 0 ? signals : [{ kind: 'activity', value: month, count: briefs[0].evidence.length }],
     },
     articles,
-    closing: closing || `${month}의 기록입니다.`,
+    closing,
     ...(closingShort === undefined ? {} : { closingShort }),
     ...(written.closing === null ? { closingByCode: true as const } : {}),
     quotedMessageIds: [...quoted].sort(),
@@ -636,29 +638,66 @@ function quoteOf(book: RecordBook, ids: readonly string[] | null): ThisMonthPayl
   }
 }
 
-/**
- * 기사 근거에 이미 든 정류장에서 그날 찍은 사진(차례대로). 정류장이나 사진을 짚었으면 그 정류장만 보고, 데이트를 통째로 골랐으면 그 하루의 정류장이 모두 근거다.
- * 정류장 없는 사진과 자정을 넘겨 찍은 사진은 넣지 않는다 - 그 기사의 장면이라고 말할 수 없다.
- */
-function photosNear(book: RecordBook, ids: readonly string[]): string[] {
-  const stops = ids.flatMap((id) => book.stopOf(id) ?? [])
-  const named = new Set(ids.filter((id) => ['stop', 'photo'].includes(book.kindOf(id) ?? '')).map((id) => book.dateOf(id)))
-  const whole = book.expand(ids.filter((id) => book.kindOf(id) === 'date' && !named.has(id))).filter((id) => book.kindOf(id) === 'stop')
-  return [...new Set([...stops, ...whole])].flatMap((stop) => book.expand([stop]).filter((id) => book.kindOf(id) === 'photo' && book.dayOf(id) === book.dayOf(stop)))
+/** 문장이 쓴 사실(번호로 적었거나 근거로 댄 것). */
+const factsOf = (book: RecordBook, l: Line): FactLedger['facts'][number][] =>
+  [...new Set([...l.raw.e, ...l.usedIds])].flatMap((id) => book.ledger.facts.find((f) => f.id === id) ?? [])
+
+/** 기사가 다루는 곳의 정류장(묶음이면 묶음 전체) - 살아남은 문장의 장소 사실에 가장 많이 나온 곳. 없거나 같은 수면 문장이 가리킨 정류장. */
+function coveredStops(book: RecordBook, lines: readonly Line[]): ReadonlySet<string> {
+  const n = new Map<string, number>()
+  for (const f of lines.flatMap((l) => factsOf(book, l))) {
+    for (const p of new Set([...f.subjects.flatMap((s) => (s.kind === 'place' ? s.anyOf : [])), ...(f.value.kind === 'place' ? [f.value.name] : [])])) n.set(p, (n.get(p) ?? 0) + 1)
+  }
+  const [first, second] = [...n].sort((a, b) => b[1] - a[1])
+  if (first !== undefined && first[1] !== second?.[1]) {
+    return new Set(book.ledger.facts.find((f) => f.key === `visitDays|${first[0]}`)?.evidence.filter((id) => book.kindOf(id) === 'stop'))
+  }
+  const byTime = new Map(Object.entries(book.ledger.refs).flatMap(([id, r]) => (r.t === undefined ? [] : [[r.t, id] as const])))
+  return new Set(lines.flatMap((l) => [...l.raw.e, ...[...l.raw.x.matchAll(/\{(t\d+)/g)].map((m) => m[1])]).flatMap((id) => book.stopOf(byTime.get(id) ?? id) ?? []))
 }
 
-/** 저장 계약의 근거 셋(메시지 · 사진 · 데이트). 정류장과 메모는 그 데이트로 적고, 고른 사진 뒤에 그 정류장들의 사진을 더한다. */
-function evidenceOf(book: RecordBook, ids: readonly string[]): ThisMonthPayload['articles'][number]['evidence'] {
+/**
+ * 기사에 놓을 수 있는 사진. 정류장 없는 사진과 자정을 넘겨 찍은 사진은 넣지 않는다 - 그 기사의 장면이라고 말할 수 없다.
+ * - 근거가 하루면 그날의 정류장 모두. 정류장이나 사진을 짚었으면 그 정류장만.
+ * - 근거가 여러 날이면 그 기사가 다루는 곳의 정류장만.
+ */
+function photosOf(book: RecordBook, ids: readonly string[], lines: readonly Line[]): string[] {
+  const isStop = (id: string): boolean => book.kindOf(id) === 'stop'
+  const own = ids.flatMap((id) => book.stopOf(id) ?? [])
+  const at = (stops: readonly string[]): string[] =>
+    [...new Set(stops)].flatMap((stop) => book.expand([stop]).filter((id) => book.kindOf(id) === 'photo' && book.dayOf(id) === book.dayOf(stop)))
+  if (new Set(ids.map(book.dayOf)).size > 1) {
+    const covered = coveredStops(book, lines)
+    return at([...own, ...book.expand(ids).filter(isStop)].filter((id) => covered.has(id)))
+  }
+  const named = new Set(ids.filter((id) => ['stop', 'photo'].includes(book.kindOf(id) ?? '')).map(book.dateOf))
+  const whole = book.expand(ids.filter((id) => book.kindOf(id) === 'date' && !named.has(id))).filter(isStop)
+  return [...new Set([...ids.filter((id) => book.kindOf(id) === 'photo'), ...at([...own, ...whole])])]
+}
+
+/** 여섯 장까지 - 날마다, 그 안에서는 정류장마다 고르게. 본문이 말한 "가장 늦은 사진"과 AI 1이 짚은 사진이 먼저다. */
+function choosePhotos(book: RecordBook, ids: readonly string[], lines: readonly Line[]): string[] {
+  const order = inChronologicalOrder(book.input.source.photos).map((p) => p.id)
+  const latest = new Set(lines.flatMap((l) => factsOf(book, l)).filter((f) => f.key.split('|')[0] === 'latestPhoto').flatMap((f) => f.evidence).filter((id) => order.includes(id)))
+  const pool = [...new Set([...latest, ...photosOf(book, ids, lines)])].sort((a, b) => order.indexOf(a) - order.indexOf(b))
+  const nth = (id: string): number => pool.filter((x) => book.stopOf(x) === book.stopOf(id)).indexOf(id)
+  const rank = (id: string): number => (latest.has(id) ? -2 : ids.includes(id) ? -1 : nth(id))
+  const days = [...new Set(pool.map(book.dayOf))].map((d) => pool.filter((id) => book.dayOf(id) === d).sort((a, b) => rank(a) - rank(b) || order.indexOf(a) - order.indexOf(b)))
+  const kept = new Set([...latest].slice(0, PHOTO_EVIDENCE_MAX))
+  for (let round = 0; kept.size < Math.min(PHOTO_EVIDENCE_MAX, pool.length); round += 1) for (const list of days) if (round < list.length && kept.size < PHOTO_EVIDENCE_MAX) kept.add(list[round])
+  return pool.filter((id) => kept.has(id))
+}
+
+/** 저장 계약의 근거 셋(메시지 · 사진 · 데이트). 정류장과 메모는 그 데이트로 적는다. */
+function evidenceOf(book: RecordBook, ids: readonly string[], lines: readonly Line[]): ThisMonthPayload['articles'][number]['evidence'] {
   const { source, names, whoOf } = book.input
-  const picked = ids.filter((id) => book.kindOf(id) === 'photo')
   const dates = [...new Set(ids.flatMap((id) => (['date', 'stop', 'note'].includes(book.kindOf(id) ?? '') ? [book.dateOf(id) as string] : [])))]
-  const photos = [...new Set([...picked, ...photosNear(book, ids)])].slice(0, Math.max(PHOTO_EVIDENCE_MAX, picked.length))
   return [
     ...ids.flatMap((id) => {
       const m = book.kindOf(id) === 'message' ? source.messages.find((x) => x.id === id) : undefined
       return m === undefined ? [] : [{ type: 'message' as const, messageId: id, at: m.source.at, excerpt: m.source.text, attribution: m.source.attribution }]
     }),
-    ...photos.flatMap((id) => {
+    ...choosePhotos(book, ids, lines).flatMap((id) => {
       const p = source.photos.find((x) => x.id === id)
       const place = book.placeOf(id)
       const by = whoOf.get(id)

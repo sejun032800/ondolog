@@ -103,7 +103,7 @@ const fid = (l: FactLedger, key: string): string => {
 const BOOKSTORE = {
   'visitDays|소담 서점': '나흘', 'afterDark|소담 서점': '이틀', 'band:낮|소담 서점': '사흘', 'band:저녁|소담 서점': '이틀', 'band:밤|소담 서점': '하루',
   'photos|소담 서점': '2장', 'latestPhoto|소담 서점': '밤 10시 40분', 'firstDay|소담 서점': '12월 2일', 'lastDay|소담 서점': '12월 12일',
-  'gap:2026-12-02|소담 서점': '사흘', 'gap:2026-12-05|소담 서점': '하루', 'gap:2026-12-06|소담 서점': '엿새', 'run|소담 서점': '이틀',
+  'gap:2026-12-02|소담 서점': '사흘', 'gap:2026-12-05|소담 서점': '하루', 'gap:2026-12-06|소담 서점': '6일', 'run|소담 서점': '이틀',
 }
 const CAFE = { 'visitDays|카페 1988': '하루', 'afterDark|카페 1988': '하루', 'band:저녁|카페 1988': '하루', 'onlyDay|카페 1988': '12월 19일' }
 const MONTH = {
@@ -120,11 +120,11 @@ describe('① 장부 - 손으로 센 답과 견주기', () => {
       ...BOOKSTORE, ...CAFE, ...MONTH, placeCount: '네 곳',
       'visitDays|둑길': '사흘', 'afterDark|둑길': '이틀', 'band:낮|둑길': '하루', 'band:저녁|둑길': '하루', 'band:밤|둑길': '하루',
       'photos|둑길': '4장', 'latestPhoto|둑길': '밤 9시 45분', 'firstDay|둑길': '12월 2일', 'lastDay|둑길': '12월 24일',
-      'gap:2026-12-02|둑길': '열흘', 'gap:2026-12-12|둑길': '12일',
+      'gap:2026-12-02|둑길': '10일', 'gap:2026-12-12|둑길': '12일',
       // 12월 24일의 정류장은 자정을 넘겼고 사진은 25일 0시 30분 - 모르는 날이 끼어 해 진 뒤 · 시간대를 만들지 않고(R218-2), "가장 늦은 사진"도 정하지 않는다
       'visitDays|둑길 벤치': '나흘',
       'photos|둑길 벤치': '3장', 'firstDay|둑길 벤치': '12월 5일', 'lastDay|둑길 벤치': '12월 25일',
-      'gap:2026-12-05|둑길 벤치': '14일', 'gap:2026-12-19|둑길 벤치': '닷새', 'gap:2026-12-24|둑길 벤치': '하루', 'run|둑길 벤치': '이틀',
+      'gap:2026-12-05|둑길 벤치': '14일', 'gap:2026-12-19|둑길 벤치': '5일', 'gap:2026-12-24|둑길 벤치': '하루', 'run|둑길 벤치': '이틀',
       'sameDay|둑길|소담 서점': '이틀', 'aThenB|둑길|소담 서점': '하루', 'bThenA|둑길|소담 서점': '하루',
       'sameDay|둑길 벤치|소담 서점': '하루', 'bThenA|둑길 벤치|소담 서점': '하루',
       'sameDay|둑길|둑길 벤치': '하루', 'aThenB|둑길|둑길 벤치': '하루',
@@ -246,7 +246,7 @@ describe('③ 묶어서 다시 세기 · 낱말', () => {
       ...BOOKSTORE, ...CAFE, ...MONTH, placeCount: '세 곳', topPlace: '물가',
       'visitDays|물가': '여섯 날', 'afterDark|물가': '나흘', 'band:낮|물가': '이틀', 'band:저녁|물가': '사흘', 'band:밤|물가': '하루',
       'photos|물가': '7장', 'firstDay|물가': '12월 2일', 'lastDay|물가': '12월 25일',
-      'gap:2026-12-02|물가': '사흘', 'gap:2026-12-05|물가': '이레', 'gap:2026-12-12|물가': '이레', 'gap:2026-12-19|물가': '닷새', 'gap:2026-12-24|물가': '하루', 'run|물가': '이틀',
+      'gap:2026-12-02|물가': '사흘', 'gap:2026-12-05|물가': '7일', 'gap:2026-12-12|물가': '7일', 'gap:2026-12-19|물가': '5일', 'gap:2026-12-24|물가': '하루', 'run|물가': '이틀',
       'sameDay|물가|소담 서점': '사흘', 'aThenB|물가|소담 서점': '하루', 'bThenA|물가|소담 서점': '이틀',
     })
     expect(factListText(l)).not.toMatch(/둑길/)
@@ -295,11 +295,12 @@ const failure = (text: string, evidence?: readonly string[], blocked?: string[])
 
 describe('④ 번호 바꾸기', () => {
   it('수 읽기 - 본문은 열까지 우리말 · 부제와 근거 줄은 늘 숫자', () => {
-    expect([1, 2, 3, 10, 11].map((n) => countText(n, '날', 'body'))).toEqual(['하루', '이틀', '사흘', '열 날', '11번'])
+    expect([1, 2, 3, 10, 11].map((n) => countText(n, '날', 'body'))).toEqual(['하루', '이틀', '사흘', '열 날', '11일'])
     expect([1, 10, 11].map((n) => countText(n, '번', 'body'))).toEqual(['한 번', '열 번', '11번'])
     expect([countText(3, '곳', 'body'), countText(12, '곳', 'body'), countText(4, '사람', 'body'), countText(12, '사람', 'body')]).toEqual(['세 곳', '12곳', '네 사람', '12명'])
     expect([countText(3, '장', 'body'), countText(1, '편', 'body'), countText(5, '날', 'caption'), countText(1, '날', 'caption')]).toEqual(['3장', '1편', '5번', '1번'])
-    expect([daySpanText(3, 'body'), daySpanText(11, 'body'), daySpanText(3, 'caption')]).toEqual(['사흘', '11일', '3일'])
+    expect([3, 4, 5, 7, 11].map((n) => daySpanText(n, 'body'))).toEqual(['사흘', '나흘', '5일', '7일', '11일'])
+    expect([daySpanText(3, 'caption'), countText(9, '날', 'caption'), countText(11, '날', 'caption')]).toEqual(['3일', '9번', '11번'])
   })
 
   it('조사 여섯 쌍 × 받침 있는 말 · 없는 말 · ㄹ · 숫자 · 이름 · 영문', () => {

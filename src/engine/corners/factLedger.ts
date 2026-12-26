@@ -85,6 +85,14 @@ export interface LedgerOptions {
   readonly received?: { readonly names: readonly [string, string]; readonly a: number; readonly b: number }
   /** 데이트 하나의 장부(I2 나 11절) - 그날의 들른 곳 수와 사진 수만 센다. `photos`가 false면 사진은 세지 않는다(다 세지 못한 날). */
   readonly day?: { readonly photos: boolean }
+  /** 고른 기사에 맞춘 차례(글쓰기의 장부). 넘기지 않으면 달 전체의 차례 그대로다. 값은 같고 번호와 60개 안에 드는 것만 달라진다. */
+  readonly focus?: LedgerFocus
+}
+export interface LedgerFocus {
+  /** 기사의 근거에 든 정류장. */
+  readonly stopIds: ReadonlySet<string>
+  /** 기사의 근거에 든 날, 먼저 보일 차례로. */
+  readonly dates: readonly string[]
 }
 
 // ---------------------------------------------------------------------------
@@ -330,7 +338,7 @@ export function buildFactLedger(source: LedgerSource, options: LedgerOptions): L
     photosOfDate.set(d.id, mine)
   }
 
-  const drafts = (options.day !== undefined ? dayDrafts(dates, visits, photosOfDate, options.day.photos) : [
+  const inOrder = (options.day !== undefined ? dayDrafts(dates, visits, photosOfDate, options.day.photos) : [
     ...placeDrafts(visits, options),
     ...stopSpanDrafts(visits),
     ...pairDrafts(visits),
@@ -339,6 +347,7 @@ export function buildFactLedger(source: LedgerSource, options: LedgerOptions): L
     ...wordDrafts(messages, options.words ?? []),
     ...receivedDrafts(options.received, messages.map((m) => m.id)),
   ]).sort((a, b) => a.tier - b.tier || b.weight - a.weight || cmp(a.key, b.key))
+  const drafts = options.focus === undefined ? inOrder : focusOrder(inOrder, options.focus)
   const facts: Fact[] = drafts.map(({ tier: _t, weight: _w, captionLabel, superlative, ...f }, i) => ({
     ...f,
     id: `f${i + 1}`,
@@ -505,6 +514,38 @@ function placeDrafts(visits: readonly Visit[], options: LedgerOptions): Draft[] 
     })
   }
   return out
+}
+
+/** 달 전체의 사실이 고른 기사의 사실을 밀어내지 않게 - 앞자리에 둘 수. */
+const FOCUS_HEAD_MAX = 30
+const MONTH_KINDS: ReadonlySet<string> = new Set(['topPlace', 'dateCount', 'dateDays', 'photoCount', 'memoCount', 'placeCount', 'talkDays', 'latestPhoto', 'received', 'word'])
+
+/**
+ * 글쓰기의 차례: ① 꼭 있어야 하는 것(가장 자주 간 곳의 날 수 · 해 진 뒤 · 사진 수 · 가장 늦은 사진, 둘째로 자주 간 곳의 날 수, 두 곳의 앞뒤, 센 낱말)과 달 전체의 센 값,
+ * 여러 번 간 곳의 센 값 → ② 고른 기사의 정류장과 날의 사실 → ③ 나머지 → 맨 뒤에 "다시 가기까지 며칠". 같은 단계 안은 원래 차례다.
+ */
+function focusOrder(drafts: readonly Draft[], focus: LedgerFocus): Draft[] {
+  const kindOf = (d: Draft): string => d.key.split(/[|:]/)[0]
+  const rest = (d: Draft): string => d.key.slice(d.key.indexOf('|') + 1)
+  const [first, second] = drafts.filter((d) => kindOf(d) === 'visitDays').map(rest)
+  const pair = drafts.find((d) => ['aThenB', 'bThenA'].includes(kindOf(d)) && d.subjects.some((s) => s.anyOf.includes(first)))
+  const must = (d: Draft): boolean =>
+    d === pair || (MONTH_KINDS.has(kindOf(d)) && (kindOf(d) !== 'latestPhoto' || !d.key.includes('|')))
+    || (rest(d) === first && ['visitDays', 'afterDark', 'photos', 'latestPhoto'].includes(kindOf(d))) || (rest(d) === second && kindOf(d) === 'visitDays')
+  // 한 번 간 곳은 뒤 단계(20을 더한 값)에 있다
+  const often = (d: Draft): boolean => d.tier <= 6 || (kindOf(d) === 'latestPhoto' && d.tier < 20)
+  const musts = drafts.filter(must)
+  const head = new Set([...musts, ...drafts.filter((d) => !must(d) && often(d)).slice(0, Math.max(0, FOCUS_HEAD_MAX - musts.length))])
+  const day = new Map(focus.dates.map((d, i) => [d, i] as const))
+  const places = new Set(drafts.filter((d) => kindOf(d) === 'visitDays' && d.evidence.some((id) => focus.stopIds.has(id))).map(rest))
+  const near = (d: Draft): number | null => {
+    if (kindOf(d) === 'stopSpan') return focus.stopIds.has(rest(d)) ? 0 : null
+    if (['firstDay', 'lastDay'].includes(kindOf(d))) return places.has(rest(d)) ? 1 : null
+    const at = ['dayFirst', 'dayLast', 'daySpan'].includes(kindOf(d)) ? day.get(rest(d)) : undefined
+    return at === undefined ? null : 2 + at
+  }
+  const step = (d: Draft): readonly [number, number] => (head.has(d) ? [1, 0] : near(d) !== null ? [2, near(d) as number] : kindOf(d) === 'gap' ? [4, 0] : [3, 0])
+  return drafts.map((d, i) => ({ d, i, at: step(d) })).sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.i - b.i).map((x) => x.d)
 }
 
 /** 정류장마다 그곳에서 찍은 첫 사진과 마지막 사진 사이. 머문 시간이 아니다 - 사진을 찍은 동안일 뿐이라 이름도 그렇게 적는다. */
