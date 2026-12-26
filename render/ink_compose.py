@@ -284,6 +284,10 @@ class InkIssue:
 
     # -- 공통 ---------------------------------------------------------------
 
+    def ink_text(self, t: str) -> bool:
+        """ink에 맞춰 쓴 글인가(`edition`) - 아니면 옛 호의 글이라 지금까지의 꼴 그대로 놓는다."""
+        return as_dict(self.r.get(t)).get('edition') == INK_THEME
+
     def payload(self, t: str) -> dict:
         return as_dict(as_dict(self.r.get(t)).get('payload'))
 
@@ -327,7 +331,9 @@ class InkIssue:
             for e in as_list(as_dict(a).get('evidence')):
                 e = as_dict(e)
                 if e.get('type') == 'photo' and isinstance(e.get('photoPath'), str):
-                    self.meta.setdefault(e['photoPath'], {'at': None, 'place': '', 'day': str(e.get('at') or '')[:10]})
+                    m = self.meta.setdefault(e['photoPath'], {'at': None, 'place': '', 'day': str(e.get('at') or '')[:10]})
+                    if self.ink_text('this_month'):   # ink에 맞춘 글은 그곳 이름 · 찍은 사람 · 시각(모르면 날짜만)을 함께 저장한다
+                        m.update(place=e.get('placeName') or m['place'], by=e.get('takenBy') or '', at=m['at'] or (e.get('at') if gf.kst_time(e.get('at')) else None), line=True)
         self.period_articles = [a for a in self.articles if not a.get('recalled') and str(self.first) <= str(a.get('dateOn')) <= str(self.last)]
         self.pool: list = []
 
@@ -340,6 +346,10 @@ class InkIssue:
         """사진 설명 한 벌 - '{장소}\\n12.09 6:57 저녁'. 모르는 조각은 뺀다(촬영자는 저장되지 않아 적지 않는다)."""
         m = self.meta.get(path) or {}
         k = gf.kst_time(m.get('at'))
+        if m.get('line'):   # ink에 맞춘 글(I2 나 9절) - "강가 계단 — 12.09 오후 6:57 · 다영 촬영". 모르는 칸은 가운뎃점까지 뺀다
+            d = self.photo_day(path)
+            day = ' '.join(x for x in (f'{d:%m.%d}' if d else '', f"{'오전' if k.hour < 12 else '오후'} {k.hour % 12 or 12}:{k.minute:02d}" if k else '') if x)
+            return ' — '.join(x for x in (m.get('place') or '', ' · '.join(x for x in (day, f"{m['by']} 촬영" if m.get('by') else '') if x)) if x)
         when = f'{k:%m.%d} {clock_word(f"{k.hour}:{k.minute:02d}")}' if k else (f'{self.photo_day(path):%m.%d}' if self.photo_day(path) else '')
         return '\n'.join(x for x in (m.get('place') or '', when) if x)
 
@@ -500,10 +510,10 @@ class InkIssue:
         for m in as_list(p.get('main')):
             for t in as_list(as_dict(m).get('turns')):
                 t = as_dict(t)
-                items.append((t.get('at') or as_dict(as_dict(m).get('attribution')).get('at'), t.get('speaker'), t.get('text')))
+                items.append((t.get('at') or as_dict(as_dict(m).get('attribution')).get('at'), t.get('speaker'), t.get('text'), t.get('messageId')))
         for s in as_list(p.get('sub')):
             s = as_dict(s)
-            items.append((as_dict(s.get('attribution')).get('at'), s.get('speaker'), s.get('text')))
+            items.append((as_dict(s.get('attribution')).get('at'), s.get('speaker'), s.get('text'), s.get('messageId')))
         items = [x for x in items if not is_blank(x[2])]
         order = sorted(range(len(items)), key=lambda k: (str(gf.kst_time(items[k][0]) or ''), k))
         items = [items[k] for k in order]
@@ -513,13 +523,14 @@ class InkIssue:
         cut = int(measured.get('ink:sweet') or 0)   # ⑫ 재서 뺀 수(끝 항목부터)
         items = items[:len(items) - cut] if cut else items
         self.sweet_used = len(items)
+        self.sweet_ids = [x[3] or f'sweet-{n}' for n, x in enumerate(items)]   # 발행 노트의 인용 수 - 서로 다른 메시지로 센다
         if not items:
             return []
         parts = ([f'지면 상한을 넘은 말 {over_count}개'] if over_count else []) + ([f'지면 높이를 넘은 말 {cut}개'] if cut else [])
         if parts:
             self.not_used['sweet_words'] = '다정한 말들 — ' + ' · '.join(parts)
         view = []
-        for at, who, text in items:
+        for at, who, text, _id in items:
             k = gf.kst_time(at)
             view.append({'text': f'{text} ', 'dateLine': ' — '.join(x for x in (f'{k:%y.%m.%d}' if k else '', who or '') if x)})
             self.say('quote', 'sweet_words', text, people=True)
@@ -533,6 +544,8 @@ class InkIssue:
         arts = [as_dict(a) for a in as_list(p.get('articles'))]
         if len(arts) > 4:
             raise InkComposeError(f'이달의 우리 기사가 {len(arts)}편 - ink 틀은 넷까지다')
+        if self.ink_text('this_month'):
+            return self.month_pages_ink(p, arts)
         view = []
         for a in arts:
             photo = this_month_photo(as_list(a.get('evidence'))) or ''
@@ -560,6 +573,63 @@ class InkIssue:
                 'pairPhotos': [a['photo'] for a in pair], 'pairPhotoCaption': [a['photoAiCaption'].replace('\n', ' — ', 1) if k == 0 else a['photoAiCaption'] for k, a in enumerate(pair)],
                 'pairArticles': [{'storyLabel': f'STORY {k + 3:02d}', 'title': a.get('title'), 'body': a.get('body')} for k, a in enumerate(pair)]}))
             self.say('closing', 'this_month.closing', p.get('closing'))
+        return out
+
+    def month_pages_ink(self, p: dict, arts: list) -> list:
+        """ink에 맞춘 글(I2 나 7 · 9절) - 두 줄 제목 · 왼쪽과 오른쪽 · 부제 · 두 마디 인용이 저장돼 있다. 넘친 칸만 짧은 판(`ink:tmShort:칸`)으로 놓는다."""
+        self.tm_short: list = []
+
+        def pick(slot: str, full: Any, short: Any) -> str:
+            if is_blank(short) or is_blank(full):
+                return str(full or '')
+            if measured.get(f'ink:tmShort:{slot}'):
+                return str(short)
+            self.tm_short.append(slot)   # 아직 짧은 판으로 바꿀 수 있는 칸
+            return str(full)
+
+        view, taken = [], set()
+        for i, a in enumerate(arts):
+            ev = as_list(a.get('evidence'))
+            fresh = [e for e in ev if as_dict(e).get('photoPath') not in taken]
+            photo = this_month_photo(fresh) or ''   # 앞 기사가 쓴 사진은 되풀이하지 않는다
+            taken.add(photo)
+            quote = as_dict(a.get('quote'))
+            said = [str(x) for x in (quote.get('text'), as_dict(quote.get('second')).get('text')) if not is_blank(x)]
+            for x in said:
+                self.say('quote', 'this_month.articles.quote', x, people=True)
+            view.append({**a, 'title': '\n'.join(as_list(a.get('titleLines'))) or a.get('title'), 'quote': {**quote, 'text': '\n'.join(f'“{x}”' for x in said)}, 'photo': photo,
+                         'photoAiCaption': self.caption(photo) if photo else '', 'evidence': a.get('evidenceLine') or '',
+                         'left': pick(f'{i}:left', a.get('left') or a.get('body'), a.get('leftShort')), 'right': pick(f'{i}:right', a.get('right'), a.get('rightShort'))})
+        theme = as_dict(p.get('theme'))
+        lead = pick('lead', theme.get('lead'), theme.get('leadShort'))
+        closing = pick('closing', p.get('closing'), p.get('closingShort'))
+        # 셋째와 넷째는 큰 인용 자리 하나를 함께 쓴다 - 있는 쪽의 것을 놓는다
+        pair = view[2:]
+        pair_quote = next((a['quote'] for a in pair if a['quote']['text']), {})
+        items = [*view[:2], *([{**pair[0], 'quote': pair_quote}] if pair else []), *pair[1:]]
+        corner = _views(self.r['this_month'], {**p, 'theme': {**theme, 'headline': '\n'.join(as_list(theme.get('headlineLines'))) or theme.get('headline'), 'lead': lead}, 'closing': closing, 'articles': items})
+        if not theme.get('headlineByCode'):
+            self.say('headline', 'this_month.headline', theme.get('headline'))
+        self.say('lead', 'this_month.lead', lead)
+        for a in view:
+            self.use(a['photo'])
+            self.say('article', 'this_month.articles', '\n\n'.join(x for x in (a['left'], a['right']) if x))
+        left = lambda *slots: {'_tmSlots': [s for s in slots if s in self.tm_short]}  # noqa: E731
+        out = [self.page('tm-opener', corner, (), 'this_month', tm={'openerPhoto': self.filler(), 'themeLabel': f'THEME OF {gf.MONTHS_EN_UPPER[self.m - 1]}'}, **left('lead'))]
+        paras = lambda text: [{'text': x} for x in text.split('\n\n') if x]  # noqa: E731
+        for i, stem in list(enumerate(('tm-story', 'tm-story-dark')))[:len(view)]:
+            out.append(self.page(stem, corner, (), 'this_month', {'i': i}, tm={'runHead': RUN_TM.format(s=f'{i + 1:02d}'), 'storyLabel': f'STORY {i + 1:02d}',
+                                                                               'bodyParasA': paras(view[i]['left']), 'bodyParasB': paras(view[i]['right'])}, **left(f'{i}:left', f'{i}:right')))
+        if pair:
+            out.append(self.page('tm-story-pair', corner, (), 'this_month', {'i': 2}, tm={
+                'runHead': RUN_TM.format(s=' · '.join(f'{k + 3:02d}' for k in range(len(pair)))), 'pairPhotos': [a['photo'] for a in pair], 'pairPhotoCaption': [a['photoAiCaption'] for a in pair],
+                'pairArticles': [{'storyLabel': f'STORY {k + 3:02d}', 'title': a['title'], 'body': a['left']} for k, a in enumerate(pair)]}, **left('2:left', '3:left', 'closing')))
+            self.say('closing', 'this_month.closing', closing)
+        # 발행 노트의 인용 수 - 큰 인용은 놓인 것, 본문 속 인용은 놓인 판에 그 원문이 있을 때만
+        said_in = ' '.join(x for a in view for x in (a['left'], a['right']))
+        big = {q for a in [*view[:2], *([{'quote': pair_quote}] if pair else [])] for q in (a['quote'].get('messageId'), as_dict(a['quote'].get('second')).get('messageId')) if q}
+        texts = {e['messageId']: str(e.get('excerpt') or '') for a in arts for e in map(as_dict, as_list(a.get('evidence'))) if e.get('messageId')}
+        self.month_quotes = {q for q in as_list(p.get('quotedMessageIds')) if q in big or (texts.get(q) and f"‘{texts[q].rstrip('.')}’" in said_in)}
         return out
 
     # -- 각자의 하루 ----------------------------------------------------------
@@ -1381,7 +1451,7 @@ class InkIssue:
         if photos_all:
             vols.append(row('사진', photos_all, photos_used, '장'))
         if mat.get('messages'):
-            vols.append(row('대화', int(mat['messages']), getattr(self, 'sweet_used', 0), '개', usedPre='인용'))
+            vols.append(row('대화', int(mat['messages']), len({*getattr(self, 'sweet_ids', ()), *getattr(self, 'month_quotes', ())}), '개', usedPre='인용'))
         answers = max(self.iv_all, int(as_dict(self.nm.get('interview')).get('answersCollected') or 0))   # R211-4 - 한 사람만 답한 회차의 답도 모은 수(없던 호는 지금 셈)
         if answers:
             vols.append(row('우리 사이 답', answers, self.iv_used, '개'))

@@ -2,11 +2,12 @@
  * 번호를 값으로 바꾸기 · 숫자를 직접 쓴 문장 잡기 · 의심 문장 빼기(I2 가 ④ · ROADMAP R191-2 · R197-4 · R197-5 · R206-7).
  * 위임: .claude/state/prompts/phase-7/m20-i2a-dispatch-fact-ledger.md
  *
- * 순수 함수. **지금 나가는 코너는 이 파일을 부르지 않는다**(연결은 I2 나).
+ * 순수 함수. ink 길만 부른다.
  *
  * 결과는 셋 중 하나다: `failed`(다시 받기) · `clean`(글) · `suspect`(교정 AI가 "맞다"고 한 문장만 `settle`로 남긴다 - 그 전의 글은 돌려주지 않는다).
  *
  * 쓸 수 있는 꼴: `{f12}` · `{d3}` `{d3:요일}` `{d3:요일만}` · `{t7}` `{t7:오후}` · `{m}` `{m:다음}` · `{q:기록id:11편}`. 그 밖은 실패.
+ * `ink` 칸을 주면 `{p1}` `{p2}`(두 사람) · `{w:기록id}`(원문 전체를 ‘ ’로)도 쓸 수 있다. 그 대신 이름과 원문을 직접 적은 글은 실패다(R191-4 · R207-4).
  * 따옴표 안은 **입력 원문에 그대로 있을 때만** 검사에서 뺀다 - 아니면 따옴표만 둘러 숫자를 쓸 수 있다.
  */
 
@@ -15,6 +16,18 @@ import { clockText, dateText, factValueText, weekdayText, type Fact, type FactLe
 import { findMentions, isParticleTail, wordRun, type TextPosition } from './koreanCount'
 import { JOSA_PAIRS, pickJosa } from '../../utils/josa'
 
+/** ink의 글에서만 쓰는 규칙. */
+export interface InkTextRules {
+  /** 두 사람의 이름 - `{p1}` · `{p2}` 차례. */
+  readonly people: readonly [string, string]
+  /** `{w}`로 쓸 수 있는 기록 - 쓰기 전 확인을 지난 후보. */
+  readonly quotable: ReadonlySet<string>
+  /** 같은 기사의 큰 인용에 실리는 기록 - `{w}`로 되풀이하지 않는다. */
+  readonly bigQuotes: ReadonlySet<string>
+  /** 바로 앞 문장(번호를 바꾼 뒤). 문장을 하나씩 부를 때 번호의 대상을 여기서도 찾는다. */
+  readonly previous?: { readonly text: string; readonly dateIds: readonly string[] } | null
+}
+
 export interface FactTextInput {
   readonly text: string
   readonly position: TextPosition
@@ -22,6 +35,7 @@ export interface FactTextInput {
   readonly evidence: readonly string[]
   /** `q`로 쓸 수 없는 기록(다툼이 오간 메시지 등) - 메모는 데이트 id로 막아도 된다. */
   readonly blockedIds?: ReadonlySet<string>
+  readonly ink?: InkTextRules
 }
 
 export interface SuspectSentence {
@@ -38,15 +52,21 @@ export interface SettledText {
   /** 남은 문장에 쓴 `f` · `d` 번호(근거 줄 `evidenceFactLine`에 넘긴다). */
   readonly usedIds: readonly string[]
 }
+interface InkFindings {
+  /** 첫 문장이 `ink.previous`에 기대는가 - 앞 문장이 빠지면 함께 빼야 한다. */
+  readonly leans: boolean
+  /** `{w}` · `{q}`로 가져온 기록. */
+  readonly quotedIds: readonly string[]
+}
 export type FactTextResult =
   | { readonly status: 'failed'; readonly failures: readonly string[] }
-  | { readonly status: 'clean'; readonly text: string; readonly usedIds: readonly string[] }
-  | {
+  | ({ readonly status: 'clean'; readonly text: string; readonly usedIds: readonly string[] } & InkFindings)
+  | ({
       readonly status: 'suspect'
       readonly suspects: readonly SuspectSentence[]
       /** 문장 번호 → 교정의 답. 정확히 `'맞다'`인 문장만 남고, 나머지(아니다 · 모름 · 응답 없음)는 빠진다. */
       readonly settle: (verdicts: Readonly<Record<number, unknown>>) => SettledText
-    }
+    } & InkFindings)
 
 // ---------------------------------------------------------------------------
 // 우리말 수 · 세는 말
@@ -140,6 +160,12 @@ interface Piece {
   readonly fact?: Fact
   readonly dateId?: string
   readonly quoteCount?: boolean
+  /** `{w}` - 원문 전체. 바로 뒤에는 "라고" · "라는"만 온다. */
+  readonly whole?: boolean
+  /** `{p1}` · `{p2}` - 바로 뒤에는 조사만 온다. */
+  readonly person?: boolean
+  /** 가져온 기록의 id(`q` · `w`). */
+  readonly recordId?: string
   /** AI가 쓴 글자 그대로(인용 · 장소 이름) - 뒤의 조사를 건드리지 않는다. */
   readonly literal?: boolean
 }
@@ -197,9 +223,28 @@ function resolvePlaceholder(body: string, ledger: FactLedger, input: FactTextInp
     if (!owners.some((x) => input.evidence.includes(x))) return `근거에 없는 기록의 수 ${token}`
     if (Array.from(count).length > Q_MAX || !Q_TEXT.test(count)) return `수와 세는 말이 아님 ${token}`
     if (!containsCount(raw.text, count)) return `원문에 그대로 없는 수 ${token}`
-    return { out: count, quoteCount: true }
+    return { out: count, quoteCount: true, recordId: id }
+  }
+  if (input.ink !== undefined && (m = /^p([12])$/.exec(body)) !== null) return { out: `${input.ink.people[Number(m[1]) - 1]} 씨`, person: true }
+  if (input.ink !== undefined && (m = /^w:([^:]+)$/.exec(body)) !== null) {
+    const raw = ledger.texts.get(m[1])
+    if (raw === undefined) return `입력에 없는 원문 ${token}`
+    const owners = [m[1], ...(raw.parent === null ? [] : [raw.parent])]
+    if (owners.some((x) => input.blockedIds?.has(x) === true) || !input.ink.quotable.has(m[1])) return `쓸 수 없는 원문 ${token}`
+    if (!owners.some((x) => input.evidence.includes(x))) return `근거에 없는 원문 ${token}`
+    if (input.ink.bigQuotes.has(m[1])) return `큰 인용과 같은 원문 ${token}`
+    const whole = wholeQuoteText(raw.text)
+    return whole === null ? `길거나 줄이 바뀌는 원문 ${token}` : { out: whole, whole: true, literal: true, recordId: m[1] }
   }
   return `꼴이 틀린 번호 ${token}`
+}
+
+/** `{w}`로 넣을 수 있는 원문의 길이(띄어쓰기 포함). */
+export const WHOLE_QUOTE_MAX = 20
+/** 원문 전체를 ‘ ’로 - 끝의 마침표만 뗀다. 길거나 줄이 바뀌면 null(자르지 않는다). */
+export function wholeQuoteText(raw: string): string | null {
+  if (raw.trim() === '' || /[\r\n]/.test(raw) || Array.from(raw).length > WHOLE_QUOTE_MAX) return null
+  return `‘${raw.trim().replace(/(?<!\.)\.$/, '')}’`
 }
 
 // ---------------------------------------------------------------------------
@@ -229,12 +274,19 @@ export function resolveFactText(ledger: FactLedger, input: FactTextInput): FactT
 
   // 1. 따옴표 - 입력 원문 그대로면 통째로 뺀다
   const originals = [...ledger.texts].flatMap(([id, t]) => (input.blockedIds?.has(id) === true || (t.parent !== null && input.blockedIds?.has(t.parent) === true) ? [] : [t.text]))
+  // ink: 원문은 {w}로만 넣는다 - 직접 두른 따옴표는 센 낱말과 장소 이름에만 받는다
+  const quotableNames = new Set([...ledger.placeNames, ...ledger.facts.flatMap((f) => (f.key.startsWith('word|') ? [f.key.slice(5)] : []))])
   let text = input.text.replace(QUOTED, (q) => {
     if (/[{}]/.test(q)) {
       failures.push('따옴표 안에 쓴 번호')
       return ' '
     }
     const inner = q.slice(1, -1).trim()
+    if (input.ink !== undefined) {
+      if (quotableNames.has(inner)) return mask({ out: q, literal: true })
+      failures.push('따옴표로 직접 적은 말')
+      return ' '
+    }
     return inner !== '' && originals.some((o) => wholeIn(o, inner)) ? mask({ out: q, literal: true }) : q
   })
 
@@ -254,6 +306,12 @@ export function resolveFactText(ledger: FactLedger, input: FactTextInput): FactT
   // 3. 숫자가 든 장소 이름(긴 이름 먼저)
   for (const name of ledger.placeNames.filter(hasNumber).sort((a, b) => b.length - a.length)) {
     for (const at of findMentions(text, name).reverse()) text = text.slice(0, at) + mask({ out: name, literal: true }) + text.slice(at + name.length)
+  }
+
+  // ink: 사람은 {p1} · {p2}로만 부른다
+  for (const name of input.ink?.people ?? []) {
+    const rest = ledger.placeNames.filter((p) => p.includes(name)).sort((a, b) => b.length - a.length).reduce((t, p) => t.split(p).join(' '), text)
+    if (findMentions(rest, name, true).length > 0) failures.push('직접 적은 이름')
   }
 
   // 4. 문장마다
@@ -282,6 +340,9 @@ export function resolveFactText(ledger: FactLedger, input: FactTextInput): FactT
     }
     for (const m of s.raw.matchAll(/[\ue000-\uf8ff]\s*/gu)) {
       const piece = masks[m[0].charCodeAt(0) - MASK_BASE]
+      const after = s.raw.slice(m.index + 1)
+      if (piece.whole === true && !/^라[고는]/.test(after)) add('fail', '원문 바로 뒤가 "라고" · "라는"이 아님')
+      if (piece.person === true && (!isParticleTail('', wordRun(after, 0)) || /^\s*(?:씨|님)/.test(after))) add('fail', '사람 번호 뒤에 조사가 아닌 말')
       if (piece.literal === true || !/^count|^days|^minutes/.test(piece.fact?.value.kind ?? '')) continue
       const doubled = new RegExp(`^(?:${COUNTERS})`, 'u').exec(s.raw.slice(m.index + m[0].length))?.[0]
       if (doubled !== undefined && isParticleTail(doubled, wordRun(s.raw, m.index + m[0].length + doubled.length))) add('fail', `번호 뒤에 겹쳐 쓴 「${doubled}」`)
@@ -306,7 +367,10 @@ export function resolveFactText(ledger: FactLedger, input: FactTextInput): FactT
     for (const v of weekdayViolations(groupWords, contextDates, Object.values(ledger.dates))) add('fail', v)
 
     if (s.pieces.some((p) => p.quoteCount === true)) reasons[i].push('두 사람이 직접 말한 수')
-    const previous = i > 0 ? sentences[i - 1] : null
+    if (s.pieces.some((p) => p.whole === true)) reasons[i].push('두 사람의 말을 넣은 문장')
+    const before = input.ink?.previous
+    const previous: Pick<Sentence, 'out' | 'pieces'> | null =
+      i > 0 ? sentences[i - 1] : before === undefined || before === null ? null : { out: before.text, pieces: before.dateIds.map((dateId) => ({ out: '', dateId })) }
     for (const f of facts) {
       for (const subject of f.subjects) {
         const label = subject.kind === 'date' ? subject.anyOf.map(dateText).join(' · ') : subject.anyOf[0]
@@ -320,6 +384,7 @@ export function resolveFactText(ledger: FactLedger, input: FactTextInput): FactT
   })
   if (failures.length > 0) return { status: 'failed', failures }
 
+  const found: InkFindings = { leans: leansOnPrevious[0] === true, quotedIds: sentences.flatMap((s) => s.pieces.flatMap((p) => p.recordId ?? [])) }
   const usedIds = (keep: readonly boolean[]): string[] => sentences.flatMap((s, i) => (keep[i] ? s.pieces.flatMap((p) => p.fact?.id ?? p.dateId ?? []) : []))
   const join = (keep: readonly boolean[]): string => {
     let out = ''
@@ -335,17 +400,18 @@ export function resolveFactText(ledger: FactLedger, input: FactTextInput): FactT
   }
   if (reasons.every((r) => r.length === 0)) {
     const all = sentences.map(() => true)
-    return { status: 'clean', text: join(all), usedIds: usedIds(all) }
+    return { status: 'clean', text: join(all), usedIds: usedIds(all), ...found }
   }
 
   return {
     status: 'suspect',
+    ...found,
     suspects: sentences.flatMap((s, index) => (reasons[index].length === 0 ? [] : [{ index, sentence: s.out, previous: index > 0 ? sentences[index - 1].out : null, reasons: reasons[index] }])),
     settle: (verdicts) => {
       const keep: boolean[] = []
       sentences.forEach((_s, i) => {
         // 앞 문장에 기대던 문장은 앞 문장이 빠지면 함께 빠진다("그중 {f13}은 …"이 다른 것의 수가 된다)
-        keep.push((reasons[i].length === 0 || verdicts[i] === '맞다') && !(leansOnPrevious[i] && !keep[i - 1]))
+        keep.push((reasons[i].length === 0 || verdicts[i] === '맞다') && !(i > 0 && leansOnPrevious[i] && !keep[i - 1]))
       })
       return { text: join(keep), dropped: keep.flatMap((k, i) => (k ? [] : [i])), usedIds: usedIds(keep) }
     },
@@ -365,7 +431,7 @@ function hasNumber(text: string): boolean {
   return /\p{N}/u.test(text) || DIRECT_RULES.some((r) => hits(text, r.pattern).length > 0)
 }
 
-function names(s: Sentence, subject: Fact['subjects'][number], ledger: FactLedger): boolean {
+function names(s: Pick<Sentence, 'out' | 'pieces'>, subject: Fact['subjects'][number], ledger: FactLedger): boolean {
   if (subject.kind === 'date') return s.pieces.some((p) => p.dateId !== undefined && subject.anyOf.includes(ledger.dates[p.dateId]))
   return subject.anyOf.some((term) => {
     // "둑길 벤치"는 "둑길"을 말한 것이 아니다 - 이 이름이 든 더 긴 장소 이름은 지우고 본다

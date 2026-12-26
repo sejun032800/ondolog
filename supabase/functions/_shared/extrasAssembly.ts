@@ -51,6 +51,8 @@ export interface PhotoDetail {
   readonly hasLocation: boolean
   readonly note: string | null
   readonly placeName: string | null
+  /** 올린 사람 - ink의 사진 설명("다영 촬영")에만 쓴다. */
+  readonly authorId: string
 }
 
 export interface IssueExtras {
@@ -246,7 +248,7 @@ export async function assembleIssueExtras(
         () =>
           client
             .from('data_entries')
-            .select('id, couple_id, width, height, lat, lng, text_content, date_stop_id')
+            .select('id, couple_id, author_id, width, height, lat, lng, text_content, date_stop_id')
             .eq('couple_id', coupleId)
             .is('deleted_at', null)
             .in('id', chunk),
@@ -273,6 +275,7 @@ export async function assembleIssueExtras(
       hasLocation: (r.lat !== null && r.lat !== undefined) || (r.lng !== null && r.lng !== undefined),
       note: optStr(r, 'text_content'),
       placeName: stop === undefined ? null : optStr(stop, 'place_name'),
+      authorId: str(r, 'author_id', 'data_entries'),
     })
   }
 

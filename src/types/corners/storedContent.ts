@@ -250,6 +250,9 @@ export const MonthEvidenceSchema = z
     messageId: z.string().min(1).optional(),
     attribution: AttributionSchema.optional(),
     photoPath: z.string().min(1).optional(),
+    /** ink - 사진 설명의 사실 부분(그곳 이름 · 찍은 사람). 모르면 칸째 없다. */
+    placeName: z.string().min(1).optional(),
+    takenBy: z.string().min(1).optional(),
   })
   .superRefine((e, ctx) => {
     if (e.type === 'message' && (e.excerpt === undefined || e.attribution === undefined)) {
@@ -267,6 +270,8 @@ export const ThisMonthPayloadSchema = z.object({
     lead: z.string().min(1),
     /** ink - 두 줄 제목 · 여는 글의 짧은 판. 옛 호에는 없다. */
     headlineLines: TitleLines.optional(),
+    /** ink - 코드가 만든 제목. AI가 쓴 글이 아니라 AI 표시를 붙이지 않는다. 기사의 `titleByCode`도 같다. */
+    headlineByCode: z.literal(true).optional(),
     leadShort: z.string().min(1).optional(),
     /** 'negative'는 스키마상 허용하지 않는다(§7-1). */
     polarity: z.enum(['neutral', 'positive']),
@@ -291,6 +296,7 @@ export const ThisMonthPayloadSchema = z.object({
         body: z.string().min(1),
         /** ink - 두 줄 제목 · 왼쪽과 오른쪽 글 · 넘칠 때 쓰는 짧은 판. `body`에는 왼쪽과 오른쪽을 문단으로 이어 넣는다. 옛 호에는 없다. */
         titleLines: TitleLines.optional(),
+        titleByCode: z.literal(true).optional(),
         left: z.string().min(1).optional(),
         right: z.string().min(1).optional(),
         leftShort: z.string().min(1).optional(),
@@ -298,19 +304,27 @@ export const ThisMonthPayloadSchema = z.object({
         /** I1 다 ②(N1 · R188-6) 근거 대화 가운데 코드가 고른 한 줄 - 원문 그대로(따옴표도 붙이지 않는다). 맞는 말이 없으면 칸째 없다. */
         quote: z
           .object({
-            messageId: z.string().min(1),
+            /** 메시지의 원문이면 `messageId`, 메모의 원문이면(ink의 둘째 기사만) `memoId`. 둘 가운데 하나만 있다. */
+            messageId: z.string().min(1).optional(),
+            memoId: z.string().min(1).optional(),
             text: z.string().min(1),
             attribution: z.string().min(1),
             /** ink - 바로 이어서 주고받은 상대의 말(첫 기사만). */
             second: z.object({ messageId: z.string().min(1), text: z.string().min(1) }).optional(),
           })
+          .refine((q) => (q.messageId === undefined) !== (q.memoId === undefined), 'messageId와 memoId 가운데 하나만 있어야 한다')
           .optional(),
+        /** ink - 첫 기사의 근거 줄(사실 장부가 만든다). */
+        evidenceLine: z.string().min(1).optional(),
         evidence: z.array(MonthEvidenceSchema).min(1),
       }),
     )
     .min(2)
     .max(4),
   closing: z.string().min(1),
+  closingShort: z.string().min(1).optional(),
+  /** ink - 지면에 원문이 실린 메시지(큰 인용 · 본문 속 짧은 인용). 발행 노트가 센다. 메모는 넣지 않는다. */
+  quotedMessageIds: z.array(z.string().min(1)).optional(),
 })
 
 /** ink의 넓은 테마 제목 상한 - 두 줄 제목을 띄어 이은 길이(10 + 1 + 10). 기사 제목은 ink도 20자 안이다(9 + 1 + 9). */

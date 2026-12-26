@@ -41,7 +41,9 @@ import { phoneCouplePort, previewPort } from './phoneOpsAdapter.ts'
 import { resolveAllowlistPath } from './resetAllowlist.ts'
 import { connectOps } from './supabaseOps.ts'
 
-const switches = splitSwitches(Deno.args, [PHONE_TEST_COUPLE_FLAG, DRY_RUN_FLAG])
+/** I2 나 4절: 다시 실행해도 이달의 우리를 못 쓸 때만 운영자가 직접 적는다. 환경 변수로는 받지 않는다. */
+const WITHOUT_THIS_MONTH_FLAG = '--without-this-month'
+const switches = splitSwitches(Deno.args, [PHONE_TEST_COUPLE_FLAG, DRY_RUN_FLAG, WITHOUT_THIS_MONTH_FLAG])
 const flags = parseFlags(switches.rest, ['couple-id', 'period-start', 'period-end', 'cadence', 'mode', 'errata', 'edition'])
 /** 2.0-C ⓪-b(R165-7) 지난 호 정정 - 운영자가 만든 JSON 파일([{ where, text }] · 5줄 · 40/200자). 이 인자를 줄 때만 읽는다(`--allow-read`에 그 파일을 더함). */
 async function readErrata(path: string | undefined): Promise<{ where: string; text: string }[] | undefined> {
@@ -158,6 +160,7 @@ const report = await generateIssue(
     mode,
     errata: await readErrata(flags.get('errata')),
     ...(edition === undefined ? {} : { edition }),
+    ...(switches.on.has(WITHOUT_THIS_MONTH_FLAG) ? { withoutThisMonth: true } : {}),
   },
 )
 

@@ -144,6 +144,7 @@ describe('조회와 레코드 - 채팅·사진·데이트', () => {
     expect(d.source.recallReason).toBeNull()
     expect(d.source.stops).toEqual([
       {
+        id: 's-1',
         seq: 0,
         time: '14:20',
         placeName: '카페',
@@ -152,12 +153,12 @@ describe('조회와 레코드 - 채팅·사진·데이트', () => {
         photos: [
           { path: dest('e-photo'), thumbPath: 't/e.jpg', width: 100, height: 80, capturedAt: '2026-08-19T14:25:00+09:00' },
         ],
-        userNotes: [{ authorId: 'u2', authorName: '서영', type: 'memo', text: '여기 좋았다' }],
+        userNotes: [{ id: 'e-memo', authorId: 'u2', authorName: '서영', type: 'memo', text: '여기 좋았다' }],
       },
     ])
     expect(d.source.dateLevel).toEqual({
       photos: [],
-      userNotes: [{ authorId: 'u1', authorName: '세준', type: 'drawing', path: 'd/e.png' }],
+      userNotes: [{ id: 'e-draw', authorId: 'u1', authorName: '세준', type: 'drawing', path: 'd/e.png' }],
     })
   })
 
@@ -320,7 +321,7 @@ describe('커플 분리 (A)', () => {
       else expect(hasFilter(q, 'eq', 'couple_id', COUPLE_A)).toBe(true)
     }
     expect(new Set(client.log.map((q) => q.table))).toEqual(
-      new Set(['couples', 'messages', 'dates', 'date_stops', 'data_entries', 'profiles']),
+      new Set(['couples', 'messages', 'dates', 'date_stops', 'data_entries', 'stories', 'profiles']),
     )
   })
 
@@ -671,7 +672,7 @@ describe('재소환 (C)', () => {
     expect(d.source.region).toBe('성수동')
     expect(d.source.stops[0].time).toBe('13:05')
     expect(d.source.stops[0].photos).toHaveLength(1)
-    expect(d.source.stops[0].userNotes).toEqual([{ authorId: 'u2', authorName: '서영', type: 'memo', text: '그때' }])
+    expect(d.source.stops[0].userNotes).toEqual([{ id: 'note-old', authorId: 'u2', authorName: '서영', type: 'memo', text: '그때' }])
   })
 
   it('재소환 사진은 PhotoRecord로 따로 나오지 않는다 (기간 이전이라 기간 판정에서 어긋나므로)', async () => {

@@ -213,6 +213,13 @@ class Materials(unittest.TestCase):
         entry_queries = [q for t, q in api.queries if t == 'data_entries']
         self.assertTrue(entry_queries and all('access_locked=eq.false' in q for q in entry_queries))  # 무료 커플은 잠긴 항목을 못 본다
 
+    def test_expired_story_photos_are_not_counted(self):
+        api = FakeApi({
+            'data_entries': [{'id': 'e1', 'entry_type': 'photo'}, {'id': 'e2', 'entry_type': 'photo'}],
+            'stories': [{'archived_entry_id': 'e2'}],
+        })
+        self.assertEqual(r.collect_materials(api, self.ISSUE, {'id': 'c-1', 'subscription_tier': 'free'})['photos'], 1)
+
     def test_paid_couple_sees_locked_entries_too(self):
         api = FakeApi({})
         r.collect_materials(api, self.ISSUE, {'id': 'c-1', 'subscription_tier': 'paid'})

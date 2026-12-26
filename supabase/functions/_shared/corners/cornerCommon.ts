@@ -58,8 +58,13 @@ export interface PhotoRecord extends ScopedRecord {
   readonly source: PhotoSource
 }
 
+/** 두 사람이 남긴 메모 · 그림. `id`(`data_entries.id`)는 입력 조립이 늘 채운다 - ink만 읽고, 저장 스키마(`UserNoteSchema`)에는 없어 저장되지 않는다. */
+export type NoteSource = UserNote & { readonly id?: string }
+
 /** 데이트 한 건의 정거장(17-1). 사진·유저 기록은 입력 조립이 채운다. */
 export type DateStopSource = {
+  /** `date_stops.id` - 입력 조립이 늘 채운다. ink만 읽고, v2.2.0의 요청과 저장 내용에는 싣지 않는다. */
+  readonly id?: string
   readonly seq: number
   /** 표시용 문자열 "14:20". 모르면 칸째 없다(R204-2). */
   readonly time?: string
@@ -67,7 +72,7 @@ export type DateStopSource = {
   readonly lat: number | null
   readonly lng: number | null
   readonly photos: readonly PhotoRef[]
-  readonly userNotes: readonly UserNote[]
+  readonly userNotes: readonly NoteSource[]
 }
 
 /** 데이트 레코드의 원문 필드(17-1·17-5). */
@@ -85,7 +90,7 @@ export type DateSource = {
    */
   readonly dateLevel?: {
     readonly photos: readonly PhotoRef[]
-    readonly userNotes: readonly UserNote[]
+    readonly userNotes: readonly NoteSource[]
   }
 }
 

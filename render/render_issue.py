@@ -331,6 +331,8 @@ def collect_materials(api: Any, issue: dict[str, Any], couple: dict[str, Any]) -
             photos.add(str(e['id']))
         elif e['entry_type'] == 'memo':
             memos.add(str(e['id']))
+    # 만료된 스토리에서 온 사진은 잡지의 재료가 아니다 - 입력 조립과 같이 뺀다
+    photos -= {str(s['archived_entry_id']) for s in api.select_all('stories', f'select=archived_entry_id&couple_id=eq.{cid}&archived_entry_id=not.is.null')}
     return {'messages': len(messages), 'dates': len(dates), 'photos': len(photos), 'memos': len(memos)}
 
 

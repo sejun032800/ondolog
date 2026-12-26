@@ -12,7 +12,7 @@ import { computeChatMetrics } from '../../../src/engine/chatMetrics'
 import { dnaChatFacts } from '../../../src/engine/dnaChat'
 import { splitLeagueWeeks } from '../../../src/engine/leagueSeason'
 import {
-  buildFactLedger, evidenceFactLine, factListText, factValueText, stopIdOf, subtitleFactLine,
+  buildFactLedger, evidenceFactLine, factListText, factValueText, subtitleFactLine,
   type FactLedger, type LedgerOptions, type LedgerSource,
 } from '../../../src/engine/corners/factLedger'
 import { resolveFactText, type FactTextResult } from '../../../src/engine/corners/factText'
@@ -75,9 +75,9 @@ const OPTIONS: LedgerOptions = { month: '2026-12', timeBands: TIME_OF_DAY_LABELS
 const SETLOG = [{ id: 'set1', at: at('17', '12:00'), text: '옥상에서 점심', placeName: '옥상 정원' }]
 const WATERSIDE = {
   name: '물가',
-  stopIds: [stopIdOf('D02', 1), stopIdOf('D05', 1), stopIdOf('D12', 0), stopIdOf('D19', 0), stopIdOf('D24', 0), stopIdOf('D24', 1), stopIdOf('D25', 0)],
+  stopIds: ['s02-1', 's05-1', 's12-0', 's19-0', 's24-0', 's24-1', 's25-0'],
 }
-const BENCH = [stopIdOf('D05', 1), stopIdOf('D19', 0), stopIdOf('D24', 1), stopIdOf('D25', 0)]
+const BENCH = ['s05-1', 's19-0', 's24-1', 's25-0']
 
 let input: AssembledInput
 let source: LedgerSource
@@ -101,27 +101,28 @@ const fid = (l: FactLedger, key: string): string => {
 
 /** 장소마다 손으로 센 답. */
 const BOOKSTORE = {
-  'visitDays|소담 서점': '네 날', 'afterDark|소담 서점': '이틀', 'band:낮|소담 서점': '세 날', 'band:저녁|소담 서점': '이틀', 'band:밤|소담 서점': '하루',
+  'visitDays|소담 서점': '나흘', 'afterDark|소담 서점': '이틀', 'band:낮|소담 서점': '사흘', 'band:저녁|소담 서점': '이틀', 'band:밤|소담 서점': '하루',
   'photos|소담 서점': '2장', 'latestPhoto|소담 서점': '밤 10시 40분', 'firstDay|소담 서점': '12월 2일', 'lastDay|소담 서점': '12월 12일',
   'gap:2026-12-02|소담 서점': '사흘', 'gap:2026-12-05|소담 서점': '하루', 'gap:2026-12-06|소담 서점': '엿새', 'run|소담 서점': '이틀',
 }
 const CAFE = { 'visitDays|카페 1988': '하루', 'afterDark|카페 1988': '하루', 'band:저녁|카페 1988': '하루', 'onlyDay|카페 1988': '12월 19일' }
 const MONTH = {
-  dateCount: '일곱 번', dateDays: '일곱 날', photoCount: '12장', memoCount: '2개', talkDays: '세 날', 'word|국수': '2개', 'wordFirst|국수': '12월 3일',
+  dateCount: '일곱 번', dateDays: '일곱 날', photoCount: '12장', memoCount: '2개', talkDays: '사흘', 'word|국수': '2개', 'wordFirst|국수': '12월 3일',
   'dayFirst|2026-12-02': '저녁 5시 10분', 'dayLast|2026-12-02': '저녁 6시 5분', 'daySpan|2026-12-02': '55분',
   'dayFirst|2026-12-09': '아침 8시 15분', 'dayLast|2026-12-09': '밤 11시', 'daySpan|2026-12-09': '14시간 45분',
-  'dayFirst|2026-12-25': '밤 12시 30분', 'dayLast|2026-12-25': '낮 11시 10분', 'daySpan|2026-12-25': '10시간 40분',
+  // 25일은 0시 30분 사진이 있어 "첫 사진"과 "사이"를 만들지 않는다
+  'dayLast|2026-12-25': '낮 11시 10분', 'stopSpan|s02-1': '55분',
 }
 
 describe('① 장부 - 손으로 센 답과 견주기', () => {
   it('한 달치 전체가 손으로 센 표와 같다(있는 것도 없는 것도)', () => {
     expect(table(ledger)).toEqual({
       ...BOOKSTORE, ...CAFE, ...MONTH, placeCount: '네 곳',
-      'visitDays|둑길': '세 날', 'afterDark|둑길': '이틀', 'band:낮|둑길': '하루', 'band:저녁|둑길': '하루', 'band:밤|둑길': '하루',
+      'visitDays|둑길': '사흘', 'afterDark|둑길': '이틀', 'band:낮|둑길': '하루', 'band:저녁|둑길': '하루', 'band:밤|둑길': '하루',
       'photos|둑길': '4장', 'latestPhoto|둑길': '밤 9시 45분', 'firstDay|둑길': '12월 2일', 'lastDay|둑길': '12월 24일',
       'gap:2026-12-02|둑길': '열흘', 'gap:2026-12-12|둑길': '12일',
-      // 12월 24일의 정류장은 자정을 넘겼고 사진은 25일 0시 30분 - 때를 세지 않고, "가장 늦은 사진"도 정하지 않는다
-      'visitDays|둑길 벤치': '네 날', 'afterDark|둑길 벤치': '이틀', 'band:낮|둑길 벤치': '하루', 'band:저녁|둑길 벤치': '이틀',
+      // 12월 24일의 정류장은 자정을 넘겼고 사진은 25일 0시 30분 - 모르는 날이 끼어 해 진 뒤 · 시간대를 만들지 않고(R218-2), "가장 늦은 사진"도 정하지 않는다
+      'visitDays|둑길 벤치': '나흘',
       'photos|둑길 벤치': '3장', 'firstDay|둑길 벤치': '12월 5일', 'lastDay|둑길 벤치': '12월 25일',
       'gap:2026-12-05|둑길 벤치': '14일', 'gap:2026-12-19|둑길 벤치': '닷새', 'gap:2026-12-24|둑길 벤치': '하루', 'run|둑길 벤치': '이틀',
       'sameDay|둑길|소담 서점': '이틀', 'aThenB|둑길|소담 서점': '하루', 'bThenA|둑길|소담 서점': '하루',
@@ -132,7 +133,7 @@ describe('① 장부 - 손으로 센 답과 견주기', () => {
 
   it('근거는 세는 데 쓴 기록 전부다', () => {
     const f = ledger.facts.find((x) => x.key === 'afterDark|둑길')
-    expect(f?.evidence).toEqual(['D02', 'D24', 'D24#0', 'p02', 'p08'])
+    expect(f?.evidence).toEqual(['D02', 'D24', 'p02', 'p08', 's24-0'])
     expect(f?.dates).toEqual(['2026-12-02', '2026-12-24'])
   })
 
@@ -144,6 +145,36 @@ describe('① 장부 - 손으로 센 답과 견주기', () => {
     expect(ledger.refs.p12.t).toBeDefined()
     // 표시가 없는 사진은 모르는 것으로 본다
     expect(Object.values(build({ ...source, photoTimeKnown: {} }).refs).filter((r) => r.t !== undefined)).toHaveLength(input.messages.length + 13)
+  })
+
+  it('정류장이나 메모의 id가 없으면 장부를 만들지 않는다', () => {
+    const [d, ...rest] = source.dates
+    const cut = (over: object): LedgerSource => ({ ...source, dates: [{ ...d, source: { ...d.source, stops: [{ ...d.source.stops[0], ...over }] } }, ...rest] })
+    for (const over of [{ id: undefined }, { userNotes: [{ type: 'memo', text: '메모' }] }]) {
+      const r = buildFactLedger(cut(over), OPTIONS)
+      expect(r.ok ? '' : r.problems.join()).toContain('id가 없음')
+    }
+  })
+
+  it('시각을 하나도 모르는 날이 끼면 해 진 뒤 · 시간대만 없어진다 · 사진 시각이 하나라도 있으면 아는 날이다(R218-2)', () => {
+    const timeless = (photos: LedgerSource['dates'][number]['source']['stops'][number]['photos']): LedgerSource['dates'][number] =>
+      ({ id: 'D28', source: { dateOn: '2026-12-28', stops: [{ id: 's28-0', seq: 0, placeName: '소담 서점', photos, userNotes: [] }] } })
+    const l = build({ ...source, dates: [...source.dates, timeless([])] })
+    const keys = Object.keys(table(l)).filter((k) => k.endsWith('|소담 서점') && /^(?:visitDays|afterDark|band)/.test(k))
+    expect([keys, table(l)['visitDays|소담 서점']]).toEqual([['visitDays|소담 서점'], '다섯 날'])
+    const known = build({ ...source, dates: [...source.dates, timeless([{ path: 'q1.jpg' }])], photos: [...source.photos, { id: 'q1', source: { path: 'q1.jpg', at: '2026-12-28T19:00:00+09:00' } }], photoTimeKnown: { ...source.photoTimeKnown, q1: true } })
+    expect(table(known)['afterDark|소담 서점']).toBe('사흘')
+  })
+
+  it('크기를 모르는 사진은 장부의 수에만 든다 · 만료된 스토리는 크기가 있어도 어디에도 없다', async () => {
+    const extra = [photo('p90', 's02-1', at('02', '18:30')), photo('p91', 's02-1', at('02', '19:00')), photo('p92', null, at('02', '20:00'))]
+    const tables = { ...TABLES, data_entries: [...TABLES.data_entries, { ...extra[0], width: null, height: null }, extra[1], extra[2]],
+      stories: [{ id: 'st1', couple_id: COUPLE, archived_entry_id: 'p91' }, { id: 'st2', couple_id: COUPLE, archived_entry_id: 'p92' }, { id: 'st3', couple_id: COUPLE, archived_entry_id: null }] }
+    const got = await assembleCornerInput(fakeClient(tables), CONTEXT, 'issue-ledger')
+    expect(got.photos.map((p) => p.id)).toEqual(input.photos.map((p) => p.id))
+    expect(got.sizeLessPhotos).toEqual([{ id: 'p90', at: at('02', '18:30'), timeKnown: true, dateId: 'D02', stopId: 's02-1' }])
+    const t = table(build({ ...got, setlog: SETLOG }))
+    expect([t.photoCount, t['photos|둑길'], t['dayLast|2026-12-02'], t['stopSpan|s02-1']]).toEqual(['13장', '5장', '저녁 6시 30분', '1시간 20분'])
   })
 
   it('새벽 사진이 없으면 그달의 가장 늦은 사진이 있다', () => {
@@ -213,23 +244,23 @@ describe('③ 묶어서 다시 세기 · 낱말', () => {
     const l = build(source, { groups: [WATERSIDE] })
     expect(table(l)).toEqual({
       ...BOOKSTORE, ...CAFE, ...MONTH, placeCount: '세 곳', topPlace: '물가',
-      'visitDays|물가': '여섯 날', 'afterDark|물가': '네 날', 'band:낮|물가': '이틀', 'band:저녁|물가': '세 날', 'band:밤|물가': '하루',
+      'visitDays|물가': '여섯 날', 'afterDark|물가': '나흘', 'band:낮|물가': '이틀', 'band:저녁|물가': '사흘', 'band:밤|물가': '하루',
       'photos|물가': '7장', 'firstDay|물가': '12월 2일', 'lastDay|물가': '12월 25일',
       'gap:2026-12-02|물가': '사흘', 'gap:2026-12-05|물가': '이레', 'gap:2026-12-12|물가': '이레', 'gap:2026-12-19|물가': '닷새', 'gap:2026-12-24|물가': '하루', 'run|물가': '이틀',
-      'sameDay|물가|소담 서점': '세 날', 'aThenB|물가|소담 서점': '하루', 'bThenA|물가|소담 서점': '이틀',
+      'sameDay|물가|소담 서점': '사흘', 'aThenB|물가|소담 서점': '하루', 'bThenA|물가|소담 서점': '이틀',
     })
     expect(factListText(l)).not.toMatch(/둑길/)
   })
   it('묶음에서 장소 하나를 빼고 다시 부르면 처음부터 그렇게 묶은 것과 같다', () => {
     const less = { name: '물가', stopIds: WATERSIDE.stopIds.filter((id) => !BENCH.includes(id)) }
     const l = build(source, { groups: [less] })
-    expect(table(l)['visitDays|물가']).toBe('세 날')
-    expect(table(l)['visitDays|둑길 벤치']).toBe('네 날')
+    expect(table(l)['visitDays|물가']).toBe('사흘')
+    expect(table(l)['visitDays|둑길 벤치']).toBe('나흘')
   })
   it.each([
     ['없는 정류장(다른 커플 · 다른 달도 같다)', [{ name: '물가', stopIds: [...WATERSIDE.stopIds, 'OTHER#0'] }], '이번 입력에 없는 정류장'],
-    ['두 묶음에 든 정류장', [WATERSIDE, { name: '산책', stopIds: [stopIdOf('D02', 1)] }], '두 묶음에 있음'],
-    ['일부만 묶은 장소', [{ name: '물가', stopIds: [stopIdOf('D02', 1)] }], '일부만 묶임'],
+    ['두 묶음에 든 정류장', [WATERSIDE, { name: '산책', stopIds: ['s02-1'] }], '두 묶음에 있음'],
+    ['일부만 묶은 장소', [{ name: '물가', stopIds: ['s02-1'] }], '일부만 묶임'],
     ['묶이지 않은 장소와 같은 이름', [{ name: '둑길', stopIds: BENCH }], '같은 이름의 장소'],
     ['빈 묶음', [{ name: '물가', stopIds: [] }], '비었음'],
   ])('실패: %s', (_n, groups, message) => {
@@ -264,7 +295,7 @@ const failure = (text: string, evidence?: readonly string[], blocked?: string[])
 
 describe('④ 번호 바꾸기', () => {
   it('수 읽기 - 본문은 열까지 우리말 · 부제와 근거 줄은 늘 숫자', () => {
-    expect([1, 2, 3, 10, 11].map((n) => countText(n, '날', 'body'))).toEqual(['하루', '이틀', '세 날', '열 날', '11번'])
+    expect([1, 2, 3, 10, 11].map((n) => countText(n, '날', 'body'))).toEqual(['하루', '이틀', '사흘', '열 날', '11번'])
     expect([1, 10, 11].map((n) => countText(n, '번', 'body'))).toEqual(['한 번', '열 번', '11번'])
     expect([countText(3, '곳', 'body'), countText(12, '곳', 'body'), countText(4, '사람', 'body'), countText(12, '사람', 'body')]).toEqual(['세 곳', '12곳', '네 사람', '12명'])
     expect([countText(3, '장', 'body'), countText(1, '편', 'body'), countText(5, '날', 'caption'), countText(1, '날', 'caption')]).toEqual(['3장', '1편', '5번', '1번'])
@@ -285,8 +316,8 @@ describe('④ 번호 바꾸기', () => {
     const run2 = fid(ledger, 'visitDays|카페 1988')
     const four = fid(ledger, 'visitDays|소담 서점')
     expect(clean(`카페 1988에 간 날은 {${run2}}이었습니다.`)).toBe('카페 1988에 간 날은 하루였습니다.')
-    expect(clean(`소담 서점에서 보낸 {${four}}는 모두 낮에 시작했습니다.`)).toBe('소담 서점에서 보낸 네 날은 모두 낮에 시작했습니다.')
-    expect(clean(`소담 서점에 {${four}}으로 이어졌습니다.`)).toBe('소담 서점에 네 날로 이어졌습니다.')
+    expect(clean(`소담 서점에서 보낸 {${four}}는 모두 낮에 시작했습니다.`)).toBe('소담 서점에서 보낸 나흘은 모두 낮에 시작했습니다.')
+    expect(clean(`소담 서점에 {${four}}으로 이어졌습니다.`)).toBe('소담 서점에 나흘로 이어졌습니다.')
     expect(clean(`소담 서점에 간 날 {${four}}`, ALL, 'caption')).toBe('소담 서점에 간 날 4번')
   })
 
@@ -311,7 +342,7 @@ describe('④ 번호 바꾸기', () => {
   })
 
   it('목록에서 잘린 사실의 번호는 실패', () => {
-    const dates = Array.from({ length: 28 }, (_, i) => ({ id: `X${i}`, source: { dateOn: `2026-12-${String(i + 1).padStart(2, '0')}`, stops: [{ seq: 0, time: '12:00', placeName: `가게${String.fromCharCode(0xac00 + i * 28)}`, photos: [], userNotes: [] }] } }))
+    const dates = Array.from({ length: 28 }, (_, i) => ({ id: `X${i}`, source: { dateOn: `2026-12-${String(i + 1).padStart(2, '0')}`, stops: [{ id: `S${i}`, seq: 0, time: '12:00', placeName: `가게${String.fromCharCode(0xac00 + i * 28)}`, photos: [], userNotes: [] }] } }))
     const big = build({ messages: [], photos: [], photoTimeKnown: {}, dates })
     expect(big.facts.length).toBeGreaterThan(60)
     expect(factListText(big).split('\n')).toHaveLength(60)
@@ -332,7 +363,7 @@ describe('④ q - 두 사람이 직접 말한 수', () => {
   }
   it('맞는 수는 원문 그대로 바뀌고 늘 의심 목록에 든다', () => {
     expect(settled('본 영상은 {q:m5:11편}였습니다.', ['m5'])).toBe('본 영상은 11편이었습니다.')
-    expect(settled('돌다리를 {q:D12#0#m1:7번} 건넜습니다.', ['D12'])).toBe('돌다리를 7번 건넜습니다.')
+    expect(settled('돌다리를 {q:n01:7번} 건넜습니다.', ['D12'])).toBe('돌다리를 7번 건넜습니다.')
     expect(settled('벌써 {q:m6:스물세 번} 보았습니다.', ['m6'])).toBe('벌써 스물세 번 보았습니다.')
   })
   it.each([
@@ -340,7 +371,7 @@ describe('④ q - 두 사람이 직접 말한 수', () => {
     ['다른 메시지에만 있는 수', '{q:m6:11편}', ['m5', 'm6'], []],
     ['숨긴 메시지', '{q:m8:13편}', ['m8'], []],
     ['쓸 수 없는 메시지', '{q:m7:12편}', ['m7'], ['m7']],
-    ['쓸 수 없는 데이트의 메모', '{q:D12#0#m1:7번}', ['D12'], ['D12']],
+    ['쓸 수 없는 데이트의 메모', '{q:n01:7번}', ['D12'], ['D12']],
     ['근거에 없는 메시지', '{q:m5:11편}', ['m6'], []],
     ['앞이 잘린 수', '{q:m5:1편}', ['m5'], []],
     ['앞이 잘린 우리말 수', '{q:m6:세 번}', ['m6'], []],
@@ -361,8 +392,8 @@ describe('④ 의심 문장', () => {
     const r = run(text)
     if (r.status !== 'suspect') throw new Error(JSON.stringify(r))
     expect(r).not.toHaveProperty('text')
-    expect(r.suspects.map((s) => [s.index, s.sentence])).toEqual([[1, '바다에 간 날은 네 날입니다.']])
-    expect(r.settle({ 1: '맞다' }).text).toBe('두 사람은 자주 걸었습니다. 바다에 간 날은 네 날입니다. 눈이 왔습니다.')
+    expect(r.suspects.map((s) => [s.index, s.sentence])).toEqual([[1, '바다에 간 날은 나흘입니다.']])
+    expect(r.settle({ 1: '맞다' }).text).toBe('두 사람은 자주 걸었습니다. 바다에 간 날은 나흘입니다. 눈이 왔습니다.')
     for (const v of ['아니다', '모름', undefined, true, '맞다.']) expect(r.settle({ 1: v })).toEqual({ text: '두 사람은 자주 걸었습니다. 눈이 왔습니다.', dropped: [1], usedIds: [] })
     expect(r.settle({}).dropped).toEqual([1])
   })
@@ -374,7 +405,7 @@ describe('④ 의심 문장', () => {
   })
   it('이름이 겹치는 장소: "둑길 벤치"만 말한 문장에 둑길의 수를 붙이면 의심', () => {
     expect(run(`둑길 벤치에 간 날은 {${fid(ledger, 'visitDays|둑길')}}입니다.`).status).toBe('suspect')
-    expect(clean(`둑길 벤치에 간 날은 {${fid(ledger, 'visitDays|둑길 벤치')}}입니다.`)).toBe('둑길 벤치에 간 날은 네 날입니다.')
+    expect(clean(`둑길 벤치에 간 날은 {${fid(ledger, 'visitDays|둑길 벤치')}}입니다.`)).toBe('둑길 벤치에 간 날은 나흘입니다.')
   })
   it('사실이 센 날이 아닌 날짜와 함께 쓰면 의심', () => {
     const r = run(`{${ledger.refs.D25.d}}, 소담 서점에 간 날은 {${fid(ledger, 'visitDays|소담 서점')}}이 되었습니다.`)
@@ -420,7 +451,7 @@ describe('④ 숫자를 직접 쓴 문장', () => {
 
 describe('⑤ 목록 · 사실 줄', () => {
   it('목록 한 줄의 꼴', () => {
-    expect(factListText(ledger).split('\n')).toContain(`${fid(ledger, 'visitDays|소담 서점')} | 소담 서점에 간 날 수 | 네 날`)
+    expect(factListText(ledger).split('\n')).toContain(`${fid(ledger, 'visitDays|소담 서점')} | 소담 서점에 간 날 수 | 나흘`)
   })
   it('부제 - 기사 근거와 가장 겹치는 사실 · 없으면 비움', () => {
     expect(subtitleFactLine(ledger, ['D02', 'D24', 'p02', 'p08'])).toBe('12월, 해 진 뒤 둑길에 간 날 2번')

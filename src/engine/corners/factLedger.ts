@@ -2,17 +2,20 @@
  * 사실 장부(I2 가 · ROADMAP R191-2 · R197-1 · R197-5 · R206-7 · R207-6 · R214-2) - 코드가 세고 번호를 붙인다. AI는 번호만 쓰고 `factText.ts`가 값으로 바꾼다.
  * 위임: .claude/state/prompts/phase-7/m20-i2a-dispatch-fact-ledger.md
  *
- * 순수 함수 - DB · LLM · 시계 · 난수 0. 입력 순서를 섞어도 번호와 값이 같다. **지금 나가는 코너는 이 파일을 부르지 않는다**(연결은 I2 나).
+ * 순수 함수 - DB · LLM · 시계 · 난수 0. 입력 순서를 섞어도 번호와 값이 같다. ink 길만 부른다(이달의 우리 - `_shared/thisMonthInkRun.ts`). v2.2.0 길은 부르지 않는다.
  *
  * ── 번호 ────────────────────────────────────────────────────────────────
  * - `f1`… 센 값(중요한 순서) · `d1`… 날짜(같은 날 = 같은 번호) · `t1`… 기록 하나의 시각(믿을 수 있을 때만). d · t는 목록이 아니라 기록 옆(`refs`)에 적는다.
- * - 정류장과 메모는 입력에 id가 없어 자리로 만든다: 정류장 `데이트id#seq` · 메모 `데이트id#seq#m1`(데이트 단위 메모는 `데이트id#day#m1`).
+ * - 정류장과 메모의 id는 DB 행의 id(`date_stops.id` · `data_entries.id`)다. 장부 · AI 입력 · 근거가 같은 id를 쓴다.
  *
  * ── 세는 규칙 ────────────────────────────────────────────────────────────
  * - 재소환 데이트(`recalled`)는 다른 달의 기록이라 장부에 아예 넣지 않는다. 각자의 하루(`setlog`)는 날짜 번호만 붙이고 세지 않는다.
  * - 간 날 = 데이트의 날짜(하루에 두 번 = 하루). 때(해 진 뒤 · 시간대)는 그 날짜에 찍힌 사진과 정류장 시각으로만 본다.
  * - 시각을 모르는 사진(`photoTimeKnown`이 true가 아님)은 장수에만 들어가고 시각 사실과 `t`에서 빠진다.
+ * - 시각을 아는 기록이 하나도 없는 날이 끼어 있는 장소에서는 때(해 진 뒤 · 시간대)를 세지 않는다 - 모르는 날을 빼고 세면 적게 센 수가 된다(R218-2).
+ * - 사진 수는 크기를 몰라 지면에 실을 수 없는 사진(`sizeLessPhotos`)까지 센다.
  * - "가장 늦은 사진": 00:00–02:59 사진이 하나라도 있으면 만들지 않는다. 날짜로는 다음 날 새벽이지만 읽는 사람에게는 그 밤이 더 늦다.
+ *   같은 까닭으로 그날의 "첫 사진"과 "첫 사진과 마지막 사진 사이"도 만들지 않는다.
  * - 0인 사실 · 동점인 1등은 만들지 않는다.
  */
 
@@ -26,6 +29,7 @@ import { pickJosa } from '../../utils/josa'
 // ---------------------------------------------------------------------------
 
 interface LedgerNote {
+  readonly id?: string
   readonly type: 'memo' | 'drawing'
   /** 메모일 때만 있다. */
   readonly text?: string
@@ -34,9 +38,10 @@ interface LedgerPhotoRef {
   readonly path: string
 }
 export interface LedgerStop {
+  /** `date_stops.id`. 타입은 선택이지만 없으면 장부를 만들지 않는다(다른 기록을 가리키게 된다). 메모의 `id`도 같다. */
+  readonly id?: string
   readonly seq: number
-  /** "14:20". 앱이 늘 실제 시각만 저장한다(R30-2). */
-  /** 모르면 칸째 없다(R204-2) - 시각으로 세는 사실에 들지 않는다. */
+  /** "14:20". 앱이 늘 실제 시각만 저장한다(R30-2). 모르면 칸째 없다(R204-2) - 시각으로 세는 사실에 들지 않는다. */
   readonly time?: string
   readonly placeName: string | null
   readonly photos: readonly LedgerPhotoRef[]
@@ -56,13 +61,15 @@ export interface LedgerSource {
   readonly photos: readonly { readonly id: string; readonly source: { readonly path: string; readonly at: string } }[]
   readonly dates: readonly LedgerDate[]
   readonly photoTimeKnown: Readonly<Record<string, boolean>>
+  /** 가로 · 세로를 몰라 지면에는 실을 수 없지만 찍은 것은 맞는 사진 - 장부만 센다. */
+  readonly sizeLessPhotos?: readonly { readonly id: string; readonly at: string; readonly timeKnown: boolean; readonly dateId: string | null; readonly stopId: string | null }[]
   /** 각자의 하루 - 한 사람이 혼자 간 곳이라 아무것도 세지 않는다. */
   readonly setlog?: readonly { readonly id: string; readonly at: string; readonly text: string; readonly placeName: string | null }[]
 }
 
 export interface PlaceGroup {
   readonly name: string
-  /** `stopIdOf`가 만든 id. 장소 하나를 묶을 때는 그 이름의 정류장을 모두 넣는다. */
+  /** 정류장 id. 장소 하나를 묶을 때는 그 이름의 정류장을 모두 넣는다. */
   readonly stopIds: readonly string[]
 }
 
@@ -163,8 +170,6 @@ const clockMinute = (clock: string): number => {
   return h * 60 + m
 }
 
-export const stopIdOf = (dateId: string, seq: number): string => `${dateId}#${seq}`
-
 export function dateText(date: string): string {
   return `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`
 }
@@ -225,7 +230,7 @@ interface Visit {
 
 function assignPlaces(dates: readonly LedgerDate[], groups: readonly PlaceGroup[]): { problems: string[]; placeOf: Map<string, string> } {
   const own = new Map<string, string | null>()
-  for (const d of dates) for (const s of d.source.stops) own.set(stopIdOf(d.id, s.seq), s.placeName?.trim() || null)
+  for (const d of dates) for (const s of d.source.stops) own.set(s.id as string, s.placeName?.trim() || null)
   const problems: string[] = []
   const placeOf = new Map<string, string>()
   const names = new Set<string>()
@@ -268,6 +273,8 @@ type Draft = Omit<Fact, 'id' | 'superlative' | 'captionLabel'> & {
 /** 장부를 만든다. 묶음을 넘기면 장소에 관한 모든 사실을 묶은 뒤의 정류장으로 처음부터 다시 센다(R207-6). */
 export function buildFactLedger(source: LedgerSource, options: LedgerOptions): LedgerResult {
   const dates = source.dates.filter((d) => d.recalled !== true).sort((a, b) => cmp(a.source.dateOn, b.source.dateOn) || cmp(a.id, b.id))
+  const nameless = dates.filter((d) => [...d.source.stops, ...d.source.stops.flatMap((s) => s.userNotes), ...(d.source.dateLevel?.userNotes ?? [])].some((x) => !x.id))
+  if (nameless.length > 0) return { ok: false, problems: [`정류장이나 메모의 id가 없음(데이트 ${nameless.length}건)`] }
   const { problems, placeOf } = assignPlaces(dates, options.groups ?? [])
   if (problems.length > 0) return { ok: false, problems }
 
@@ -280,6 +287,13 @@ export function buildFactLedger(source: LedgerSource, options: LedgerOptions): L
     shotByPath.set(p.source.path, shot)
     shots.push(shot)
   }
+  const sizeLess: (Shot & { readonly dateId: string | null; readonly stopId: string | null })[] = []
+  for (const p of source.sizeLessPhotos ?? []) {
+    const at = kstParts(p.at)
+    if (at === null) return { ok: false, problems: [`사진 ${p.id}의 시각을 읽을 수 없음`] }
+    sizeLess.push({ id: p.id, date: at.date, minute: p.timeKnown ? at.minute : null, dateId: p.dateId, stopId: p.stopId })
+  }
+  shots.push(...sizeLess.map(({ id, date, minute }) => ({ id, date, minute })))
   const messages: { id: string; date: string; minute: number; speaker: string; text: string }[] = []
   for (const m of source.messages) {
     const at = kstParts(m.source.at)
@@ -294,21 +308,19 @@ export function buildFactLedger(source: LedgerSource, options: LedgerOptions): L
   const photosOfDate = new Map<string, Shot[]>()
   for (const d of dates) {
     const { dateOn, dateLevel } = d.source
-    const mine = shotsOf(dateLevel?.photos ?? [])
-    const notes = (list: readonly LedgerNote[], where: string): void => {
-      list.forEach((n, i) => {
-        if (n.type === 'memo' && n.text !== undefined) memos.push({ id: `${d.id}#${where}#m${i + 1}`, dateId: d.id, date: dateOn, text: n.text })
-      })
+    const mine = [...shotsOf(dateLevel?.photos ?? []), ...sizeLess.filter((s) => s.dateId === d.id && s.stopId === null)]
+    const notes = (list: readonly LedgerNote[]): void => {
+      for (const n of list) if (n.type === 'memo' && n.text !== undefined) memos.push({ id: n.id as string, dateId: d.id, date: dateOn, text: n.text })
     }
-    notes(dateLevel?.userNotes ?? [], 'day')
+    notes(dateLevel?.userNotes ?? [])
     let latest = -1
     for (const s of [...d.source.stops].sort((a, b) => a.seq - b.seq)) {
-      const id = stopIdOf(d.id, s.seq)
+      const id = s.id as string
       const minute = s.time === undefined ? null : clockMinute(s.time)
-      const own = shotsOf(s.photos)
+      const own = [...shotsOf(s.photos), ...sizeLess.filter((x) => x.stopId === id)]
       mine.push(...own)
       stops.push({ id, dateId: d.id, date: dateOn, minute })
-      notes(s.userNotes, String(s.seq))
+      notes(s.userNotes)
       const place = placeOf.get(id)
       if (place !== undefined) visits.push({ stopId: id, dateId: d.id, date: dateOn, seq: s.seq, place, minute, pastMidnight: minute !== null && minute < latest, shots: own })
       if (minute !== null) latest = Math.max(latest, minute)
@@ -318,6 +330,7 @@ export function buildFactLedger(source: LedgerSource, options: LedgerOptions): L
 
   const drafts = [
     ...placeDrafts(visits, options),
+    ...stopSpanDrafts(visits),
     ...pairDrafts(visits),
     ...photoDayDrafts(shots, options),
     ...totalDrafts(dates, visits, shots, memos, messages),
@@ -428,7 +441,10 @@ function placeDrafts(visits: readonly Visit[], options: LedgerOptions): Draft[] 
       ...(v.pastMidnight || v.minute === null ? [] : [{ v, id: v.stopId, minute: v.minute }]),
       ...v.shots.flatMap((s) => (s.minute === null || s.date !== v.date ? [] : [{ v, id: s.id, minute: s.minute }])),
     ])
+    const timedDays = new Set(moments.map((m) => m.v.date))
+    const everyDayTimed = days.every((d) => timedDays.has(d))
     const daysWhere = (kind: string, tier: number, label: string, hit: (m: (typeof moments)[number]) => boolean): void => {
+      if (!everyDayTimed) return
       const got = moments.filter(hit)
       const on = sorted(got.map((m) => m.v.date))
       if (on.length > 0) add(kind, tier, { name: `${label} ${place}에 간 날 수`, value: { kind: 'count', n: on.length, unit: '날' }, evidence: got.flatMap((m) => [m.v.dateId, m.id]), dates: on })
@@ -489,6 +505,24 @@ function placeDrafts(visits: readonly Visit[], options: LedgerOptions): Draft[] 
   return out
 }
 
+/** 정류장마다 그곳에서 찍은 첫 사진과 마지막 사진 사이. 머문 시간이 아니다 - 사진을 찍은 동안일 뿐이라 이름도 그렇게 적는다. */
+function stopSpanDrafts(visits: readonly Visit[]): Draft[] {
+  return visits.flatMap((v): Draft[] => {
+    const known = v.shots.flatMap((s) => (s.minute === null ? [] : [{ id: s.id, date: s.date, minute: s.minute }])).sort((a, b) => a.minute - b.minute || cmp(a.id, b.id))
+    if (known.length < 2 || known.some((k) => k.date !== v.date || k.minute < SMALL_HOURS_END)) return []
+    const [first, end] = [known[0], known[known.length - 1]]
+    if (first.minute === end.minute) return []
+    // 같은 날 두 번 들른 곳은 몇 번째인지까지 적어야 어느 쪽의 사진인지 갈린다
+    const sameDay = visits.filter((x) => x.date === v.date && x.place === v.place).sort(visitOrder)
+    const which = sameDay.length > 1 ? ` ${sameDay.indexOf(v) + 1}번째 들른` : ''
+    return [{
+      key: `stopSpan|${v.stopId}`, name: `${dateText(v.date)}${which} ${v.place}에서 찍은 첫 사진과 마지막 사진 사이`,
+      subjects: [{ kind: 'place', anyOf: [v.place] }, { kind: 'topic', anyOf: ['사진'] }, { kind: 'date', anyOf: [v.date] }],
+      value: { kind: 'minutes', n: end.minute - first.minute }, evidence: [v.stopId, first.id, end.id], dates: [v.date], tier: 12, weight: known.length,
+    }]
+  })
+}
+
 /** 같은 날 간 두 곳. 앞뒤는 그날 처음 들른 정류장의 차례로 본다. */
 function pairDrafts(visits: readonly Visit[]): Draft[] {
   const out: Draft[] = []
@@ -546,9 +580,10 @@ function photoDayDrafts(shots: readonly Shot[], options: LedgerOptions): Draft[]
         value, evidence, dates: [day], tier: 12, weight: known.length,
       })
     }
-    add('dayFirst', '첫 사진의 시각', { kind: 'clock', minute: first.minute }, [first.id])
+    const smallHours = first.minute < SMALL_HOURS_END
+    if (!smallHours) add('dayFirst', '첫 사진의 시각', { kind: 'clock', minute: first.minute }, [first.id])
     add('dayLast', '마지막 사진의 시각', { kind: 'clock', minute: end.minute }, [end.id])
-    if (end.minute > first.minute) add('daySpan', '첫 사진과 마지막 사진 사이', { kind: 'minutes', n: end.minute - first.minute }, [first.id, end.id])
+    if (!smallHours && end.minute > first.minute) add('daySpan', '첫 사진과 마지막 사진 사이', { kind: 'minutes', n: end.minute - first.minute }, [first.id, end.id])
   }
   return out
 }

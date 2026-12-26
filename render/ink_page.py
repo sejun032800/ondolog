@@ -32,7 +32,8 @@ INK_ASSETS = ('ink.css', 'fonts-ink.css', 'fonts', 'assets')   # 작업 폴더�
 AUDIT_ARGS = (10, 10, 10.5, 10.5, 10)   # 디자인 check.py SAFE · TOP · BOT · FLOOR(mm) - 시험이 대조한다
 EXTRA_KINDS = ('broken-image', 'clipped', 'hidden')
 LAYOUT_KINDS = frozenset({'overflow', 'overset', 'safe', 'floor', 'overlap', 'over', 'cross', 'clipped'})   # 재서 정하기가 받는 종류(자리가 모자라 생기는 것)
-SETTLE_STEMS = frozenset({'sweet-words', 'interview', 'da-stops', 'guest-open', 'guest-q', 'guest-q-b', 'league-report', 'dna-hearts'})
+SETTLE_STEMS = frozenset({'sweet-words', 'interview', 'da-stops', 'guest-open', 'guest-q', 'guest-q-b', 'league-report', 'dna-hearts',
+                           'tm-opener', 'tm-story', 'tm-story-dark', 'tm-story-pair'})
 MAX_SETTLE = 12
 ASSET_DPI = 300
 OVERLAP_MM2 = 0.5
@@ -190,6 +191,25 @@ def tag_steps(spec: Any, q: int, found: list, now: dict, single: bool) -> dict:
     return out
 
 
+# 이달의 우리 - 칸마다 아래 끝(mm)이 자리를 넘은 만큼. 자리는 틀의 상자에서 읽는다(쪽 번호 위 3mm까지).
+TM_JS = r"""() => { const mm = 25.4 / 96, out = {}; const q = s => document.querySelector(s); const bottom = e => e ? e.getBoundingClientRect().bottom * mm : 0;
+  const text = e => { if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.height ? {top: b.top * mm, bottom: b.bottom * mm} : null; };
+  const folio = q('.folio').getBoundingClientRect().top * mm - 3; const a = q('[data-repeat="@tm.bodyParasA"]'), b = q('[data-repeat="@tm.bodyParasB"]');
+  const lead = q('[data-slot="payload.theme.lead"]'), pair = q('[data-repeat="@tm.pairArticles"]'), dark = q('[data-slot="@tm.storyLabel"]');
+  if (lead) out.lead = bottom(lead) - folio;
+  if (pair) out.stack = Math.max(bottom(pair) - 9.5, bottom(q('[data-slot="payload.closing"]'))) - folio;
+  else if (a && dark) { const head = text(dark.parentElement); const t = text(a); out.left = t && head ? head.bottom + 4 - t.top : -1; const u = text(b); out.right = u && head ? head.bottom + 4 - u.top : -1; }
+  else if (a) { const end = a.parentElement.parentElement.getBoundingClientRect().bottom * mm; out.left = bottom(a) - 3 - end; out.right = bottom(b.parentElement) - end; }
+  return Object.entries(out).filter(([, v]) => v > 0.2).map(([k, v]) => ({k: 'tm:' + k, t: 'tm:' + k, over: +v.toFixed(1)})); }"""
+
+
+def tm_over(stem: str, ready: list, found: list) -> list:
+    """넘친 칸 가운데 아직 짧은 판이 남은 칸. 셋째 · 넷째 · 맺음은 한 줄기라 한 번에 하나씩(셋째 → 넷째 → 맺음)."""
+    if 'tm:stack' in found:
+        return ready[:1]
+    return [s for s in ready if f"tm:{s.rsplit(':', 1)[-1]}" in found]
+
+
 def next_step(spec: Any, dropped: int, bad: bool, now: dict, found: Any = ()) -> dict:
     """잰 결과 하나 -> 바꿀 값(없으면 빈 묶음 = 이 지면은 그대로). 순수 - 시험이 따로 본다. 정할 것이 더 없으면 마지막 검사가 멈춘다."""
     stem, var = spec.stem, spec.computed.get('_variants', ())
@@ -197,6 +217,8 @@ def next_step(spec: Any, dropped: int, bad: bool, now: dict, found: Any = ()) ->
         return {'ink:sweet': int(now.get('ink:sweet') or 0) + dropped} if dropped else {}
     if not bad:
         return {}
+    if stem.startswith('tm-'):   # 넘친 칸만 짧은 판으로(I2 나 7절). 짧은 판도 넘치면 그대로 두고 마지막 검사가 멈춘다
+        return {f'ink:tmShort:{s}': 1 for s in tm_over(stem, spec.computed.get('_tmSlots', []), list(found))}
     if stem == 'interview':
         return {f"ink:ivLong:{spec.computed['_round']}": 1} if 'normal' in var else {}
     if stem == 'da-stops':
@@ -252,7 +274,10 @@ def settle(compose_fn: Callable, templates: dict, work: Path, issue: dict, fetch
                         if not step and page.evaluate(LIMIT_JS):
                             raise InkError('다정한 말들 - 말 하나가 지면 높이를 넘는다(원문을 자르지 않는다)')
                     else:
-                        found = [x.get('t') or '' for x in audit_ink(page, spec.side, js, extra) if x['k'] in LAYOUT_KINDS]
+                        if spec.stem.startswith('tm-'):
+                            found = [x['t'] for x in page.evaluate(TM_JS)] if '_tmSlots' in spec.computed else []
+                        else:
+                            found = [x.get('t') or '' for x in audit_ink(page, spec.side, js, extra) if x['k'] in LAYOUT_KINDS]
                         step = next_step(spec, 0, bool(found), now, found)
                     add.update({k: v for k, v in step.items() if now.get(k) != v and k not in add})
                 if not add:

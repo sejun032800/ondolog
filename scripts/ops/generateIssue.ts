@@ -112,6 +112,11 @@ import {
 // 판권 정정 창구의 문의 메일 = 운영 문의 상수 하나(값을 새로 쓰지 않는다 - 위임 ⑤)
 import { LEGAL_CONTACT_EMAIL } from '../../web/src/legal/consent.ts'
 import { mediaPathsOf } from './mediaCopy.ts'
+// I2 나 2부 - ink의 이달의 우리(여러 단계)
+import { runThisMonthInk, type MonthInkLog } from '../../supabase/functions/_shared/thisMonthInkRun.ts'
+import { CORNER_TITLES } from '../../src/types/corners/cornerTitles.ts'
+import { ThisMonthPayloadSchema, ThisMonthStoredSchema } from '../../src/types/corners/storedContent.ts'
+import { monthInkInput, recentIssues, sweetMessageIds } from './monthInkInput.ts'
 import { copyIssueMedia, type MediaCopyReport } from './mediaCopy.ts'
 import { OpsStopError, assertTestCouple } from './opsGuards.ts'
 import { assertLiveTargetAllowed } from './phoneTestCouple.ts'
@@ -293,7 +298,12 @@ export interface GenerateParams {
   readonly errata?: readonly { readonly where: string; readonly text: string }[]
   /** I2 나 0-2: ink 틀에 맞는 글로 만든다(CLI `--edition ink`만 - 환경 변수로 받지 않는다). 없으면 지금 길 그대로. */
   readonly edition?: 'ink'
+  /** I2 나 4절: 다시 실행해도 안 될 때만 운영자가 적는 길(CLI `--without-this-month`) - 이달의 우리 없이 이어 간다. ink에서만. */
+  readonly withoutThisMonth?: boolean
 }
+
+/** `withoutThisMonth`로 비운 코너의 까닭 - 결과 파일과 코너 행에 남는다. */
+export const WITHOUT_THIS_MONTH = 'operator_without_this_month'
 
 /**
  * ink에서 여러 단계로 부르는 코너의 HTTP 시도 총수(0-3) = 단계 수(이달의 우리 7 · 데이트 둘 × 4) + 통신 오류로 다시 보내는 것 3.
@@ -364,6 +374,8 @@ export interface CornerReport {
   /** 84-a: 실제 모드의 HTTP 시도 수(샘플은 0). */
   readonly realApiCalls: number
   readonly detail: string | null
+  /** ink의 이달의 우리만 - 부른 횟수 · 뺀 문장의 수와 까닭 · 문장마다의 근거 id(문장 내용 0). */
+  readonly log?: MonthInkLog
 }
 
 export interface GenerateReport {
@@ -429,6 +441,7 @@ export async function generateIssue(
   const mode = params.mode ?? 'sample'
   const edition = params.edition ?? 'basic'
   const limits = EDITION_LIMITS[edition]
+  if (params.withoutThisMonth === true && edition !== 'ink') throw new OpsStopError('이달의 우리 없이 가는 길은 --edition ink에서만 쓴다')
   if (mode === 'live' && deps.live === undefined) throw new OpsStopError('실제 모드에는 실제 클라이언트 의존성이 필요하다')
   assertDateString(params.periodStart, '기간 시작')
   assertDateString(params.periodEndExclusive, '기간 끝')
@@ -725,13 +738,76 @@ export async function generateIssue(
       }
     }
   }
+  /**
+   * I2 나 4절 - ink의 이달의 우리. 못 쓰면 코너만 빼지 않고 **호를 멈춘다**(돌려주는 값 `stopped`). 이미 끝난 코너는 다시 실행할 때 부르지 않는다.
+   */
+  const runMonthInk = async (row: CornerRow, live_: LiveDeps, model_: AllowedLlmModel, meter_: CostMeter, deadline: Deadline): Promise<{ readonly report: CornerReport; readonly stopped: boolean }> => {
+    const extras = await assembleIssueExtras(store.assemblyClient, context, assembled.photos.map((p) => p.id))
+    const { setlog } = await assembleParticipation(store.assemblyClient, context, issue.id, INTERVIEW_V0.carryoverIssues)
+    const input = monthInkInput({
+      assembled, extras, setlog,
+      recent: await recentIssues(store, params.coupleId, params.periodStart),
+      usedQuotes: await sweetMessageIds(store, issue.id),
+      periodStart: params.periodStart,
+      periodEndExclusive: params.periodEndExclusive,
+    })
+    const base = { cornerType: 'this_month' as const, cornerId: row.id, estimatedInputTokens: null, sampleResponses: 0 }
+    const engineVersion = `${LIVE_ENGINE_VERSION_PREFIX}${model_}`
+    const none = async (attempts: number, log?: MonthInkLog): Promise<{ report: CornerReport; stopped: boolean }> => {
+      regenerated = true
+      await saveCornerFailure(store.cornersTable, { cornerId: row.id, reason: 'insufficient_input', detail: 'no_material', generationAttempts: attempts, engineVersion })
+      return { report: { ...base, outcome: 'skipped_insufficient_input', status: 'skipped', skipReason: 'insufficient_input', realApiCalls: attempts, detail: null, ...(log === undefined ? {} : { log }) }, stopped: false }
+    }
+    if (!thisMonthModule.hasMaterial(input.source)) return none(0)
+    const opened = openLiveClient('this_month', live_, model_, meter_, deadline)
+    const result = await runThisMonthInk(input, opened.client)
+    const attempts = opened.attempts()
+    if (result.outcome === 'success') {
+      const titles = CORNER_TITLES.this_month
+      const spec = deterministicSpec(context, titles, ThisMonthPayloadSchema as ZodType<unknown>, ThisMonthStoredSchema as ZodType<unknown>)
+      const validated = validateCornerResponse(JSON.stringify(result.payload), {
+        ...spec,
+        derive: (value) => ({ ok: true, value: { schemaVersion: CORNER_SCHEMA_VERSION, edition: 'ink', header: { cornerName: titles.cornerName, title: titles.pageTitle, periodLabel: periodLabelOf(context) }, payload: value } }),
+      }, context, [])
+      if (!validated.ok) throw new OpsStopError(`this_month content가 검증을 통과하지 못했다 (${validated.reason})`)
+      regenerated = true
+      await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: attempts, engineVersion })
+      await store.setCornerUsage(row.id, opened.record(null))
+      return { report: { ...base, outcome: 'ready', status: 'ready', skipReason: null, realApiCalls: attempts, detail: null, log: result.log }, stopped: false }
+    }
+    if (result.outcome === 'none') {
+      const r = await none(attempts, result.log)
+      await store.setCornerUsage(row.id, opened.record('insufficient_input'))
+      return r
+    }
+    // 멈춤 - 코너는 pending 그대로, 경보에는 단계와 횟수만
+    const alert = await store.insertAlert({ kind: 'usage_over', couple_id: params.coupleId, issue_id: issue.id, detail: { stage: `this_month:${result.stage}`, cornerType: 'this_month', attempts } })
+    alertIds.push(alert.id)
+    if (attempts > 0) await store.setCornerUsage(row.id, opened.record(result.stage))
+    return { report: { ...base, outcome: 'halted_pending', status: row.status, skipReason: null, realApiCalls: attempts, detail: `${result.stage}: ${result.detail}`, log: result.log }, stopped: true }
+  }
+
+  let stopped = false
   for (const entry of CORNER_TABLE) {
-    reports.push(await runLlmCorner(entry, rows.get(entry.kind) as CornerRow, entry.inputOf(assembled), false))
+    const row = rows.get(entry.kind) as CornerRow
+    const done = row.status === 'ready' || row.status === 'published'
+    if (entry.kind === 'this_month' && !done && params.withoutThisMonth === true) {
+      regenerated = true
+      await saveCornerFailure(store.cornersTable, { cornerId: row.id, reason: 'generation_failed', detail: WITHOUT_THIS_MONTH, generationAttempts: 0, engineVersion: WITHOUT_THIS_MONTH })
+      reports.push({ cornerType: 'this_month', cornerId: row.id, outcome: 'failed', status: 'failed', skipReason: 'generation_failed', estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: WITHOUT_THIS_MONTH })
+    } else if (entry.kind === 'this_month' && !done && edition === 'ink' && live !== null && model !== null && meter !== null && issueDeadline !== null) {
+      const r = await runMonthInk(row, live, model, meter, issueDeadline)
+      reports.push(r.report)
+      stopped = r.stopped
+    } else {
+      reports.push(await runLlmCorner(entry, row, entry.inputOf(assembled), false))
+    }
+    if (stopped) break
   }
 
   // ── 2.0-A1: 두 사람의 결 · 어림짐작 · 부록(월간 호만). 3코너는 위에서 이미 끝났다 - 이 아래는 3코너의 입력 · 결과를 바꾸지 않는다 ──
   let magazine20: Magazine20Summary | null = null
-  if (params.cadence === 'monthly') {
+  if (!stopped && params.cadence === 'monthly') {
     const extras = await assembleIssueExtras(store.assemblyClient, context, assembled.photos.map((p) => p.id))
     const profiles: CoupleProfiles = extras.profiles
     const metrics = computeChatMetrics(extras.chatEvents, extras.people)
@@ -1129,7 +1205,8 @@ export async function generateIssue(
   if (regenerated) await store.clearRender(issue.id)
 
   // ── P7 미디어 복제 - 저장된 ready 코너의 사진을 목적지로 ──────────────────
-  const fresh = await store.listCorners(issue.id)
+  // 멈춘 호는 복제하지 않는다 - 다시 실행하면 그때 한다.
+  const fresh = stopped ? [] : await store.listCorners(issue.id)
   const mediaReport = await copyIssueMedia({
     store,
     media,

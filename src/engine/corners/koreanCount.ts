@@ -19,7 +19,7 @@ const DIGIT_UNIT: Partial<Record<CountUnit, string>> = { 날: '번', 사람: '�
 
 export function countText(n: number, unit: CountUnit, position: TextPosition): string {
   if (position === 'body' && n >= 1 && n <= 10 && (unit === '날' || unit === '번' || unit === '곳' || unit === '사람')) {
-    if (unit === '날' && n <= 2) return SPAN[n]
+    if (unit === '날' && n <= 4) return SPAN[n] // "세 날" · "네 날"은 쓰지 않는 말이다(R218-4). 다섯부터는 그대로
     return `${NATIVE[n]} ${unit}`
   }
   return `${n}${DIGIT_UNIT[unit] ?? unit}`

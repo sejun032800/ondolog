@@ -48,9 +48,10 @@ import type {
   ChatMessageRecord,
   DateRecord,
   DateStopSource,
+  NoteSource,
   PhotoRecord,
 } from './corners/cornerCommon.ts'
-import type { PhotoRef, UserNote } from '../../../src/types/corners/storedContent.ts'
+import type { PhotoRef } from '../../../src/types/corners/storedContent.ts'
 import { isTrivialMessageText } from './inputPrefilter.ts'
 import { magazineMediaPath } from './mediaPath.ts'
 import { timeOfDayLabel } from './timeOfDayLabel.ts'
@@ -134,6 +135,11 @@ export interface AssembledInput {
    * 않는다(정말 자정에 찍은 사진은 true). 사실 장부(`src/engine/corners/factLedger.ts`)만 읽는다. 레코드와 LLM 입력에는 싣지 않는다.
    */
   readonly photoTimeKnown: Readonly<Record<string, boolean>>
+  /**
+   * 이번 기간의 사진 가운데 가로 · 세로를 몰라 `photos`에 싣지 못한 것(시각을 모르면 `at`은 날짜만). 사실 장부의 사진 수에만 들어간다 -
+   * 레코드 · LLM 입력 · 지면에는 싣지 않는다.
+   */
+  readonly sizeLessPhotos: readonly { readonly id: string; readonly at: string; readonly timeKnown: boolean; readonly dateId: string | null; readonly stopId: string | null }[]
 }
 
 // ---------------------------------------------------------------------------
@@ -330,7 +336,18 @@ export async function assembleCornerInput(
   const lockedIds = new Set<string>()
   const sizeLessPhotoIds = new Set<string>()
 
-  /** `data_entries` 조회 - 세 조건(커플·미삭제·열람 가능)을 항상 건다. 잠긴 항목은 건수만 센다. */
+  // 만료된 스토리는 배치(`expire_stories`)가 `photo` 항목으로 넣는다. 크기 칸이 비어 우연히 빠지는 데 기대지 않고 여기서 뺀다 -
+  // 사진 목록 · 장부 · 제외 건수 어디에도 들지 않는다.
+  const storyRows = await fetchAll(
+    'stories',
+    () => client.from('stories').select('id, couple_id, archived_entry_id').eq('couple_id', coupleId).not('archived_entry_id', 'is', null),
+    ['id'],
+  )
+  assertRowsOfCouple(storyRows, 'stories', coupleId)
+  const storyEntryIds = new Set(storyRows.map((r) => String(r.archived_entry_id)))
+  const notStory = (r: AssemblyRow): boolean => !storyEntryIds.has(String(r.id))
+
+  /** `data_entries` 조회 - 세 조건(커플·미삭제·열람 가능)을 항상 건다. 잠긴 항목은 건수만 센다. 스토리에서 온 항목은 뺀다. */
   async function entryRows(
     narrow: (q: AssemblyFilterBuilder) => AssemblyFilterBuilder,
     countLocked: boolean,
@@ -346,9 +363,9 @@ export async function assembleCornerInput(
         ['id'],
       )
       assertRowsOfCouple(locked, 'data_entries', coupleId)
-      for (const r of locked) lockedIds.add(String(r.id))
+      for (const r of locked) if (notStory(r)) lockedIds.add(String(r.id))
     }
-    return rows
+    return rows.filter(notStory)
   }
 
   /** 데이트들의 정거장과 묶인 `data_entries`(`date_stop_id` 또는 `date_id`). */
@@ -564,12 +581,11 @@ export async function assembleCornerInput(
   }
   const photos: PhotoRecord[] = []
   const photoTimeKnown: Record<string, boolean> = {}
+  const sizeLessPhotos: AssembledInput['sizeLessPhotos'][number][] = []
   for (const e of [...photoEntries.values()].sort((a, b) => compare(String(a.id), String(b.id)))) {
     const id = reqStr(e, 'id', 'data_entries')
-    if (optNum(e, 'width', 'data_entries') === null || optNum(e, 'height', 'data_entries') === null) {
-      sizeLessPhotoIds.add(id)
-      continue
-    }
+    const sizeLess = optNum(e, 'width', 'data_entries') === null || optNum(e, 'height', 'data_entries') === null
+    if (sizeLess) sizeLessPhotoIds.add(id)
     const captured = optStr(e, 'captured_at', 'data_entries')
     const ownerId = ownerDateId(e, periodStopDate)
     const owner = ownerId === null ? undefined : periodDateById.get(ownerId)
@@ -577,6 +593,11 @@ export async function assembleCornerInput(
     const occurredAt = captured !== null ? reqDate(e, 'captured_at', 'data_entries') : owner?.occurredAt
     if (occurredAt === undefined) continue
     if (!isRecordInPeriod({ occurredAt, recalled: false }, period)) continue
+    const at = captured === null ? kstIsoString(occurredAt).slice(0, 10) : kstIsoString(occurredAt)
+    if (sizeLess) {
+      sizeLessPhotos.push({ id, at, timeKnown: captured !== null, dateId: owner?.id ?? null, stopId: owner !== undefined && typeof e.date_stop_id === 'string' ? e.date_stop_id : null })
+      continue
+    }
     photoTimeKnown[id] = captured !== null
     photos.push({
       id,
@@ -584,7 +605,7 @@ export async function assembleCornerInput(
       kind: 'photo',
       occurredAt,
       recalled: false,
-      source: { path: photoPathOf(e), at: captured === null ? kstIsoString(occurredAt).slice(0, 10) : kstIsoString(occurredAt) },
+      source: { path: photoPathOf(e), at },
     })
   }
   photos.sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime() || compare(a.id, b.id))
@@ -597,7 +618,7 @@ export async function assembleCornerInput(
     lockedEntries: lockedIds.size,
   }
 
-  return { messages, photos, dates, records: [...messages, ...photos, ...dates], exclusions, photoTimeKnown }
+  return { messages, photos, dates, records: [...messages, ...photos, ...dates], exclusions, photoTimeKnown, sizeLessPhotos }
 }
 
 // ---------------------------------------------------------------------------
@@ -728,20 +749,24 @@ function buildDateRecord(
     return refs.map((r) => r.ref)
   }
 
-  const notesOf = (entries: readonly AssemblyRow[]): UserNote[] =>
+  // 메모와 정류장에는 DB 행의 id를 싣는다(ink의 장부 · AI 입력 · 근거가 쓴다). 지금 요청은 고른 칸만 보내고 저장 스키마는 모르는 칸을 지우므로
+  // v2.2.0의 요청과 저장 내용에는 나타나지 않는다.
+  const notesOf = (entries: readonly AssemblyRow[]): NoteSource[] =>
     entries
       .filter((e) => e.entry_type === 'memo' || e.entry_type === 'drawing')
       .sort((a, b) => compare(reqStr(a, 'created_at', 'data_entries'), reqStr(b, 'created_at', 'data_entries')) || compare(String(a.id), String(b.id)))
-      .map((e): UserNote => {
+      .map((e): NoteSource => {
+        const id = reqStr(e, 'id', 'data_entries')
         const authorId = reqStr(e, 'author_id', 'data_entries')
         return e.entry_type === 'memo'
-          ? { authorId, authorName: nameOf(authorId), type: 'memo', text: reqStr(e, 'text_content', 'data_entries') }
-          : { authorId, authorName: nameOf(authorId), type: 'drawing', path: reqStr(e, 'drawing_path', 'data_entries') }
+          ? { id, authorId, authorName: nameOf(authorId), type: 'memo', text: reqStr(e, 'text_content', 'data_entries') }
+          : { id, authorId, authorName: nameOf(authorId), type: 'drawing', path: reqStr(e, 'drawing_path', 'data_entries') }
       })
 
   const stops: DateStopSource[] = dateStops.map((s) => {
     const mine = entriesOfStop.get(String(s.id)) ?? []
     return {
+      id: reqStr(s, 'id', 'date_stops'),
       seq: reqNum(s, 'seq', 'date_stops'),
       time: kstClockHHmm(reqDate(s, 'arrived_at', 'date_stops')),
       placeName: optStr(s, 'place_name', 'date_stops'),

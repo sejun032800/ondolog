@@ -16,7 +16,14 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I2` 나 1부 요청 규칙 · 모르는 시각 · 짧은 이름 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **1부 끝 보고 · 미커밋 · 2부는 승인 뒤**
+## `I2` 나 2부 이달의 우리 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **2부 끝 보고 · 미커밋 · 3부는 승인 뒤**
+
+- 차례와 판정은 `supabase/functions/_shared/thisMonthInkRun.ts`, 요청과 응답 꼴은 `corners/thisMonthInk.ts`, 지시문은 `corners/monthInkPrompts.ts`, 자리 · 길이 · 금지어는 `src/engine/corners/monthInk.ts` 하나에 있다. 길이를 바꾸면 지시문과 검사가 함께 바뀐다.
+- 지어낸 응답 한 벌은 `scripts/ops/fixtures/dec2026/monthInkReplies.ts`. 저장 견본 `render/tests/i2b_month_content.json`은 `scripts/ops/i2bThisMonth.test.ts`가 생성 길의 결과와 같은지 본다 - 생성 쪽을 바꾸면 견본도 새로 만든다.
+- 호가 멈추면 이달의 우리는 `pending`으로 남고 경보(`usage_over`, stage `this_month:…`)가 하나 선다. 경보를 닫고 같은 명령을 다시 치면 그 코너부터 이어진다. 다시 해도 안 될 때만 `--without-this-month`.
+- 남은 일: 3부(데이트 아카이브) → 그 뒤 다시 돌린 호의 비용 합계(따로 커밋) → I2 다(사진 설명) · I2 라. `CLAUDE.md`의 모델 줄은 PM 답을 기다린다.
+
+## `I2` 나 1부 요청 규칙 · 모르는 시각 · 짧은 이름 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **닫음(커밋 `5c5f3d7`)**
 - 길(`Edition` = basic · ink)마다 모델 · 시간이 갈린다: `src/engine/corners/llmSafety.ts` `EDITION_LLM_MODELS` · `EDITION_LIMITS` · `resolveEditionModel`. 모델마다의 요청 규칙은 `requestRulesOf` 표 하나(요청의 `max_tokens`와 최악 비용이 같이 읽음).
 - ink의 모델은 코드 상수 5.6. `app_config.llm_provider`는 켜짐 / 꺼짐만 본다(값 없음 · tbd · 모르는 모델이면 ink도 멈춤) - 그 줄을 5.6으로 바꾸면 v2.2.0 길이 거부 코드 3으로 멈춘다.
 - 여러 단계 코너의 호출 총수는 `scripts/ops/generateIssue.ts` `INK_CALL_BUDGETS`(이달의 우리 10 · 데이트 11 - 통신 재시도 3 포함). 요청 하나의 다시 보내기는 여전히 3번까지.
