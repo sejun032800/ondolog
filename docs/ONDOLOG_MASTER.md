@@ -8,7 +8,7 @@
 ## 개정 마커
 
 ```
-DOC_REVISION: 2026-12-23-r93
+DOC_REVISION: 2026-12-26-r94
 ```
 
 **이 블록 하나로 저장소 반영 여부를 확인한다.** 위임 전 사전 점검에서
@@ -3475,8 +3475,8 @@ activityDelta = (최근 14일 활동 점수 합) / 14 × 55     상한 55, 하�
 |---|---|
 | 버전 상수 | `src/engine/typeAffinity.ts`에 `TYPE_AFFINITY_ENGINE_VERSION`을 둔다 |
 | 올릴 때 | **매트릭스의 어느 칸이든 바뀌면** 올린다 |
-| 기록 — 온도 | `daily_temperature.factors.affinityVersion` |
-| 기록 — DNA | `dna_scores.breakdown.affinityVersion` |
+| 기록 — 온도 | 지금은 저장하지 않으므로 적지 않는다. `daily_temperature`에 저장하기 시작하면 `factors.affinityVersion` (ROADMAP R218-5) |
+| 기록 — DNA | **호의 연애 DNA 저장 내용**의 `affinityVersion`(`coeffVersion` 옆). `dna_scores`에 저장하기 시작하면 `breakdown.affinityVersion`도 (ROADMAP R218-5) |
 | 재현 | 기록된 버전 + git 이력으로 그 시점 매트릭스를 복원한다 |
 
 **규준집단처럼 주입하지 않는 이유.** 규준집단은 **교체가 예정된 데이터**다(합성 →
