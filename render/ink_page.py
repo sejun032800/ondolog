@@ -259,6 +259,13 @@ TM_JS = r"""() => { const mm = 25.4 / 96, out = {}; const q = s => document.quer
   return cap.concat(Object.entries(out).filter(([, v]) => v > 0.2).map(([k, v]) => ({k: 'tm:' + k, t: 'tm:' + k, over: +v.toFixed(1)}))); }"""
 
 
+# 달력 · 어림짐작의 사진 설명 - 달력은 날짜와 그곳이 한 줄에. 어림짐작의 세로 한 줄은 샘플 문장의 길이(68.4mm)까지 - 틀에 적힌 높이는 64mm지만 샘플부터 넘는다
+CAP_JS = r"""() => { const g = document.querySelector('[data-sid="p29.006"]');
+  if (g) { const q = document.createRange(); q.selectNodeContents(g); return q.getBoundingClientRect().height > 68.9 * 96 / 25.4; }
+  return ['p36.009', 'p36.010'].some(s => { const e = document.querySelector(`[data-sid="${s}"]`), q = document.createRange(); if (!e) return false; q.selectNodeContents(e);
+    return new Set([...q.getClientRects()].filter(b => b.width > 0.5).map(b => Math.round(b.top))).size > 1; }); }"""
+
+
 def tm_over(stem: str, ready: list, found: list) -> list:
     """넘친 칸 가운데 아직 짧은 판이 남은 칸. 셋째 · 넷째 · 맺음은 한 줄기라 한 번에 하나씩(셋째 → 넷째 → 맺음)."""
     if 'tm:stack' in found:
@@ -330,11 +337,14 @@ def settle(compose_fn: Callable, templates: dict, work: Path, issue: dict, fetch
                 files = [_write(work, s, n, templates, local, render) for n, s in enumerate(comp.pages, 1)]
                 add: dict = {}
                 for spec, f in zip(comp.pages, files):
-                    if spec.stem not in SETTLE_STEMS:
+                    cap = spec.computed.get('_capLabel')
+                    if spec.stem not in SETTLE_STEMS and not cap:
                         continue
                     page.goto(f.as_uri(), wait_until='load')
                     page.evaluate('document.fonts.ready.then(() => true)')
-                    if spec.stem == 'sweet-words':
+                    if cap:   # 넘치면 그 사진의 짧은 말을 모든 지면에서 뺀다 - 그곳 이름은 자르지 않는다
+                        step = {cap: 1} if page.evaluate(CAP_JS) else {}
+                    elif spec.stem == 'sweet-words':
                         step = next_step(spec, sum(page.evaluate(js['FITBOX'])), False, now)
                         if not step and page.evaluate(LIMIT_JS):
                             raise InkError('다정한 말들 - 말 하나가 지면 높이를 넘는다(원문을 자르지 않는다)')

@@ -385,6 +385,10 @@ class InkIssue:
         """사진에서 확인된 짧은 말(I2 다). 한 지면에서라도 칸을 넘었으면 모든 지면에서 뺀다."""
         return '' if measured.get(label_key(path)) else self.book.label(path)
 
+    def cap_label(self, path: str) -> dict:
+        """짧은 말이 찍히는 달력 · 어림짐작 - 칸을 넘는지 재라는 표시."""
+        return {'_capLabel': label_key(path)} if path and self.photo_label(path) else {}
+
     def caption(self, path: str, one_line: bool = False) -> str:
         """사진 설명 한 벌 - '{장소}\\n12.09 6:57 저녁'. 모르는 조각은 뺀다(촬영자는 저장되지 않아 적지 않는다)."""
         m = self.meta.get(path) or {}
@@ -392,11 +396,15 @@ class InkIssue:
         if m.get('line'):   # ink에 맞춘 글(I2 나 9절) - "강가 계단 — 12.09 오후 6:57 · 다영 촬영". 모르는 칸은 가운뎃점까지 뺀다
             d = self.photo_day(path)
             day = ' '.join(x for x in (f'{d:%m.%d}' if d else '', f"{'오전' if k.hour < 12 else '오후'} {k.hour % 12 or 12}:{k.minute:02d}" if k else '') if x)
-            place, label = m.get('place') or '', self.photo_label(path)
-            head = label if place and place in label else ', '.join(x for x in (place, label) if x)   # 짧은 말에 그곳 이름이 이미 있으면 한 번만
+            label, head = self.photo_label(path), self.place_line(path)
             return ('\n' if label and not one_line else ' — ').join(x for x in (head, ' · '.join(x for x in (day, f"{m['by']} 촬영" if m.get('by') else '') if x)) if x)
         when = f'{k:%m.%d} {clock_word(f"{k.hour}:{k.minute:02d}")}' if k else (f'{self.photo_day(path):%m.%d}' if self.photo_day(path) else '')
         return '\n'.join(x for x in (m.get('place') or '', when) if x)
+
+    def place_line(self, path: str) -> str:
+        """'그곳 이름, 짧은 말' - 이달의 우리 · 달력 · 어림짐작이 같이 쓴다. 짧은 말에 그곳 이름이 이미 있으면 한 번만, 없는 것은 뺀다."""
+        place, label = (self.meta.get(path) or {}).get('place') or '', self.photo_label(path)
+        return label if place and place in label else ', '.join(x for x in (place, label) if x)
 
     def date_text(self, path: str) -> str:
         d = self.photo_day(path)
@@ -1171,7 +1179,7 @@ class InkIssue:
         span = f'{rng[0]:02d}–{rng[-1]:02d}' if rng == list(range(rng[0], rng[-1] + 1)) and len(rng) > 1 else ' · '.join(f'{n:02d}' for n in rng)
         est = [f'{n:02d}' for n in sorted(items) if items[n].get('source') == 'estimate'] + (['08'] if topic else [])
         guess_key, photo = self.slot('guess', [self.month_pool], reuse=True)
-        place, when = (self.meta.get(photo) or {}).get('place'), self.photo_day(photo) if photo else None
+        place, when = self.place_line(photo) if photo else '', self.photo_day(photo) if photo else None
         sid: dict = {
             'p29.006': [f' · {place}'] if place else [''], 'p29.007': f'{when:%y.%m.%d}' if when else '',
             'p29.008': f"성격으로 어림한 {' · '.join(est)}은 앞쪽에, 실제 대화에서 센 {span}{'은' if has_final(span) else '는'} 이쪽에 실었습니다." if est else '',
@@ -1211,7 +1219,7 @@ class InkIssue:
                 sid[k] = meas[n]['text']
         d = day_of(day.get('date'))
         view = _views(self.r['rough_guess'], {'busiestDay': {'dateText': md_week(d) if d else '', 'line': day.get('line') or ''}})
-        return self.page('rough-guess-measured', view, (), 'rough_guess', sid=sid, bars=bars, guess={'photo': photo}, _slots=[guess_key])
+        return self.page('rough-guess-measured', view, (), 'rough_guess', sid=sid, bars=bars, guess={'photo': photo}, _slots=[guess_key], **self.cap_label(photo))
 
     # -- 연애리그 -------------------------------------------------------------
 
@@ -1409,11 +1417,11 @@ class InkIssue:
         self.calendar_used = 1 if photo else 0
         return [self.page('appendix-calendar', self.r['appendix'], (), 'appendix',
                           sid={'p36.002': 'APPENDIX — 부록', 'p36.003': f'{en} {y}', 'p36.004': f'다음 달,\n{m}월의 달력', 'p36.006': en,
-                               'p36.009': when, 'p36.010': (self.meta.get(photo) or {}).get('place', '') if photo else ''},
+                               'p36.009': when, 'p36.010': self.place_line(photo) if photo else ''},
                           calendar={'monthNum': f'{m:02d}', 'monthEn': en, 'yearText': str(y), 'leadLine': lead,
                                     'photo': photo,
                                     'holidayLine': run, 'milestoneLine': mile, 'nextLine': ' · '.join(x for x in nexts if x),
-                                    'weeks': [{'days': cells[i:i + 7]} for i in range(0, len(cells), 7)]}, _slots=[calendar_key])]
+                                    'weeks': [{'days': cells[i:i + 7]} for i in range(0, len(cells), 7)]}, _slots=[calendar_key], **self.cap_label(photo))]
 
     def _next_milestone(self, after: _dt.date, sep: str = ' ') -> str:
         """`after` 뒤에 처음 오는 100일 · 해 단위 날. 지면이 적는 해(`after`의 해)와 다르면 연도를 붙인다."""
@@ -1658,7 +1666,7 @@ def _place_on_pages(k: InkIssue, out: Any, board: Any, info: dict) -> None:
                 page.computed['_coverRect'] = placing.cover_rect(photo, pick.x, pick.y)
             if key != 'cover' or page.stem == 'cover-photo':
                 skips += bool((photo.read or {}).get('skip'))
-                slots.append({'slot': key, 'photo': pick.path, 'x': pick.x, 'y': pick.y, 'label': k.photo_label(pick.path) if page.stem.startswith('tm-story') else ''})
+                slots.append({'slot': key, 'photo': pick.path, 'x': pick.x, 'y': pick.y, 'label': k.photo_label(pick.path) if page.stem.startswith('tm-story') or page.computed.get('_capLabel') else ''})
         page.computed['_crops'] = crops
     out.placement = slots
     out.board = board   # 보고용(메모리) - 파일에 적지 않는다
