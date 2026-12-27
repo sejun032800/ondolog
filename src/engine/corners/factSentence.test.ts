@@ -1,29 +1,27 @@
 /// <reference types="jest" />
-/** 코드가 만드는 여는 글 · 맺음의 문장 꼴(I2 나 고침 4). 순수 - 네트워크 0. */
-import { codeClosing, codeLead, factSentences } from './factSentence'
+/** 코드가 만드는 여는 글 · 맺음의 문장 꼴(R219-8). 순수 - 네트워크 0. */
+import { codeClosing, codeLead } from './factSentence'
 import type { Fact, FactLedger } from './factLedger'
 
-const ledgerOf = (rows: readonly [string, string, number, string][]): FactLedger => {
-  const facts = rows.map(([key, name, n, unit], i) => ({ id: `f${i + 1}`, key, name, value: { kind: 'count', n, unit } }) as unknown as Fact)
-  return { month: '2026-12', timeBands: [], facts, shown: new Set(facts.map((f) => f.id)) } as unknown as FactLedger
-}
-const FULL = ledgerOf([
-  ['visitDays|강', '강에 간 날 수', 9, '날'], ['photoCount', '각자의 하루를 뺀 사진 수', 34, '장'], ['afterDark|강', '해 진 뒤 강에 간 날 수', 5, '날'], ['photos|강', '강에서 찍은 사진 수', 15, '장'],
-  ['received|a', '하준이 받은 답장의 몫', 52, '%'], ['word|무서운 이야기', '‘무서운 이야기’가 나온 메시지 수', 8, '개'], ['placeCount', '이름을 적어 둔 간 곳 수', 14, '곳'],
-  ['dateCount', '데이트 수', 11, '번'], ['dateDays', '데이트한 날 수', 11, '날'], ['memoCount', '데이트에 남긴 메모 수', 8, '개'], ['talkDays', '글로 대화가 오간 날 수', 31, '날'], ['band:저녁|강', '저녁에 강에 간 날 수', 5, '날'],
-])
+const count = (key: string, n: number, unit: string): Fact => ({ key, value: { kind: 'count', n, unit } }) as unknown as Fact
+const top = (name: string): Fact => ({ key: 'topPlace', value: { kind: 'place', name } }) as unknown as Fact
+const ledgerOf = (facts: readonly Fact[], month = '2026-12'): FactLedger => ({ month, facts }) as unknown as FactLedger
 
-it('"수는"이 없고, 운영에서 쓰는 말과 몫은 쓰지 않는다', () => {
-  expect(factSentences(FULL)).toEqual([
-    '강에 간 날은 아홉 날입니다.', '해 진 뒤 강에 간 날은 다섯 날입니다.', '강에서 찍은 사진은 15장입니다.', '‘무서운 이야기’가 나온 메시지는 8개입니다.',
-    '이달의 데이트는 11번입니다.', '데이트한 날은 11일입니다.', '데이트에 남긴 메모는 8개입니다.', '글로 대화가 오간 날은 31일입니다.', '저녁에 강에 간 날은 다섯 날입니다.',
-  ])
+it('가장 자주 간 곳 - 사진 수와 간 날 수, 날 수는 숫자', () => {
+  expect(codeLead(ledgerOf([top('강'), count('visitDays|강', 9, '날'), count('photos|강', 15, '장'), count('visitDays|카페', 5, '날'), count('dateCount', 11, '번')])))
+    .toBe('12월, 두 사람이 가장 자주 간 곳은 강이었습니다. 강에서 찍은 사진 15장, 강에 간 날 9일.')
 })
 
-it('여는 글 셋 · 맺음 하나 · 같은 문장이 되면 맺음은 달의 기록', () => {
-  expect([codeLead(FULL), codeClosing(FULL, codeLead(FULL))]).toEqual(['강에 간 날은 아홉 날입니다. 해 진 뒤 강에 간 날은 다섯 날입니다. 강에서 찍은 사진은 15장입니다.', '‘무서운 이야기’가 나온 메시지는 8개입니다.'])
-  const few = ledgerOf([['dateCount', '데이트 수', 1, '번']])
-  expect(codeClosing(few, codeLead(few))).toBe('12월의 기록입니다.')
-  expect(codeClosing(few, 'AI가 쓴 여는 글입니다.')).toBe('이달의 데이트는 한 번입니다.')
+it('조사는 받침에 맞추고, 사진이 0장이거나 수를 모르면 사진 부분을 뺀다', () => {
+  expect(codeLead(ledgerOf([top('카페'), count('visitDays|카페', 3, '날')], '2027-01'))).toBe('1월, 두 사람이 가장 자주 간 곳은 카페였습니다. 카페에 간 날 3일.')
+})
+
+it('하나로 정해지지 않으면 데이트의 수, 그것도 없으면 달의 기록', () => {
+  expect(codeLead(ledgerOf([count('visitDays|강', 2, '날'), count('visitDays|카페', 2, '날'), count('dateCount', 11, '번')]))).toBe('12월, 두 사람의 데이트는 11번이었습니다.')
   expect(codeLead(ledgerOf([]))).toBe('12월의 기록입니다.')
+})
+
+it('맺음은 늘 다음 달의 물음 · 12월호는 1월', () => {
+  expect(codeClosing(ledgerOf([]))).toBe('1월의 두 사람은 어디에 가게 될까요.')
+  expect(codeClosing(ledgerOf([top('강')], '2027-01'))).toBe('2월의 두 사람은 어디에 가게 될까요.')
 })

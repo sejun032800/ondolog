@@ -110,13 +110,12 @@ describe('처음부터 끝까지(12월 재료)', () => {
     expect(new Set(got.map((id) => base.source.photos.find((x) => x.id === id)?.source.at.slice(0, 10))).size).toBe(6)
   })
 
-  it('여는 글과 맺음을 쓰지 못하면 장부의 사실로 만들고, 코드가 만들었다고 적는다 · 다음 호의 말이 없다', async () => {
+  it('여는 글과 맺음을 쓰지 못하면 코드가 만들고, 코드가 만들었다고 적는다', async () => {
     const p = saved(await run({ write: (w) => ({ ...w, ...(w.lead === undefined ? {} : { lead: [text('행복한 달이었습니다.', ['m001'])] }), ...(w.closing === undefined ? {} : { closing: [text('다음 호에서 만납니다.', [])] }) }) }))
     expect(p.theme.leadByCode).toBe(true)
     expect(p.closingByCode).toBe(true)
-    expect(p.theme.lead).toBe('강에 간 날은 아홉 날입니다. 빨간 문 북카페에 간 날은 다섯 날입니다. 해 진 뒤 강에 간 날은 다섯 날입니다.')
-    expect(p.closing).toBe('‘무서운 이야기’가 나온 메시지는 8개입니다.')
-    expect(`${p.theme.lead} ${p.closing}`).not.toMatch(/다음|까요|바랍/)
+    expect(p.theme.lead).toBe('12월, 두 사람이 가장 자주 간 곳은 강이었습니다. 강에서 찍은 사진 15장, 강에 간 날 9일.')
+    expect(p.closing).toBe('1월의 두 사람은 어디에 가게 될까요.')
     const ok = saved(await run())
     expect([ok.theme.leadByCode, ok.closingByCode]).toEqual([undefined, undefined])
   })

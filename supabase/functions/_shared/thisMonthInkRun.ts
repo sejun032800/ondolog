@@ -601,7 +601,7 @@ function payloadOf(book: RecordBook, picked: Picked, briefs: readonly ArticleBri
   if (written.closing === null) log.byCode.push('맺음')
   const lead = written.lead === null ? codeLead(ledger) : textOf(written.lead, 'left')
   const leadShort = written.lead === null ? undefined : short(written.lead, 'left')
-  const closing = written.closing === null ? codeClosing(ledger, lead) : textOf(written.closing, 'left')
+  const closing = written.closing === null ? codeClosing(ledger) : textOf(written.closing, 'left')
   const closingShort = written.closing === null ? undefined : short(written.closing, 'left')
   const month = `${Number(input.month.slice(5, 7))}월`
   return {
