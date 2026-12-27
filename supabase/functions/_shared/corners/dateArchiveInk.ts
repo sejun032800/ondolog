@@ -8,7 +8,7 @@
 import { z } from 'zod'
 import type { LlmRequest } from '../llmRequest.ts'
 import type { CornerContext, CornerResponseSpec } from '../cornerPipeline.ts'
-import { INK_COMMON_BLOCK } from './monthInkPrompts.ts'
+import { inkCommonFor } from './monthInkPrompts.ts'
 import { DATE_BLOCK, DATE_BLOCK_WITH_PHOTOS } from './dateInkPrompts.ts'
 import { dateArchiveModule, type DateArchiveInput } from './dateArchive.ts'
 import { isDateOnly, jsonLine, type DateRecord } from './cornerCommon.ts'
@@ -69,15 +69,15 @@ export function dateWriteRequest(desk: DateDesk, rewrite: readonly RewriteNote[]
   // 쓰는 사이에 동의가 사라졌으면 설명도 없다
   const photos = desk.seen.flatMap((id) => {
     const { t, time, place, stop, see } = desk.book.forWriting(id)
-    return see === undefined ? [] : [jsonLine({ id, ...(t === undefined ? {} : { t, time }), ...(place === undefined ? {} : { place }), stop, see })]
+    return see === undefined ? [] : [{ id, ...(t === undefined ? {} : { t, time }), ...(place === undefined ? {} : { place }), stop, see }]
   })
   return {
     ...photoMark(desk.book.input.photos),
-    system: [INK_COMMON_BLOCK, { ...(photos.length === 0 ? DATE_BLOCK : DATE_BLOCK_WITH_PHOTOS), cacheBreakpoint: true }],
+    system: [inkCommonFor(photos), { ...(photos.length === 0 ? DATE_BLOCK : DATE_BLOCK_WITH_PHOTOS), cacheBreakpoint: true }],
     user: [
       ...(facts.length === 0 ? [] : [{ text: ['사실 목록(번호 | 뜻 | 값):', ...facts].join('\n') }]),
       { text: `데이트(stops는 들른 차례. stops의 id가 stopId에 쓰는 id다):\n${jsonLine({ ...desk.book.forWriting(desk.date.id), recalled: desk.date.recalled === true })}` },
-      ...(photos.length === 0 ? [] : [{ text: ['사진(한 줄이 한 장. stop은 찍은 곳의 id다):', ...photos].join('\n') }]),
+      ...(photos.length === 0 ? [] : [{ text: ['사진(한 줄이 한 장. stop은 찍은 곳의 id다):', ...photos.map(jsonLine)].join('\n') }]),
       ...(rewrite.length === 0
         ? []
         : [{ text: ['다시 쓸 자리와 까닭. 여기 적힌 자리의 열쇠만 내고, 나머지 자리의 열쇠는 넣지 않는다:', ...rewrite.map((r) => `- ${r.part}: ${r.why.join(' / ')}`)].join('\n') }]),

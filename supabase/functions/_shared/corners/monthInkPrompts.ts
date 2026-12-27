@@ -38,6 +38,10 @@ function replaceLine(lines: readonly string[], start: string, next: string): str
   return lines.map((l) => (l.startsWith(start) ? next : l))
 }
 
+/** 사진 줄(I2 라 00-1) - 그 요청에 사진 설명(`see`)이 하나라도 있을 때만 바꾼다. */
+const PHOTO_UNSEEN = '사진은 입력에 찍힌 시각이나 장수만 있고 내용이 없다. 사진 속 모습을 짐작해 쓰지 않는다.'
+const PHOTO_SEEN = '사진 속 모습은 그 사진의 see에 적힌 것만 안다. see가 없는 사진은 찍힌 시각과 장수만 안다. 사진 속 모습을 짐작해 쓰지 않는다.'
+
 function inkCommon(): string {
   const [head, tail] = COMMON_PRINCIPLES_BLOCK.text.split('\n\n숫자와 시각\n')
   if (tail === undefined || tail.includes('\n\n')) throw new Error('ink 공통 글: "숫자와 시각" 절을 찾지 못함')
@@ -49,6 +53,16 @@ function inkCommon(): string {
 }
 
 export const INK_COMMON_BLOCK: PromptBlock = { text: inkCommon(), cacheBreakpoint: true }
+const INK_COMMON_BLOCK_WITH_PHOTOS: PromptBlock = { text: withSeen(INK_COMMON_BLOCK.text), cacheBreakpoint: true }
+
+function withSeen(text: string): string {
+  if (text.split(PHOTO_UNSEEN).length !== 2) throw new Error('ink 공통 글: 사진 문장을 하나로 찾지 못함')
+  return text.replace(PHOTO_UNSEEN, PHOTO_SEEN)
+}
+
+/** 이 요청에 실린 기록 줄에 `see`가 하나라도 있으면 사진 줄이 바뀐 공통 글, 없으면 지금 글 그대로. */
+export const inkCommonFor = (records: readonly object[]): PromptBlock =>
+  records.some((r) => (r as { see?: unknown }).see !== undefined) ? INK_COMMON_BLOCK_WITH_PHOTOS : INK_COMMON_BLOCK
 
 // ---------------------------------------------------------------------------
 // AI 1 - 테마와 묶음(8-2)

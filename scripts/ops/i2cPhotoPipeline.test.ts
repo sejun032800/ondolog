@@ -132,6 +132,9 @@ async function run(o: Options = {}) {
 }
 type Ran = Awaited<ReturnType<typeof run>>
 const reopen = (store: MemoryStore): void => { for (const a of store.alerts) (a as { resolved_at?: string }).resolved_at = '2027-01-01T00:00:00+09:00' }
+/** 배치 파일에 적힌 짧은 말(사진 번호 → 말). */
+const layoutLabels = (r: Ran): Record<string, unknown> =>
+  Object.fromEntries((JSON.parse(r.files.get(`${r.report.issueId}.json`) ?? '{"photos":[]}') as { photos: Row[] }).photos.flatMap((p) => (p.label === undefined ? [] : [[p.id, p.label]])))
 const pages = (r: Ran): string => JSON.stringify(r.store.corners.map((c) => c.content))
 const usage = (r: Ran, type: string) => r.row(type)?.llm_usage as unknown as { attempts: number; output: number; costUsd: number } | undefined
 
@@ -280,14 +283,16 @@ describe('나쁜 설명(시험 5 · 6)', () => {
     expect(JSON.stringify(r.month().articles[0].evidence.filter((e) => e.type === 'photo' && e.photoPath.includes('p10')))).not.toContain('photoLabel')
   })
 
-  it('상자가 사진 밖이면 그 상자만 버리고, 배치 파일에는 설명이 없다', async () => {
-    const r = await run({ notes: { p10: note({ see: RIVER, faces: [[0, 0, 9999, 10], [1, 1, 5, 5]] }) } })
+  it('상자가 사진 밖이면 그 상자만 버리고, 배치 파일에는 설명과 확인받지 못한 짧은 말이 없다', async () => {
+    const r = await run({ check: () => 'no', notes: { p10: note({ see: RIVER, faces: [[0, 0, 9999, 10], [1, 1, 5, 5]] }) } })
     expect([...r.files.keys()]).toEqual([`${r.report.issueId}.json`])
     const text = r.files.get(`${r.report.issueId}.json`) as string
     expect(text).not.toMatch(/see|label|태블릿|유리컵/)
     const saved = JSON.parse(text) as { photos: Row[] }
     expect(saved.photos).toHaveLength(40)
     expect(saved.photos.find((p) => p.id === 'p10')).toMatchObject({ faces: [[1, 1, 5, 5]], subject: [10, 10, 200, 300], values: { subject: null } })
+    // 각자의 하루 사진도 경로로 찾을 수 있다 - 렌더러가 이 값으로 배치한다
+    expect(saved.photos.filter((p) => typeof p.path !== 'string')).toEqual([])
   })
 
   it('정류장과 각자의 하루 사진에 skip이 붙어도 싣고 수만 센다 · 설명은 쓰지 않는다', async () => {
@@ -328,11 +333,18 @@ describe('거절 · 상한 · 통신 실패(시험 7)', () => {
 
 describe('사진과 견주기(시험 8)', () => {
   const seen: Options = { notes: { p10: RIVER_NOTE }, month: { write: withTablet() } }
-  it('"yes"면 문장과 짧은 말이 실린다 · 짧은 말은 저장 계약의 한 칸', async () => {
-    const r = await run(seen)
+  it('"yes"면 문장이 실리고, 짧은 말은 기사의 근거 사진 모두의 것이 배치 파일에만 남는다(저장된 코너 0)', async () => {
+    const asked: string[] = []
+    const r = await run({ ...seen, check: (q) => { asked.push(...(q.photos.length === 1 ? [`${q.photos[0]}:${q.text}`] : [])); return q.text === '탁자 위 유리컵' && q.photos[0] === 'p11' ? 'no' : 'yes' } })
     expect(r.month().articles[0].left).toContain('태블릿이 놓여 있었습니다')
-    expect(r.month().articles[0].evidence.find((e) => e.type === 'photo' && e.photoPath.includes('p10'))).toMatchObject({ photoLabel: '화면을 고르는 손' })
-    expect(r.steps.filter((s) => s === 'photo').length).toBeLessThanOrEqual(4)
+    const labels = layoutLabels(r)
+    const cited = [...new Set(r.month().articles.flatMap((a) => a.evidence.flatMap((e) => (e.type === 'photo' ? [(/(\w+)\.jpg$/.exec(e.photoPath) as RegExpExecArray)[1]] : []))))].sort()
+    expect(r.month().articles.some((a) => a.evidence.filter((e) => e.type === 'photo').length > 1)).toBe(true)
+    expect(labels.p10).toBe('화면을 고르는 손')
+    expect(Object.keys(labels).sort()).toEqual(cited.filter((id) => id !== 'p11'))
+    expect(cited.filter((id) => !asked.some((a) => a.startsWith(`${id}:`)))).toEqual([])
+    expect(pages(r)).not.toMatch(/photoLabel|화면을 고르는 손|탁자 위 유리컵/)
+    expect(r.steps.slice(r.steps.indexOf('month:pick')).filter((s) => s === 'photo').length).toBeLessThanOrEqual(4)
   })
 
   it.each([
@@ -343,6 +355,23 @@ describe('사진과 견주기(시험 8)', () => {
     expect(r.error).toBeNull()
     expect([r.row('date_archive')?.status, r.row('this_month')?.status]).toEqual(['ready', 'ready'])
     expect(pages(r)).not.toMatch(/태블릿|하얀 벤치|화분|photoLabel|유리컵/)
+    expect(layoutLabels(r)).toEqual({})
+  })
+
+  it('공통 글의 사진 줄은 그 요청에 see가 있을 때만 바뀐다', async () => {
+    const [before, after] = ['사진은 입력에 찍힌 시각이나 장수만 있고 내용이 없다.', '사진 속 모습은 그 사진의 see에 적힌 것만 안다. see가 없는 사진은 찍힌 시각과 장수만 안다. 사진 속 모습을 짐작해 쓰지 않는다.']
+    const wrong = (r: Ran): Sent[] => r.sent.filter((s) => {
+      const system = (s.body.system ?? []).map((b) => b.text).join('\n')
+      if (!system.includes(before) && !system.includes(after)) return false
+      const has = rows(s.body).some((l) => l.see !== undefined)
+      return system.includes(after) !== has || system.includes(before) === has
+    })
+    const count = (r: Ran, text: string): number => r.sent.filter((s) => (s.body.system ?? []).some((b) => b.text.includes(text))).length
+    const some = await run({ notes: Object.fromEntries(DEC_RAW.photos.map((p: { id: string }) => [p.id, p.id === 'p10' ? RIVER_NOTE : note({ see: '' })])) })
+    expect(wrong(some)).toEqual([])
+    expect([count(some, after) > 0, count(some, before) > 0]).toEqual([true, true])
+    const none = await run({ consent: async () => false })
+    expect([wrong(none), count(none, after), count(none, before) > 0]).toEqual([[], 0, true])
   })
 
   it('데이트 캡션 - 그곳에서 찍은 사진의 설명만 쓴다 · 문장만 빠지고 나머지는 남는다', async () => {

@@ -37,7 +37,11 @@ export interface PhotoStageReport {
   readonly realApiCalls: number
 }
 export type PhotoStage =
-  | { readonly outcome: 'ready'; readonly photos: InkPhotos | undefined; readonly report: PhotoStageReport }
+  | {
+    readonly outcome: 'ready'; readonly photos: InkPhotos | undefined; readonly report: PhotoStageReport
+    /** 확인된 짧은 말을 배치 임시 파일에 더한다(파일을 통째로 다시 적는다). 읽은 사진이 없으면 칸째 없다. */
+    readonly addLabels?: (confirmed: ReadonlyMap<string, string>) => Promise<void>
+  }
   | { readonly outcome: 'halted'; readonly stage: string; readonly detail: string; readonly report: PhotoStageReport }
 
 /** 온도록이 고르는 자리(표지 · 이달의 우리 · 게스트 · 달력 · 엽서 · 결 · 어림짐작)의 차례 - `skip`이 있으면 쓰지 않고, 여럿이 크게 보이거나 모르면 맨 뒤다. 쓰는 곳은 I2 라. */
@@ -54,7 +58,7 @@ export async function runPhotoStage(o: {
   readonly coupleId: string
   readonly issueId: string
   readonly assembled: Pick<AssembledInput, 'dates' | 'photos' | 'photoTimeKnown'>
-  readonly setlog: PhotoReadSource['setlog']
+  readonly setlog: readonly (PhotoReadSource['setlog'][number] & { readonly path: string })[]
   readonly names: readonly string[]
   /** 지난 실행이 남긴 임시 파일을 지웠는가 - 지우지 못했으면 사진을 보내지 않는다. */
   readonly layoutCleared: boolean
@@ -88,10 +92,13 @@ export async function runPhotoStage(o: {
   const stopPaths = new Set(assembled.dates.flatMap((d) => d.source.stops.flatMap((s) => s.photos.map((p) => p.path))))
   const setlogIds = new Set(setlog.map((e) => e.entryId))
   const skipIds = [...result.notes].filter(([, n]) => n.skip !== null).map(([id]) => id)
-  const pathOf = new Map(assembled.photos.map((p) => [p.id, p.source.path] as const))
-  await deps.layout.write(`${o.issueId}.json`, await layoutText(o.issueId, copies, result.notes, pathOf, deps.measure))
+  const pathOf = new Map([...assembled.photos.map((p) => [p.id, p.source.path] as const), ...setlog.map((e) => [e.entryId, e.path] as const)])
+  const text = await layoutText(o.issueId, copies, result.notes, pathOf, deps.measure)
+  const save = (confirmed?: ReadonlyMap<string, string>): Promise<void> => deps.layout.write(`${o.issueId}.json`, text(confirmed))
+  await save()
   return {
     outcome: 'ready',
+    addLabels: save,
     photos: inkPhotos(result.notes, new Map(copies.map((c) => [c.id, c] as const)), consent),
     report: { ...base, outcome: 'read', skipKept: { stop: skipIds.filter((id) => stopPaths.has(pathOf.get(id) ?? '')).length, setlog: skipIds.filter((id) => setlogIds.has(id)).length } },
   }

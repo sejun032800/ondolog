@@ -121,10 +121,9 @@ import { ThisMonthPayloadSchema, ThisMonthStoredSchema } from '../../src/types/c
 import { monthInkInput, recentIssues, sweetMessageIds, whoWrote } from './monthInkInput.ts'
 import { copyIssueMedia, type MediaCopyReport } from './mediaCopy.ts'
 // I2 다 - 사진 읽기
-import { runPhotoStage, type PhotoDeps, type PhotoStageReport } from './photoStage.ts'
+import { runPhotoStage, type PhotoDeps, type PhotoStage, type PhotoStageReport } from './photoStage.ts'
 import { PHOTO_READ_CALLS_MAX } from '../../supabase/functions/_shared/photoReadRun.ts'
-import { PHOTO_CHECK_CALLS_MAX } from '../../supabase/functions/_shared/photoCheck.ts'
-import type { InkPhotos } from '../../supabase/functions/_shared/inkPhotos.ts'
+import { MONTH_PHOTO_CHECK_CALLS_MAX, PHOTO_CHECK_CALLS_MAX } from '../../supabase/functions/_shared/photoCheck.ts'
 import { OpsStopError, assertTestCouple } from './opsGuards.ts'
 import { assertLiveTargetAllowed } from './phoneTestCouple.ts'
 import type { CornerLlmUsage, CornerRow, IssueRow, IssueType, MediaStore, OpsStore } from './opsStore.ts'
@@ -313,12 +312,12 @@ export interface GenerateParams {
 export const WITHOUT_THIS_MONTH = 'operator_without_this_month'
 
 /**
- * ink에서 여러 단계로 부르는 코너의 HTTP 시도 총수(0-3) = 단계 수(이달의 우리 7 · 데이트 둘 × 4 · 사진과 견주기 각각 2) + 통신 오류로 다시 보내는 것 3.
+ * ink에서 여러 단계로 부르는 코너의 HTTP 시도 총수(0-3) = 단계 수(이달의 우리 7 · 데이트 둘 × 4 · 사진과 견주기는 이달의 우리 4 · 데이트 2) + 통신 오류로 다시 보내는 것 3.
  * 사진 읽기(`photo_reading`)는 코너 밖의 단계라 따로 둔다(열넷 + 3).
  * 적지 않은 코너는 기본 3이다.
  */
 export const INK_CALL_BUDGETS: Readonly<Partial<Record<string, number>>> = {
-  this_month: 7 + PHOTO_CHECK_CALLS_MAX + 3,
+  this_month: 7 + MONTH_PHOTO_CHECK_CALLS_MAX + 3,
   date_archive: 8 + PHOTO_CHECK_CALLS_MAX + 3,
   photo_reading: PHOTO_READ_CALLS_MAX + 3,
 }
@@ -769,12 +768,13 @@ export async function generateIssue(
   // I2 다 - 배치 임시 파일: 지난 실행이 남긴 것을 먼저 지운다. 권한이 없어 지우지 못했으면 사진을 보내지 않는다(`runPhotoStage`)
   const layoutCleared = edition === 'ink' && live !== null && deps.photos !== undefined ? await deps.photos.layout.clear().then(() => true, () => false) : false
   let photoReport: PhotoStageReport | undefined
-  let photosRead: { readonly photos: InkPhotos | undefined } | null = null
+  type PhotosRead = Pick<Extract<PhotoStage, { outcome: 'ready' }>, 'photos' | 'addLabels'>
+  let photosRead: PhotosRead | null = null
   /**
    * 사진 읽기 - 데이트와 이달의 우리 가운데 먼저 만드는 코너 직전에 한 번. 쓴 금액은 그 코너의 사용량에 **바로** 적는다 - 뒤에 코너가 실패해도 남고,
    * 코너가 끝나면 거기에 더해진다. 멈추면 호를 멈춘다.
    */
-  const readOnce = async (row: CornerRow, cornerType: 'date_archive' | 'this_month', live_: LiveDeps, model_: AllowedLlmModel, meter_: CostMeter, deadline: Deadline): Promise<{ readonly photos: InkPhotos | undefined } | CornerReport> => {
+  const readOnce = async (row: CornerRow, cornerType: 'date_archive' | 'this_month', live_: LiveDeps, model_: AllowedLlmModel, meter_: CostMeter, deadline: Deadline): Promise<PhotosRead | CornerReport> => {
     if (photosRead !== null) return photosRead
     if (deps.photos === undefined) return (photosRead = { photos: undefined })
     const { names, people } = await assembleIssueExtras(store.assemblyClient, context, assembled.photos.map((p) => p.id))
@@ -799,7 +799,7 @@ export async function generateIssue(
       }
     })
     photoReport = stage.report
-    if (stage.outcome === 'ready') return (photosRead = { photos: stage.photos })
+    if (stage.outcome === 'ready') return (photosRead = { photos: stage.photos, addLabels: stage.addLabels })
     const attempts = stage.report.realApiCalls
     const alert = await store.insertAlert({ kind: 'usage_over', couple_id: params.coupleId, issue_id: issue.id, detail: { stage: `photo_reading:${stage.stage}`, cornerType, attempts } })
     alertIds.push(alert.id)
@@ -842,6 +842,7 @@ export async function generateIssue(
       regenerated = true
       await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: attempts, engineVersion })
       await saveUsage(row.id, opened.record(null))
+      if (result.labels.size > 0) await read.addLabels?.(result.labels)
       return { report: { ...base, outcome: 'ready', status: 'ready', skipReason: null, realApiCalls: attempts, detail: null, log: result.log }, stopped: false }
     }
     if (result.outcome === 'none') {

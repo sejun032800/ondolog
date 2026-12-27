@@ -2,7 +2,7 @@
  * 사진과 문장을 다시 견주기(I2 다 ③) - 사진 속 모습을 말한 문장과 지면에 실릴 `label`을 그 사진과 직접 견준다.
  *
  * - 이미 읽을 때 보낸 사본만 다시 보낸다. `see`는 보내지 않는다.
- * - 한 번에 열 장, 코너마다 많아야 두 번. 자리가 없어 묻지 못한 것 · "yes"가 아닌 것 · 호출 실패는 모두 확인받지 못한 것이다.
+ * - 한 번에 열 장, 많아야 이달의 우리 네 번 · 데이트 두 번. 자리가 없어 묻지 못한 것 · "yes"가 아닌 것 · 호출 실패는 모두 확인받지 못한 것이다.
  */
 import type { ZodType } from 'zod'
 import { saysMoreThanRecord, usesSeen } from '../../../src/engine/corners/photoNote.ts'
@@ -13,7 +13,10 @@ import type { RecordBook } from './corners/thisMonthInk.ts'
 import { PHOTOS_PER_REQUEST, photoCheckRequest, photoCheckSchema } from './corners/photoPrompts.ts'
 import { verdictOf } from './inkSentence.ts'
 
+/** 데이트 아카이브의 상한. */
 export const PHOTO_CHECK_CALLS_MAX = 2
+/** 이달의 우리의 상한 - 기사의 근거 사진 모두의 짧은 말까지 묻는다(I2 라 00-2). */
+export const MONTH_PHOTO_CHECK_CALLS_MAX = 4
 const TITLE_PHOTOS = 3
 export const NOT_SEEN = '사진에서 확인하지 못함'
 
@@ -41,8 +44,10 @@ export function claimOf(book: RecordBook, text: string, evidence: readonly strin
 type AskChecks = (request: LlmRequest, schema: ZodType<{ checks: { n: number; v: string }[] }>) => Promise<{ checks: { n: number; v: string }[] } | null>
 
 export class PhotoCheck {
-  private left = PHOTO_CHECK_CALLS_MAX
-  constructor(private readonly ask: AskChecks, private readonly photos: InkPhotos | undefined) {}
+  private left: number
+  constructor(private readonly ask: AskChecks, private readonly photos: InkPhotos | undefined, callsMax = PHOTO_CHECK_CALLS_MAX) {
+    this.left = callsMax
+  }
   get callsLeft(): number {
     return this.left
   }

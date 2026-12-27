@@ -9,7 +9,7 @@ import { z } from 'zod'
 import type { LlmRequest } from '../llmRequest.ts'
 import type { AssembledInput } from '../inputAssembly.ts'
 import type { InkPhotos } from '../inkPhotos.ts'
-import { INK_COMMON_BLOCK, PICK_BLOCK, CHECK_BLOCK, REVIEW_BLOCK, WRITE_BLOCK, WRITE_BLOCK_WITH_PHOTOS } from './monthInkPrompts.ts'
+import { inkCommonFor, PICK_BLOCK, CHECK_BLOCK, REVIEW_BLOCK, WRITE_BLOCK, WRITE_BLOCK_WITH_PHOTOS } from './monthInkPrompts.ts'
 import { inChronologicalOrder, isDateOnly, jsonLine, type ChatMessageRecord, type NoteSource } from './cornerCommon.ts'
 import { kstParts } from '../../../../src/engine/corners/contentChecks.ts'
 import { clockText, dateText, factListText, weekdayText, type FactLedger, type LedgerSource, type LedgerOptions } from '../../../../src/engine/corners/factLedger.ts'
@@ -220,15 +220,16 @@ export type MonthPick = Extract<z.infer<typeof pickSchema>, { kind: 'theme' }>
 
 export function pickRequest(book: RecordBook, retry: readonly string[] = []): LlmRequest {
   const { input, ledger } = book
+  const photos = inChronologicalOrder(input.source.photos).map((p) => book.forWriting(p.id))
   return {
     ...photoMark(input.photos),
-    system: [INK_COMMON_BLOCK, { ...PICK_BLOCK, cacheBreakpoint: true }],
+    system: [inkCommonFor(photos), { ...PICK_BLOCK, cacheBreakpoint: true }],
     user: [
       { text: `이번 달: ${ledger.month}` },
       ...lines(FACT_HEAD, factListText(ledger).split('\n').filter((l) => l !== '')),
       ...lines('메시지(한 줄이 한 건, 시각 순):', book.messages.map((m) => book.forWriting(m.id))),
       ...lines('데이트(한 줄이 한 건, 날짜 순. stops의 id가 stopIds에 쓰는 id다):', inChronologicalOrder(input.source.dates).filter((d) => d.recalled !== true).map((d) => book.forWriting(d.id))),
-      ...lines('사진(한 줄이 한 건, 시각 순. stop은 찍은 곳의 id다):', inChronologicalOrder(input.source.photos).map((p) => book.forWriting(p.id))),
+      ...lines('사진(한 줄이 한 건, 시각 순. stop은 찍은 곳의 id다):', photos),
       ...lines(RECENT_HEAD, recentRows(input)),
       ...lines('앞의 답을 쓰지 못한 까닭:', retry.map((r) => `- ${r}`)),
     ],
@@ -328,14 +329,15 @@ function briefRecords(book: RecordBook, evidence: readonly string[]): Record<str
 }
 
 export function writeRequest(book: RecordBook, subject: string, briefs: readonly ArticleBrief[], rewrite: readonly RewriteNote[] = []): LlmRequest {
+  const records = new Map(briefs.map((b) => [b.slot, briefRecords(book, b.evidence)] as const))
   return {
     ...photoMark(book.input.photos),
-    system: [INK_COMMON_BLOCK, { ...(book.input.photos?.any() === true ? WRITE_BLOCK_WITH_PHOTOS : WRITE_BLOCK), cacheBreakpoint: true }],
+    system: [inkCommonFor([...records.values()].flat()), { ...(book.input.photos?.any() === true ? WRITE_BLOCK_WITH_PHOTOS : WRITE_BLOCK), cacheBreakpoint: true }],
     user: [
       { text: `이번 달: ${book.ledger.month}\n테마(subject): ${subject}\n기사: ${briefs.map((b) => b.slot).join(', ')}번` },
       ...lines(FACT_HEAD, factListText(book.ledger).split('\n').filter((l) => l !== '')),
       ...briefs.flatMap((b) => lines(`기사 ${b.slot} - ${b.angle}`, [
-        ...briefRecords(book, b.evidence),
+        ...(records.get(b.slot) ?? []),
         { quotes: (b.quote ?? []).map((id) => ({ id, text: book.ledger.texts.get(id)?.text })) },
         { quotable: b.quotable.map((id) => ({ id, who: book.forWriting(id).who, text: book.ledger.texts.get(id)?.text })) },
       ])),
