@@ -214,6 +214,14 @@ export async function connectOps(): Promise<OpsConnection> {
       if (error) fail(`storage 목록 조회 실패 (${bucket})`, error)
       return (data ?? []).some((f: { name: string }) => f.name === name)
     },
+    async download(bucket, path) {
+      const { data, error } = await client.storage.from(bucket).download(path)
+      if (data !== null && !error) return new Uint8Array(await data.arrayBuffer())
+      // 없는 객체의 오류 꼴이 일정하지 않아 목록으로 가린다(위 `exists`)
+      if (!(await media.exists(bucket, path))) return null
+      const status = (error as { status?: unknown } | null)?.status
+      throw new Error(`사진 내려받기 실패 (HTTP ${typeof status === 'number' ? status : '모름'})`)
+    },
     async copy(fromBucket, fromPath, toBucket, toPath) {
       const { error } = await client.storage.from(fromBucket).copy(fromPath, toPath, { destinationBucket: toBucket })
       if (error) fail(`storage copy 실패 (${fromBucket} -> ${toBucket})`, error)

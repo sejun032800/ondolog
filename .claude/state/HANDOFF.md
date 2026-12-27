@@ -16,16 +16,30 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I2` 나 고침 A · B (메인 세션, 2026-12-26) - **끝 보고 · 미커밋**
+## `I2` 다 ① 사진 사본 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i2c-dispatch-photo-reading.md`) - **① 끝 보고 · 미커밋**
+
+- **아직 아무 길도 부르지 않는다.** 동의 확인 · 재현용 길 · "보내도 되는 사진 목록" · 생성 명령 연결은 ②.
+- 고르기 `src/engine/corners/photoReadPick.ts` `pickPhotosToRead`(최대 40) → 사본 `scripts/ops/photoCopy.ts` `makePhotoCopies` → 진짜 명령 `scripts/ops/photoCopyDeno.ts` → `render/photo_copy.py`(표준 입력 · 출력) → `photo_fit.stripped_copy`.
+- 권한: `--allow-run=render/.venv/Scripts/python.exe` 하나. 자식에는 환경 변수를 물려주지 않는다(키가 들어 있다).
+- 끝 코드 3 = 그 사진만 뺌(깨짐 · HEIC) · 그 밖의 0 아닌 값 = 멈춤. `photo_fit.target_size`는 올림이라 긴 변이 1,001이 될 수 있어 사본에는 쓰지 않는다.
+- 요청의 사진 = `PromptBlock.image`(번호 글 바로 뒤). `INK_LLM_MODEL`이 아니면 던진다. 사진이 든 요청의 실패 상세는 종류와 HTTP 상태만. 토큰은 `imageTokens`.
+- 재는 함수 `render/photo_measure.py`(밝기 · 고르기 · 또렷한 정도) - 쓰는 것은 I2 라.
+- ② · ③에서 볼 것
+  - [ ] `see`가 든 **글만 있는** 요청(③)은 아직 서버의 오류 문장을 남긴다 - 사진이 든 요청처럼 종류만 남기게
+  - [ ] `cornerPipeline.ts` 검증 실패의 상세에 응답의 글이 섞이는지
+- 재현 시험 때 사람이 볼 것 · `skip`이 붙으면 안 되는 견본: 위임서의 같은 이름 절
+- 시험: 루트 tsc 0 · `supabase/functions` tsc 0 · `deno check` 0 · jest 170파일 3154 · 렌더 38파일 834(두 묶음으로 나눠 함께 돌림) · gate 통과(181초 · 단독).
+
+## `I2` 나 고침 A · B (메인 세션, 2026-12-26) - **닫음(커밋 `de049d1` · `5d24733`)**
 
 - 글쓰기의 장부는 `buildFactLedger`의 `focus`로 차례만 바꾼다(`focusOrder`). 값은 같고 번호와 60개 안에 드는 것이 달라진다. AI 1의 장부에는 `focus`를 넘기지 않는다.
-- 코드가 만드는 여는 글 · 맺음의 말은 `src/engine/corners/factSentence.ts`의 표 하나. 표에 없는 갈래는 쓰지 않는다.
+- 코드가 만드는 여는 글 · 맺음의 말은 `src/engine/corners/factSentence.ts` 하나(R219-8로 바꿈: 가장 자주 간 곳 → 데이트의 수 → 달의 기록 · 맺음은 늘 다음 달의 물음).
 - 기사의 근거 사진은 `thisMonthInkRun.ts`의 `coveredStops`(다루는 곳) → `photosOf` → `choosePhotos`(여섯 장).
 - 비용: `CostMeter`의 `startUsd` = 저장된 `corners.llm_usage`의 합. 실제 모드에서 그 값을 읽을 수 없으면 부르지 않고 멈춘다. `report.costUsd` = 이번 실행, `issueCostUsd` = 호 전체.
 - 열린 항목
   - [ ] 합계가 $2에 닿은 호는 다시 돌려도 이어지지 않는다 - 어떻게 할지 PM
   - [ ] 프로그램이 코너 도중에 죽으면 그 코너에서 쓴 금액은 남지 않는다
-- 남은 일: I2 다(사진 설명) · I2 라. `CLAUDE.md`의 모델 줄은 PM 답을 기다린다.
+- `CLAUDE.md`의 모델 줄: R219-7로 허락받음 · "바꿀 글"이 적힌 1부 보고 파일이 PC에 없어 **아직 고치지 않음**(글을 다시 받으면 그대로).
 
 ## `I2` 나 3부 데이트 아카이브 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **닫음(커밋 `e427f38`)**
 

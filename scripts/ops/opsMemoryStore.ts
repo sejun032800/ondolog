@@ -34,16 +34,24 @@ export interface MemoryStore extends OpsStore {
 export interface MemoryMedia extends MediaStore {
   readonly objects: Set<string>
   readonly copies: string[]
+  /** `버킷/경로` → 바이트. 적지 않은 객체는 빈 파일이다. */
+  readonly bytes: Map<string, Uint8Array>
 }
 
 export function memoryMedia(initial: readonly string[] = []): MemoryMedia {
   const objects = new Set(initial)
   const copies: string[] = []
+  const bytes = new Map<string, Uint8Array>()
   return {
     objects,
     copies,
+    bytes,
     async exists(bucket, path) {
       return objects.has(`${bucket}/${path}`)
+    },
+    async download(bucket, path) {
+      const key = `${bucket}/${path}`
+      return objects.has(key) ? (bytes.get(key) ?? new Uint8Array()) : null
     },
     async copy(fromBucket, fromPath, toBucket, toPath) {
       if (!objects.has(`${fromBucket}/${fromPath}`)) throw new Error('원본 객체가 없다')

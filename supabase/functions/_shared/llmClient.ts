@@ -74,10 +74,14 @@
  * - 5.6 요청 = 위의 넷 + `output_config`(안에는 `effort`만). `thinking`은 여전히 0 - 5.6은 끄거나 예산을 주면 400이다.
  * - 5.6 응답은 `stop_reason`이 `end_turn`일 때만 읽는다. 다른 값(`refusal` · `max_tokens` · `model_context_window_exceeded` · 모르는 값)은
  *   다시 부르지 않고 `generation_failed`. 생각 조각의 글은 읽지도, 알리지도 않는다.
+ *
+ * ── I2 다 사진이 든 요청 (위임 `m20-i2c` ①) ─────────────────────────────
+ * - 사진은 요청 안에 담아(base64) 보낸다. Files API는 쓰지 않는다. `INK_LLM_MODEL`이 아니면 보내지 않고 던진다(R192-4).
+ * - 실패 상세에는 종류와 HTTP 상태만 남긴다 - 서버의 오류 문장이나 예외의 글에 사진 자료나 사진 설명이 섞여 있을 수 있다.
  */
 
 import type { LlmRequest, PromptBlock } from './llmRequest.ts'
-import { LLM_CALL_TIMEOUT_MS, requestRulesOf, type LlmUsage, type SafetyStop } from '../../../src/engine/corners/llmSafety.ts'
+import { INK_LLM_MODEL, LLM_CALL_TIMEOUT_MS, requestRulesOf, type LlmUsage, type SafetyStop } from '../../../src/engine/corners/llmSafety.ts'
 
 /** 이 모듈 안에만 있는 엔드포인트 상수 (정적 규칙 C가 지키는 값). */
 const LLM_ENDPOINT_HOST = 'api.anthropic.com'
@@ -168,15 +172,36 @@ interface WireTextBlock {
   readonly cache_control?: { readonly type: 'ephemeral' }
 }
 
-function toWireBlocks(blocks: readonly PromptBlock[]): WireTextBlock[] {
-  return blocks.map((block) =>
+interface WireImageBlock {
+  readonly type: 'image'
+  readonly source: { readonly type: 'base64'; readonly media_type: 'image/jpeg'; readonly data: string }
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(binary)
+}
+
+function toWireBlocks(blocks: readonly PromptBlock[]): (WireTextBlock | WireImageBlock)[] {
+  return blocks.flatMap((block): (WireTextBlock | WireImageBlock)[] => [
     block.cacheBreakpoint === true
       ? { type: 'text', text: block.text, cache_control: { type: 'ephemeral' } }
       : { type: 'text', text: block.text },
-  )
+    ...(block.image === undefined ? [] : [{ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: toBase64(block.image.jpeg) } }]),
+  ])
 }
 
-function assertValidRequest(request: LlmRequest): void {
+const hasImage = (request: LlmRequest): boolean => request.user.some((b) => b.image !== undefined)
+
+function assertValidRequest(request: LlmRequest, model: string): void {
+  if (request.system.some((b) => b.image !== undefined)) throw new InvalidLlmRequestError('사진은 user 블록에만 둔다')
+  if (hasImage(request)) {
+    if (model !== INK_LLM_MODEL) throw new InvalidLlmRequestError(`사진은 ${INK_LLM_MODEL}에만 보낸다`)
+    if (request.user.some((b) => b.image !== undefined && (b.cacheBreakpoint === true || b.image.jpeg.length === 0))) {
+      throw new InvalidLlmRequestError('사진 블록이 비었거나 캐시 표시가 있다')
+    }
+  }
   if (request.user.length === 0) {
     throw new InvalidLlmRequestError('LLM 요청에 user 블록이 없다')
   }
@@ -323,7 +348,7 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
       if (!response.ok) {
         const bodyText = await response.text().catch(() => '')
         config.onResponse?.({ status: response.status, latencyMs: now() - startedAt, usage: null, stopReason: null })
-        const summary = bodyText ? summarizeErrorBody(bodyText) : ''
+        const summary = bodyText && !hasImage(request) ? summarizeErrorBody(bodyText) : ''
         return {
           ok: false,
           detail: `HTTP ${response.status}${summary ? `: ${summary}` : ''}`,
@@ -357,6 +382,7 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
     } catch (err) {
       // 응답이 없는 실패(시간 초과 · 네트워크 예외)는 다시 보낼 수 있다.
       if (timedOut) return { ok: false, detail: `시간 상한 ${timeoutMs}ms 초과(중단)`, transport: true, retryable: true }
+      if (hasImage(request)) return { ok: false, detail: '통신 오류', transport: true, retryable: true }
       return { ok: false, detail: err instanceof Error ? err.message : String(err), transport: true, retryable: true }
     } finally {
       clearTimer(timer)
@@ -366,7 +392,7 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
   return {
     async call(request: LlmRequest): Promise<LlmCallResult> {
       // 요청이 잘못됐으면 예산을 쓰지 않고 거부한다(전송 실패가 아니다).
-      assertValidRequest(request)
+      assertValidRequest(request, config.model)
       let lastDetail = '호출 예산 소진'
       // 총수가 커도 요청 하나를 다시 보내는 것은 지금처럼 3번까지다(통신 장애 때 한 단계가 예산을 다 쓰며 기다리지 않게).
       let attempts = 0

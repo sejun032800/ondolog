@@ -137,10 +137,8 @@ def apply_grade(im: Image.Image, grade: str, seed: int) -> Image.Image:
     return Image.fromarray(a.astype('uint8'), 'RGB')
 
 
-def fit_photo(data: bytes, box: tuple, dpi: float, quality: int, fit: str = 'cover',
-              grade: Optional[str] = None, photo_id: str = '') -> tuple:
-    """사진 하나를 칸에 맞춘다 -> (JPEG 바이트, (가로, 세로)). 결과에 메타데이터가 없다.
-    `grade`(garden만)를 넘기면 줄인 뒤 보정한다 - 잡티 시드는 `photo_id` · `grade` · 결과 크기(`grade_seed`)."""
+def _open_upright(data: bytes) -> Image.Image:
+    """열고, 촬영 방향대로 돌린 sRGB 그림. 돌리는 것이 정보를 지우는 것보다 먼저다."""
     try:
         with Image.open(io.BytesIO(data)) as src:
             src.load()
@@ -149,7 +147,36 @@ def fit_photo(data: bytes, box: tuple, dpi: float, quality: int, fit: str = 'cov
                 im = src.copy()
     except (OSError, ValueError, Image.DecompressionBombError) as e:
         raise PhotoFitError(f'사진을 열 수 없다 ({e})') from None
-    im = _to_srgb_rgb(im)
+    return _to_srgb_rgb(im)
+
+
+def _clean_jpeg(im: Image.Image, quality: int) -> bytes:
+    clean = Image.new('RGB', im.size)   # 픽셀만 옮긴다 - info(exif · icc · xmp · comment 등)를 하나도 넘기지 않는다
+    clean.paste(im)
+    out = io.BytesIO()
+    clean.save(out, 'JPEG', quality=int(quality), optimize=True)
+    return out.getvalue()
+
+
+def stripped_copy(data: bytes, long_edge: int, quality: int) -> bytes:
+    """긴 변이 `long_edge` 이하인 사본(I2 다). 작은 사진은 키우지 않는다. 저장한 바이트를 다시 읽어 남은 정보가 있으면 던진다."""
+    im = _open_upright(data)
+    longest = max(im.size)
+    if longest > long_edge:
+        # `target_size`는 올림이라 1px 넘을 수 있다
+        im = im.resize(tuple(max(1, round(s * long_edge / longest)) for s in im.size), Image.Resampling.LANCZOS)
+    out = _clean_jpeg(im, quality)
+    left = metadata_found(out)
+    if left:
+        raise PhotoFitError(f'사본에 촬영 정보가 남았다 ({", ".join(left)})')
+    return out
+
+
+def fit_photo(data: bytes, box: tuple, dpi: float, quality: int, fit: str = 'cover',
+              grade: Optional[str] = None, photo_id: str = '') -> tuple:
+    """사진 하나를 칸에 맞춘다 -> (JPEG 바이트, (가로, 세로)). 결과에 메타데이터가 없다.
+    `grade`(garden만)를 넘기면 줄인 뒤 보정한다 - 잡티 시드는 `photo_id` · `grade` · 결과 크기(`grade_seed`)."""
+    im = _open_upright(data)
     size = target_size(im.size, box, dpi, fit)
     if size != im.size:
         im = im.resize(size, Image.Resampling.LANCZOS)
@@ -157,11 +184,7 @@ def fit_photo(data: bytes, box: tuple, dpi: float, quality: int, fit: str = 'cov
         if not photo_id:
             raise PhotoFitError('보정할 사진의 id가 없다 - 잡티 시드를 정할 수 없다')
         im = apply_grade(im, grade, grade_seed(photo_id, grade, im.size))
-    clean = Image.new('RGB', im.size)   # 픽셀만 옮긴다 - info(exif · icc · xmp · comment 등)를 하나도 넘기지 않는다
-    clean.paste(im)
-    out = io.BytesIO()
-    clean.save(out, 'JPEG', quality=int(quality), optimize=True)
-    return out.getvalue(), clean.size
+    return _clean_jpeg(im, quality), im.size
 
 
 # ---------------------------------------------------------------------------

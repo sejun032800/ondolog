@@ -41,10 +41,18 @@ export function estimateTokens(text: string, band: TokenBand): number {
   return Math.ceil(sum)
 }
 
+/**
+ * 사진 한 장의 토큰 - 28px 칸의 수. 어림이 아니라 공식 문서의 식이다(긴 변 2,576px · 4,784토큰을 넘으면 서버가 줄이지만 사본은 1,000px 이하).
+ * https://platform.claude.com/docs/en/build-with-claude/vision
+ */
+export function imageTokens(image: { readonly width: number; readonly height: number }): number {
+  return Math.ceil(image.width / 28) * Math.ceil(image.height / 28)
+}
+
 /** 요청 전체(system·user 블록 전부)의 추정 입력 토큰. 블록 사이의 구분은 개행 둘로 센다. */
 export function estimateRequestTokens(request: LlmRequest, band: TokenBand): number {
-  const text = [...request.system, ...request.user].map((b) => b.text).join('\n\n')
-  return estimateTokens(text, band)
+  const blocks = [...request.system, ...request.user]
+  return estimateTokens(blocks.map((b) => b.text).join('\n\n'), band) + blocks.reduce((n, b) => n + (b.image === undefined ? 0 : imageTokens(b.image)), 0)
 }
 
 /**

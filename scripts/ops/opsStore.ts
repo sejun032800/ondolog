@@ -148,6 +148,8 @@ export interface GuestPurgeCounts {
 
 export interface MediaStore {
   exists(bucket: string, path: string): Promise<boolean>
+  /** 객체의 바이트(메모리에만). 없으면 null. 그 밖의 실패는 HTTP 상태만 담아 던진다 - 경로와 서버의 문장은 싣지 않는다. */
+  download(bucket: string, path: string): Promise<Uint8Array | null>
   /** 버킷 사이 복사. 목적지가 이미 있으면 호출하지 않는다(멱등은 호출부가 보장). */
   copy(fromBucket: string, fromPath: string, toBucket: string, toPath: string): Promise<void>
 }

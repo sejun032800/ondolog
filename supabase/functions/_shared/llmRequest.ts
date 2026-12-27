@@ -15,6 +15,15 @@
 export interface PromptBlock {
   readonly text: string
   readonly cacheBreakpoint?: true
+  /** `text`(사진의 번호와 크기) 바로 뒤에 붙는 사진. `user` 블록에만 둔다. */
+  readonly image?: PromptImage
+}
+
+/** 촬영 정보를 지운 JPEG 사본(`render/photo_copy.py`). 요청에 담아 보내고 어디에도 저장하지 않는다. */
+export interface PromptImage {
+  readonly jpeg: Uint8Array
+  readonly width: number
+  readonly height: number
 }
 
 /**
