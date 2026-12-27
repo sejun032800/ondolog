@@ -23,12 +23,13 @@ sys.dont_write_bytecode = True
 import garden_fields as gf  # noqa: E402
 import ink_calendar as ical  # noqa: E402
 import ink_charts as charts  # noqa: E402
+import ink_placement as placing  # noqa: E402
 import league20  # noqa: E402
 import measured  # noqa: E402
 import outside20  # noqa: E402
 import participation20  # noqa: E402
 import page_plan  # noqa: E402
-from facts import (UNNAMED_PLACE, as_dict, as_list, is_blank, memo_notes, place_label, this_month_photo, valid_photos, ymd_dot)  # noqa: E402
+from facts import (UNNAMED_PLACE, as_dict, as_list, is_blank, memo_notes, place_label, valid_photos, ymd_dot)  # noqa: E402
 
 INK_THEME = 'ink'
 WEEKDAYS = '월화수목금토일'
@@ -251,6 +252,11 @@ def line_tags(answers: list, limits: Optional[dict] = None) -> list:
     return out
 
 
+def _size(p: dict) -> Optional[tuple]:
+    w, h = p.get('width'), p.get('height')
+    return (int(w), int(h)) if isinstance(w, (int, float)) and isinstance(h, (int, float)) and w > 0 and h > 0 else None
+
+
 def _views(corner: Optional[dict], payload: dict, **top: Any) -> dict:
     return {**as_dict(corner), 'payload': payload, **top}
 
@@ -260,8 +266,11 @@ def _views(corner: Optional[dict], payload: dict, **top: Any) -> dict:
 # ---------------------------------------------------------------------------
 
 class InkIssue:
-    def __init__(self, b: Any, PageSpec: Any) -> None:
+    def __init__(self, b: Any, PageSpec: Any, book: Any = None, placed: Optional[dict] = None, last: bool = True) -> None:
         self.b, self.PageSpec = b, PageSpec
+        # 사진 배치 {자리: Pick | None(비움)}. 아직 정하지 않은 자리는 첫 후보가 있다고 보고 쪽을 센다. `last`면 정하지 않은 자리도 비운다
+        self.book, self.placed, self.last_round = book or placing.Book(), placed or {}, last
+        self.wants: list = []
         self.originals: list = []
         self.names = [n for n in b.names if n] + ['', '']
         self.names = self.names[:2]
@@ -329,28 +338,52 @@ class InkIssue:
             for s in as_list(a.get('stops')):
                 for p in valid_photos(as_dict(s)):
                     place = place_label(as_dict(s))
-                    self.meta.setdefault(p['path'], {'at': p.get('capturedAt'), 'place': '' if place == UNNAMED_PLACE else place, 'day': a.get('dateOn')})
+                    self.meta.setdefault(p['path'], {'at': p.get('capturedAt'), 'place': '' if place == UNNAMED_PLACE else place, 'day': a.get('dateOn'), 'size': _size(p)})
+        setlog = self.payload('offline_setlog')
+        for col in as_list(setlog.get('columns')):
+            for e in as_list(as_dict(col).get('entries')):
+                p = as_dict(as_dict(e).get('photo'))
+                if isinstance(p.get('path'), str):
+                    m = re.match(r'^(\d{1,2}):(\d{2})', str(as_dict(e).get('time') or ''))
+                    at = f"{str(setlog.get('day'))[:10]}T{int(m.group(1)):02d}:{m.group(2)}:00+09:00" if m and setlog.get('day') else None
+                    self.meta.setdefault(p['path'], {'at': p.get('capturedAt') or at, 'place': as_dict(e).get('placeName') or '', 'day': setlog.get('day'), 'size': _size(p)})
         for p in as_list(self.appendix.get('postcards')):
             if isinstance(p, dict) and isinstance(p.get('path'), str):
-                self.meta.setdefault(p['path'], {'at': p.get('capturedAt'), 'place': '', 'day': p.get('capturedAt')})
+                self.meta.setdefault(p['path'], {'at': p.get('capturedAt'), 'place': '', 'day': p.get('capturedAt'), 'size': _size(p)})
         for a in as_list(self.payload('this_month').get('articles')):   # 근거의 시각은 날짜까지만 쓴다
             for e in as_list(as_dict(a).get('evidence')):
                 e = as_dict(e)
                 if e.get('type') == 'photo' and isinstance(e.get('photoPath'), str):
                     m = self.meta.setdefault(e['photoPath'], {'at': None, 'place': '', 'day': str(e.get('at') or '')[:10]})
                     if self.ink_text('this_month'):   # ink에 맞춘 글은 그곳 이름 · 찍은 사람 · 시각(모르면 날짜만)을 함께 저장한다
-                        m.update(place=e.get('placeName') or m['place'], by=e.get('takenBy') or '', label=e.get('photoLabel') or m.get('label') or '', at=m['at'] or (e.get('at') if gf.kst_time(e.get('at')) else None), line=True)
+                        m.update(place=e.get('placeName') or m['place'], by=e.get('takenBy') or '', at=m['at'] or (e.get('at') if gf.kst_time(e.get('at')) else None), line=True)
         self.period_articles = [a for a in self.articles if not a.get('recalled') and str(self.first) <= str(a.get('dateOn')) <= str(self.last)]
-        self.pool: list = []
+        # 온도록이 고르는 자리의 후보 - 그달의 데이트와 각자의 하루 사진(I2 라 1절)
+        own = [p['path'] for a in self.period_articles for s in as_list(a.get('stops')) for p in valid_photos(as_dict(s))]
+        self.date_pool = [p for p in dict.fromkeys(own) if self.in_month(p)]
+        diary = [as_dict(as_dict(e).get('photo')).get('path') for c in as_list(self.payload('offline_setlog').get('columns')) for e in as_list(as_dict(c).get('entries'))]
+        self.month_pool = list(dict.fromkeys([*self.date_pool, *(p for p in diary if isinstance(p, str) and self.in_month(p))]))
+        self.card_pool = self.month_pool
+        if self.book.load is None:   # 사진을 받지 않고 지면만 짜는 길 - 엽서는 저장된 두 장(위임 0절 10)이고, 다른 자리가 가져가지 않는다
+            self.card_pool = [x['path'] for x in as_list(self.appendix.get('postcards')) if isinstance(x, dict) and isinstance(x.get('path'), str)][:2]
+            self.month_pool = [p for p in self.month_pool if p not in self.card_pool]
+
+    def in_month(self, path: str) -> bool:
+        d = self.photo_day(path)
+        return d is not None and self.first <= d <= self.last
 
     def photo_day(self, path: str) -> Optional[_dt.date]:
         m = self.meta.get(path) or {}
         k = gf.kst_time(m.get('at'))
         return k.date() if k else day_of(m.get('day'))
 
+    def photo_minute(self, path: str) -> Optional[int]:
+        k = gf.kst_time((self.meta.get(path) or {}).get('at'))
+        return k.hour * 60 + k.minute if k else None
+
     def photo_label(self, path: str) -> str:
         """사진에서 확인된 짧은 말(I2 다). 한 지면에서라도 칸을 넘었으면 모든 지면에서 뺀다."""
-        return '' if measured.get(label_key(path)) else str((self.meta.get(path) or {}).get('label') or '')
+        return '' if measured.get(label_key(path)) else self.book.label(path)
 
     def caption(self, path: str, one_line: bool = False) -> str:
         """사진 설명 한 벌 - '{장소}\\n12.09 6:57 저녁'. 모르는 조각은 뺀다(촬영자는 저장되지 않아 적지 않는다)."""
@@ -373,17 +406,33 @@ class InkIssue:
         if not path:
             return ''
         self.b.show(path)
-        if path in self.pool:
-            self.pool.remove(path)
         return path
 
-    def filler(self) -> str:
-        """여는 면 · 분위기 칸에 놓을 사진 - 이달 데이트 사진 가운데 아직 실리지 않은 것부터. 없으면 칸째 빠진다(R187-10)."""
-        while self.pool:
-            p = self.pool.pop(0)
-            if p not in self.b.shown:
-                return self.use(p)
-        return ''
+    def slot(self, sid: str, tiers: list, group: int = placing.ONDOLOG, **more: Any) -> tuple:
+        """자리 하나를 바라고, 배치가 정한 (열쇠, 사진)을 받는다. 같은 자리가 또 나오면 `da-hero:2`처럼 센다. 고르는 일은 `ink_placement` 한 곳."""
+        n = 1 + sum(1 for w in self.wants if w.id == sid)
+        key = sid if n == 1 else f'{sid}:{n}'
+        tiers = [list(dict.fromkeys(p for p in t if p)) for t in tiers]
+        self.wants.append(placing.Want(key, sid, group, tiers, **more))
+        return key, self.at(key, [p for t in tiers for p in t])
+
+    def at(self, key: str, paths: list) -> str:
+        if key not in self.placed and not self.last_round:
+            return self.use(next(iter(paths), None))
+        pick = self.placed.get(key)
+        return self.use(pick.path) if pick and pick.path in paths else ''
+
+    def stops_slot(self, photos: list) -> tuple:
+        """`da-stops` 한 면 - 정류장마다의 사진. 한 면에 놓을 칸이 둘뿐이라 사진이 있는 앞의 두 곳까지. -> (열쇠들, 놓인 사진들, 칸 높이)"""
+        have = [t for t in photos if t][:2]
+        if not have:
+            return [], [], None
+        n = 1 + sum(1 for w in self.wants if w.id == 'da-stop-1')
+        keys = [sid if n == 1 else f'{sid}:{n}' for sid in ('da-stop-1', 'da-stop-2')][:len(have)]
+        self.wants.append(placing.Want(keys[0], 'da-stop-1', placing.COUPLE, have, lead=self.leading, second=keys[1] if len(keys) > 1 else None))
+        got = [self.at(k, t if k not in self.placed else [p for x in have for p in x]) for k, t in zip(keys, have)]
+        boxes = [self.placed[k].box[1] if p and self.placed.get(k) else None for k, p in zip(keys, got)]
+        return keys, got, None if all(got) and len(got) == 2 else boxes
 
     # -- 함께한 하루 ---------------------------------------------------------
 
@@ -448,20 +497,16 @@ class InkIssue:
                 night, close = close, []
         if short:
             mid, night = [], []
-        photo_of = {k: next((p['path'] for p in valid_photos(stops[k])), None) for k in idx}
-        used: set = set()
-
-        def take(k: int) -> str:
-            p = photo_of.get(k)
-            if not p or p in used:
-                return ''
-            used.add(p)
-            return self.use(p)
+        photo_of = {k: [p['path'] for p in valid_photos(stops[k])] for k in idx}
+        self.leading = a is self.lead
+        date = {'group': placing.COUPLE, 'lead': self.leading}
+        used: list = []
 
         printed = [0][:n] + mid + night + close + last
         pages: list = []
         # 여는 면
-        hero = take(0) if n else ''
+        hero_key, hero = self.slot('da-hero', [photo_of[0]], **date) if n else ('', '')
+        used.append(hero)
         opener_view = [view(0)] if n else []
         # 정류장
         body = []
@@ -476,18 +521,26 @@ class InkIssue:
             groups.append(chunk)
             k += len(chunk)
         for chunk in groups:
-            photos = [{'path': p} for p in (take(x) for x in chunk) if p]
+            keys, got, boxes = self.stops_slot([photo_of[x] for x in chunk])
+            used += got
+            photos = [{'path': p} for p in got if p]
             body.append(self.page('da-stops', corner, ('photos' if photos else 'photos-0',), 'date_archive', {'i': i, 'featured': i},
-                                  da={**run, 'pageStops': [view(x) for x in chunk], 'pagePhotos': photos}, _group=key))
+                                  da={**run, 'pageStops': [view(x) for x in chunk], 'pagePhotos': photos}, _group=key, _slots=keys, _stopBoxes=boxes))
         if night:
+            night_key, night_photo = self.slot('da-night', [photo_of[night[0]]], **date)
+            used.append(night_photo)
             body.append(self.page('da-night', corner, (), 'date_archive', {'i': i, 'featured': i}, da={
                 **run, 'eveningLine': f'해가 기운 뒤의 {count_ko(len([x for x in late if x in printed]))} 곳',
-                'nightStops': [view(x) for x in night], 'nightPhoto': take(night[0])}))
-        close_photo = take(close[0]) if close else ''
-        if not close_photo and n:   # 끝 바로 앞 정류장에 사진이 없으면 이날의 다른 사진
-            close_photo = self.use(next((p['path'] for x in printed for p in valid_photos(stops[x]) if p['path'] not in used and x not in last), None))
-            used.add(close_photo)
-        last_photo = take(last[0]) if last else ''
+                'nightStops': [view(x) for x in night], 'nightPhoto': night_photo}, _slots=[night_key]))
+        # 끝 면 - 큰 칸은 끝 바로 앞 정류장, 작은 칸은 마지막 정류장. 정류장이 둘뿐이면 두 칸 모두 마지막 정류장의 사진
+        close_photo = last_photo = ''
+        close_keys: list = []
+        if last:
+            big_key, close_photo = self.slot('da-close-big', [photo_of[(close or last)[0]]], **date)
+            small_key, last_photo = self.slot('da-close-small', [photo_of[last[0]]], after=big_key, **date)
+            last_photo = '' if last_photo == close_photo else last_photo   # 정하기 전에는 두 칸의 첫 후보가 같을 수 있다
+            used += [close_photo, last_photo]
+            close_keys = [big_key, small_key]
         final = stops[-1] if n else {}
         # AI 표시 - 누가 쓴 물음인지 저장돼 있으면 그대로(대체 문구에는 붙이지 않는다), 옛 호는 셋째 물음만 AI가 썼다
         asked = [{**as_dict(q), '_ai': as_dict(q)['source'] == 'ai' if as_dict(q).get('source') else as_dict(q).get('type') == 'suggestion'} for q in as_list(a.get('closingQuestions'))]
@@ -496,7 +549,7 @@ class InkIssue:
         tail = self.page('da-close', close_corner, ('photos' if close_photo or last_photo else 'photos-0',), 'date_archive', {'i': i, 'featured': i}, da={
             **run, 'closeStops': [view(x) for x in close], 'lastStops': [view(x) for x in last],
             'closePhotos': [close_photo, last_photo],
-            'lastPhotoCaption': ' · '.join(x for x in (f'{n:02d}', clock_word(final.get('time')), '이날의 마지막 사진') if x) if last_photo else ''})
+            'lastPhotoCaption': ' · '.join(x for x in (f'{n:02d}', clock_word(final.get('time')), '이날의 마지막 사진') if x) if last_photo else ''}, _slots=close_keys)
         d = day_of(a.get('dateOn'))
         where = [place_label(stops[x]) for x in ([0, n - 1] if n >= 2 else [])]
         lead = f'두 사람은 {count_ko(len(printed))} 곳을 거쳤습니다.'
@@ -517,7 +570,7 @@ class InkIssue:
             'dateRegionLine': ' · '.join(x for x in (f'{d:%Y.%m.%d} {weekday_ko(d)}요일' if d else '', region if isinstance(region, str) else '') if x),
             'lead': lead, 'startTime': sw[0], 'startWordLine': f'시작 · {sw[1]}' if len(sw) > 1 else '',
             'endTime': ew[0], 'endWordLine': f'종료 · {ew[1]}' if len(ew) > 1 else '',
-            'stopCount': str(len(printed)), 'photoCount': str(len([p for p in used if p])), 'articleHero': hero, 'openerStops': opener_view},
+            'stopCount': str(len(printed)), 'photoCount': str(len({p for p in used if p})), 'articleHero': hero, 'openerStops': opener_view}, _slots=[hero_key] if hero_key else [],
             _leadByCode=is_blank(opening) and self.ink_text('date_archive')))
         self.printed_dates.append({'article': a, 'stops': len(printed), 'droppedStops': n - len(printed)})
         return pages + body + [tail]
@@ -558,6 +611,20 @@ class InkIssue:
 
     # -- 이달의 우리 ----------------------------------------------------------
 
+    def article_slot(self, i: int, a: dict) -> tuple:
+        """기사 사진 - 근거에 든 그달 사진. 없으면 근거에 든 그곳에서 같은 날 찍은 데이트 사진."""
+        ev = [as_dict(e) for e in as_list(a.get('evidence'))]
+        own = [e['photoPath'] for e in ev if e.get('type') == 'photo' and isinstance(e.get('photoPath'), str) and self.in_month(e['photoPath'])]
+        spots = {(str(e.get('at') or '')[:10] if not gf.kst_time(e.get('at')) else str(gf.kst_time(e.get('at')).date()), e['placeName']) for e in ev if e.get('placeName')}
+        near = [p for p in self.date_pool if (str(self.photo_day(p)), self.meta[p].get('place')) in spots and p not in own]
+        return self.slot(('tm-story', 'tm-story-dark', 'tm-pair-1', 'tm-pair-2')[i], [own, near], placing.ARTICLE)
+
+    def opener_slot(self, p: dict, arts: list) -> tuple:
+        """여는 면 - 기사들의 근거에 든 사진과, 테마의 장소에서 찍은 사진 안에서만."""
+        own = [e['photoPath'] for a in arts for e in map(as_dict, as_list(a.get('evidence'))) if e.get('type') == 'photo' and isinstance(e.get('photoPath'), str) and self.in_month(e['photoPath'])]
+        places = {as_dict(s).get('value') for s in as_list(as_dict(p.get('theme')).get('signals')) if as_dict(s).get('kind') == 'place'}
+        return self.slot('tm-opener', [own + [x for x in self.month_pool if self.meta[x].get('place') in places]])
+
     def month_pages(self) -> list:
         """⑰ 2편 = story → dark · 3편 = + pair에 하나 · 4편 = pair에 둘."""
         p = self.payload('this_month')
@@ -566,9 +633,10 @@ class InkIssue:
             raise InkComposeError(f'이달의 우리 기사가 {len(arts)}편 - ink 틀은 넷까지다')
         if self.ink_text('this_month'):
             return self.month_pages_ink(p, arts)
-        view = []
-        for a in arts:
-            photo = this_month_photo(as_list(a.get('evidence'))) or ''
+        view, keys = [], []
+        for i, a in enumerate(arts):
+            key, photo = self.article_slot(i, a)
+            keys.append(key)
             quote = as_dict(a.get('quote'))
             said = str(quote.get('text') or '')   # 저장은 원문 그대로 - 따옴표는 지면이 붙인다
             self.say('quote', 'this_month.articles.quote', said, people=True)
@@ -579,19 +647,18 @@ class InkIssue:
         corner = _views(self.r['this_month'], {**p, 'articles': view})
         theme = as_dict(p.get('theme'))
         self.say('lead', 'this_month.lead', theme.get('lead'))
-        for a in view:
-            self.use(a['photo'])
-        out = [self.page('tm-opener', corner, (), 'this_month', tm={'openerPhoto': self.filler(), 'themeLabel': f'THEME OF {gf.MONTHS_EN_UPPER[self.m - 1]}'})]
+        opener_key, opener = self.opener_slot(p, arts)
+        out = [self.page('tm-opener', corner, (), 'this_month', tm={'openerPhoto': opener, 'themeLabel': f'THEME OF {gf.MONTHS_EN_UPPER[self.m - 1]}'}, _slots=[opener_key])]
         for i, stem in list(enumerate(('tm-story', 'tm-story-dark')))[:len(view)]:
             pa, pb = split_paragraphs(view[i].get('body'))
             out.append(self.page(stem, corner, (), 'this_month', {'i': i}, tm={
-                'runHead': RUN_TM.format(s=f'{i + 1:02d}'), 'storyLabel': f'STORY {i + 1:02d}', 'bodyParasA': pa, 'bodyParasB': pb}))
+                'runHead': RUN_TM.format(s=f'{i + 1:02d}'), 'storyLabel': f'STORY {i + 1:02d}', 'bodyParasA': pa, 'bodyParasB': pb}, _slots=[keys[i]]))
         if len(view) > 2:
             pair = view[2:]
             out.append(self.page('tm-story-pair', corner, (), 'this_month', {'i': 2}, tm={
                 'runHead': RUN_TM.format(s=' · '.join(f'{k + 3:02d}' for k in range(len(pair)))),
                 'pairPhotos': [a['photo'] for a in pair], 'pairPhotoCaption': [a['photoAiCaption'].replace('\n', ' — ', 1) if k == 0 else a['photoAiCaption'] for k, a in enumerate(pair)],
-                'pairArticles': [{'storyLabel': f'STORY {k + 3:02d}', 'title': a.get('title'), 'body': a.get('body')} for k, a in enumerate(pair)]}))
+                'pairArticles': [{'storyLabel': f'STORY {k + 3:02d}', 'title': a.get('title'), 'body': a.get('body')} for k, a in enumerate(pair)]}, _slots=keys[2:]))
             self.say('closing', 'this_month.closing', p.get('closing'))
         return out
 
@@ -607,12 +674,10 @@ class InkIssue:
             self.tm_short.append(slot)   # 아직 짧은 판으로 바꿀 수 있는 칸
             return str(full)
 
-        view, taken = [], set()
+        view, keys = [], []
         for i, a in enumerate(arts):
-            ev = as_list(a.get('evidence'))
-            fresh = [e for e in ev if as_dict(e).get('photoPath') not in taken]
-            photo = this_month_photo(fresh) or ''   # 앞 기사가 쓴 사진은 되풀이하지 않는다
-            taken.add(photo)
+            key, photo = self.article_slot(i, a)
+            keys.append(key)
             quote = as_dict(a.get('quote'))
             said = [str(x) for x in (quote.get('text'), as_dict(quote.get('second')).get('text')) if not is_blank(x)]
             for x in said:
@@ -633,19 +698,19 @@ class InkIssue:
         if not theme.get('leadByCode'):   # 코드가 장부로 만든 글은 AI 글로 세지 않는다(테마 제목과 같다)
             self.say('lead', 'this_month.lead', lead)
         for a in view:
-            self.use(a['photo'])
             self.say('article', 'this_month.articles', '\n\n'.join(x for x in (a['left'], a['right']) if x))
         left = lambda *slots: {'_tmSlots': [s for s in slots if s in self.tm_short]}  # noqa: E731
         labels = lambda arts_: {'_tmLabels': [label_key(a['photo']) if a['photo'] and self.photo_label(a['photo']) else '' for a in arts_ if a['photo']]}  # noqa: E731
-        out = [self.page('tm-opener', corner, (), 'this_month', tm={'openerPhoto': self.filler(), 'themeLabel': f'THEME OF {gf.MONTHS_EN_UPPER[self.m - 1]}'}, **left('lead'))]
+        opener_key, opener = self.opener_slot(p, arts)
+        out = [self.page('tm-opener', corner, (), 'this_month', tm={'openerPhoto': opener, 'themeLabel': f'THEME OF {gf.MONTHS_EN_UPPER[self.m - 1]}'}, _slots=[opener_key], **left('lead'))]
         paras = lambda text: [{'text': x} for x in text.split('\n\n') if x]  # noqa: E731
         for i, stem in list(enumerate(('tm-story', 'tm-story-dark')))[:len(view)]:
             out.append(self.page(stem, corner, (), 'this_month', {'i': i}, tm={'runHead': RUN_TM.format(s=f'{i + 1:02d}'), 'storyLabel': f'STORY {i + 1:02d}',
-                                                                               'bodyParasA': paras(view[i]['left']), 'bodyParasB': paras(view[i]['right'])}, **left(f'{i}:left', f'{i}:right'), **labels([view[i]])))
+                                                                               'bodyParasA': paras(view[i]['left']), 'bodyParasB': paras(view[i]['right'])}, _slots=[keys[i]], **left(f'{i}:left', f'{i}:right'), **labels([view[i]])))
         if pair:
             out.append(self.page('tm-story-pair', corner, (), 'this_month', {'i': 2}, tm={
                 'runHead': RUN_TM.format(s=' · '.join(f'{k + 3:02d}' for k in range(len(pair)))), 'pairPhotos': [a['photo'] for a in pair], 'pairPhotoCaption': [a['photoAiCaption'] for a in pair],
-                'pairArticles': [{'storyLabel': f'STORY {k + 3:02d}', 'title': a['title'], 'body': a['left']} for k, a in enumerate(pair)]}, **left('2:left', '3:left', 'closing'), **labels(pair)))
+                'pairArticles': [{'storyLabel': f'STORY {k + 3:02d}', 'title': a['title'], 'body': a['left']} for k, a in enumerate(pair)]}, _slots=keys[2:], **left('2:left', '3:left', 'closing'), **labels(pair)))
             if not p.get('closingByCode'):
                 self.say('closing', 'this_month.closing', closing)
         # 발행 노트의 인용 수 - 큰 인용은 놓인 것, 본문 속 인용은 놓인 판에 그 원문이 있을 때만
@@ -682,11 +747,20 @@ class InkIssue:
         paths = {i: [x for x in v if x] for i, v in paths.items()}
         a = order[0]
         bb = order[1] if len(order) > 1 and entries[order[1]] else None
-        side_a = [paths[a].pop()] if paths[a] else []
-        side_b = [paths[bb].pop() for _ in range(min(2, len(paths[bb])))][::-1] if bb is not None else []
         full = pages_max >= 4
-        table_photo = (paths[bb].pop(0) if bb is not None and paths[bb] else (paths[a].pop() if len(paths[a]) > 3 else None)) if full else None
-        opener = (paths[a] + (paths[bb] if bb is not None else []))[:3] if full else []
+        seq_of = {x['path']: x['seq'] for v in paths.values() for x in v}
+        mine, other = [x['path'] for x in paths[a]], [x['path'] for x in paths[bb]] if bb is not None else []
+
+        def place(sid: str, *tiers: list) -> tuple:
+            key, p = self.slot(sid, list(tiers), placing.COUPLE)
+            return key, {'path': p, 'seq': seq_of.get(p, '')}
+
+        side_a = [place('setlog-a', mine)]
+        side_b = [place(s, other) for s in ('setlog-b-1', 'setlog-b-2')] if bb is not None else []
+        table = [place('setlog-table', mine + other)] if full else []
+        opener = [place(s, mine, other) for s in ('setlog-open-1', 'setlog-open-2', 'setlog-open-3')] if full else []
+        table_photo = table[0][1] if table and table[0][1]['path'] else None
+        keys_of, pics_of = (lambda xs: [k for k, _x in xs]), (lambda xs: [x for _k, x in xs])
         ov = as_dict(p.get('overlap'))
         pos = {i: {e['_k']: e for e in shown[i]} for i in shown}
         both = None
@@ -721,10 +795,8 @@ class InkIssue:
                     'entries': [{'seq': e['seq'], 'time': e['time'], 'placeName': e.get('placeName') or '', 'text': e.get('text') or ''} for e in es],
                     'photos': photos, 'photoSeq': photos[1]['seq'] if len(photos) > 1 else ''}
 
-        for x in [*opener, *side_a, *([table_photo] if table_photo else []), *side_b]:
-            self.use(x['path'])
         spec = lambda stem, i=None, **c: self.page(stem, corner, (), 'offline_setlog', {'i': i} if i is not None else {}, **c)  # noqa: E731
-        out = [spec('setlog-side-a', a, setlog={'col': col(a, side_a)})]
+        out = [spec('setlog-side-a', a, setlog={'col': col(a, pics_of(side_a))}, _slots=keys_of(side_a))]
         if full:
             ranges = []
             for i in range(len(cols)):
@@ -733,11 +805,11 @@ class InkIssue:
                 ranges.append({'rangeLabel': ' '.join(x for x in (side, marks) if x) if k else ''})
             table_corner = _views(corner, {**corner['payload'], 'columns': [{**c, 'name': c.get('name') if entries[i] else ''} for i, c in enumerate(cols)]})
             out.append(self.page('setlog-table', table_corner, (), 'offline_setlog', setlog={
-                'tablePhoto': table_photo or {}, 'tableHead': f"{p.get('dayText')} · 시간순", 'cols': ranges, 'timeline': [r[2] for r in rows]}))
+                'tablePhoto': table_photo or {}, 'tableHead': f"{p.get('dayText')} · 시간순", 'cols': ranges, 'timeline': [r[2] for r in rows]}, _slots=keys_of(table)))
         if bb is not None:
-            out.append(spec('setlog-side-b', bb, setlog={'col': col(bb, side_b)}))
-        if opener:
-            out.insert(0, spec('setlog-opener', setlog={'openerPhotos': opener}))
+            out.append(spec('setlog-side-b', bb, setlog={'col': col(bb, pics_of(side_b))}, _slots=keys_of(side_b)))
+        if any(x['path'] for x in pics_of(opener)):
+            out.insert(0, spec('setlog-opener', setlog={'openerPhotos': pics_of(opener)}, _slots=keys_of(opener)))
         self.toc_setlog = ' · '.join(x for x in ('오프라인 셋로그', str(p.get('dayText') or ''), '같은 시간대' if both else '') if x)
         return out
 
@@ -886,16 +958,17 @@ class InkIssue:
             slot = shown_cheers[GUEST_CHEERS_MAX * (k - 1):GUEST_CHEERS_MAX * k] if k else []
             for x in slot:
                 self.say('guest', 'special_guest.cheers', x['message'], people=True)
+            spots = [self.slot(f'{x}-{j}', [self.month_pool]) for x in (('guest-open', 'guest-q', 'guest-qb')[k],) for j in (1, 2)]
             corner = _views(self.r['special_guest'], {**p, 'questions': view_q, 'cheers': [{'message': x['message'], 'author': f"— {x.get('author')}"} for x in slot]})
             specs.append((stem, corner, 'grid' if measured.get(f'ink:guestGrid:{k}') else 'scatter', k, {
                 'runHead': RUN_GUEST.format(label=label, k=k + 1, n=len(qs)), 'introLine': GUEST_INTRO.format(label=label, n=count_ko(n)),
                 'qIntroLine': intro, 'howLine2': GUEST_HOW_FEW if n <= 2 else GUEST_HOW_MANY,
-                'photos': [{'path': self.filler()}, {'path': self.filler()}], 'qResponses': [{x: v for x, v in t.items() if x != '_who'} for t in texts], 'lineTags': line_tags(rows_of[k], {c: measured.get(f'ink:guestTag:{k}:{c}') for c in range(7)})}))
+                '_slots': [x for x, _p in spots], 'photos': [{'path': x} for _k, x in spots], 'qResponses': [{x: v for x, v in t.items() if x != '_who'} for t in texts], 'lineTags': line_tags(rows_of[k], {c: measured.get(f'ink:guestTag:{k}:{c}') for c in range(7)})}))
         self.guest_total, self.guest_used = total, used
         whole = used == total and not any(outside20.guest_left(self.nm))
         line = f'이번 호에는 {count_ko(n)} 분이 답해 주셨습니다.\n' + ('보내 주신 글은 모두 원문 그대로 실었습니다.' if whole else '실은 글은 모두 원문 그대로입니다.')
         self.toc_guest = f'{label} · 질문 {len(qs)}개 · {count_ko(n)} 분의 답' + ('과 응원' if shown_cheers else '')
-        return [self.page(stem, corner, (var,), 'special_guest', {'i': k}, guest={**g, 'responderLine': line}, _question=k) for stem, corner, var, k, g in specs]
+        return [self.page(stem, corner, (var,), 'special_guest', {'i': k}, guest={**{x: v for x, v in g.items() if x != '_slots'}, 'responderLine': line}, _question=k, _slots=g['_slots']) for stem, corner, var, k, g in specs]
 
     def guest_note(self) -> None:
         """발행 노트의 특별 게스트 한 줄 - 지면에서 넘친 글 + 코너에 담기지 않은 답(`noteMaterials.guest` - 다른 링크 · 다른 꼴 · 코너가 빠진 달의 응원). 수만 적는다."""
@@ -990,7 +1063,8 @@ class InkIssue:
             sid[k] = v if ia is not None else ''
         for k, v in (('p25.040', a), ('p25.041', bb)):
             sid[k] = v if va is not None else ''
-        out = [self.page('dna-opener', corner, (), 'love_dna', dna={'openerPhoto': self.filler()}),
+        dna_key, dna_photo = self.slot('dna', [self.date_pool])
+        out = [self.page('dna-opener', corner, (), 'love_dna', dna={'openerPhoto': dna_photo}, _slots=[dna_key]),
                self.page('dna-match', corner, ('chat' if applied else 'chat-pending',), 'love_dna',
                          widths={k: v for k, v in (('@dna.initiationA', ia), ('@dna.receivedA', va)) if v is not None},
                          sid=sid if applied else {}, charts={'p25.001': chart} if applied else {},
@@ -1096,7 +1170,7 @@ class InkIssue:
         rng = [n for n in (4, 5, 6) if n in meas] + ([7] if day else [])
         span = f'{rng[0]:02d}–{rng[-1]:02d}' if rng == list(range(rng[0], rng[-1] + 1)) and len(rng) > 1 else ' · '.join(f'{n:02d}' for n in rng)
         est = [f'{n:02d}' for n in sorted(items) if items[n].get('source') == 'estimate'] + (['08'] if topic else [])
-        photo = self.filler()
+        guess_key, photo = self.slot('guess', [self.month_pool], reuse=True)
         place, when = (self.meta.get(photo) or {}).get('place'), self.photo_day(photo) if photo else None
         sid: dict = {
             'p29.006': [f' · {place}'] if place else [''], 'p29.007': f'{when:%y.%m.%d}' if when else '',
@@ -1137,7 +1211,7 @@ class InkIssue:
                 sid[k] = meas[n]['text']
         d = day_of(day.get('date'))
         view = _views(self.r['rough_guess'], {'busiestDay': {'dateText': md_week(d) if d else '', 'line': day.get('line') or ''}})
-        return self.page('rough-guess-measured', view, (), 'rough_guess', sid=sid, bars=bars, guess={'photo': photo})
+        return self.page('rough-guess-measured', view, (), 'rough_guess', sid=sid, bars=bars, guess={'photo': photo}, _slots=[guess_key])
 
     # -- 연애리그 -------------------------------------------------------------
 
@@ -1324,7 +1398,7 @@ class InkIssue:
             cells.append({'day': '', 'holiday': '', 'dayCount': '', 'mark': ''})
         a, z = self.day_no(first), self.day_no(last)
         lead = (f'날짜마다 두 사람이 함께한 날수를 작게 적어 두었습니다. {m}월 1일은 {a}일째, 마지막 날은 {z}일째입니다. ' if a and z else '') + '잘라서 책상 위에 세워 두어도 좋습니다.'
-        photo = self.filler()
+        calendar_key, photo = self.slot('calendar', [self.month_pool])
         when = self.date_text(photo) if photo else ''
         run = ical.holiday_line(y, m)
         if not ical.known(y):
@@ -1339,7 +1413,7 @@ class InkIssue:
                           calendar={'monthNum': f'{m:02d}', 'monthEn': en, 'yearText': str(y), 'leadLine': lead,
                                     'photo': photo,
                                     'holidayLine': run, 'milestoneLine': mile, 'nextLine': ' · '.join(x for x in nexts if x),
-                                    'weeks': [{'days': cells[i:i + 7]} for i in range(0, len(cells), 7)]})]
+                                    'weeks': [{'days': cells[i:i + 7]} for i in range(0, len(cells), 7)]}, _slots=[calendar_key])]
 
     def _next_milestone(self, after: _dt.date, sep: str = ' ') -> str:
         """`after` 뒤에 처음 오는 100일 · 해 단위 날. 지면이 적는 해(`after`의 해)와 다르면 연도를 붙인다."""
@@ -1350,13 +1424,18 @@ class InkIssue:
         return f"{f'{d.year}년 ' if d.year != after.year else ''}{md(d)}{sep}{label}"
 
     def postcard_page(self) -> list:
-        cards = [x for x in as_list(self.appendix.get('postcards')) if isinstance(x, dict) and isinstance(x.get('path'), str)][:2]
-        if 'appendix' not in self.r or not cards:
+        if 'appendix' not in self.r:
             return []
-        view = [{'path': self.use(x['path']), 'dateText': self.date_text(x['path']), 'place': (self.meta.get(x['path']) or {}).get('place') or ''} for x in cards]
+        one_key, one = self.slot('postcard-1', [self.card_pool])
+        two_key, two = self.slot('postcard-2', [self.card_pool], after=one_key)
+        two = '' if two == one else two
+        keys, cards = [one_key, two_key], [x for x in (one, two) if x]
+        if not cards:
+            return []
+        view = [{'path': x, 'dateText': self.date_text(x), 'place': (self.meta.get(x) or {}).get('place') or ''} for x in cards]
         self.postcards_used = len(view)
         lead = f'이달에 남긴 사진 {count_ko(len(view))} 장을 엽서로 만들었습니다. 점선을 따라 오려, 뒷면에 한 줄 적어 서로에게 건네 보세요.'
-        return [self.page('appendix-postcards', self.r['appendix'], (), 'appendix', appendix={'leadLine': lead, 'postcards': view})]
+        return [self.page('appendix-postcards', self.r['appendix'], (), 'appendix', appendix={'leadLine': lead, 'postcards': view}, _slots=keys)]
 
     def next_page(self) -> list:
         """다음 달 - 기념일이 없는 달에도 싣는다(R210-3 · 저장된 `nextMonth`가 비어도 달은 부록 달력에서). 사귄 날을 모르면 기념일을 세지 않는다."""
@@ -1472,7 +1551,8 @@ class InkIssue:
             two = {'used2Sep': '·', 'used2Pre': '달력', 'used2': str(cal), 'unit2': '장'} if cards and cal else {}
             rows.append(row('부록 사진', int(self.nm['photosCollected']), cards or cal, '장', usedPre='엽서' if cards else '달력', **two))
         if photos_all:
-            vols.append(row('사진', photos_all, photos_used, '장'))
+            twice = {'usedPre': f'다시 실은 사진 {self.twice}장 · 서로 다른'} if self.twice else {}
+            vols.append(row('사진', photos_all, photos_used, '장', **twice))
         if mat.get('messages'):
             vols.append(row('대화', int(mat['messages']), len({*getattr(self, 'sweet_ids', ()), *getattr(self, 'month_quotes', ())}), '개', usedPre='인용'))
         answers = max(self.iv_all, int(as_dict(self.nm.get('interview')).get('answersCollected') or 0))   # R211-4 - 한 사람만 답한 회차의 답도 모은 수(없던 호는 지금 셈)
@@ -1541,42 +1621,79 @@ def _s(v: Any) -> str:
 # 한 권
 # ---------------------------------------------------------------------------
 
+PLACE_ROUNDS = 3
+
+
 def compose_ink(b: Any) -> Any:
-    """`compose._Builder` 하나로 ink 호를 짠다. 결과는 `compose.Composition`."""
+    """`compose._Builder` 하나로 ink 호를 짠다. 결과는 `compose.Composition`.
+    사진 배치와 지면 짜기가 서로를 바꾼다(빈 자리 때문에 면이 빠지면 쪽 짝이 바뀐다) - 같은 배치가 나올 때까지, 많아야 세 번."""
+    book = placing.current()
+    k, out = _compose_round(b, book, {}, False)
+    board = None
+    for n in range(1, PLACE_ROUNDS + 1):
+        sides = {key: p.side for p in out.pages if p.stem != 'contents' for key in p.computed.get('_slots', ())}
+        info = {path: {'day': k.photo_day(path), 'minute': k.photo_minute(path), 'place': as_dict(k.meta.get(path)).get('place'), 'size': as_dict(k.meta.get(path)).get('size')}
+                for w in k.wants for t in w.tiers for path in t}
+        fresh = book.place(k.wants, sides, info)
+        if board is not None and fresh.decided() == board.decided():
+            break
+        board = fresh
+        k, out = _compose_round(b, book, board.decided(), n == PLACE_ROUNDS)
+    _place_on_pages(k, out, board, info)
+    return out
+
+
+def _place_on_pages(k: InkIssue, out: Any, board: Any, info: dict) -> None:
+    """자르는 위치를 지면에 넘기고, `placement.json`에 적을 줄과 운영 기록(수와 종류만)을 만든다."""
+    slots, skips = [], 0
+    for page in out.pages:
+        crops = {}
+        for key in page.computed.get('_slots', ()):
+            pick = board.picks.get(key)
+            if pick is None:
+                continue
+            crops[pick.path] = (pick.x, pick.y)
+            photo = board.photos[pick.path]
+            if key == 'cover' and page.stem == 'cover-photo':
+                page.computed['_coverRect'] = placing.cover_rect(photo, pick.x, pick.y)
+            if key != 'cover' or page.stem == 'cover-photo':
+                skips += bool((photo.read or {}).get('skip'))
+                slots.append({'slot': key, 'photo': pick.path, 'x': pick.x, 'y': pick.y, 'label': k.photo_label(pick.path) if page.stem.startswith('tm-story') else ''})
+        page.computed['_crops'] = crops
+    out.placement = slots
+    out.board = board   # 보고용(메모리) - 파일에 적지 않는다
+    placed = {s['slot'] for s in slots}
+    out.report['ink']['placement'] = {
+        'consent': k.book.consent, 'placed': len(slots), 'empty': [{'slot': x, 'why': board.empty.get(x, ['none'])} for w in k.wants for x in (w.key, w.second) if x and x not in placed],
+        'under150': sum(1 for s in slots if board.picks[s['slot']].small), 'skipShown': skips, 'coverReused': bool(board.picks.get('cover') and board.picks['cover'].reused)}
+
+
+def _compose_round(b: Any, book: Any, placed: dict, last: bool) -> tuple:
     import compose as c
-    k = InkIssue(b, c.PageSpec)
+    k = InkIssue(b, c.PageSpec, book, placed, last)
     k.pick_dates()
     ready = [t for t in k.r if t not in ('appendix', 'photo_break', 'next_month', 'colophon', 'publication_note')]
     if not ready:
         raise InkComposeError('ready 코너가 없어 지면을 만들지 않는다')
 
-    # 표지 사진 - 지금 규칙(대표 사진 사슬 · 짧은 변 1170px)
     b.da = {'articles': k.articles, 'fi': k.articles.index(k.lead) if k.lead else 0}
-    ref = c._cover_photo_ref(b) if k.lead else None
-    cover = ref['path'] if ref and min(ref['width'], ref['height']) >= c.COVER_MIN_SHORT_SIDE_PX else ''
 
     def build(second: bool, setlog_max: int = 4, iv_max: int = IV_MAX_PAGES, date_short: bool = False) -> dict:
         """코너마다 지면을 새로 짠다(쪽 수 · 사진 · 노트의 수가 늘 같은 짜임에서 나오게)."""
         b.shown.clear()
         b.sentences.clear()
         k.originals.clear()
+        k.wants.clear()
         k.__dict__.update(memos_used=0, memos_left=0, printed_dates=[], missing=[], not_used={}, variants={})
         for name in ('setlog_total', 'setlog_used', 'guest_total', 'guest_used', 'iv_all', 'iv_used', 'sweet_used', 'postcards_used', 'calendar_used'):
             k.__dict__[name] = 0
         k.sponsor_media = []
-        if cover:
-            k.use(cover)
+        k.slot('cover', [k.month_pool])
         parts: dict = {}
         if k.lead:
             parts['date_archive'] = k.date_pages(k.lead, 1, date_short)
             if second and k.second:
                 parts['date_archive'] += k.date_pages(k.second, 2)
-        k.pool = [p['path'] for a in sorted(k.period_articles, key=lambda a: str(a.get('dateOn'))) for s in as_list(a.get('stops'))
-                  for p in valid_photos(as_dict(s)) if p['path'] not in b.shown]
-        k.pool = list(dict.fromkeys(k.pool))
-        held = {this_month_photo(as_list(as_dict(a).get('evidence'))) for a in as_list(k.payload('this_month').get('articles'))}
-        held |= {x.get('path') for x in as_list(k.appendix.get('postcards')) if isinstance(x, dict)}
-        k.pool = [p for p in k.pool if p not in held]
         for t, fn in (('sweet_words', k.sweet_pages), ('this_month', k.month_pages), ('offline_setlog', lambda: k.setlog_pages(setlog_max)),
                       ('couple_interview', lambda: k.interview_pages(iv_max)), ('special_guest', k.guest_pages), ('love_dna', k.dna_pages), ('rough_guess', k.rough_pages),
                       ('league_monthly', k.league_pages), ('over_shoulder', k.over_pages), ('sponsored', k.sponsor_pages)):
@@ -1617,13 +1734,12 @@ def compose_ink(b: Any) -> Any:
         parts = build(second, 2 if 'offline_setlog' in trimmed else 4, now['between_us'] if 'couple_interview' in trimmed else IV_MAX_PAGES, 'date_archive' in trimmed)
     for t, x in (('next_month', 'next_month'), ('postcards', 'postcards'), ('colophon', 'colophon')):
         if now[x] == 0 and t in parts:
-            for spec in parts.pop(t):
-                if t == 'postcards':
-                    for card in spec.computed['appendix']['postcards']:
-                        if card['path'] in b.shown:
-                            b.shown.remove(card['path'])
-                    k.postcards_used = 0
+            parts.pop(t)
+            if t == 'postcards':
+                k.postcards_used = 0
+                k.wants[:] = [w for w in k.wants if not w.id.startswith('postcard-')]
     k.shown_corners = set(parts)
+    cover = k.at('cover', next((w.tiers[0] for w in k.wants if w.id == 'cover'), []))
 
     steps = list(plan.reductions)
     padded = padded_days = False
@@ -1649,8 +1765,8 @@ def compose_ink(b: Any) -> Any:
         order = move_days(order, 3)
     headline = as_dict(k.payload('this_month').get('theme')).get('headline') if 'this_month' in parts else None
     headline = headline if isinstance(headline, str) else ''
-    contents = k.page('contents', None, ('with-photo' if cover else 'type-only',), cover={'photo': cover})
-    pages = [k.page('cover-photo', None, (), cover={'photo': cover, 'headline': cover_title(headline.replace('\n', ' ').strip() or f'{k.m}월의 두 사람')}),
+    contents = k.page('contents', None, ('with-photo' if cover else 'type-only',), cover={'photo': cover}, _slots=['cover'])
+    pages = [k.page('cover-photo', None, (), cover={'photo': cover, 'headline': cover_title(headline.replace('\n', ' ').strip() or f'{k.m}월의 두 사람')}, _slots=['cover']),
              contents, k.page('note', None, ())]
     firsts: dict = {'publication_note': 3}
     for t, ps in order:
@@ -1667,6 +1783,10 @@ def compose_ink(b: Any) -> Any:
     if len(pages) != drawn or (drawn != plan.total + padded + padded_days and not trimmed):
         raise InkComposeError(f'쪽 수가 계획과 다르다 ({len(pages)} != {plan.total})')
     k.reduced_line = _reduction_line(tuple(steps))
+    # 실린 사진 - 마지막에 남은 지면의 자리에서만 센다. 목차는 표지와 같은 사진이라 따로 세지 않는다
+    on = [(key, k.placed[key].path) for p in pages if p.stem != 'contents' for key in p.computed.get('_slots', ()) if k.placed.get(key)]
+    b.shown[:] = list(dict.fromkeys(path for _key, path in on))
+    k.twice = len(on) - len({path for _key, path in on})
     note = k.note_values(set(b.shown))
     pages[2].computed['note'] = note
     k.say('fixedFrame', '@note.aiNotice', note['aiNotice'])
@@ -1689,7 +1809,7 @@ def compose_ink(b: Any) -> Any:
     out = c.Composition(pages, b.theme, list(b.shown), b.sentences, report)
     out.originals = list(k.originals)
     out.sponsor_media = list(dict.fromkeys(k.sponsor_media))   # 협찬 로고 - 두 사람의 사진이 아니라 사진 수에 세지 않는다
-    return out
+    return k, out
 
 
 def move_days(order: list, front: int) -> list:

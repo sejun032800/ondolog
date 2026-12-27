@@ -17,6 +17,7 @@ sys.dont_write_bytecode = True
 from bs4 import BeautifulSoup, NavigableString
 
 import fixtures as fx
+import ink_placement as placing
 from ink_page import INK_PAGES_DIR
 
 A, B = '세준', '서영'
@@ -66,9 +67,13 @@ def date_archive() -> dict:
         stops.append(fx.stop(i, t, p, [photo(f'dec-stop{i}', f'12-06T{"22:40" if i == 6 else t}')], [fx.memo(*n)] if n else [], st.slots('.aiCaption')[0]))
     other = lambda d, tag, n, place, note: fx.article(d, '강변 산책', '서울', [fx.stop(1, '18:10', place, [photo(f'{tag}-{k}', f'{d[5:]}T18:{10 + k}') for k in range(n)], note, '강가를 걸었습니다.')])  # noqa: E731
     main = fx.article('2026-12-06', op.slots('payload.articles[featured].title')[0], '과천, 서울', stops, featured=True)
+    river = other('2026-12-19', 'dec-river', 14, '한강 계단', [fx.memo('강 건너 불빛이 유난히 가까웠다.', A)])
+    night = other('2026-12-27', 'dec-night', 10, '한강 산책길', [])
+    # 엽서는 그달 데이트의 사진에서, 서로 다른 장소로 고른다(I2 라)
+    river['stops'][0]['photos'][10], night['stops'][0]['photos'][0] = photo('dec-card1', '12-21T14:00'), photo('dec-card2', '12-22T15:00')
     main['closingQuestions'] = [{'type': t, 'text': x} for t, x in zip(('rating', 'recall', 'suggestion'), cl.slots('.text'))]
-    return fx.date_archive([main, other('2026-12-19', 'dec-river', 14, '한강 계단', [fx.memo('강 건너 불빛이 유난히 가까웠다.', A)]),
-                            other('2026-12-27', 'dec-night', 10, '한강 산책길', [])], label='2026년 12월')
+    return fx.date_archive([main, river,
+                            night], label='2026년 12월')
 
 
 def sweet_words() -> dict:
@@ -92,6 +97,7 @@ def this_month() -> dict:
         arts.append(fx.tm_article(3 + k, t, body, ev(f'tm{3 + k}', ('12-20T14:10', '12-21T15:00')[k])))
     arts[2]['quote'] = quote(pr)
     out = fx.this_month(op.sid('09.005') if op.soup.select_one('[data-sid="09.005"]') else op.slots('payload.theme.headline')[0], arts, [], pr.slots('payload.closing')[0])
+    out['payload']['theme']['signals'] = [{'kind': 'place', 'value': '한강 계단', 'count': 14}]
     out['payload']['theme']['lead'] = op.slots('payload.theme.lead')[0]
     return out
 
@@ -233,7 +239,7 @@ def scenario() -> dict:
 
 # 캔버스와 같은 자리에 같은 견본 사진(`ONDOLOG_ink_v4_2_5_samples.zip`의 파일 이름 - 사진은 저장소에 들이지 않는다)
 SAMPLE_OF = {
-    'dec-stop1': 'cover-rose', 'dec-hero': 'da-park', 'dec-stop2': 'da-apt', 'dec-stop3': 'da-cafe', 'dec-stop4': 'da-paint', 'dec-stop5': 'da-night', 'dec-stop6': 'da-bar',
+    'dec-stop1': 'da-park', 'dec-river-8': 'cover-rose', 'dec-stop2': 'da-apt', 'dec-stop3': 'da-cafe', 'dec-stop4': 'da-paint', 'dec-stop5': 'da-night', 'dec-stop6': 'da-bar',
     'dec-river-0': 'tm-river', 'dec-tm1': 'tm-tablet', 'dec-tm2': 'tm-exhibit', 'dec-tm3': 'tm-bookcafe', 'dec-tm4': 'tm-ivy',
     'dec-set-a1': 'setlog-a-sandwich', 'dec-set-a2': 'setlog-a-meal', 'dec-set-a3': 'setlog-a-laptop', 'dec-set-a4': 'setlog-a-laundry',
     'dec-set-b1': 'setlog-b-toast', 'dec-set-b2': 'setlog-b-brick', 'dec-set-b3': 'setlog-b-dog',
@@ -241,17 +247,19 @@ SAMPLE_OF = {
     'dec-river-7': 'dna-hands', 'dec-river-9': 'calendar-cafe', 'dec-card1': 'postcard-torii', 'dec-card2': 'postcard-nanzen'}
 
 
-def like_canvas(comp):
-    """견본 사진으로 찍을 때만 - 고르는 규칙(I2 라)이 아직 캔버스와 다른 두 칸을 캔버스 자리로: 4쪽은 표지와 다른 사진 · 29쪽은 7쪽 사진을 다시 싣는다.
-    사진과 함께 29쪽의 장소 · 날짜도 그 사진의 것으로. 서로 다른 사진의 수는 그대로다(하나 늘고 하나 준다)."""
-    hero, guess = (next(p for p in comp.pages if p.stem == s) for s in ('da-opener', 'rough-guess-measured'))
-    last = hero.corner['payload']['articles'][hero.bind['i']]['stops'][-1]
-    old, new = guess.computed['guess']['photo'], last['photos'][0]['path']
-    hero.computed['da']['articleHero'] = fx.dest('dec-hero')
-    guess.computed['guess']['photo'] = new
-    guess.computed['sid'].update({'p29.006': [f" · {last['placeName']}"], 'p29.007': '26.12.06'})
-    comp.shown_photos[:] = [p for p in comp.shown_photos if p != old] + [fx.dest('dec-hero')]
-    return comp
+# 샘플 40쪽의 자리 -> 이 권의 사진. 사람이 고른 배치다(29쪽은 7쪽의 사진을 다시 싣는다)
+CANVAS = {
+    'cover': 'dec-river-8', 'da-hero': 'dec-stop1', 'da-stop-1': 'dec-stop2', 'da-stop-2': 'dec-stop3', 'da-night': 'dec-stop4', 'da-close-big': 'dec-stop5', 'da-close-small': 'dec-stop6',
+    'tm-opener': 'dec-river-0', 'tm-story': 'dec-tm1', 'tm-story-dark': 'dec-tm2', 'tm-pair-1': 'dec-tm3', 'tm-pair-2': 'dec-tm4',
+    'setlog-open-1': 'dec-set-a1', 'setlog-open-2': 'dec-set-a2', 'setlog-open-3': 'dec-set-a3', 'setlog-a': 'dec-set-a4', 'setlog-table': 'dec-set-b1', 'setlog-b-1': 'dec-set-b2', 'setlog-b-2': 'dec-set-b3',
+    'guest-open-1': 'dec-river-1', 'guest-open-2': 'dec-river-2', 'guest-q-1': 'dec-river-3', 'guest-q-2': 'dec-river-4', 'guest-qb-1': 'dec-river-5', 'guest-qb-2': 'dec-river-6',
+    'dna': 'dec-river-7', 'guess': 'dec-stop6', 'calendar': 'dec-river-9', 'postcard-1': 'dec-card1', 'postcard-2': 'dec-card2'}
+
+
+def canvas_book() -> placing.Book:
+    """샘플과 같은 배치 - 고르지 않고 저장된 배치로 다시 찍는 길을 쓴다."""
+    at = lambda sid: dict(zip('xy', (round(v * 100, 1) for v in placing.RULES[sid].at)))  # noqa: E731
+    return placing.Book(stored={sid: {'photo': fx.dest(stem), 'label': '', **at(sid)} for sid, stem in CANVAS.items()})
 
 
 def photo_bytes(folder: Path | None = None):

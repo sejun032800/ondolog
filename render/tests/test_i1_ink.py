@@ -24,6 +24,7 @@ import ink_calendar as cal  # noqa: E402
 import ink_compose as ic  # noqa: E402
 import ink_december as dec  # noqa: E402
 import ink_page as ip  # noqa: E402
+import ink_placement as placing  # noqa: E402
 import ink_slots  # noqa: E402
 import local_volumes as lv  # noqa: E402
 import measured  # noqa: E402
@@ -685,7 +686,8 @@ class PadAndCounts(unittest.TestCase):
             self.assertEqual([int(x) for t in line for x in re.findall(r'사진 (\d+)장', t)], [left] if left and line else [], name)
 
     def test_sample_photos_sit_where_the_canvas_has_them(self):
-        comp = dec.like_canvas(december())
+        with placing.active(dec.canvas_book()):
+            comp = december()
         names = lambda html: [(e.get('src') or e.get('href')).rsplit('/', 1)[-1].rsplit('.', 1)[0] for e in BeautifulSoup(html, 'html.parser').select('img, image') if '/assets/' not in (e.get('src') or e.get('href') or '')]  # noqa: E731
         seen = set()
         for p in comp.pages:

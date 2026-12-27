@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
 
 import ink_page as ip  # noqa: E402
+import ink_placement as placing  # noqa: E402
 import photo_measure as pm  # noqa: E402
 import test_i2b_month as base  # noqa: E402
 from test_i2c_photo_copy import jpeg  # noqa: E402
@@ -25,13 +26,14 @@ LONG = '화면을 고르는 손과 노트북과 하얀 컵들'   # 20자 안쪽�
 
 
 def labelled(label, place='', article=0, **over) -> dict:
-    """그 기사의 사진마다 짧은 말(과 장소)을 넣는다. None이면 그 칸을 뺀다."""
+    """그 기사의 사진마다 확인된 짧은 말(배치 임시 파일에서 온다)과 장소. None이면 그 칸을 뺀다."""
     p = base.month()
+    p['_labels'] = {}
     for e in p['articles'][article]['evidence']:
         if e.get('type') != 'photo':
             continue
         if label is not None:
-            e['photoLabel'] = label
+            p['_labels'][Path(e['photoPath']).stem] = label
         if place is None:
             e.pop('placeName', None)
         elif place:
@@ -40,8 +42,14 @@ def labelled(label, place='', article=0, **over) -> dict:
     return p
 
 
+def compose(p, values=None):
+    p = dict(p)
+    with placing.active(placing.Book(labels=p.pop('_labels', {}))):
+        return base.compose(base.scenario(p), values)
+
+
 def caption(p, stem='tm-story', values=None, name=CAPTION):
-    return base.slot(base.soup(base.compose(base.scenario(p), values), stem), name)
+    return base.slot(base.soup(compose(p, values), stem), name)
 
 
 class Shape(unittest.TestCase):
@@ -67,7 +75,7 @@ class Shape(unittest.TestCase):
 
     def test_first_pair_photo_is_one_line(self):
         first = labelled('빨간 문과 화분', article=2)
-        got = base.slot(base.soup(base.compose(base.scenario(first)), 'tm-story-pair'), '@tm.pairPhotoCaption[0]')
+        got = base.slot(base.soup(compose(first), 'tm-story-pair'), '@tm.pairPhotoCaption[0]')
         self.assertEqual(len(got[0]), 1)
         self.assertRegex(got[0][0], r', 빨간 문과 화분 — \d\d\.\d\d ')
 
@@ -77,6 +85,11 @@ class Shape(unittest.TestCase):
 
 class Overflow(base.Measured):
     """틀에 실제로 그려 잰다. 물려받은 시험은 `test_i2b_month`가 돌리므로 여기서는 아래 것만."""
+
+    def draw(self, p, stem, values=None):
+        p = dict(p)
+        with placing.active(placing.Book(labels=p.pop('_labels', {}))):
+            return super().draw(p, stem, values)
 
     def test_labels_of_the_longest_length_fit(self):
         for article, stem in ((0, 'tm-story'), (1, 'tm-story-dark'), (2, 'tm-story-pair'), (3, 'tm-story-pair')):
@@ -88,13 +101,13 @@ class Overflow(base.Measured):
         p = labelled(LONG, place)
         over, _ = self.draw(p, 'tm-story')
         self.assertEqual(over, ['tm:cap:0'])
-        spec = base.pages(base.compose(base.scenario(p)), 'tm-story')[0]
+        spec = base.pages(compose(p), 'tm-story')[0]
         step = ip.next_step(spec, 0, True, {}, over)
         self.assertEqual(len(step), 1)
         self.assertRegex(next(iter(step)), r'^ink:noLabel:[0-9a-f]{12}$')   # 화면에 찍히는 열쇠에 경로 0
         self.assertEqual(self.draw(p, 'tm-story', step)[0], [])
         self.assertEqual(caption(p, values=step), [[f'{place} — 12.09 오후 6:57 · 다영 촬영']])   # 장소는 자르지 않는다
-        self.assertEqual(ip.next_step(base.pages(base.compose(base.scenario(p), step), 'tm-story')[0], 0, True, step, ['tm:cap:0']), {})
+        self.assertEqual(ip.next_step(base.pages(compose(p, step), 'tm-story')[0], 0, True, step, ['tm:cap:0']), {})
 
     def test_label_never_changes_the_text_cells(self):
         p = labelled(LONG, '서대문형무소역사관 앞 넓은 마당과 정류장 옆 계단')

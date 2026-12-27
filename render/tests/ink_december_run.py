@@ -145,11 +145,8 @@ def main(argv: list) -> int:
         ap.error('출력 폴더는 저장소 밖이어야 한다')
     work = root / 'work'
     if not a.compare_only:
-        if a.photos:
-            plain = lv.compose_issue
-            lv.compose_issue = lambda *x: dec.like_canvas(plain(*x))
         row = lv.render_ink_volume('dec2026', dec.scenario(), root, print, fetch=dec.photo_bytes(Path(a.photos) if a.photos else None),
-                                   issue=dec.ISSUE_ROW, couple=dec.COUPLE_ROW, names=dec.NAMES, work_dir=work)
+                                   issue=dec.ISSUE_ROW, couple=dec.COUPLE_ROW, names=dec.NAMES, work_dir=work, book=dec.canvas_book())
         big = sorted(((q.stat().st_size, f'{q.parent.name}/{q.name}') for d in ('assets', 'photos') for q in (work / d).iterdir()), reverse=True)[:5]
         print(json.dumps({**{k: row[k] for k in ('pages', 'short', 'pdfMb', 'facts', 'settled')}, 'top5': [[round(s / 1e6, 2), n] for s, n in big]}, ensure_ascii=False))
     res = compare(work, Path(a.canvas).resolve() if a.canvas else None)

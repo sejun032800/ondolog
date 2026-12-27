@@ -16,7 +16,26 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I2` 다 ② ③ 사진 읽기 · 사진을 본 글 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i2c-dispatch-photo-reading.md`) - **③ 끝 보고 · 미커밋**
+## `I2` 라 ① 사진 배치 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i2d-dispatch-photo-placement.md`) - **① 끝 보고 · 미커밋 · ②는 승인 뒤**
+
+- 길: `render_issue.draw_ink_issue` → `ink_placement.open_book`(배치 임시 파일이 있으면 동의한 길, 없으면 동의가 없는 길) → `ink_compose.compose_ink`(짜기 → 배치 → 다시 짜기, 많아야 세 번) → `ink_page.place_photos`(백분율 · 표지 SVG 숫자 · 한 장짜리 정류장 칸) → 결과 폴더의 `placement.json`.
+- 자리의 조건은 `render/issue/ink/slots/PHOTO_SLOTS.json` 하나가 원본이다. 문턱 값은 `render/ink_placement.py` 위쪽의 상수.
+- 묶인 자리(데이트 · 각자의 하루 · 이달의 우리)를 먼저, 고를 것이 적은 자리부터 채운다. 온도록이 고르는 자리는 그다음에 `fill_order`대로, 묶인 자리의 후보가 아닌 사진부터 본다.
+- 두 사람이 붙인 자리에만 느슨한 조건(잘림 0.60 · 작은 사진도 실음 · `skip`도 실음). 150DPI보다 작게 실은 장수만 `report['ink']['placement']['under150']`에 남는다.
+- 다시 찍기: `render_issue.py --local-only … --placement <앞 결과>/placement.json`. 사진을 다시 고르지 않는다. 지워진 사진의 자리만 빈다.
+- 배치 임시 파일은 `placement.json`을 쓴 다음에 지운다. 배치 파일에는 자리 · 사진 · 백분율 · 실린 짧은 말뿐이다.
+- 지면만 짜는 길(사진을 받지 않는 시험)은 아직 정하지 않은 자리에 첫 후보가 있다고 보고 쪽을 센다.
+- 시험: 루트 tsc 0 · `supabase/functions` tsc 0 · `deno check` 0 · jest 172파일 3276 · 렌더 40파일 889(나눠 돌림) · gate 통과(184초 · 단독).
+- 견본 자리 시험은 환경 변수 `INK_SAMPLES`(저장소 밖 견본 사진 폴더)가 있어야 돈다. 없으면 건너뛴다.
+- 열린 항목
+  - [ ] `tm-opener` 샘플(`tm-river`)이 대비 3.0에 못 미친다(제목 자리 2.72) - 규칙을 어떻게 할지 PM
+  - [ ] `dna`는 손 사진만 받는데 차례가 앞선 `guest-*`도 손 사진을 먼저 고른다 - 손 사진이 한 장이면 `dna`가 빈다 - PM
+  - [ ] 전면 자리에 어두운 쪽 하한이 없다 - 거의 검은 세로 사진도 실릴 수 있다 - PM
+  - [ ] 표가 말하는 `tm-opener-type` · `tm-story-dark-type` · `dna-opener-type` 틀이 없다(사진 상자만 빠진다)
+  - [ ] 이미 끝난 코너만 있는 호를 다시 생성하면 배치 임시 파일이 지워지고 다시 만들어지지 않는다(동의가 없는 길로 찍힌다)
+  - [ ] 합계가 $2에 닿은 호를 어떻게 마칠지 - PM 답 대기(지금은 멈추고 경보)
+
+## `I2` 다 ② ③ 사진 읽기 · 사진을 본 글 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i2c-dispatch-photo-reading.md`) - **닫음(커밋 `42b4ce3` · `9f726e0`)**
 
 - 길: `generateIssue.ts` `readOnce`(데이트와 이달의 우리 가운데 먼저 만드는 코너 직전에 한 번) → `photoStage.ts` `runPhotoStage`(동의 → 고르기 → 사본 → 읽기 → 배치 임시 파일) → `_shared/photoReadRun.ts` → 코드 검사 `src/engine/corners/photoNote.ts` → `_shared/inkPhotos.ts`(메모리에만).
 - **실제 커플의 사진은 늘 0장이다.** 동의를 읽는 `OpsStore.photoConsent`가 실제 저장소에 없다(표는 `2.0-PA`). 함수가 없음 · 오류 · 5초 넘음 · `true`가 아닌 값은 모두 거짓.
@@ -30,8 +49,7 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - 호출 총수 `INK_CALL_BUDGETS` = 이달의 우리 12 · 데이트 13 · 사진 읽기 17(각각 통신 재시도 3 포함).
 - 재현용 명령: `scripts/ops/photoReplayCli.ts plan | run`(머리말에 권한). DB에 닿지 않고, 목록 파일에 이름이 있는 사진만 읽는다. 목록이 없으면 0장. **`run`은 아직 한 번도 돌리지 않았다.**
 - 열린 항목
-  - [ ] ink 공통 지시문(8-1)에 "사진은 … 내용이 없다. 사진 속 모습을 짐작해 쓰지 않는다"가 남아 있어, 설명이 있을 때의 새 줄과 어긋난다 - 바꿀지 PE
-  - [ ] 합계가 $2에 닿은 호를 어떻게 마칠지 - PM 답 대기(지금은 멈추고 경보)
+  - [x] (I2 라 00절에서 고침) ink 공통 지시문(8-1)에 "사진은 … 내용이 없다. 사진 속 모습을 짐작해 쓰지 않는다"가 남아 있어, 설명이 있을 때의 새 줄과 어긋난다 - 바꿀지 PE
 
 ### 재현 시험 때 사람이 볼 것
 

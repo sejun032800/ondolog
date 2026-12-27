@@ -64,6 +64,7 @@ from measure_env import env_warnings, env_warnings_for  # noqa: E402
 import garden_page  # noqa: E402  (H3 - garden 틀의 렌더러 일. 지금 판 길은 부르지 않는다)
 import ink_compose  # noqa: E402  (m20-i1 - 호 번호 셈)
 import ink_page  # noqa: E402  (m20-i1 - ink 호만)
+import ink_placement  # noqa: E402  (m20-i2d - ink 호만)
 import garden_format  # noqa: E402  (H3b - garden 서식 span · 표제 줄. 지금 판 길은 부르지 않는다)
 from photo_fit import GRADES, PhotoFitError, fit_photo, load_config as load_render_config, metadata_found, summarize  # noqa: E402
 
@@ -980,7 +981,7 @@ def connect() -> tuple[Api, str, list[str]]:
 
 
 def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, image_width: int = IMAGE_WIDTH_PX,
-                     jpeg_quality: int = JPEG_QUALITY, say=print, theme: Optional[str] = None) -> dict[str, Any]:
+                     jpeg_quality: int = JPEG_QUALITY, say=print, theme: Optional[str] = None, placement: Optional[Path] = None) -> dict[str, Any]:
     """읽기 + 지면 짜기 + 그리기(되받기 포함) + 로컬 파일. **원격에 쓰지 않는다**(`api`에서 select · select_all · storage_get만 부른다).
     `allow_published`는 88-b `--local-only`만 참 - 다른 모드의 "이미 발행된 호" 거부는 그대로다."""
     issues = api.select('issues', f'select=*&id=eq.{urllib.parse.quote(issue_id)}')
@@ -1020,7 +1021,9 @@ def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, 
     if is_ink(couple.get('magazine_theme')):   # m20-i1 ② - ink는 읽기만 하는 로컬 렌더에서만(원격에 올리는 길에 닿지 않는다)
         if not allow_published:
             raise StopError('ink는 읽기 전용 로컬 렌더(--local-only)에서만 그린다')
-        return draw_ink_issue(api, issue, couple, names, corners, materials, out, work, dpi, image_width, jpeg_quality, say)
+        return draw_ink_issue(api, issue, couple, names, corners, materials, out, work, dpi, image_width, jpeg_quality, say, placement)
+    if placement is not None:
+        raise StopError('--placement는 ink 호에서만 받는다')
     templates = load_templates(pages_dir_for(couple.get('magazine_theme')))
     photo_box: dict[str, Any] = {}
 
@@ -1051,19 +1054,26 @@ def compose_and_draw(api: Any, issue_id: str, out: Path, allow_published: bool, 
 
 
 def draw_ink_issue(api: Any, issue: dict, couple: dict, names: list, corners: list, materials: dict, out: Path, work: Path, dpi: float,
-                   image_width: int, jpeg_quality: int, say=print) -> dict[str, Any]:
+                   image_width: int, jpeg_quality: int, say=print, placement: Optional[Path] = None) -> dict[str, Any]:
     """ink 호 - 지면에 필요한 두 값(사귄 날 · 이 커플이 발행한 호)을 더 읽고(읽기만) `ink_page.compose_and_draw`로 그린다."""
     more = api.select('couples', f"select=relationship_start_date&id=eq.{issue['couple_id']}")
     issued = api.select('issues', f"select=issue_type,period_start,period_end,published_at&couple_id=eq.{issue['couple_id']}&published_at=not.is.null")
     couple = {**couple, 'relationship_start_date': more[0].get('relationship_start_date') if more else None}
     numbered = {**issue, 'ordinal': ink_compose.issue_ordinal(issue, issued)}
     try:
+        book = ink_placement.open_book(issue['id'], placement)
+    except ink_placement.PlacementError as e:
+        raise StopError(str(e)) from None
+    try:
         drawn = ink_page.compose_and_draw(lambda: compose_issue(numbered, couple, names, corners, materials), work, issue,
-                                          lambda dest: api.storage_get(MAGAZINE_BUCKET, dest), dpi, image_width, jpeg_quality, PHOTO_JPEG_QUALITY, say)
+                                          lambda dest: api.storage_get(MAGAZINE_BUCKET, dest), dpi, image_width, jpeg_quality, PHOTO_JPEG_QUALITY, say, book=book)
     except ComposeError as e:
         raise StopError(f'지면을 짤 수 없다: {e}') from None
     except ink_page.InkError as e:
         raise StopError(f'ink 지면을 그릴 수 없다: {e}') from None
+    (out / 'placement.json').write_text(drawn['placement'], encoding='utf-8', newline='\n')   # 다시 찍을 때 `--placement`로 받는다
+    if placement is None:
+        ink_placement.layout_file(issue['id']).unlink(missing_ok=True)   # 배치가 끝났다 - 사진을 읽은 값은 남기지 않는다
     drawn['composition'].report['renderFeedback'] = drawn['settled']
     result = finish_drawing(issue, drawn['composition'], drawn['results'], drawn['audit'], drawn['settled'], drawn['photos'], out, image_width)
     assert_pdf_within_limit(result['pdf'])
@@ -1184,7 +1194,7 @@ def local_summary(drawn: dict[str, Any], seconds: float) -> dict[str, Any]:
 
 
 def render_local(api: ReadOnlyApi, issue_id: str, out: Path, image_width: int = IMAGE_WIDTH_PX, jpeg_quality: int = JPEG_QUALITY,
-                 say=print, theme: Optional[str] = None) -> dict[str, Any]:
+                 say=print, theme: Optional[str] = None, placement: Optional[Path] = None) -> dict[str, Any]:
     """88-b 읽기 전용 로컬 렌더 - 발행된 호도 받는다 · 업로드 0 · 행 변경 0 · 출력은 저장소 밖 `out`만. `upload_render`를 부르지 않는다."""
     import time as _time
 
@@ -1194,13 +1204,15 @@ def render_local(api: ReadOnlyApi, issue_id: str, out: Path, image_width: int = 
     out.mkdir(parents=True, exist_ok=True)
     t0 = _time.monotonic()
     drawn = compose_and_draw(api, issue_id, out, allow_published=True, image_width=image_width, jpeg_quality=jpeg_quality,
-                             say=lambda s: None, theme=theme)   # 중간 줄(표지 정리 등)도 화면에 내지 않는다 - 숫자 요약만
+                             say=lambda s: None, theme=theme, placement=placement)   # 중간 줄(표지 정리 등)도 화면에 내지 않는다 - 숫자 요약만
     summary = local_summary(drawn, _time.monotonic() - t0)
     say(json.dumps(summary, ensure_ascii=False))
     return summary
 
 
 LOCAL_STOP_KINDS = (
+    ('placement.json', '앞서 찍은 배치 파일을 쓸 수 없다'),
+    ('배치 임시 파일', '사진을 읽은 값의 임시 파일을 쓸 수 없다'),
     ('되받기 길의 넘침', '되받기 뒤에도 넘침 · 겹침이 남았다'),   # 92- - 아래 '되받기'보다 먼저 본다
     ('되받기', '렌더 되받기로도 원문 상자 넘침을 풀지 못했다'),
     ('원문이 지면에서 잘렸다', '원문이 지면에서 잘렸다'),
@@ -1230,7 +1242,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--local-only', action='store_true', help='88-b 읽기 전용 로컬 렌더(발행된 호도 받음 · 업로드 0 · 행 변경 0)')
     parser.add_argument('--out', help='--local-only 출력 폴더(저장소 밖만)')
     parser.add_argument('--theme', choices=[GARDEN_THEME, ink_page.INK_THEME], help='H3 - --local-only에서만: 이 호를 garden · ink 틀로 짠다(행 변경 0 · 기본 테마 전환 아님)')
+    parser.add_argument('--placement', help='I2 라 - --local-only의 ink 호에서만: 앞서 찍은 결과 폴더의 placement.json. 사진을 다시 고르지 않는다')
     args = parser.parse_args(argv)
+    if args.placement and not args.local_only:
+        parser.error('--placement는 --local-only에서만 받는다')
     if args.local_only and not args.out:
         parser.error('--local-only에는 --out(저장소 밖 폴더)이 필요하다')
     if args.theme and not args.local_only:
@@ -1244,7 +1259,8 @@ def main(argv: list[str]) -> int:
         if args.local_only:
             # 88-b - 읽기 함수 셋만 가진 감싸개만 넘긴다(쓰는 경로 `upload_render`는 이 갈래에 없다)
             render_local(ReadOnlyApi(api), args.issue_id, Path(args.out), args.image_width, args.jpeg_quality,
-                         say=lambda s: print(redact(s, secrets)), theme=args.theme)
+                         say=lambda s: print(redact(s, secrets)), theme=args.theme,
+                         placement=Path(args.placement) if args.placement else None)
         else:
             render_issue(api, args.issue_id, args.image_width, args.jpeg_quality, say=lambda s: print(redact(s, secrets)))
     except StopError as e:

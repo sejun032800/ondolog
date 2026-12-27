@@ -19,6 +19,7 @@ sys.dont_write_bytecode = True
 
 from bs4 import BeautifulSoup, NavigableString  # noqa: E402
 
+import ink_placement as placing  # noqa: E402
 import ink_slots  # noqa: E402
 import measured  # noqa: E402
 from slot_fill import optional_times  # noqa: E402
@@ -134,6 +135,7 @@ def fill_page(spec: Any, templates: dict) -> str:
     soup = BeautifulSoup(html, 'html.parser')
     for img in soup.select('img[data-src]'):
         img['alt'] = ''   # 틀의 alt는 견본 사진을 설명한다 - 두 사람의 사진에 남의 설명을 달지 않는다
+    place_photos(soup, spec)
     keep_whole(soup)
     if spec.computed.get('_leadByCode'):   # 틀은 여는 글에 늘 AI 표시를 단다 - 코드가 만든 글이면 뗀다
         for el in soup.select('[data-slot="@da.lead"] [data-const]'):
@@ -144,6 +146,27 @@ def fill_page(spec: Any, templates: dict) -> str:
                 el.parent.decompose()
                 break
     return str(soup)
+
+
+def place_photos(soup: BeautifulSoup, spec: Any) -> None:
+    """배치가 정한 자르는 위치 - `object-position`을 바꾸거나 더한다. 표지는 SVG라 사진 상자의 네 수. `da-stops`는 사진 수에 맞춘 칸 높이."""
+    crops = spec.computed.get('_crops') or {}
+    for img in soup.select('img[data-src]'):
+        at = crops.get(img.get('src'))
+        if at is None:
+            continue
+        rest = [x.strip() for x in (img.get('style') or '').split(';') if x.strip() and not x.strip().startswith('object-position')]
+        img['style'] = '; '.join([*rest, f'object-position: {at[0]:g}% {at[1]:g}%'])
+    rect = spec.computed.get('_coverRect')
+    if rect:
+        for el in soup.select('image[data-src="@cover.photo"]'):
+            el.attrs.update({k: f'{v:g}' for k, v in zip(('x', 'y', 'width', 'height'), rect)})
+    boxes = spec.computed.get('_stopBoxes')
+    if boxes:   # 두 장이 다 있으면 틀 그대로
+        cells = iter(soup.select('.pcol .ph'))
+        for n, h in enumerate(boxes):
+            if h is not None:
+                next(cells)['style'] = f'flex: 0 0 {h:g}mm' + (f'; margin-top: {placing.STOP_TALL[1] + 8:g}mm' if n else '')
 
 
 def _write(work: Path, spec: Any, n: int, templates: dict, local: dict, render: Any) -> Path:
@@ -167,20 +190,24 @@ def _write(work: Path, spec: Any, n: int, templates: dict, local: dict, render: 
     return f
 
 
-def fetch_photos(composition: Any, work: Path, issue: dict, fetch: Callable, local: dict, render: Any) -> None:
-    """목적지 사본을 작업 폴더로(이미 받은 것은 다시 받지 않는다)."""
-    for dest in composition.shown_photos:
-        if dest in local:
-            continue
-        parts = dest.split('/')
-        if len(parts) != 3 or parts[0] != issue['couple_id'] or parts[1] != issue['id']:
-            raise InkError(f'content의 사진 경로가 이 호의 목적지 경로가 아니다 ({dest})')
-        data = fetch(dest)
-        if data is None:
-            raise InkError(f'목적지에 사진이 없다 - 복제(P7)가 먼저다 ({dest})')
-        name = render.ascii_name(parts[2])
-        (work / 'photos' / name).write_bytes(data)
-        local[dest] = f'../photos/{name}'
+def fetch_photo(dest: str, work: Path, issue: dict, fetch: Callable, local: dict, may_miss: bool) -> Optional[bytes]:
+    """후보 사진 하나를 목적지에서 받아 작업 폴더에 둔다 - 배치가 사진마다 한 번 부른다. `may_miss`(저장된 배치로 다시 찍기)면 지워진 사진은 None."""
+    import render_issue as render
+    parts = dest.split('/')
+    if len(parts) != 3 or parts[0] != issue['couple_id'] or parts[1] != issue['id']:
+        raise InkError(f'content의 사진 경로가 이 호의 목적지 경로가 아니다 ({dest})')
+    data = fetch(dest)
+    if data is None:
+        if may_miss:
+            return None
+        raise InkError(f'목적지에 사진이 없다 - 복제(P7)가 먼저다 ({dest})')
+    name = render.ascii_name(parts[2])
+    (work / 'photos' / name).write_bytes(data)
+    local[dest] = f'../photos/{name}'
+    return data
+
+
+def fetch_media(composition: Any, work: Path, fetch: Callable, local: dict, render: Any) -> None:
     for dest in getattr(composition, 'sponsor_media', []):   # 협찬 로고 - 운영자가 같은 버킷의 `sponsor/`에 올린 그림(호마다 복제하지 않는다)
         if dest in local:
             continue
@@ -277,21 +304,27 @@ def next_step(spec: Any, dropped: int, bad: bool, now: dict, found: Any = ()) ->
     return {}
 
 
-def settle(compose_fn: Callable, templates: dict, work: Path, issue: dict, fetch: Callable, say: Callable = lambda s: None) -> tuple:
+def settle(compose_fn: Callable, templates: dict, work: Path, issue: dict, fetch: Callable, say: Callable = lambda s: None, book: Any = None) -> tuple:
     """(composition, files, {'rounds', 'values'}) - 바꿀 것이 없을 때까지 짜고 · 그리고 · 잰다."""
     import render_issue as render
+    from photo_fit import PhotoFitError
     from playwright.sync_api import sync_playwright
     js, extra = _scripts()
     now: dict = {}
     local: dict = {}
+    book = book or placing.Book()
+    book.load = lambda dest: fetch_photo(dest, work, issue, fetch, local, book.stored is not None)
     with sync_playwright() as p:
         browser = p.chromium.launch()
         try:
             page = browser.new_context(viewport=render.VIEWPORT).new_page()
             for rounds in range(MAX_SETTLE + 1):
-                with measured.active(now):
-                    comp = compose_fn()
-                fetch_photos(comp, work, issue, fetch, local, render)
+                try:
+                    with measured.active(now), placing.active(book):
+                        comp = compose_fn()
+                except (placing.PlacementError, PhotoFitError) as e:
+                    raise InkError(f'사진을 배치할 수 없다: {e}') from None
+                fetch_media(comp, work, fetch, local, render)
                 for old in (work / 'pages').glob('*.html'):
                     old.unlink()
                 files = [_write(work, s, n, templates, local, render) for n, s in enumerate(comp.pages, 1)]
@@ -462,15 +495,16 @@ def audit_summary(composition: Any, results: list, issue_id: str) -> dict:
 
 
 def compose_and_draw(compose_fn: Callable, work: Path, issue: dict, fetch: Callable, dpi: float, image_width: int, jpeg_quality: int, photo_quality: int,
-                     say: Callable = lambda s: None, with_png: bool = False) -> dict:
+                     say: Callable = lambda s: None, with_png: bool = False, book: Any = None) -> dict:
     """ink 호 하나 - 재서 정하기 → 사진 → 검사 · PDF · 쪽 그림. `render_issue`와 `local_volumes`가 같은 이 함수를 부른다."""
     import render_issue as render
     templates = render.load_templates(INK_PAGES_DIR)
     render.prepare_work(work, INK_THEME)
-    comp, files, settled = settle(compose_fn, templates, work, issue, fetch, say)
+    comp, files, settled = settle(compose_fn, templates, work, issue, fetch, say, book)
     gone = missing_originals(comp, files)
     if gone:
         raise InkError(f'지면에 실려야 할 원문 {gone}개가 출력에 없다')
     photos = fit_images(files, work, dpi, photo_quality)
     results = render_pages(files, [s.side for s in comp.pages], image_width, jpeg_quality, with_png)
-    return {'composition': comp, 'files': files, 'results': results, 'audit': audit_summary(comp, results, issue['id']), 'settled': settled, 'photos': photos}
+    return {'composition': comp, 'files': files, 'results': results, 'audit': audit_summary(comp, results, issue['id']), 'settled': settled, 'photos': photos,
+            'placement': placing.placement_text(issue['id'], comp.placement)}

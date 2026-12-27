@@ -480,7 +480,7 @@ def ink_facts(comp: Any, html_by_page: list) -> list:
 
 
 def render_ink_volume(name: str, scenario: dict, out_root: Path, say, fetch: Any = None, issue: Any = None, couple: Any = None, names: Any = None,
-                      work_dir: Any = None) -> dict[str, Any]:
+                      work_dir: Any = None, book: Any = None) -> dict[str, Any]:
     """m20-i1 가-4 - 시험 권 하나를 ink로. 실제 렌더와 같은 `ink_page.compose_and_draw`. `issue` · `couple` · `names` · `work_dir`(작업 폴더를 남긴다)는 12월 합성 권만 넘긴다."""
     ink = r.ink_page
     out = out_root / name
@@ -491,7 +491,7 @@ def render_ink_volume(name: str, scenario: dict, out_root: Path, say, fetch: Any
     with tempfile.TemporaryDirectory() as tmp:
         try:
             drawn = ink.compose_and_draw(lambda: compose_issue(row, who, names or NAMES, scenario['corners'], scenario.get('materials', MATERIALS)),
-                                         Path(work_dir) if work_dir else Path(tmp) / 'work', row, get, LOCAL_DIGITAL_DPI, r.IMAGE_WIDTH_PX, r.JPEG_QUALITY, r.PHOTO_JPEG_QUALITY, say)
+                                         Path(work_dir) if work_dir else Path(tmp) / 'work', row, get, LOCAL_DIGITAL_DPI, r.IMAGE_WIDTH_PX, r.JPEG_QUALITY, r.PHOTO_JPEG_QUALITY, say, book=book)
         except ink.InkError as e:
             raise r.StopError(f'ink 지면을 그릴 수 없다: {e}') from None
         html = [f.read_text(encoding='utf-8') for f in drawn['files']]
@@ -510,6 +510,7 @@ def render_ink_volume(name: str, scenario: dict, out_root: Path, say, fetch: Any
     (out / 'audit.json').write_text(json.dumps(audit, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (out / 'compose.json').write_text(json.dumps({'report': comp.report, 'settled': drawn['settled'], 'photos': drawn['photos'], 'sentences': comp.sentences}, ensure_ascii=False, indent=2) + '\n',
                                       encoding='utf-8')
+    (out / 'placement.json').write_text(drawn['placement'], encoding='utf-8', newline='\n')
     if failure:
         raise GateStop(failure, audit, [])
     (out / 'issue.pdf').write_bytes(pdf)
@@ -521,9 +522,19 @@ _INK_PHOTOS: dict = {}
 
 
 def ink_test_photo(hue: int) -> bytes:
-    """합성 사진(지금 판 시험 권과 같은 그림) - 만들기가 느려 색마다 한 번만 만든다."""
+    """합성 사진 - 위아래로 옅게 번지는 고른 면. `hue`(0~79)가 클수록 밝다: 어두운 것은 흰 글자가 얹히는 면에, 밝은 것은 표지에 맞는다(I2 라).
+    크기는 표지가 받는 1,800 × 2,400. 색마다 한 번만 만든다."""
     if hue not in _INK_PHOTOS:
-        _INK_PHOTOS[hue] = fx.png(1200, 1600, hue=hue)
+        import io
+
+        from PIL import Image
+        level = 72 + hue * 0.85
+        rows = [tuple(int(level * k + 14 * y / 63 + hue % 7) for k in (0.92, 1.0, 1.12)) for y in range(64)]
+        small = Image.new('RGB', (1, 64))
+        small.putdata(rows)
+        buf = io.BytesIO()
+        small.resize((1800, 2400), Image.Resampling.BICUBIC).save(buf, 'JPEG', quality=90)
+        _INK_PHOTOS[hue] = buf.getvalue()
     return _INK_PHOTOS[hue]
 
 
