@@ -225,7 +225,11 @@ TM_JS = r"""() => { const mm = 25.4 / 96, out = {}; const q = s => document.quer
   if (pair) out.stack = Math.max(bottom(pair) - 9.5, bottom(q('[data-slot="payload.closing"]'))) - folio;
   else if (a && dark) { const head = text(dark.parentElement); const t = text(a); out.left = t && head ? head.bottom + 4 - t.top : -1; const u = text(b); out.right = u && head ? head.bottom + 4 - u.top : -1; }
   else if (a) { const end = a.parentElement.parentElement.getBoundingClientRect().bottom * mm; out.left = bottom(a) - 3 - end; out.right = bottom(b.parentElement) - end; }
-  return Object.entries(out).filter(([, v]) => v > 0.2).map(([k, v]) => ({k: 'tm:' + k, t: 'tm:' + k, over: +v.toFixed(1)})); }"""
+  // 사진 설명은 세로로 선 칸이다 - 줄 수를 세어 자리(한 줄이나 두 줄)와 견준다
+  const caps = [...document.querySelectorAll('[data-slot$="photoAiCaption"], [data-slot^="@tm.pairPhotoCaption"]')].filter(e => e.textContent.trim());
+  const cap = caps.flatMap((e, n) => { const r = document.createRange(); r.selectNodeContents(e); const rows = new Set([...r.getClientRects()].filter(b => b.height > 0.5).map(b => Math.round(b.left)));
+    return rows.size > (e.dataset.slot === '@tm.pairPhotoCaption[0]' ? 1 : 2) ? [{k: 'tm:cap', t: 'tm:cap:' + n, over: rows.size}] : []; });
+  return cap.concat(Object.entries(out).filter(([, v]) => v > 0.2).map(([k, v]) => ({k: 'tm:' + k, t: 'tm:' + k, over: +v.toFixed(1)}))); }"""
 
 
 def tm_over(stem: str, ready: list, found: list) -> list:
@@ -243,7 +247,10 @@ def next_step(spec: Any, dropped: int, bad: bool, now: dict, found: Any = ()) ->
     if not bad:
         return {}
     if stem.startswith('tm-'):   # 넘친 칸만 짧은 판으로(I2 나 7절). 짧은 판도 넘치면 그대로 두고 마지막 검사가 멈춘다
-        return {f'ink:tmShort:{s}': 1 for s in tm_over(stem, spec.computed.get('_tmSlots', []), list(found))}
+        # 사진 설명이 넘치면 짧은 말만 뺀다(I2 다 ③) - 그곳 이름은 자르지 않는다
+        labels = spec.computed.get('_tmLabels', [])
+        drop = {key: 1 for n, key in enumerate(labels) if key and f'tm:cap:{n}' in found}
+        return {**{f'ink:tmShort:{s}': 1 for s in tm_over(stem, spec.computed.get('_tmSlots', []), list(found))}, **drop}
     if stem == 'interview':
         return {f"ink:ivLong:{spec.computed['_round']}": 1} if 'normal' in var else {}
     if stem == 'da-stops':

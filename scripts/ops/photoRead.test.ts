@@ -17,6 +17,11 @@ import { DEC_RAW, buildDecTables } from './fixtures/dec2026/tables.ts'
 import { COUPLE_ID, SEJUN_ID, SEOYOUNG_ID } from './fixtures/m1-month/dataset.ts'
 import { memoryMedia, memoryStore } from './opsMemoryStore.ts'
 import { jpegSize, makePhotoCopies, type RunPhotoCopy } from './photoCopy.ts'
+import { orderForPicking } from './photoStage.ts'
+import { processCornerResponse } from '../../supabase/functions/_shared/cornerPipeline.ts'
+import { sweetWordsModule } from '../../supabase/functions/_shared/corners/sweetWords.ts'
+import { CHAT_MESSAGES, MONTHLY_CONTEXT } from '../../supabase/functions/_shared/testFixtures/cornerFixtures.ts'
+import type { PhotoNote } from '../../src/engine/corners/photoNote.ts'
 
 const context = { coupleId: COUPLE_ID, cadence: 'monthly' as const, period: { start: new Date('2026-12-01T00:00:00+09:00'), end: new Date('2027-01-01T00:00:00+09:00') } }
 const couple = { id: COUPLE_ID, status: 'active', nickname: 'test-i2c', members: [SEJUN_ID, SEOYOUNG_ID].map((id) => ({ id, ai_usage_agreed_at: null })) }
@@ -155,6 +160,10 @@ describe('사진이 든 요청', () => {
       await send(withPhoto, reply(200, { content: [{ type: 'text', text: leak }], stop_reason: leak })),
     ]
     expect(results.map((r) => (r.result.ok ? '' : r.result.detail))).toEqual(['HTTP 400', '통신 오류', '통신 오류', '멈춤 이유: 모르는 값'])
+    // 사진은 없고 설명만 든 요청(글쓰기 · 교정)도 같다. 표시는 보내지 않는다
+    const about = await send({ system: [], user: [{ text: leak }], aboutPhotos: true }, reply(400, { error: { type: 'invalid_request_error', message: leak } }))
+    expect(about.result).toMatchObject({ detail: 'HTTP 400' })
+    expect(about.calls[0].body).not.toContain('aboutPhotos')
     // 글만 있는 요청의 상세는 지금 그대로다
     const plain = await send({ system: [], user: [{ text: 'a' }] }, reply(400, { error: { type: 'invalid_request_error', message: 'bad' } }))
     expect(plain.result).toMatchObject({ detail: 'HTTP 400: invalid_request_error: bad' })
@@ -165,4 +174,26 @@ describe('사진이 든 요청', () => {
     const textOnly = { ...withPhoto, user: withPhoto.user.map(({ text }) => ({ text })) }
     for (const band of ['low', 'mid', 'high'] as const) expect(estimateRequestTokens(withPhoto, band) - estimateRequestTokens(textOnly, band)).toBe(972)
   })
+})
+
+it('온도록이 고르는 자리 - skip이 있으면 쓰지 않고, 셋 이상이거나 모르면 맨 뒤 · 읽지 못한 사진은 쓸 수 있다', () => {
+  const n = (over: Partial<PhotoNote>): PhotoNote => ({ kind: 'view', people: 0, subject: null, faces: [], writing: [], skip: null, ...over })
+  const notes: Record<string, PhotoNote> = { cover: n({ skip: 'document' }), many: n({ people: 3 }), unknown: n({ people: null }), two: n({ people: 2 }), view: n({}) }
+  expect(orderForPicking(['cover', 'many', 'unknown', 'two', 'unread', 'view'], (id) => notes[id])).toEqual(['two', 'unread', 'view', 'many', 'unknown'])
+})
+
+it('응답 검증이 실패한 상세에 응답의 글이 없다', () => {
+  const secret = '탁자 위에 놓인 유리컵'
+  const check = (raw: string): string => {
+    const r = processCornerResponse(sweetWordsModule, raw, { warmthIndex: null, messages: CHAT_MESSAGES }, MONTHLY_CONTEXT)
+    if (r.ok) throw new Error('통과하면 안 된다')
+    return r.detail
+  }
+  const main = [{ context: 'c', turns: [{ messageId: secret }], conflict: false }]
+  const details = [
+    check(`${secret} {`), check(JSON.stringify({ kind: secret })), check(JSON.stringify({ kind: 'excerpts', main, sub: [] })), check(JSON.stringify({ kind: 'excerpts', main: secret, sub: [], [secret]: 1 })),
+    check(JSON.stringify({ kind: 'excerpts', main: [], sub: [], [`rating ${secret}`]: { rating: secret } })),
+  ]
+  expect(details.join('\n')).not.toMatch(/탁자|유리컵/)
+  expect(details.every((d) => d.length > 0)).toBe(true)
 })

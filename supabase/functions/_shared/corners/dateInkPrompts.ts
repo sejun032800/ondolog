@@ -1,6 +1,6 @@
 /** ink 데이트 아카이브의 지시문(I2 나 11절). 글은 위임서 그대로이고, 길이 값만 `src/engine/corners/dateInk.ts`의 상수를 읽는다. 앞에는 ink 공통(8-1)이 붙는다. */
 import type { PromptBlock } from '../llmRequest.ts'
-import { CAPTION_LIMIT, OPENING_LIMIT, QUESTION_LIMIT } from '../../../../src/engine/corners/dateInk.ts'
+import { CAPTION_LIMIT, CAPTION_SEEN_LIMIT, OPENING_LIMIT, QUESTION_LIMIT } from '../../../../src/engine/corners/dateInk.ts'
 import { DATE_TITLE_LINE } from '../../../../src/engine/corners/monthInk.ts'
 
 export const DATE_BLOCK: PromptBlock = {
@@ -24,6 +24,22 @@ caption: {"x":"온실을 나와 {t3}에 호숫가로 옮겼습니다. 이곳에�
 
 출력(JSON 하나)
 {"title":{"lines":["...","..."],"e":["..."]},"opening":[{"x":"...","e":["..."]}],"captions":[{"stopId":"...","s":[{"x":"...","e":["..."]}]}],"question":{"x":"...","basis":"...","e":["..."]}}`,
+}
+
+/** 첫 글자로 찾은 줄 하나를 바꾼다. 그 줄이 하나가 아니면 요청을 만들기 전에 멈춘다. */
+function swapLine(text: string, start: string, next: string): string {
+  const lines = text.split('\n')
+  if (lines.filter((l) => l.startsWith(start)).length !== 1) throw new Error(`데이트 지시문: 「${start}」 줄을 하나로 찾지 못함`)
+  return lines.map((l) => (l.startsWith(start) ? next : l)).join('\n')
+}
+
+/** 이 데이트에 사진 설명이 하나라도 있을 때(I2 다 ③) - 아는 것의 줄은 위임서 그대로, 캡션 줄은 길이와 짜임을 바꾼다. */
+export const DATE_BLOCK_WITH_PHOTOS: PromptBlock = {
+  text: swapLine(
+    swapLine(DATE_BLOCK.text, '아는 것은 날짜, 지역,', '- 사진 속 모습은 그 사진의 see에 적힌 것만 말한다. 음식, 날씨, 기분, 걸은 시간, 머문 시간은 see나 두 사람의 글에 있을 때만 말한다.'),
+    '- captions: ',
+    `- captions: 두 사람의 글이 없는 곳에만. 합니다체. see가 있는 사진을 찍은 곳은 ${CAPTION_SEEN_LIMIT.goal}자 안팎(적어도 ${CAPTION_SEEN_LIMIT.min}자), 앞의 곳에서 이리로 온 순서 -> 사진에서 보이는 것 -> 그곳의 시각이나 사진 장수. 그곳에서 찍은 사진의 see만 쓴다. see가 없는 곳은 ${CAPTION_LIMIT.goal}자 안팎, 앞의 곳에서 이리로 온 순서 -> 그곳의 시각이나 사진 장수. 장소 이름이 없거나 쓸 사실이 없으면 그곳은 뺀다.`,
+  ),
 }
 
 /** 그대로 베끼면 안 되는 예문. */

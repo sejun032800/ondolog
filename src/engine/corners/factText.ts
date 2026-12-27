@@ -429,7 +429,8 @@ function wholeIn(original: string, part: string): boolean {
   return false
 }
 
-function hasNumber(text: string): boolean {
+/** "직접 쓴 수" 검사(④-1) - 숫자이거나 우리말 · 한자말 수인가. */
+export function hasNumber(text: string): boolean {
   return /\p{N}/u.test(text) || DIRECT_RULES.some((r) => hits(text, r.pattern).length > 0)
 }
 

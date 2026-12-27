@@ -7,22 +7,24 @@
  */
 import { OpsStopError } from './opsGuards.ts'
 import type { RunPhotoCopy } from './photoCopy.ts'
+import type { RunPhotoMeasure } from './photoLayout.ts'
 
 export const PHOTO_PYTHON = 'render/.venv/Scripts/python.exe'
-const SCRIPT = 'render/photo_copy.py'
-
-export const runPhotoCopy: RunPhotoCopy = async (photo) => {
+const runPython = async (script: string, input: Uint8Array): Promise<{ readonly code: number; readonly stdout: Uint8Array }> => {
   let child: Deno.ChildProcess
   try {
     // 생성 명령의 환경 변수에는 키가 들어 있다 - 물려주지 않는다
-    child = new Deno.Command(PHOTO_PYTHON, { args: ['-B', SCRIPT], clearEnv: true, stdin: 'piped', stdout: 'piped', stderr: 'null' }).spawn()
+    child = new Deno.Command(PHOTO_PYTHON, { args: ['-B', script], clearEnv: true, stdin: 'piped', stdout: 'piped', stderr: 'null' }).spawn()
   } catch (error) {
     if (error instanceof Deno.errors.NotCapable) throw new OpsStopError(`사진 사본을 만들 권한이 없다 - 명령에 --allow-run=${PHOTO_PYTHON}를 더한다`)
     if (error instanceof Deno.errors.NotFound) throw new OpsStopError(`파이썬이 없다 (${PHOTO_PYTHON}) - 저장소 루트에서 실행했는지 확인한다`)
     throw new OpsStopError('사진 사본 명령을 시작하지 못했다')
   }
   // 다 쓰기 전에 명령이 끝나면 쓰기가 실패한다 - 판정은 끝 코드로 한다
-  const wrote = new Blob([photo as BlobPart]).stream().pipeTo(child.stdin).catch(() => undefined)
+  const wrote = new Blob([input as BlobPart]).stream().pipeTo(child.stdin).catch(() => undefined)
   const [out] = await Promise.all([child.output(), wrote])
   return { code: out.code, stdout: out.stdout }
 }
+
+export const runPhotoCopy: RunPhotoCopy = (photo) => runPython('render/photo_copy.py', photo)
+export const runPhotoMeasure: RunPhotoMeasure = (input) => runPython('render/photo_values.py', input)

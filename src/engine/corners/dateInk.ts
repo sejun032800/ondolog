@@ -7,8 +7,10 @@ import { DATE_TITLE_LINE, bannedIn, lengthOf, titleProblems, type LengthLimit } 
 
 /** 글자 수는 번호를 값으로 바꾼 뒤 공백까지 센 코드포인트. 최대값은 틀에 들어간다(`render/tests/test_i2b_dates.py`가 긴 낱말 견본으로 잰다). */
 export const OPENING_LIMIT: LengthLimit = { goal: 47, min: 20, max: 55 }
-/** 목표 60자는 사진 설명이 없는 지금의 값이다 - 사진 설명이 들어오면(I2 다) 115자로 올린다. */
+/** 사진 설명이 없는 곳의 값. */
 export const CAPTION_LIMIT: LengthLimit = { goal: 60, min: 15, max: 115 }
+/** 사진 설명이 있는 곳(I2 다 ③) - `min`보다 짧게 써 오면 한 번 다시 쓰게 한다. 확인에서 문장이 빠져 짧아진 것은 `CAPTION_LIMIT.min`까지 그대로 싣는다. */
+export const CAPTION_SEEN_LIMIT: LengthLimit = { goal: 115, min: 60, max: CAPTION_LIMIT.max }
 export const QUESTION_LIMIT: LengthLimit = { goal: 30, min: 10, max: 36 }
 
 /** AI의 셋째 물음을 쓸 수 없을 때. 샘플 모드(`scripts/ops/sampleOutputs.ts`)가 쓰던 문구다 - 그 밖에 정해진 문구가 없었다(PM 확인 대상). */

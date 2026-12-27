@@ -137,6 +137,11 @@ export interface OpsStore {
   llmProviderConfig(): Promise<unknown>
   /** 84-a: 실제 모드 코너의 `corners.llm_usage`. */
   setCornerUsage(cornerId: string, usage: CornerLlmUsage): Promise<void>
+  /**
+   * I2 다: 이 커플의 사진을 AI에 보내도 되는가. **실제 저장소에는 아직 없다**(동의 표는 `2.0-PA`) - 없으면 거짓이다.
+   * 읽는 곳은 `photoConsent.ts` 하나다.
+   */
+  photoConsent?(coupleId: string): Promise<unknown>
 }
 
 /** 게스트 글 정리 건수(R169-1 반환과 같은 칸) - 닉네임 · 글 · 토큰 · id 0. */

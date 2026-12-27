@@ -257,6 +257,8 @@ export const MonthEvidenceSchema = z
     /** ink - 사진 설명의 사실 부분(그곳 이름 · 찍은 사람). 모르면 칸째 없다. */
     placeName: z.string().min(1).optional(),
     takenBy: z.string().min(1).optional(),
+    /** ink - 사진에서 확인된 짧은 말(I2 다). 그 기사의 사진으로 실리는 한 장에만 있다. 사진 설명 문장(`see`)은 저장하지 않는다. */
+    photoLabel: z.string().min(1).max(20).optional(),
   })
   .superRefine((e, ctx) => {
     if (e.type === 'message' && (e.excerpt === undefined || e.attribution === undefined)) {

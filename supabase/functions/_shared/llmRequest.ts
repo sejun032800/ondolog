@@ -33,4 +33,6 @@ export interface PromptImage {
 export interface LlmRequest {
   readonly system: readonly PromptBlock[]
   readonly user: readonly PromptBlock[]
+  /** 사진 설명이 든 글 - 보내는 글은 그대로이고, 실패 상세에 서버의 문장을 남기지 않는다. */
+  readonly aboutPhotos?: true
 }

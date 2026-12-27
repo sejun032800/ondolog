@@ -120,6 +120,11 @@ import { CORNER_TITLES } from '../../src/types/corners/cornerTitles.ts'
 import { ThisMonthPayloadSchema, ThisMonthStoredSchema } from '../../src/types/corners/storedContent.ts'
 import { monthInkInput, recentIssues, sweetMessageIds, whoWrote } from './monthInkInput.ts'
 import { copyIssueMedia, type MediaCopyReport } from './mediaCopy.ts'
+// I2 다 - 사진 읽기
+import { runPhotoStage, type PhotoDeps, type PhotoStageReport } from './photoStage.ts'
+import { PHOTO_READ_CALLS_MAX } from '../../supabase/functions/_shared/photoReadRun.ts'
+import { PHOTO_CHECK_CALLS_MAX } from '../../supabase/functions/_shared/photoCheck.ts'
+import type { InkPhotos } from '../../supabase/functions/_shared/inkPhotos.ts'
 import { OpsStopError, assertTestCouple } from './opsGuards.ts'
 import { assertLiveTargetAllowed } from './phoneTestCouple.ts'
 import type { CornerLlmUsage, CornerRow, IssueRow, IssueType, MediaStore, OpsStore } from './opsStore.ts'
@@ -308,10 +313,15 @@ export interface GenerateParams {
 export const WITHOUT_THIS_MONTH = 'operator_without_this_month'
 
 /**
- * ink에서 여러 단계로 부르는 코너의 HTTP 시도 총수(0-3) = 단계 수(이달의 우리 7 · 데이트 둘 × 4) + 통신 오류로 다시 보내는 것 3.
+ * ink에서 여러 단계로 부르는 코너의 HTTP 시도 총수(0-3) = 단계 수(이달의 우리 7 · 데이트 둘 × 4 · 사진과 견주기 각각 2) + 통신 오류로 다시 보내는 것 3.
+ * 사진 읽기(`photo_reading`)는 코너 밖의 단계라 따로 둔다(열넷 + 3).
  * 적지 않은 코너는 기본 3이다.
  */
-export const INK_CALL_BUDGETS: Readonly<Partial<Record<string, number>>> = { this_month: 7 + 3, date_archive: 8 + 3 }
+export const INK_CALL_BUDGETS: Readonly<Partial<Record<string, number>>> = {
+  this_month: 7 + PHOTO_CHECK_CALLS_MAX + 3,
+  date_archive: 8 + PHOTO_CHECK_CALLS_MAX + 3,
+  photo_reading: PHOTO_READ_CALLS_MAX + 3,
+}
 
 /** 멈춘 호를 이어 돌리는 순서 - 경보를 닫아야 다시 돈다. 이미 끝난 코너는 다시 부르지 않는다. */
 export function resumeSteps(alertIds: readonly string[], edition: 'ink' | undefined): string[] {
@@ -399,6 +409,8 @@ export interface GenerateReport {
   readonly corners: readonly CornerReport[]
   readonly alertIds: readonly string[]
   readonly media: MediaCopyReport
+  /** I2 다 사진 읽기 - 장수와 갈래만(사진 설명 0). 사진 단계를 지나지 않은 실행에는 없다. */
+  readonly photos?: PhotoStageReport
   /** 2.0-A1 재료(숫자만 - 원문 · id 0). 월간 호가 아니면 null. */
   readonly magazine20: Magazine20Summary | null
 }
@@ -439,7 +451,7 @@ export function generateSampleIssue(
 }
 
 export async function generateIssue(
-  deps: { readonly store: OpsStore; readonly media: MediaStore; readonly live?: LiveDeps; readonly league?: LeagueDeps },
+  deps: { readonly store: OpsStore; readonly media: MediaStore; readonly live?: LiveDeps; readonly league?: LeagueDeps; readonly photos?: PhotoDeps },
   params: GenerateParams,
 ): Promise<GenerateReport> {
   const { store, media } = deps
@@ -754,6 +766,45 @@ export async function generateIssue(
   /**
    * I2 나 4절 - ink의 이달의 우리. 못 쓰면 코너만 빼지 않고 **호를 멈춘다**(돌려주는 값 `stopped`). 이미 끝난 코너는 다시 실행할 때 부르지 않는다.
    */
+  // I2 다 - 배치 임시 파일: 지난 실행이 남긴 것을 먼저 지운다. 권한이 없어 지우지 못했으면 사진을 보내지 않는다(`runPhotoStage`)
+  const layoutCleared = edition === 'ink' && live !== null && deps.photos !== undefined ? await deps.photos.layout.clear().then(() => true, () => false) : false
+  let photoReport: PhotoStageReport | undefined
+  let photosRead: { readonly photos: InkPhotos | undefined } | null = null
+  /**
+   * 사진 읽기 - 데이트와 이달의 우리 가운데 먼저 만드는 코너 직전에 한 번. 쓴 금액은 그 코너의 사용량에 **바로** 적는다 - 뒤에 코너가 실패해도 남고,
+   * 코너가 끝나면 거기에 더해진다. 멈추면 호를 멈춘다.
+   */
+  const readOnce = async (row: CornerRow, cornerType: 'date_archive' | 'this_month', live_: LiveDeps, model_: AllowedLlmModel, meter_: CostMeter, deadline: Deadline): Promise<{ readonly photos: InkPhotos | undefined } | CornerReport> => {
+    if (photosRead !== null) return photosRead
+    if (deps.photos === undefined) return (photosRead = { photos: undefined })
+    const { names, people } = await assembleIssueExtras(store.assemblyClient, context, assembled.photos.map((p) => p.id))
+    const { setlog } = await assembleParticipation(store.assemblyClient, context, issue.id, INTERVIEW_V0.carryoverIssues)
+    const day = chooseSetlogDay({ entries: setlog, people, names })
+    let opened: ReturnType<typeof openLiveClient> | null = null
+    let failure: string | null = 'photo_reading'
+    const stage = await runPhotoStage({
+      deps: deps.photos, store, media, coupleId: params.coupleId, issueId: issue.id, assembled, names, layoutCleared,
+      setlog: day?.columns.flatMap((c) => c.entries) ?? [],
+      openClient: () => (opened = openLiveClient('photo_reading', live_, model_, meter_, deadline)),
+    }).then((s) => {
+      failure = s.outcome === 'halted' ? s.stage : null
+      return s
+    }).finally(async () => {
+      if (opened !== null && opened.attempts() > 0) {
+        const now = opened.record(failure)
+        const before = usedBefore.get(row.id)
+        const total = before === undefined ? now : addCornerUsage(before, now)
+        usedBefore.set(row.id, total)
+        await store.setCornerUsage(row.id, total)
+      }
+    })
+    photoReport = stage.report
+    if (stage.outcome === 'ready') return (photosRead = { photos: stage.photos })
+    const attempts = stage.report.realApiCalls
+    const alert = await store.insertAlert({ kind: 'usage_over', couple_id: params.coupleId, issue_id: issue.id, detail: { stage: `photo_reading:${stage.stage}`, cornerType, attempts } })
+    alertIds.push(alert.id)
+    return { cornerType, cornerId: row.id, outcome: 'halted_pending', status: row.status, skipReason: null, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: 0, detail: `photo_reading:${stage.stage}: ${stage.detail}` }
+  }
   const runMonthInk = async (row: CornerRow, live_: LiveDeps, model_: AllowedLlmModel, meter_: CostMeter, deadline: Deadline): Promise<{ readonly report: CornerReport; readonly stopped: boolean }> => {
     const extras = await assembleIssueExtras(store.assemblyClient, context, assembled.photos.map((p) => p.id))
     const { setlog } = await assembleParticipation(store.assemblyClient, context, issue.id, INTERVIEW_V0.carryoverIssues)
@@ -772,8 +823,10 @@ export async function generateIssue(
       return { report: { ...base, outcome: 'skipped_insufficient_input', status: 'skipped', skipReason: 'insufficient_input', realApiCalls: attempts, detail: null, ...(log === undefined ? {} : { log }) }, stopped: false }
     }
     if (!thisMonthModule.hasMaterial(input.source)) return none(0)
+    const read = await readOnce(row, 'this_month', live_, model_, meter_, deadline)
+    if ('outcome' in read) return { report: read, stopped: true }
     const opened = openLiveClient('this_month', live_, model_, meter_, deadline)
-    const result = await runThisMonthInk(input, opened.client)
+    const result = await runThisMonthInk(read.photos === undefined ? input : { ...input, photos: read.photos }, opened.client)
     const attempts = opened.attempts()
     if (result.outcome === 'success') {
       const titles = CORNER_TITLES.this_month
@@ -806,9 +859,12 @@ export async function generateIssue(
   const runDateInk = async (row: CornerRow, live_: LiveDeps, model_: AllowedLlmModel, meter_: CostMeter, deadline: Deadline): Promise<{ readonly report: CornerReport; readonly stopped: boolean }> => {
     const extras = await assembleIssueExtras(store.assemblyClient, context, assembled.photos.map((p) => p.id))
     const input = { dates: assembled.dates }
+    const read = await readOnce(row, 'date_archive', live_, model_, meter_, deadline)
+    if ('outcome' in read) return { report: read, stopped: true }
     const opened = openLiveClient('date_archive', live_, model_, meter_, deadline)
     const result = await runDateArchiveInk({
       source: { ...assembled, setlog: [] }, names: extras.names, whoOf: whoWrote(assembled, extras), sizeLessSomewhere: assembled.exclusions.photosWithoutSize > 0,
+      ...(read.photos === undefined ? {} : { photos: read.photos }),
     }, opened.client)
     const attempts = opened.attempts()
     const base = { cornerType: 'date_archive' as const, cornerId: row.id, estimatedInputTokens: null, sampleResponses: 0, realApiCalls: attempts, log: result.log }
@@ -1285,6 +1341,7 @@ export async function generateIssue(
     corners: finalReports,
     alertIds,
     media: mediaReport,
+    ...(photoReport === undefined ? {} : { photos: photoReport }),
     magazine20,
   }
 }

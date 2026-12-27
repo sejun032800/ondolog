@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import collections
 import datetime as _dt
+import hashlib
 import re
 import sys
 from html import escape
@@ -77,6 +78,11 @@ MISSING = {
     'special_guest': '옛 꼴의 초대다 - 질문 문장(진술) · O—X 칸 값이 없다',
     'over_shoulder': '요일 · 시간대 비율이 아직 저장되지 않는다',
 }
+
+
+def label_key(path: str) -> str:
+    """재서 뺀 짧은 말의 열쇠 - 화면에 찍히므로 사진의 경로를 그대로 쓰지 않는다."""
+    return 'ink:noLabel:' + hashlib.sha1(path.encode('utf-8')).hexdigest()[:12]
 
 
 class InkComposeError(ValueError):
@@ -333,7 +339,7 @@ class InkIssue:
                 if e.get('type') == 'photo' and isinstance(e.get('photoPath'), str):
                     m = self.meta.setdefault(e['photoPath'], {'at': None, 'place': '', 'day': str(e.get('at') or '')[:10]})
                     if self.ink_text('this_month'):   # ink에 맞춘 글은 그곳 이름 · 찍은 사람 · 시각(모르면 날짜만)을 함께 저장한다
-                        m.update(place=e.get('placeName') or m['place'], by=e.get('takenBy') or '', at=m['at'] or (e.get('at') if gf.kst_time(e.get('at')) else None), line=True)
+                        m.update(place=e.get('placeName') or m['place'], by=e.get('takenBy') or '', label=e.get('photoLabel') or m.get('label') or '', at=m['at'] or (e.get('at') if gf.kst_time(e.get('at')) else None), line=True)
         self.period_articles = [a for a in self.articles if not a.get('recalled') and str(self.first) <= str(a.get('dateOn')) <= str(self.last)]
         self.pool: list = []
 
@@ -342,14 +348,20 @@ class InkIssue:
         k = gf.kst_time(m.get('at'))
         return k.date() if k else day_of(m.get('day'))
 
-    def caption(self, path: str) -> str:
+    def photo_label(self, path: str) -> str:
+        """사진에서 확인된 짧은 말(I2 다). 한 지면에서라도 칸을 넘었으면 모든 지면에서 뺀다."""
+        return '' if measured.get(label_key(path)) else str((self.meta.get(path) or {}).get('label') or '')
+
+    def caption(self, path: str, one_line: bool = False) -> str:
         """사진 설명 한 벌 - '{장소}\\n12.09 6:57 저녁'. 모르는 조각은 뺀다(촬영자는 저장되지 않아 적지 않는다)."""
         m = self.meta.get(path) or {}
         k = gf.kst_time(m.get('at'))
         if m.get('line'):   # ink에 맞춘 글(I2 나 9절) - "강가 계단 — 12.09 오후 6:57 · 다영 촬영". 모르는 칸은 가운뎃점까지 뺀다
             d = self.photo_day(path)
             day = ' '.join(x for x in (f'{d:%m.%d}' if d else '', f"{'오전' if k.hour < 12 else '오후'} {k.hour % 12 or 12}:{k.minute:02d}" if k else '') if x)
-            return ' — '.join(x for x in (m.get('place') or '', ' · '.join(x for x in (day, f"{m['by']} 촬영" if m.get('by') else '') if x)) if x)
+            place, label = m.get('place') or '', self.photo_label(path)
+            head = label if place and place in label else ', '.join(x for x in (place, label) if x)   # 짧은 말에 그곳 이름이 이미 있으면 한 번만
+            return ('\n' if label and not one_line else ' — ').join(x for x in (head, ' · '.join(x for x in (day, f"{m['by']} 촬영" if m.get('by') else '') if x)) if x)
         when = f'{k:%m.%d} {clock_word(f"{k.hour}:{k.minute:02d}")}' if k else (f'{self.photo_day(path):%m.%d}' if self.photo_day(path) else '')
         return '\n'.join(x for x in (m.get('place') or '', when) if x)
 
@@ -606,7 +618,7 @@ class InkIssue:
             for x in said:
                 self.say('quote', 'this_month.articles.quote', x, people=True)
             view.append({**a, 'title': '\n'.join(as_list(a.get('titleLines'))) or a.get('title'), 'quote': {**quote, 'text': '\n'.join(f'“{x}”' for x in said)}, 'photo': photo,
-                         'photoAiCaption': self.caption(photo) if photo else '', 'evidence': a.get('evidenceLine') or '',
+                         'photoAiCaption': self.caption(photo, one_line=i == 2) if photo else '', 'evidence': a.get('evidenceLine') or '',
                          'left': pick(f'{i}:left', a.get('left') or a.get('body'), a.get('leftShort')), 'right': pick(f'{i}:right', a.get('right'), a.get('rightShort'))})
         theme = as_dict(p.get('theme'))
         lead = pick('lead', theme.get('lead'), theme.get('leadShort'))
@@ -624,15 +636,16 @@ class InkIssue:
             self.use(a['photo'])
             self.say('article', 'this_month.articles', '\n\n'.join(x for x in (a['left'], a['right']) if x))
         left = lambda *slots: {'_tmSlots': [s for s in slots if s in self.tm_short]}  # noqa: E731
+        labels = lambda arts_: {'_tmLabels': [label_key(a['photo']) if a['photo'] and self.photo_label(a['photo']) else '' for a in arts_ if a['photo']]}  # noqa: E731
         out = [self.page('tm-opener', corner, (), 'this_month', tm={'openerPhoto': self.filler(), 'themeLabel': f'THEME OF {gf.MONTHS_EN_UPPER[self.m - 1]}'}, **left('lead'))]
         paras = lambda text: [{'text': x} for x in text.split('\n\n') if x]  # noqa: E731
         for i, stem in list(enumerate(('tm-story', 'tm-story-dark')))[:len(view)]:
             out.append(self.page(stem, corner, (), 'this_month', {'i': i}, tm={'runHead': RUN_TM.format(s=f'{i + 1:02d}'), 'storyLabel': f'STORY {i + 1:02d}',
-                                                                               'bodyParasA': paras(view[i]['left']), 'bodyParasB': paras(view[i]['right'])}, **left(f'{i}:left', f'{i}:right')))
+                                                                               'bodyParasA': paras(view[i]['left']), 'bodyParasB': paras(view[i]['right'])}, **left(f'{i}:left', f'{i}:right'), **labels([view[i]])))
         if pair:
             out.append(self.page('tm-story-pair', corner, (), 'this_month', {'i': 2}, tm={
                 'runHead': RUN_TM.format(s=' · '.join(f'{k + 3:02d}' for k in range(len(pair)))), 'pairPhotos': [a['photo'] for a in pair], 'pairPhotoCaption': [a['photoAiCaption'] for a in pair],
-                'pairArticles': [{'storyLabel': f'STORY {k + 3:02d}', 'title': a['title'], 'body': a['left']} for k, a in enumerate(pair)]}, **left('2:left', '3:left', 'closing')))
+                'pairArticles': [{'storyLabel': f'STORY {k + 3:02d}', 'title': a['title'], 'body': a['left']} for k, a in enumerate(pair)]}, **left('2:left', '3:left', 'closing'), **labels(pair)))
             if not p.get('closingByCode'):
                 self.say('closing', 'this_month.closing', closing)
         # 발행 노트의 인용 수 - 큰 인용은 놓인 것, 본문 속 인용은 놓인 판에 그 원문이 있을 때만

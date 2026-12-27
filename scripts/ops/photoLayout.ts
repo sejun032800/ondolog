@@ -1,0 +1,58 @@
+/**
+ * 배치에 넘기는 임시 파일(I2 다 ②) - 상자 · 종류 · 사람 수 · `skip` · 잰 값만. 사진 설명(`see` · `label`)과 사진은 넣지 않는다.
+ *
+ * 운영자 PC의 저장소 밖 폴더에 둔다: `<사용자 홈>/.ondolog/layout/<호 id>.json`. DB와 저장소 버킷에는 쓰지 않는다.
+ * 렌더(I2 라)가 배치를 마치면 지우고, 남은 것은 다음 ink 생성이 시작할 때 지운다.
+ */
+import type { PhotoNote } from '../../src/engine/corners/photoNote.ts'
+import type { PhotoCopy } from './photoCopy.ts'
+import { OpsStopError } from './opsGuards.ts'
+
+export const LAYOUT_FOLDER = ['.ondolog', 'layout'] as const
+
+/** 폴더 하나. 진짜는 `photoLayoutDeno.ts`, 시험은 가짜. */
+export interface LayoutFolder {
+  /** 이 폴더의 `*.json`을 지운다. 지운 수. */
+  clear(): Promise<number>
+  write(name: string, text: string): Promise<void>
+}
+
+export interface PixelValues {
+  readonly brightness: number
+  readonly unevenness: number
+  readonly sharpness: number
+}
+/** 사본의 바이트 + 상자 → 잰 값(`render/photo_values.py`). */
+export type RunPhotoMeasure = (input: Uint8Array) => Promise<{ readonly code: number; readonly stdout: Uint8Array }>
+
+export function measureInput(rows: readonly { readonly jpeg: Uint8Array; readonly box: PhotoNote['subject'] }[]): Uint8Array {
+  const head = new TextEncoder().encode(JSON.stringify(rows.map((r) => ({ bytes: r.jpeg.length, box: r.box }))))
+  const out = new Uint8Array(4 + head.length + rows.reduce((n, r) => n + r.jpeg.length, 0))
+  new DataView(out.buffer).setUint32(0, head.length)
+  out.set(head, 4)
+  let at = 4 + head.length
+  for (const r of rows) {
+    out.set(r.jpeg, at)
+    at += r.jpeg.length
+  }
+  return out
+}
+
+/** 저장할 글 - 칸을 하나씩 골라 적는다. 설명이 섞여 들어갈 자리가 없다. */
+export async function layoutText(issueId: string, copies: readonly PhotoCopy[], notes: ReadonlyMap<string, PhotoNote>, pathOf: ReadonlyMap<string, string>, measure: RunPhotoMeasure): Promise<string> {
+  const rows = copies.flatMap((c) => {
+    const n = notes.get(c.id)
+    return n === undefined ? [] : [{ c, n }]
+  })
+  const { code, stdout } = rows.length === 0 ? { code: 0, stdout: new TextEncoder().encode('[]') } : await measure(measureInput(rows.map(({ c, n }) => ({ jpeg: c.jpeg, box: n.subject }))))
+  if (code !== 0) throw new OpsStopError(`사진을 재는 명령이 제대로 돌지 않았다 (끝 코드 ${code})`)
+  const values = JSON.parse(new TextDecoder().decode(stdout)) as { all: PixelValues; subject: PixelValues | null }[]
+  if (values.length !== rows.length) throw new OpsStopError('잰 값의 수가 사진의 수와 다르다')
+  return JSON.stringify({
+    version: 1, issueId,
+    photos: rows.map(({ c, n }, i) => ({
+      id: c.id, path: pathOf.get(c.id) ?? null, width: c.width, height: c.height,
+      kind: n.kind, people: n.people, skip: n.skip, subject: n.subject, faces: n.faces, writing: n.writing, values: values[i],
+    })),
+  })
+}

@@ -78,6 +78,7 @@
  * ── I2 다 사진이 든 요청 (위임 `m20-i2c` ①) ─────────────────────────────
  * - 사진은 요청 안에 담아(base64) 보낸다. Files API는 쓰지 않는다. `INK_LLM_MODEL`이 아니면 보내지 않고 던진다(R192-4).
  * - 실패 상세에는 종류와 HTTP 상태만 남긴다 - 서버의 오류 문장이나 예외의 글에 사진 자료나 사진 설명이 섞여 있을 수 있다.
+ *   사진 없이 사진 설명만 든 요청(`aboutPhotos`)도 같다.
  */
 
 import type { LlmRequest, PromptBlock } from './llmRequest.ts'
@@ -116,6 +117,8 @@ export interface LlmCallFailure {
   readonly detail: string
   /** 84-a: 시간 · 비용 상한으로 시도 전에 멈췄으면 그 사유 코드(전송 실패와 구별). */
   readonly stop?: SafetyStop
+  /** 응답은 왔는데 `stop_reason`이 읽을 수 없는 값이었으면 그 값(아는 것만). 사진이 든 요청에만 적는다 - 사진 읽기가 거절(`refusal`)을 통신 실패와 가른다. */
+  readonly stopReason?: string
 }
 
 /** 84-a: HTTP 응답 한 번의 숫자 정보(문장 0). */
@@ -193,6 +196,7 @@ function toWireBlocks(blocks: readonly PromptBlock[]): (WireTextBlock | WireImag
 }
 
 const hasImage = (request: LlmRequest): boolean => request.user.some((b) => b.image !== undefined)
+const quiet = (request: LlmRequest): boolean => request.aboutPhotos === true || hasImage(request)
 
 function assertValidRequest(request: LlmRequest, model: string): void {
   if (request.system.some((b) => b.image !== undefined)) throw new InvalidLlmRequestError('사진은 user 블록에만 둔다')
@@ -295,7 +299,7 @@ function backoffDelayMs(consecutiveTransportFailures: number): number {
  */
 type AttemptResult =
   | { readonly ok: true; readonly text: string }
-  | { readonly ok: false; readonly detail: string; readonly transport: boolean; readonly retryable: boolean }
+  | { readonly ok: false; readonly detail: string; readonly transport: boolean; readonly retryable: boolean; readonly stopReason?: string }
 
 /**
  * 코너 1건에 묶이는 LLM 클라이언트를 만든다. 반환된 인스턴스가 호출
@@ -348,7 +352,7 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
       if (!response.ok) {
         const bodyText = await response.text().catch(() => '')
         config.onResponse?.({ status: response.status, latencyMs: now() - startedAt, usage: null, stopReason: null })
-        const summary = bodyText && !hasImage(request) ? summarizeErrorBody(bodyText) : ''
+        const summary = bodyText && !quiet(request) ? summarizeErrorBody(bodyText) : ''
         return {
           ok: false,
           detail: `HTTP ${response.status}${summary ? `: ${summary}` : ''}`,
@@ -371,7 +375,7 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
       })
       if (rules.endTurnOnly && stopReason !== 'end_turn') {
         const named = stopReason === null ? '없음' : KNOWN_STOP_REASONS.includes(stopReason) ? stopReason : '모르는 값'
-        return { ok: false, detail: `멈춤 이유: ${named}`, transport: false, retryable: false }
+        return { ok: false, detail: `멈춤 이유: ${named}`, transport: false, retryable: false, ...(hasImage(request) && stopReason !== null && KNOWN_STOP_REASONS.includes(stopReason) ? { stopReason } : {}) }
       }
       // 84-a2: text 블록만 이어 붙인다(thinking 블록은 건너뜀). 잘린 응답(`stop_reason=max_tokens`)은 글이 있어도 버린다.
       const text = stopReason === 'max_tokens' ? null : extractResponseText(json.content)
@@ -382,7 +386,7 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
     } catch (err) {
       // 응답이 없는 실패(시간 초과 · 네트워크 예외)는 다시 보낼 수 있다.
       if (timedOut) return { ok: false, detail: `시간 상한 ${timeoutMs}ms 초과(중단)`, transport: true, retryable: true }
-      if (hasImage(request)) return { ok: false, detail: '통신 오류', transport: true, retryable: true }
+      if (quiet(request)) return { ok: false, detail: '통신 오류', transport: true, retryable: true }
       return { ok: false, detail: err instanceof Error ? err.message : String(err), transport: true, retryable: true }
     } finally {
       clearTimer(timer)
@@ -421,7 +425,7 @@ export function createLlmClient(config: LlmClientConfig): LlmClient {
         }
         lastDetail = result.detail
         // 84-a2: 다시 보내도 같은 거절(400 · 401 · 403 · 404 등) - 남은 예산을 쓰지 않고 바로 실패.
-        if (!result.retryable) break
+        if (!result.retryable) return { ok: false, reason: 'generation_failed', detail: lastDetail, ...(result.stopReason === undefined ? {} : { stopReason: result.stopReason }) }
       }
 
       return { ok: false, reason: 'generation_failed', detail: lastDetail }

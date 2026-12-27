@@ -22,6 +22,9 @@
  *   부르고 그 파일들은 확장자 없는 import를 쓴다(`resetTestAccount.ts` · `purgeWithdrawn.ts`와 같은 실행 꼴). 빠뜨리면 실행 전에 Deno가 멈춘다.
  *   2.0-A2(m20-a2 ⑧): 연애리그 별지가 규준 파일을 읽는다 - `--allow-read`에 `src/engine/data/norm-synthetic-v3.json`을 더한다(못 읽으면 생성 직전에 멈춤 · 미리 보기 길은 읽지 않음).
  * 기간은 `[start, end)` KST 반열린 구간이고 운영자가 넘긴다.
+ *   I2 다 사진(`--edition ink`): 커플의 사진 동의가 확인될 때만 읽는다. 동의 표(`2.0-PA`)가 없는 지금은 늘 0장이라 권한을 더할 것이 없다.
+ *   생긴 뒤에는 `--allow-run=render/.venv/Scripts/python.exe` · `--allow-env`에 `USERPROFILE,HOME` · `--allow-read`와 `--allow-write`에
+ *   `<홈>/.ondolog/layout`(배치 임시 파일)을 더한다. 지어낸 재료로 재현하는 길은 `photoReplayCli.ts`다.
  *
  * 51- ③(R141-3 · R143-4) 두 폰 커플 길 - `--allow-phone-test-couple`(값 없는 플래그). `--couple-id`는 주지 않는다(허용 목록으로 찾는다).
  *   `--allow-env`에 `ONDOLOG_RESET_ALLOWLIST,USERPROFILE,HOME` · `--allow-read`에 저장소 밖 75- 허용 목록 파일(`$al`)을 더한다.
@@ -40,6 +43,8 @@ import { previewPhoneCouple } from './phonePreview.ts'
 import { phoneCouplePort, previewPort } from './phoneOpsAdapter.ts'
 import { resolveAllowlistPath } from './resetAllowlist.ts'
 import { connectOps } from './supabaseOps.ts'
+import { runPhotoCopy, runPhotoMeasure } from './photoCopyDeno.ts'
+import { layoutFolder } from './photoLayoutDeno.ts'
 
 /** I2 나 4절: 다시 실행해도 이달의 우리를 못 쓸 때만 운영자가 직접 적는다. 환경 변수로는 받지 않는다. */
 const WITHOUT_THIS_MONTH_FLAG = '--without-this-month'
@@ -151,7 +156,7 @@ const live: LiveDeps | undefined =
       }
 
 const report = await generateIssue(
-  { store, media, live, league: { norm: leagueNorm } },
+  { store, media, live, league: { norm: leagueNorm }, ...(edition === 'ink' ? { photos: { run: runPhotoCopy, measure: runPhotoMeasure, layout: layoutFolder() } } : {}) },
   {
     coupleId: phoneTestCoupleId ?? requireFlag(flags, 'couple-id'),
     periodStart: requireFlag(flags, 'period-start'),
@@ -173,6 +178,7 @@ for (const c of report.corners) {
   say(`코너 ${c.cornerType}: ${c.outcome} (status=${c.status}${c.skipReason ? ', ' + c.skipReason : ''}) 추정 입력 토큰 ${c.estimatedInputTokens ?? '-'} · 실제 호출 ${c.realApiCalls}`)
 }
 say(`미디어 복제: 새로 ${report.media.copied} · 이미 있음 ${report.media.alreadyPresent} · 원본 없음 ${report.media.missingSources.length}`)
+if (report.photos !== undefined) say(`사진 읽기: ${report.photos.outcome} · 고름 ${report.photos.picked} · 읽음 ${report.photos.log?.read ?? 0} · 읽지 못함 ${report.photos.log?.unread ?? 0} · 실제 호출 ${report.photos.realApiCalls}`)
 if (report.alertIds.length > 0) {
   say(`운영 경보 ${report.alertIds.length}건: ${report.alertIds.join(', ')}`)
   for (const line of resumeSteps(report.alertIds, edition)) say(line)

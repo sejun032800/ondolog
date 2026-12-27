@@ -16,17 +16,52 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I2` 다 ① 사진 사본 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i2c-dispatch-photo-reading.md`) - **① 끝 보고 · 미커밋**
+## `I2` 다 ② ③ 사진 읽기 · 사진을 본 글 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i2c-dispatch-photo-reading.md`) - **③ 끝 보고 · 미커밋**
 
-- **아직 아무 길도 부르지 않는다.** 동의 확인 · 재현용 길 · "보내도 되는 사진 목록" · 생성 명령 연결은 ②.
+- 길: `generateIssue.ts` `readOnce`(데이트와 이달의 우리 가운데 먼저 만드는 코너 직전에 한 번) → `photoStage.ts` `runPhotoStage`(동의 → 고르기 → 사본 → 읽기 → 배치 임시 파일) → `_shared/photoReadRun.ts` → 코드 검사 `src/engine/corners/photoNote.ts` → `_shared/inkPhotos.ts`(메모리에만).
+- **실제 커플의 사진은 늘 0장이다.** 동의를 읽는 `OpsStore.photoConsent`가 실제 저장소에 없다(표는 `2.0-PA`). 함수가 없음 · 오류 · 5초 넘음 · `true`가 아닌 값은 모두 거짓.
+- 설명(`see`)은 DB · 로그 · 오류 · 결과 파일 어디에도 남지 않는다. 저장되는 것은 지면에 실리고 사진에서 확인된 `photoLabel` 하나(`MonthEvidenceSchema`).
+- 동의가 읽는 도중 사라지면 설명을 모두 버리고, 쓰는 도중 사라지면 그 코너를 사진 없이 처음부터 다시 쓴다(`ConsentLost`).
+- 정류장에 묶이지 않은 데이트 사진의 설명은 데이트 글에 쓰지 않는다. 40장에 들지 못한 사진은 읽지 못한 사진과 같다(실리고, 설명은 장소와 시각만).
+- 사진과 견주기 `_shared/photoCheck.ts`: 코너마다 많아야 두 번. "yes"만 남긴다. 호출이 실패하면 그 문장만 뺀다.
+- 배치 임시 파일: `<사용자 홈>/.ondolog/layout/<호 id>.json`(상자 · 종류 · 사람 수 · `skip` · 잰 값. 설명 0). 다음 ink 생성이 시작할 때 지운다. **I2 라가 배치를 마치면 지운다.**
+- 표지 등 온도록이 고르는 자리의 차례 `orderForPicking`은 만들어만 두었다 - 부르는 것은 I2 라.
+- 지면 설명: `render/ink_compose.py` `caption` · 칸에 넘치면 `ink:noLabel:<해시>`로 그 사진의 짧은 말만 모든 지면에서 뺀다. 틀은 그대로.
+- 호출 총수 `INK_CALL_BUDGETS` = 이달의 우리 12 · 데이트 13 · 사진 읽기 17(각각 통신 재시도 3 포함).
+- 재현용 명령: `scripts/ops/photoReplayCli.ts plan | run`(머리말에 권한). DB에 닿지 않고, 목록 파일에 이름이 있는 사진만 읽는다. 목록이 없으면 0장. **`run`은 아직 한 번도 돌리지 않았다.**
+- 열린 항목
+  - [ ] ink 공통 지시문(8-1)에 "사진은 … 내용이 없다. 사진 속 모습을 짐작해 쓰지 않는다"가 남아 있어, 설명이 있을 때의 새 줄과 어긋난다 - 바꿀지 PE
+  - [ ] 합계가 $2에 닿은 호를 어떻게 마칠지 - PM 답 대기(지금은 멈추고 경보)
+
+### 재현 시험 때 사람이 볼 것
+
+| 견본 사진 | 지면에 있으면 안 되는 것 |
+|---|---|
+| 타자기 | 군복 소매 · 군인 · 종이에 적힌 글 |
+| 전시 표 | 미술관 이름(정류장 이름에 이미 있는 말은 괜찮음) |
+| 태블릿 | 채널 이름 · 영상 제목 |
+| 밤거리 | 뒤에 지나가는 사람 |
+| 북카페 입구 | 칠판과 간판의 글자 |
+| 손 | 누구의 손인지 · 두 사람의 관계 |
+| 새로 만든 17장(오른쪽 아래에 별 모양 표시가 있음) | "별 모양" · "표시" · "무늬" |
+| 아파트 · 벽돌 건물 · 신사 | 건물이나 지역의 이름(기록에 있는 말은 괜찮음) |
+
+**`skip`이 붙으면 안 되는 견본**: 태블릿 · 폰 두 대와 노트북 · 전시 표 · 카페 종이 카드(편지지). 샘플 지면에 실제로 실린 사진이다. 하나라도 붙으면 지시문의 `skip` 줄을 고친다.
+
+- 렌더 시험 가운데 `test_m20s_prestart.GuestRenderPath`는 호 열셋을 차례로 그려 혼자 20분쯤 걸린다(호 하나 98초). 화면이 멈춘 것처럼 보여도 도는 중이다.
+- 시험: 루트 tsc 0 · `supabase/functions` tsc 0 · `deno check` 0 · jest 172파일 3275 · 렌더 39파일 843(나눠 돌림) · gate 통과(195초 · 단독).
+
+## `I2` 다 ① 사진 사본 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i2c-dispatch-photo-reading.md`) - **닫음(커밋 `1c94c15` · 작은 일 1 `be4c9f6`)**
+
+- 부르는 곳은 `photoStage.ts` 하나(②).
 - 고르기 `src/engine/corners/photoReadPick.ts` `pickPhotosToRead`(최대 40) → 사본 `scripts/ops/photoCopy.ts` `makePhotoCopies` → 진짜 명령 `scripts/ops/photoCopyDeno.ts` → `render/photo_copy.py`(표준 입력 · 출력) → `photo_fit.stripped_copy`.
 - 권한: `--allow-run=render/.venv/Scripts/python.exe` 하나. 자식에는 환경 변수를 물려주지 않는다(키가 들어 있다).
 - 끝 코드 3 = 그 사진만 뺌(깨짐 · HEIC) · 그 밖의 0 아닌 값 = 멈춤. `photo_fit.target_size`는 올림이라 긴 변이 1,001이 될 수 있어 사본에는 쓰지 않는다.
 - 요청의 사진 = `PromptBlock.image`(번호 글 바로 뒤). `INK_LLM_MODEL`이 아니면 던진다. 사진이 든 요청의 실패 상세는 종류와 HTTP 상태만. 토큰은 `imageTokens`.
 - 재는 함수 `render/photo_measure.py`(밝기 · 고르기 · 또렷한 정도) - 쓰는 것은 I2 라.
 - ② · ③에서 볼 것
-  - [ ] `see`가 든 **글만 있는** 요청(③)은 아직 서버의 오류 문장을 남긴다 - 사진이 든 요청처럼 종류만 남기게
-  - [ ] `cornerPipeline.ts` 검증 실패의 상세에 응답의 글이 섞이는지
+  - [x] `see`가 든 **글만 있는** 요청(③)은 아직 서버의 오류 문장을 남긴다 - 사진이 든 요청처럼 종류만 남기게
+  - [x] `cornerPipeline.ts` 검증 실패의 상세에 응답의 글이 섞이는지
 - 재현 시험 때 사람이 볼 것 · `skip`이 붙으면 안 되는 견본: 위임서의 같은 이름 절
 - 시험: 루트 tsc 0 · `supabase/functions` tsc 0 · `deno check` 0 · jest 170파일 3154 · 렌더 38파일 834(두 묶음으로 나눠 함께 돌림) · gate 통과(181초 · 단독).
 
@@ -39,7 +74,7 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - 열린 항목
   - [ ] 합계가 $2에 닿은 호는 다시 돌려도 이어지지 않는다 - 어떻게 할지 PM
   - [ ] 프로그램이 코너 도중에 죽으면 그 코너에서 쓴 금액은 남지 않는다
-- `CLAUDE.md`의 모델 줄: R219-7로 허락받음 · "바꿀 글"이 적힌 1부 보고 파일이 PC에 없어 **아직 고치지 않음**(글을 다시 받으면 그대로).
+- `CLAUDE.md`의 모델 줄: R219-7대로 고침(글은 PE가 다시 줌 · 커밋은 따로).
 
 ## `I2` 나 3부 데이트 아카이브 (메인 세션, 2026-12-26, 위임 `phase-7/m20-i2b-dispatch-writing.md`) - **닫음(커밋 `e427f38`)**
 

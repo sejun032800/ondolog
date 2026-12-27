@@ -1,13 +1,16 @@
 /**
  * ink 이달의 우리를 만드는 차례(I2 나 4절): 고르기 → 확인 → 다시 세기 → 쓰기 → 코드 검사 → 교정 → (한 번만) 다시 쓰기 → 저장할 값.
  *
- * - 호출은 받은 `LlmClient`로만 한다. 시간 · 비용 · HTTP 시도 수는 클라이언트가 본다(최대 일곱 번 부른다: 2 + 1 + 2 + 2).
+ * - 호출은 받은 `LlmClient`로만 한다. 시간 · 비용 · HTTP 시도 수는 클라이언트가 본다(최대 일곱 번 부른다: 2 + 1 + 2 + 2. 사진 설명이 있으면 사진과 견주기 2를 더한다).
+ * - 사진 속 모습을 말한 문장은 교정과 견주기가 모두 "yes"라야 남는다. 도중에 사진 동의가 사라지면 사진 없이 처음부터 다시 쓴다.
  * - 교정에서 "yes"를 받은 문장만 남는다. 지면에 가는 글은 언제나 쓰기(AI 3)가 낸 문장이거나 코드가 장부로 만든 글이다.
  * - 첫째나 둘째 기사를 못 쓰면 멈춘다(`halted`). 호출부가 호를 멈추고 경보를 남긴다.
  * - 운영 기록(`MonthInkLog`)에는 수 · 까닭의 갈래 · id만 남긴다. 문장 내용은 넣지 않는다.
  */
 import type { LlmClient } from './llmClient.ts'
 import { Halt, askWith, type Ask as AskOf } from './inkCalls.ts'
+import { ConsentLost } from './inkPhotos.ts'
+import { NOT_SEEN, PhotoCheck, claimOf, type PhotoClaim } from './photoCheck.ts'
 import { TIME_OF_DAY_LABELS } from './timeOfDayLabel.ts'
 import { checkSentences, factLine, kindOfReason, reviewItemOf, same, settleAll, verdictOf, type Line } from './inkSentence.ts'
 import { EXAMPLE_TEXTS } from './corners/monthInkPrompts.ts'
@@ -30,10 +33,13 @@ import {
 } from '../../../src/engine/corners/monthInk.ts'
 import type { ThisMonthPayload } from '../../../src/types/corners/storedContent.ts'
 
-export type MonthInkStep = 'pick' | 'check' | 'write' | 'review'
+export type MonthInkStep = 'pick' | 'check' | 'write' | 'review' | 'photo'
 
 export interface MonthInkLog {
-  readonly calls: Record<MonthInkStep, number>
+  /** `photo`(사진과 견주기)는 부른 때만 있다. */
+  readonly calls: Record<Exclude<MonthInkStep, 'photo'>, number> & { photo?: number }
+  /** 도중에 사진 동의가 사라져 사진 없이 다시 썼는가. */
+  photoConsentLost?: true
   conflicts: { spans: number; longestDays: number; share: number; tooWide: boolean }
   /** AI 1을 다시 부른 까닭의 갈래. */
   pickRetry: string[]
@@ -76,12 +82,24 @@ interface TitleDraft {
 }
 
 export async function runThisMonthInk(input: MonthInkInput, client: LlmClient): Promise<MonthInkResult> {
+  try {
+    return await runOnce(input, client)
+  } catch (error) {
+    if (!(error instanceof ConsentLost)) throw error
+    const { photos: _photos, ...without } = input
+    const result = await runOnce(without, client)
+    result.log.photoConsentLost = true
+    return result
+  }
+}
+
+async function runOnce(input: MonthInkInput, client: LlmClient): Promise<MonthInkResult> {
   const log: MonthInkLog = {
     calls: { pick: 0, check: 0, write: 0, review: 0 }, conflicts: { spans: 0, longestDays: 0, share: 0, tooWide: false }, pickRetry: [],
     groups: { offered: 0, checked: 0, kept: 0, placesDropped: 0 }, quotes: { offered: 0, checked: 0, kept: 0 }, checkFailed: false,
     dropped: {}, rewritten: [], byCode: [], missingSlots: [], sentences: [],
   }
-  const ask = askWith(client, log.calls)
+  const ask = askWith<MonthInkStep>(client, log.calls, input.photos)
 
   try {
     // ① 장부
@@ -275,11 +293,13 @@ interface Written {
   readonly lead: readonly Line[] | null
   readonly closing: readonly Line[] | null
   readonly articles: readonly { readonly slot: Slot; readonly title: readonly string[]; readonly titleByCode: boolean; readonly lines: readonly Line[] }[]
+  /** 사진에서 확인된 짧은 말(사진 id → 말). */
+  readonly labels: ReadonlyMap<string, string>
 }
 
 async function writeAndReview(book: RecordBook, picked: Picked, briefs: readonly ArticleBrief[], ask: Ask, log: MonthInkLog): Promise<Written> {
   const { pick } = picked
-  const desk = deskOf(book, picked, briefs, log)
+  const desk = deskOf(book, picked, briefs, log, ask)
   const slots = briefs.map((b) => b.slot)
   const parts: PartName[] = ['lead', ...slots, 'closing']
 
@@ -326,6 +346,16 @@ async function writeAndReview(book: RecordBook, picked: Picked, briefs: readonly
   const usable = (d: Draft, list: readonly Line[]): readonly Line[] | null => (d.unusable || !list.some((l) => l.on) ? null : list)
   const closing = keep.get('closing') as Draft
 
+  // 실릴 사진의 짧은 말 - 문장과 함께 묻지 못했고 부를 수가 남았으면 여기서 묻는다
+  const printed = printedPhotos(book, articles.map((a) => ({ ids: (briefs.find((b) => b.slot === a.slot) as ArticleBrief).evidence, lines: a.lines })))
+  const unasked = labelClaims(desk, printed)
+  const answers = await desk.photoCheck.confirm(unasked.map((x) => x.claim))
+  unasked.forEach((x, i) => desk.labels.set(x.id, answers[i] === true))
+  const labels = new Map(printed.flatMap((id) => {
+    const label = book.input.photos?.of(id)?.label
+    return label !== undefined && desk.labels.get(id) === true ? [[id, label] as const] : []
+  }))
+
   const headline = titles.get('headline')?.lines ?? null
   if (headline === null) log.byCode.push('테마 제목')
   return {
@@ -334,6 +364,7 @@ async function writeAndReview(book: RecordBook, picked: Picked, briefs: readonly
     lead: usable(leadDraft, lead),
     closing: usable(closing, closing.lines),
     articles,
+    labels,
   }
 }
 
@@ -354,8 +385,17 @@ interface Desk {
   /** 자리마다 쓸 수 있는 기록(딸린 것까지). */
   readonly recordsOf: (part: PartName) => readonly string[]
   readonly likeOk: boolean
+  readonly photoCheck: PhotoCheck
+  /** 물어본 짧은 말의 답(사진 id → 확인됐는가). */
+  readonly labels: Map<string, boolean>
 }
-function deskOf(book: RecordBook, picked: Picked, briefs: readonly ArticleBrief[], log: MonthInkLog): Desk {
+/** 이 사진들의 짧은 말 가운데 아직 묻지 않은 것. */
+const labelClaims = (desk: Desk, ids: readonly string[]): { readonly id: string; readonly claim: PhotoClaim }[] =>
+  ids.flatMap((id) => {
+    const label = desk.book.input.photos?.of(id)?.label
+    return label === undefined || desk.labels.has(id) ? [] : [{ id, claim: { text: label, photos: [id] } }]
+  })
+function deskOf(book: RecordBook, picked: Picked, briefs: readonly ArticleBrief[], log: MonthInkLog, ask: Ask): Desk {
   const own = new Map(briefs.map((b) => [b.slot, book.expand(b.evidence)] as const))
   const all = [...new Set([...own.values()].flat())]
   const top = book.ledger.facts.find((f) => f.key === 'topPlace')
@@ -363,6 +403,7 @@ function deskOf(book: RecordBook, picked: Picked, briefs: readonly ArticleBrief[
     book, picked, briefs, log,
     recordsOf: (part) => (typeof part === 'number' ? own.get(part) ?? [] : all),
     likeOk: top?.value.kind === 'place' && top.value.name === picked.pick.subject.trim(),
+    photoCheck: new PhotoCheck((request, schema) => ask('photo', request, schema), book.input.photos), labels: new Map(),
   }
 }
 
@@ -407,7 +448,7 @@ async function writeOnce(desk: Desk, ask: Ask, subject: string, parts: readonly 
 
   // 교정 - 남은 문장과 제목을 지면의 차례대로
   const items: { item: ReviewItem; apply: (ok: boolean, why: string) => void }[] = []
-  const lines = new Map(drafts.map((d) => [d.part, [...d.lines]] as const))
+  const lines = new Map<PartName, Line[]>(drafts.map((d) => [d.part, [...d.lines]] as const))
   const headline = titles.get('headline')
   const themeRecords = [...new Set(desk.picked.pick.signals.flatMap((s) => s.evidence))].filter((id) => book.has(id) && !desk.picked.blocked.has(id))
   const themeFacts = book.ledger.facts.filter((f) => book.ledger.shown.has(f.id)).slice(0, THEME_FACTS).map((f) => factLine(book.ledger, f.id))
@@ -442,6 +483,7 @@ async function writeOnce(desk: Desk, ask: Ask, subject: string, parts: readonly 
       x.apply(verdict.ok, verdict.why)
     })
   }
+  await seenInPhotos(desk, drafts.map((d) => d.part), lines, titles, themeRecords)
 
   const done = drafts.map((d): Draft => {
     if (d.unusable && d.lines.length === 0) return d
@@ -460,6 +502,32 @@ async function writeOnce(desk: Desk, ask: Ask, subject: string, parts: readonly 
   return { drafts: done, titles, subjectOk }
 }
 const THEME_FACTS = 12
+
+/** 교정을 지난 글 가운데 사진 속 모습을 말한 것을 사진과 견준다(한 번). 남는 자리에 실릴 사진의 짧은 말을 함께 묻는다. */
+async function seenInPhotos(desk: Desk, parts: readonly PartName[], lines: ReadonlyMap<PartName, Line[]>, titles: Map<PartName | 'headline', TitleDraft>, themeRecords: readonly string[]): Promise<void> {
+  const { book, briefs, log } = desk
+  if (book.input.photos === undefined) return
+  const claims: { readonly claim: PhotoClaim; readonly drop: () => void }[] = []
+  const add = (text: string, evidence: readonly string[], drop: () => void): void => {
+    const claim = claimOf(book, text, evidence)
+    if (claim !== null) claims.push({ claim, drop })
+  }
+  // 없으면 안 되는 첫째와 둘째 기사가 먼저다
+  const order = [...parts].sort((a, b) => (typeof a === 'number' ? a : 9) - (typeof b === 'number' ? b : 9))
+  for (const part of order) (lines.get(part) as Line[]).forEach((l, i, list) => { if (l.on) add(l.text, l.raw.e, () => { list[i] = { ...l, on: false, why: NOT_SEEN } }) })
+  for (const [at, title] of titles) {
+    if (title.lines === null) continue
+    const evidence = at === 'headline' ? themeRecords : (briefs.find((b) => b.slot === at) as ArticleBrief).evidence
+    const claim = claimOf(book, title.lines.join(' '), book.expand(evidence), 'title')
+    if (claim !== null) claims.push({ claim, drop: () => { titles.set(at, { lines: null, like: false }); log.dropped[NOT_SEEN] = (log.dropped[NOT_SEEN] ?? 0) + 1 } })
+  }
+  const labels = labelClaims(desk, printedPhotos(book, briefs.map((b) => ({ ids: b.evidence, lines: (lines.get(b.slot) ?? []).filter((l) => l.on) }))))
+  // 물을 문장이 없으면 짧은 말은 끝에 한 번에 묻는다
+  if (claims.length === 0) return
+  const answers = await desk.photoCheck.confirm([...claims.map((c) => c.claim), ...labels.map((l) => l.claim)], 1)
+  claims.forEach((c, i) => { if (answers[i] !== true) c.drop() })
+  labels.forEach((l, i) => { const a = answers[claims.length + i]; if (a !== null) desk.labels.set(l.id, a) })
+}
 const broken = (part: PartName): Draft => ({ part, lines: [], why: ['형식이 정해진 것과 다름'], unusable: true })
 
 function droppedNote(list: readonly Line[]): string {
@@ -586,7 +654,7 @@ function payloadOf(book: RecordBook, picked: Picked, briefs: readonly ArticleBri
       ...(rightShort === undefined ? {} : { rightShort }),
       ...(quote === null ? {} : { quote }),
       ...(line === null ? {} : { evidenceLine: line }),
-      evidence: evidenceOf(book, brief.evidence, on),
+      evidence: evidenceOf(book, brief.evidence, on, written.labels),
     }
   })
 
@@ -688,8 +756,18 @@ function choosePhotos(book: RecordBook, ids: readonly string[], lines: readonly 
   return pool.filter((id) => kept.has(id))
 }
 
+/** 기사마다 지면에 놓일 사진 - 렌더러와 같은 규칙이다(근거의 첫 사진, 앞 기사가 쓴 사진은 건너뛴다). */
+function printedPhotos(book: RecordBook, articles: readonly { readonly ids: readonly string[]; readonly lines: readonly Line[] }[]): string[] {
+  const taken = new Set<string>()
+  for (const a of articles) {
+    const first = choosePhotos(book, a.ids, a.lines.filter((l) => l.on)).find((id) => !taken.has(id))
+    if (first !== undefined) taken.add(first)
+  }
+  return [...taken]
+}
+
 /** 저장 계약의 근거 셋(메시지 · 사진 · 데이트). 정류장과 메모는 그 데이트로 적는다. */
-function evidenceOf(book: RecordBook, ids: readonly string[], lines: readonly Line[]): ThisMonthPayload['articles'][number]['evidence'] {
+function evidenceOf(book: RecordBook, ids: readonly string[], lines: readonly Line[], labels: ReadonlyMap<string, string>): ThisMonthPayload['articles'][number]['evidence'] {
   const { source, names, whoOf } = book.input
   const dates = [...new Set(ids.flatMap((id) => (['date', 'stop', 'note'].includes(book.kindOf(id) ?? '') ? [book.dateOf(id) as string] : [])))]
   return [
@@ -701,7 +779,8 @@ function evidenceOf(book: RecordBook, ids: readonly string[], lines: readonly Li
       const p = source.photos.find((x) => x.id === id)
       const place = book.placeOf(id)
       const by = whoOf.get(id)
-      return p === undefined ? [] : [{ type: 'photo' as const, at: p.source.at, photoPath: p.source.path, ...(place === null ? {} : { placeName: place }), ...(by === undefined ? {} : { takenBy: names[by] }) }]
+      const label = labels.get(id)
+      return p === undefined ? [] : [{ type: 'photo' as const, at: p.source.at, photoPath: p.source.path, ...(place === null ? {} : { placeName: place }), ...(by === undefined ? {} : { takenBy: names[by] }), ...(label === undefined ? {} : { photoLabel: label }) }]
     }),
     ...dates.map((id) => ({ type: 'date' as const, at: book.dayOf(id) })),
   ]

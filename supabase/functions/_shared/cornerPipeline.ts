@@ -62,7 +62,7 @@
  * 이 경로가 실전에서 실행되지 않는다.
  */
 
-import type { ZodType } from 'zod'
+import type { ZodError, ZodType } from 'zod'
 import type { ValidatedContent, CoeffBundle } from '../../../src/engine/corners/brandedTypes.ts'
 import { findForbiddenKeys } from '../../../src/engine/corners/forbiddenKeys.ts'
 import type { SkipReason } from '../../../src/engine/corners/pipelineContracts.ts'
@@ -235,7 +235,8 @@ function resolveRecordReferences(
   const byId = new Map(records.map((r) => [r.id, r] as const))
   for (const id of ids) {
     const record = byId.get(id)
-    if (record === undefined) return { ok: false, detail: `존재하지 않는 ID: ${id}` }
+    // 입력에 없는 id는 응답이 지은 글이다 - 적지 않는다
+    if (record === undefined) return { ok: false, detail: '존재하지 않는 ID' }
     if (record.coupleId !== context.coupleId) return { ok: false, detail: `다른 커플의 레코드: ${id}` }
     if (!isRecordInPeriod(record, context.period)) return { ok: false, detail: `기간 밖의 레코드: ${id}` }
   }
@@ -494,9 +495,9 @@ function resolveDeclaredReferences(
       if (id === undefined || id === null) continue
       if (typeof id !== 'string') return { ok: false, detail: `ID 필드가 문자열이 아니다: ${declaration.path}` }
       const resolved = resolveRecordReferences([id], ofKind, context)
-      if (!resolved.ok) return resolved
+      if (!resolved.ok) return { ok: false, detail: resolved.detail === '존재하지 않는 ID' ? `존재하지 않는 ID (${declaration.path})` : resolved.detail }
       const record = ofKind.find((r) => r.id === id)
-      if (record === undefined) return { ok: false, detail: `존재하지 않는 ID: ${id}` }
+      if (record === undefined) return { ok: false, detail: `존재하지 않는 ID (${declaration.path})` }
       found.push({ declaration, record, holder })
     }
   }
@@ -518,6 +519,13 @@ function fillDeclaredReferences(
   }
   return { ok: true }
 }
+
+/** 실패 상세에 적을 열쇠 이름 - 이름처럼 생긴 것만. 응답은 열쇠 자리에도 글을 쓸 수 있다. */
+const plainKey = (key: unknown): string => (typeof key === 'number' || (typeof key === 'string' && (/^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(key) || /^[가-힣]{1,4}$/.test(key))) ? String(key) : '(적지 않은 이름)')
+
+/** 스키마 실패의 상세 - 자리와 규칙의 문구만. 모르는 열쇠의 이름과 응답의 값은 적지 않는다. */
+const schemaDetail = (error: ZodError): string =>
+  error.issues.map((i) => `${i.path.map(plainKey).join('.')}: ${i.code === 'unrecognized_keys' ? '모르는 열쇠' : i.message}`).join(' / ')
 
 /** 브랜드를 붙이는 유일한 곳 — 비공개(r40). 검증을 모두 마친 값만 여기로 온다. */
 function brandValidated<T>(value: T): ValidatedContent<T> {
@@ -551,24 +559,21 @@ export function validateCornerResponse<TLlm, TStored>(
   let rawObject: unknown
   try {
     rawObject = JSON.parse(rawText)
-  } catch (err) {
-    return {
-      ok: false,
-      reason: 'schema_invalid',
-      detail: `LLM 출력이 JSON이 아님: ${err instanceof Error ? err.message : String(err)}`,
-    }
+  } catch {
+    // 예외의 글에는 응답의 앞부분이 섞인다
+    return { ok: false, reason: 'schema_invalid', detail: 'LLM 출력이 JSON이 아님' }
   }
 
   // 2. FORBIDDEN_KEYS — Zod가 키를 지우기 전의 원본 객체에.
   const violations = findForbiddenKeys(rawObject)
   if (violations.length > 0) {
-    return { ok: false, reason: 'forbidden_content', detail: `금지 키 발견: ${violations.join(', ')}` }
+    return { ok: false, reason: 'forbidden_content', detail: `금지 키 발견: ${violations.map(plainKey).join(', ')}` }
   }
 
   // 3. Zod 파싱
   const parsed = spec.llmSchema.safeParse(rawObject)
   if (!parsed.success) {
-    return { ok: false, reason: 'schema_invalid', detail: parsed.error.message }
+    return { ok: false, reason: 'schema_invalid', detail: schemaDetail(parsed.error) }
   }
   // 3-a. 84-e(R137-3 ①) 자기 점검 표시가 붙은 줄을 뺀다 - 아래 검사 · 채우기 · 저장은 남은 줄만 본다.
   const llm = spec.dropFlagged !== undefined ? spec.dropFlagged(parsed.data) : parsed.data
@@ -611,7 +616,7 @@ export function validateCornerResponse<TLlm, TStored>(
   }
   const stored = spec.storedSchema.safeParse(derived.value)
   if (!stored.success) {
-    return { ok: false, reason: 'schema_invalid', detail: stored.error.message }
+    return { ok: false, reason: 'schema_invalid', detail: schemaDetail(stored.error) }
   }
 
   // 7. 84-c(R133-4 · R133-5) 내용 검사 - 칸별 말투 · 숫자/시각 · 요일. 모양 · ID가 다 맞은 출력에만 본다(구조 오류가 먼저 보이게).

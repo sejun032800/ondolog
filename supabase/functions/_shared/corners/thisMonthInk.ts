@@ -8,7 +8,8 @@
 import { z } from 'zod'
 import type { LlmRequest } from '../llmRequest.ts'
 import type { AssembledInput } from '../inputAssembly.ts'
-import { INK_COMMON_BLOCK, PICK_BLOCK, CHECK_BLOCK, REVIEW_BLOCK, WRITE_BLOCK } from './monthInkPrompts.ts'
+import type { InkPhotos } from '../inkPhotos.ts'
+import { INK_COMMON_BLOCK, PICK_BLOCK, CHECK_BLOCK, REVIEW_BLOCK, WRITE_BLOCK, WRITE_BLOCK_WITH_PHOTOS } from './monthInkPrompts.ts'
 import { inChronologicalOrder, isDateOnly, jsonLine, type ChatMessageRecord, type NoteSource } from './cornerCommon.ts'
 import { kstParts } from '../../../../src/engine/corners/contentChecks.ts'
 import { clockText, dateText, factListText, weekdayText, type FactLedger, type LedgerSource, type LedgerOptions } from '../../../../src/engine/corners/factLedger.ts'
@@ -32,6 +33,8 @@ export interface MonthInkInput {
   /** 다정한 말들에 실린 메시지 - 인용 후보에서 뺀다. */
   readonly usedQuotes: ReadonlySet<string>
   readonly received?: LedgerOptions['received']
+  /** 사진 설명(I2 다). 없으면 사진 없는 길 - 요청이 바이트까지 같다. */
+  readonly photos?: InkPhotos
 }
 
 // ---------------------------------------------------------------------------
@@ -92,7 +95,7 @@ export function recordBook(input: MonthInkInput, ledger: FactLedger): RecordBook
     if (owner !== null) photosAt.set(owner, [...(photosAt.get(owner) ?? []), p.id])
     entries.set(p.id, {
       kind: 'photo', dateId: at?.dateId ?? null, stopId: at?.stopId ?? null, children: [],
-      view: (w) => ({ ...w.mark(p.id), photo: 1, ...w.when(p.id), place: at?.place, stop: at?.stopId, by: w.who(p.id).who }),
+      view: (w) => ({ ...w.mark(p.id), photo: 1, ...w.when(p.id), place: at?.place, stop: at?.stopId, by: w.who(p.id).who, see: input.photos?.of(p.id)?.see }),
     })
   }
   const noteView = (n: NoteSource, w: Words): Record<string, unknown> => ({ ...w.mark(n.id as string), ...w.who(n.id as string), ...(n.type === 'memo' ? { memo: n.text } : { drawing: 1 }) })
@@ -181,6 +184,9 @@ export function recordBook(input: MonthInkInput, ledger: FactLedger): RecordBook
 }
 const hhmm = (minute: number): string => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
 
+/** 사진 설명이 든 요청의 표시 - 실패 상세에 서버의 문장을 남기지 않는다. */
+export const photoMark = (photos: InkPhotos | undefined): Pick<LlmRequest, 'aboutPhotos'> => (photos?.any() === true ? { aboutPhotos: true } : {})
+
 const lines = (head: string, rows: readonly unknown[]): { text: string }[] => (rows.length === 0 ? [] : [{ text: [head, ...rows.map((r) => (typeof r === 'string' ? r : jsonLine(r)))].join('\n') }])
 const FACT_HEAD = '사실 목록(번호 | 뜻 | 값):'
 const recentRows = (input: MonthInkInput): unknown[] => input.recent.map((r) => ({ theme: r.headline, articles: r.articles.map((a) => ({ title: a.title, first: a.first })) }))
@@ -215,6 +221,7 @@ export type MonthPick = Extract<z.infer<typeof pickSchema>, { kind: 'theme' }>
 export function pickRequest(book: RecordBook, retry: readonly string[] = []): LlmRequest {
   const { input, ledger } = book
   return {
+    ...photoMark(input.photos),
     system: [INK_COMMON_BLOCK, { ...PICK_BLOCK, cacheBreakpoint: true }],
     user: [
       { text: `이번 달: ${ledger.month}` },
@@ -322,7 +329,8 @@ function briefRecords(book: RecordBook, evidence: readonly string[]): Record<str
 
 export function writeRequest(book: RecordBook, subject: string, briefs: readonly ArticleBrief[], rewrite: readonly RewriteNote[] = []): LlmRequest {
   return {
-    system: [INK_COMMON_BLOCK, { ...WRITE_BLOCK, cacheBreakpoint: true }],
+    ...photoMark(book.input.photos),
+    system: [INK_COMMON_BLOCK, { ...(book.input.photos?.any() === true ? WRITE_BLOCK_WITH_PHOTOS : WRITE_BLOCK), cacheBreakpoint: true }],
     user: [
       { text: `이번 달: ${book.ledger.month}\n테마(subject): ${subject}\n기사: ${briefs.map((b) => b.slot).join(', ')}번` },
       ...lines(FACT_HEAD, factListText(book.ledger).split('\n').filter((l) => l !== '')),
@@ -360,6 +368,7 @@ export interface ReviewItem {
 
 export function reviewRequest(book: RecordBook, items: readonly ReviewItem[]): LlmRequest {
   return {
+    ...photoMark(book.input.photos),
     system: [REVIEW_BLOCK],
     user: lines('문장(한 줄이 하나, 지면의 차례대로. records는 그 문장의 기록, facts는 사실의 뜻과 값, look은 눈여겨볼 점):', items.map((x, i) =>
       compact({ n: i + 1, part: x.part, text: x.text, ask: x.ask, like: x.like, look: x.look, facts: x.facts, records: x.records.map((id) => book.forChecking(id)) }))),

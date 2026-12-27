@@ -4,7 +4,7 @@
  * - 원본도 사본도 메모리에만 있다. 디스크 · 저장소 버킷 · 로그에 쓰지 않는다.
  * - 열지 못하는 사진(깨짐 · HEIC)과 사라진 원본은 그 사진만 뺀다. 명령이 돌지 못하면 멈춘다.
  * - 오류에는 종류만 적는다 - 사진의 id · 경로 · 명령이 낸 글은 싣지 않는다.
- * - **아직 부르는 곳이 없다.** 동의를 확인한 뒤에만 부르도록 ②에서 연결한다.
+ * - 부르는 곳은 `photoStage.ts` 하나이고, 동의를 확인한 뒤에만 부른다.
  */
 import { ENTRIES_BUCKET } from '../../supabase/functions/_shared/mediaPath.ts'
 import type { PromptImage } from '../../supabase/functions/_shared/llmRequest.ts'

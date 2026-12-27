@@ -100,9 +100,9 @@ export function checkSentences(rules: SentenceRules, raws: readonly { side: Side
       if (quotedOnce || (raw.x.match(/\{w:/g) ?? []).length > 1) return off('한 기사에 원문이 둘')
       quotedOnce = true
     }
-    // 근거가 사진뿐이면 사진 속 모습을 말한 것일 수 있다
+    // 근거가 설명 없는 사진뿐이면 보지 않은 모습을 말한 것일 수 있다
     const kinds = raw.e.map(book.kindOf)
-    const photosOnly = kinds.includes('photo') && raw.e.every((id, n) => kinds[n] === 'photo' || /^[dt]\d+$/.test(id))
+    const photosOnly = kinds.includes('photo') && raw.e.every((id, n) => kinds[n] === 'photo' || /^[dt]\d+$/.test(id)) && !raw.e.some((id) => book.input.photos?.of(id)?.see !== undefined)
     out.push({
       side, raw, text, k: raw.k, leans: r.leans || pointsBack(text), on: true, ask, usedIds: settled.usedIds, quotedIds: r.quotedIds,
       look: [...(r.status === 'suspect' ? r.suspects.flatMap((s) => s.reasons).map((x) => x.replace(/\{f\d+\}가 센/, '문장의 수가 센')) : []), ...(photosOnly ? ['근거가 사진의 장소와 시각뿐임'] : [])],
