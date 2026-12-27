@@ -10,6 +10,9 @@
  * - `received` 답장을 **받은** 비율(정수 % · 합 100) - 한 달 전체에서 상대가 답한 차례의 몫. `received.a` = b가 답한 차례 ÷ 둘의 합.
  *   차례는 연애리그 `give_take_balance`(각자가 **답한** 비율)와 같은 함수(`replyTurnsOf` · `answeredShareOf`)로 세고 적는 사람만 바꾼다. 답장이 하나도 없으면 칸 없음.
  *
+ * - `turnTakingPercent` 번갈아 주고받은 비율(정수 %) - 일치율의 주고받기 점수에 쓴 **한 달 T**(`metrics.turnTaking`)를 그대로 반올림한 값. 점수가 자르는 0.2 ~ 0.6으로 자르지 않는다(R217-2).
+ *   ink 25쪽의 문장만 읽는다(v2.2.0 · garden은 읽지 않고, 그 호에는 저장하지 않는다).
+ *
  * 채팅이 모자라면(`replyGap` · `turnTaking` · `initiator`가 하나라도 없음 = `chatApplied` false) 전부 없음(null).
  */
 
@@ -23,6 +26,7 @@ export interface DnaChatFacts {
   readonly replyWeekly: readonly { readonly weekLabel: string; readonly a: number | null; readonly b: number | null }[]
   readonly replyMedian: PairValue<number | null>
   readonly replyTrendLine?: string
+  readonly turnTakingPercent: number
 }
 
 /** 초 → 지면의 분. 1분 이상은 정수, 1분보다 짧으면 소수 한 자리이고 늘 1보다 작다(지면은 "1분 미만"으로 적는다). */
@@ -57,5 +61,6 @@ export function dnaChatFacts(metrics: ChatMetrics, weeks: readonly LeagueWeek[],
     replyWeekly: weekly.map((m, i) => ({ weekLabel: weeks[i].label, a: minutesOrNull(m.replyGap?.byResponder.a), b: minutesOrNull(m.replyGap?.byResponder.b) })),
     replyMedian: { a: minutesOrNull(metrics.replyGap.byResponder.a), b: minutesOrNull(metrics.replyGap.byResponder.b) },
     ...(line === null ? {} : { replyTrendLine: line }),
+    turnTakingPercent: roundTo(metrics.turnTaking * 100, 0),
   }
 }

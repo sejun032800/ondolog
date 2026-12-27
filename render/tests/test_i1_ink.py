@@ -221,8 +221,8 @@ class Dates(unittest.TestCase):
     def test_one_featured_date_and_note_line(self):   # ⑯
         comp = december()
         self.assertEqual(comp.report['ink']['datesPrinted'], 1)
-        self.assertTrue(note(comp)['notUsed'][0].startswith('데이트 아카이브 — 싣지 않은 데이트 2 · '))
-        self.assertEqual(note(comp)['materials'][0], {'label': '데이트', 'collected': '3', 'unit': '번', 'used': '1'})
+        self.assertTrue(note(comp)['notUsed'][0].startswith('데이트 아카이브 — 싣지 않은 데이트 4 · '))
+        self.assertEqual(note(comp)['materials'][0], {'label': '데이트', 'collected': '5', 'unit': '번', 'used': '1'})
 
     def test_thin_issue_takes_the_second_date(self):
         comp = ink(fx.photo_scenario())
@@ -642,7 +642,7 @@ class PadAndCounts(unittest.TestCase):
         payload(sc, 'date_archive')['articles'][0]['stops'][0]['userNotes'] = notes
         return december(sc)
 
-    def test_only_the_first_memo_is_printed(self):
+    def test_first_memo_alone_until_the_pages_are_settled(self):
         base = int([r for r in note(self.memos([]))['materials'] if r['label'] == '메모'][0]['used'])
         three = [fx.memo('첫 메모', dec.A), fx.memo('둘째 메모', dec.A), fx.memo('셋째 메모', dec.B)]
         comp = self.memos(three)
@@ -651,8 +651,8 @@ class PadAndCounts(unittest.TestCase):
         self.assertNotIn('둘째 메모', text)
         self.assertNotIn('셋째 메모', text)
         self.assertEqual([r['used'] for r in note(comp)['materials'] if r['label'] == '메모'], [str(base + 1)])
-        self.assertIn(f'메모 {7 - base - 1}개', note(comp)['notUsed'][0])
-        self.assertEqual([x['text'] for x in page(comp, 'da-opener').computed['da']['openerStops'][0]['userNotes']], ['첫 메모'])   # 틀에 둘째 칸이 있다 - 넘기면 한도와 노트의 셈 없이 실린다
+        self.assertIn(f'메모 {dec.MATERIALS["memos"] - base - 1}개', note(comp)['notUsed'][0])
+        self.assertEqual([x['text'] for x in page(comp, 'da-opener').computed['da']['openerStops'][0]['userNotes']], ['첫 메모'])   # 둘째는 면을 다 나눈 뒤에 연다(`test_i1e_part2.SecondMemo`)
 
     def test_drawing_is_not_a_memo(self):
         drawing = {'type': 'drawing', 'path': 'c/i/d.png', 'authorId': 'u', 'authorName': dec.A}

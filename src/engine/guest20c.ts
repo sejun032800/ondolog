@@ -296,3 +296,15 @@ export function guestAnswersLeft(
   texts -= payload?.cheers?.length ?? 0
   return texts > 0 || marks > 0 ? { textsLeft: Math.max(0, texts), marksLeft: Math.max(0, marks) } : null
 }
+
+/**
+ * 두 사람 모두의 승인을 받지 못한 **글**이 하나라도 있는가(걸러진 글도 든다 - 지면에 실리지 않은 것은 같다) - ink 22쪽이 "모두 실었습니다"라고 말해도 되는지 가른다(R216-5).
+ * 참 · 거짓 하나만 돌려준다 - 누구의 글인지 · 몇 개인지는 남기지 않는다. 글 없이 칸만 고른 답은 글이 아니다.
+ */
+export function guestTextUnapproved(responses: readonly GuestResponseRow[], replies: readonly GuestReplyRow[]): boolean {
+  const filled = (t: string | null): boolean => t !== null && t !== ''
+  return (
+    responses.some((r) => (r.filtered || !r.approved_by_a || !r.approved_by_b) && [r.answer_g1, r.answer_g2, r.answer_custom].some(filled)) ||
+    replies.some((r) => r.parts.some((p) => filled(p.body) && (r.filtered || !p.approved_by_a || !p.approved_by_b)))
+  )
+}

@@ -16,6 +16,7 @@ import hashlib
 import re
 import sys
 from html import escape
+from pathlib import Path
 from typing import Any, Optional
 
 sys.dont_write_bytecode = True
@@ -54,9 +55,12 @@ GUEST_TEXTS_MAX = 4             # R199-6 한 문장에 글 넷 - 넘치면 늦�
 GUEST_CHEERS_MAX = 2            # 응원은 면마다 둘
 GUEST_TAG_NAMES_MAX = 4         # ⑳ 한 칸 5명 이상이면 이름 넷 + "외 N명"
 SPONSOR_FIRST, SPONSOR_MORE = 5, 5
+SPONSOR_KINDS = ' 반지를 맞추고, 하룻밤 묵고, 사진을 남기고, 편지를 부치는 곳까지.'   # 틀 34쪽 견본의 둘째 문장
 SPONSOR_ONE_PAGE = 4            # ⑤ 4곳 이하는 1쪽
 SECOND_DATE_UNDER = 28          # ⑯ 본지가 28쪽보다 얇을 때만 둘째 데이트
-MEMO_SLOTS = 1                  # R205-3 정류장에 싣는 메모 - 틀(v4.2.6부터)에는 둘째 칸이 있다. 글자 수 한도 · 재기 · 노트의 셈과 함께 I1 마 ②에서 연다
+MEMO_SLOTS = 2                  # R205-3 정류장에 싣는 메모 - 먼저 남긴 것부터 둘까지. 셋째부터는 늘 노트가 센다
+MEMO_PAIR_MAX = {'da-opener': (390, 390), 'da-stops': (450, 480), 'da-night': (320, 1200), 'da-close': (290, 290)}   # README §6-4 두 메모를 더한 글자 수(띄어쓰기 포함) - (사진이 있는 면, 없는 면)
+ERRATA_LONG_ROWS, ERRATA_LONG_CHARS, ERRATA_CHARS_MAX = 6, 300, 1850   # README §6-4 - 6건 이상이거나 300자를 넘으면 `long`, 1,850자를 넘으면 멈춘다
 NEXT_ROWS_MAX = 5               # 틀 `next-max` - 다음 달 면의 날짜 줄은 다섯까지
 VENN_NEAR = 10                  # 틀 고정 문구 "두 값의 차이가 10 이하면 닮은 점"
 
@@ -70,10 +74,14 @@ GUEST_INTRO = '사귄 지 {label}. 두 사람을 아는 {n} 분에게 같은 문
 GUEST_HOW_MANY = '주변인들에게 ‘우리’에 대해 궁금한 점을 선택해 주셨고, 많은 분들이 답변을 남겼습니다.'
 GUEST_HOW_FEW = '주변인들에게 ‘우리’에 대해 궁금한 점을 선택해 주셨고, 지인이 답변을 남겼습니다.'   # ⑳ R199-10
 DNA_PREV_FIRST = '지난 호와의 차이 — 첫 호라 견줄 지난 호가 없습니다'   # ⑨ R189-7
-NEXT_NO_GUEST = '특별 게스트 링크는 열리지 않습니다 (기념일이 없는 달)'   # 틀 38쪽의 글자 - 링크는 기념일이 있는 달에만 열린다
-DNA_BALANCE = '어느 한쪽으로 기울지 않을수록 대화에서 더해지는 값이 커집니다.'
+NEXT_NO_GUEST = '특별 게스트 링크는 열리지 않습니다\n(기념일이 없는 달)'   # 틀 38쪽의 글자 - 링크는 기념일이 있는 달에만 열린다
+DNA_BALANCE = '주고받기 점수는 두 사람이 번갈아 주고받은 비율로 셉니다.'   # R217-2 - 뒤에 "이달은 N%였습니다."(저장된 칸이 있는 호만)
+GUEST_ALL, GUEST_SOME = '보내 주신 글은 모두 원문 그대로 실었습니다.', '실은 글은 모두 원문 그대로입니다.'   # R199-10 · R216-5
 HEARTS_LEAD = '스턴버그의 세 가지 마음에 두 사람의 값을 나란히 놓았습니다.'
 TYPESET = '서체 · Pretendard · KoPub바탕체 · 배민 도현체 · Anton\nSaira Semi Condensed · Cormorant Garamond'
+OVER_OFTEN, OVER_RARER = ' 열 번 중 여덟 번은 사진이 남았습니다.', ' 사진보다는 드물게 남았습니다.'   # 틀 33쪽의 고정 글자 가운데 그달 비율에 달린 문장
+RALLY_TEXT = '1분 안에 이어진 왕복이 가장 길었던 때'
+MATCH_MONTH = {'possession': 'possession', 'shots_on_target': 'shots', 'give_take_balance': 'received', 'late_night': 'lateNight', 'assists': 'assists'}   # 틀의 줄 → `matchMonth`의 칸
 MISSING = {
     'special_guest': '옛 꼴의 초대다 - 질문 문장(진술) · O—X 칸 값이 없다',
     'over_shoulder': '요일 · 시간대 비율이 아직 저장되지 않는다',
@@ -161,6 +169,15 @@ def minute_text(minutes: Any) -> str:
     if isinstance(minutes, bool) or not isinstance(minutes, (int, float)):
         return ''
     return '1분 미만' if minutes < 1 else f'{int(minutes + 0.5)}분'
+
+
+def session_gap_hours() -> int:
+    """대화 묶음을 가르는 시간 - 29쪽의 설명이 계산의 상수(`CHAT_METRICS_V0.sessionGapMs`)를 그대로 읽는다(글자로 한 번 더 적지 않는다)."""
+    src = (Path(__file__).resolve().parents[1] / 'src' / 'engine' / 'chatMetrics.ts').read_text(encoding='utf-8')
+    m = re.search(r'^\s*sessionGapMs:\s*(\d+) \* 60 \* 60 \* 1000,', src, re.M)
+    if not m:
+        raise InkComposeError('대화 묶음의 시간(chatMetrics.ts sessionGapMs)을 읽을 수 없다')
+    return int(m.group(1))
 
 
 def pair_bar_widths(a: Any, b: Any) -> tuple:
@@ -453,20 +470,26 @@ class InkIssue:
         rest = [a for a in self.period_articles if a is not self.lead]
         self.second = min(rest, key=lambda a: (-article_material(a), str(a.get('dateOn')))) if rest else None
         self.printed_dates: list = []
-        self.memos_used = self.memos_left = 0
+        self.memos_used = self.memos_left = self.memo_pairs = 0
 
-    def stop_view(self, n: int, s: dict, counted: bool = True) -> dict:
-        """정류장 하나. 가장 먼저 남긴 메모 하나만 싣고(이어 붙이지 않는다 · R205-3) 나머지는 발행 노트가 센다. 그림만 있는 기록은 글 메모가 아니다.
+    def stop_view(self, n: int, s: dict, counted: bool = True, limit: int = 0, key: str = '') -> dict:
+        """정류장 하나. 먼저 남긴 메모부터 둘까지 싣고(이어 붙이지 않는다 · R205-3) 나머지는 발행 노트가 센다. 그림만 있는 기록은 글 메모가 아니다.
+        둘째는 **첫 메모만으로 면을 다 나눈 뒤**(`ink:memo2`) 두 메모의 합이 `limit` 안이고, 재 보니 넘쳐서 뺀 것(`ink:memo2:{key}` = 0)이 아닐 때만 놓는다. 첫 메모는 빼지 않는다.
         `counted`가 거짓(다시 부른 옛 데이트)이면 이달의 메모 수에 넣지 않는다."""
         memos = memo_notes(s)   # 저장 차례 = 남긴 차례(`inputAssembly.ts` notesOf)
+        fits = len(memos) >= MEMO_SLOTS and sum(len(str(m['text'])) for m in memos[:MEMO_SLOTS]) <= limit
+        self.memo_pairs += fits
+        both = fits and bool(measured.get('ink:memo2')) and measured.get(f'ink:memo2:{key}') is None
+        shown = memos[:MEMO_SLOTS if both else 1]
         if counted:
-            self.memos_used += len(memos[:MEMO_SLOTS])
-            self.memos_left += len(memos[MEMO_SLOTS:])
-        notes = [{'text': str(m['text']), 'authorName': f"— {m['authorName']}의 메모" if m.get('authorName') else ''} for m in memos[:MEMO_SLOTS]]
+            self.memos_used += len(shown)
+            self.memos_left += len(memos) - len(shown)
+        notes = [{'text': str(m['text']), 'authorName': f"— {m['authorName']}의 메모" if m.get('authorName') else ''} for m in shown]
         for x in notes:
             self.say('memo', 'date_archive.userNotes', x['text'], people=True)
         self.say('caption', 'date_archive.aiCaption', s.get('aiCaption'))
-        return {'seq': f'{n:02d}', 'placeName': place_label(s), 'time': clock_word(s.get('time')), 'userNotes': notes, 'aiCaption': s.get('aiCaption') or ''}
+        return {'seq': f'{n:02d}', 'placeName': place_label(s), 'time': clock_word(s.get('time')), 'userNotes': notes, 'aiCaption': s.get('aiCaption') or '',
+                '_pair': (f'ink:memo2:{key}', notes[1]['text']) if both else None}
 
     def day_end(self, a: dict, last: dict) -> str:
         """하루의 끝 = 마지막 정류장 시각과 그 정류장에서 그날 찍은 마지막 사진 시각 가운데 늦은 쪽. 모르면 빈 값(R204-2)."""
@@ -484,7 +507,8 @@ class InkIssue:
         corner = self.r['date_archive']
         if as_list(a.get('titleLines')):   # 두 줄로 나눠 저장한 제목
             corner = _views(corner, {**self.payload('date_archive'), 'articles': [{**x, 'title': '\n'.join(as_list(x.get('titleLines')))} if x is a else x for x in as_list(self.payload('date_archive').get('articles'))]})
-        view = lambda x: self.stop_view(x + 1, stops[x], a in self.period_articles)  # noqa: E731
+        view = lambda x, stem, photo: self.stop_view(x + 1, stops[x], a in self.period_articles, MEMO_PAIR_MAX[stem][0 if photo else 1], f'{no}:{x}')  # noqa: E731
+        pairs = lambda *views: [v['_pair'] for vs in views for v in vs if v['_pair']]  # noqa: E731
         key = f'ink:stops:{no}'
         n = len(stops)
         run = {'runHead': RUN_DA.format(n=no)}
@@ -514,7 +538,7 @@ class InkIssue:
         # 여는 면
         hero_key, hero = self.slot('da-hero', [photo_of[0]], **date) if n else ('', '')
         used.append(hero)
-        opener_view = [view(0)] if n else []
+        opener_view = [view(0, 'da-opener', hero)] if n else []
         # 정류장
         body = []
         groups: list = []
@@ -531,14 +555,16 @@ class InkIssue:
             keys, got, boxes = self.stops_slot([photo_of[x] for x in chunk])
             used += got
             photos = [{'path': p} for p in got if p]
+            here = [view(x, 'da-stops', photos) for x in chunk]
             body.append(self.page('da-stops', corner, ('photos' if photos else 'photos-0',), 'date_archive', {'i': i, 'featured': i},
-                                  da={**run, 'pageStops': [view(x) for x in chunk], 'pagePhotos': photos}, _group=key, _slots=keys, _stopBoxes=boxes))
+                                  da={**run, 'pageStops': here, 'pagePhotos': photos}, _group=key, _slots=keys, _stopBoxes=boxes, _memo2=pairs(here)))
         if night:
             night_key, night_photo = self.slot('da-night', [photo_of[night[0]]], **date)
             used.append(night_photo)
+            here = [view(x, 'da-night', night_photo) for x in night]
             body.append(self.page('da-night', corner, (), 'date_archive', {'i': i, 'featured': i}, da={
                 **run, 'eveningLine': f'해가 기운 뒤의 {count_ko(len([x for x in late if x in printed]))} 곳',
-                'nightStops': [view(x) for x in night], 'nightPhoto': night_photo}, _slots=[night_key]))
+                'nightStops': here, 'nightPhoto': night_photo}, _slots=[night_key], _memo2=pairs(here)))
         # 끝 면 - 큰 칸은 끝 바로 앞 정류장, 작은 칸은 마지막 정류장. 정류장이 둘뿐이면 두 칸 모두 마지막 정류장의 사진
         close_photo = last_photo = ''
         close_keys: list = []
@@ -554,10 +580,12 @@ class InkIssue:
         asked = [{**as_dict(q), 'aiMark': 'AI' if by_ai(as_dict(q)) else ''} for q in as_list(a.get('closingQuestions'))]
         views = as_list(as_dict(corner['payload']).get('articles'))
         close_corner = _views(corner, {**self.payload('date_archive'), 'articles': [{**x, 'closingQuestions': asked} if k == i else x for k, x in enumerate(views)]})
+        above, below = ([view(x, 'da-close', close_photo or last_photo) for x in xs] for xs in (close, last))
+        title = {} if len(asked) == 3 else {'swap': {'.lastq > [data-const]': [('세 물음', f'{count_ko(len(asked))} 물음')]}} if asked else {'drops': [('.lastq', 0)]}   # 틀의 제목은 "세 물음"으로 적혀 있다
         tail = self.page('da-close', close_corner, ('photos' if close_photo or last_photo else 'photos-0',), 'date_archive', {'i': i, 'featured': i}, da={
-            **run, 'closeStops': [view(x) for x in close], 'lastStops': [view(x) for x in last],
+            **run, 'closeStops': above, 'lastStops': below,
             'closePhotos': [close_photo, last_photo],
-            'lastPhotoCaption': ' · '.join(x for x in (f'{n:02d}', clock_word(final.get('time')), '이날의 마지막 사진') if x) if last_photo else ''}, _slots=close_keys)
+            'lastPhotoCaption': ' · '.join(x for x in (f'{n:02d}', clock_word(final.get('time')), '이날의 마지막 사진') if x) if last_photo else ''}, _slots=close_keys, _memo2=pairs(above, below), **title)
         d = day_of(a.get('dateOn'))
         where = [place_label(stops[x]) for x in ([0, n - 1] if n >= 2 else [])]
         lead = f'두 사람은 {count_ko(len(printed))} 곳을 거쳤습니다.'
@@ -578,7 +606,7 @@ class InkIssue:
             'dateRegionLine': ' · '.join(x for x in (f'{d:%Y.%m.%d} {weekday_ko(d)}요일' if d else '', region if isinstance(region, str) else '') if x),
             'lead': lead, 'startTime': sw[0], 'startWordLine': f'시작 · {sw[1]}' if len(sw) > 1 else '',
             'endTime': ew[0], 'endWordLine': f'종료 · {ew[1]}' if len(ew) > 1 else '',
-            'stopCount': str(len(printed)), 'photoCount': str(len({p for p in used if p})), 'articleHero': hero, 'openerStops': opener_view}, _slots=[hero_key] if hero_key else [],
+            'stopCount': str(len(printed)), 'photoCount': str(len({p for p in used if p})), 'articleHero': hero, 'openerStops': opener_view}, _slots=[hero_key] if hero_key else [], _memo2=pairs(opener_view),
             _leadByCode=is_blank(opening) and self.ink_text('date_archive')))
         self.printed_dates.append({'article': a, 'stops': len(printed), 'droppedStops': n - len(printed)})
         return pages + body + [tail]
@@ -973,8 +1001,9 @@ class InkIssue:
                 'qIntroLine': intro, 'howLine2': GUEST_HOW_FEW if n <= 2 else GUEST_HOW_MANY,
                 '_slots': [x for x, _p in spots], 'photos': [{'path': x} for _k, x in spots], 'qResponses': [{x: v for x, v in t.items() if x != '_who'} for t in texts], 'lineTags': line_tags(rows_of[k], {c: measured.get(f'ink:guestTag:{k}:{c}') for c in range(7)})}))
         self.guest_total, self.guest_used = total, used
-        whole = used == total and not any(outside20.guest_left(self.nm))
-        line = f'이번 호에는 {count_ko(n)} 분이 답해 주셨습니다.\n' + ('보내 주신 글은 모두 원문 그대로 실었습니다.' if whole else '실은 글은 모두 원문 그대로입니다.')
+        unapproved = self.nm.get('guestTextUnapproved')   # 승인하지 않은 글도 뺀 글이다(R216-5). 모르는 옛 호는 문장을 쓰지 않는다
+        some = unapproved is True or used < total or outside20.guest_left(self.nm)[0] > 0
+        line = f'이번 호에는 {count_ko(n)} 분이 답해 주셨습니다.' + (f'\n{GUEST_SOME if some else GUEST_ALL}' if isinstance(unapproved, bool) else '')
         self.toc_guest = f'{label} · 질문 {len(qs)}개 · {count_ko(n)} 분의 답' + ('과 응원' if shown_cheers else '')
         return [self.page(stem, corner, (var,), 'special_guest', {'i': k}, guest={**{x: v for x, v in g.items() if x != '_slots'}, 'responderLine': line}, _question=k, _slots=g['_slots']) for stem, corner, var, k, g in specs]
 
@@ -995,6 +1024,11 @@ class InkIssue:
     def _measured_items(self) -> dict:
         return {str(x.get('key')): x for x in (as_dict(i) for i in as_list(self.payload('rough_guess').get('items'))) if x.get('source') == 'measured'}
 
+    def chat_weeks(self) -> Optional[int]:
+        """대화가 오간 주의 수(R221-5) - 3 · 25 · 30 · 31쪽이 모두 이 값을 읽는다. 엔진 `splitLeagueWeeks`의 주에서 센 값."""
+        got = as_dict(self.nm.get('league')).get('chatWeekCount')
+        return got if got is not None else as_dict(self.payload('league_monthly').get('season')).get('chatWeekCount')
+
     def _match_item(self, key: str) -> Optional[dict]:
         for x in as_list(as_dict(self.payload('league_monthly').get('matchReport')).get('items')):
             if as_dict(x).get('key') == key and as_dict(x).get('measured') is True:
@@ -1013,9 +1047,9 @@ class InkIssue:
 
     @staticmethod
     def _minutes(seconds: Any) -> str:
-        """막대 옆 값 - 제목이 "답장 간격 · 분"이라 분은 숫자만. 1분보다 짧으면 25쪽과 같은 말('1분 미만')."""
+        """막대 옆 값 - 제목이 "답장 간격 · 분"이라 분은 숫자만. 1분보다 짧으면 `<1`(R217-4 · 오른쪽 문장은 "1분 미만" 그대로)."""
         text = minute_text(seconds / 60 if isinstance(seconds, (int, float)) and not isinstance(seconds, bool) else None)
-        return text[:-1] if text.endswith('분') else text
+        return '<1' if text == '1분 미만' else text[:-1]
 
     def dna_pages(self) -> list:
         from compose20 import attachment_names_in, signed_delta_text
@@ -1036,7 +1070,7 @@ class InkIssue:
         else:
             title = f'성격에서 {base}'
         month_test = p.get('testMonth')
-        weeks = as_dict(self.nm.get('league')).get('chatWeekCount') or as_dict(self.payload('league_monthly').get('season')).get('chatWeekCount')
+        weeks = self.chat_weeks()
         chat_part = f'{self.m}월 대화 {weeks}주' if weeks else f'{self.m}월 대화'
         reply = self._measured_items().get('reply_speed')
         talk = self._measured_items().get('talk_first')
@@ -1053,8 +1087,8 @@ class InkIssue:
         ia, ib = (as_dict(talk.get(k)).get('value') if talk else None for k in ('a', 'b'))
         if as_dict(chat.get('initiation')):
             ia, ib = chat['initiation'].get('a'), chat['initiation'].get('b')
-        va, vb = (as_dict(chat.get('received')).get(k) for k in ('a', 'b'))   # 답장을 받은 비율(한 달) - 31쪽은 같은 뜻의 마지막 주 값
-        gap = f' 이달은 양쪽 차이가 {abs(ia - ib)}{"이었" if has_final(str(abs(ia - ib))) else "였"}습니다.' if isinstance(ia, (int, float)) and isinstance(ib, (int, float)) else ''
+        va, vb = (as_dict(chat.get('received')).get(k) for k in ('a', 'b'))   # 답장을 받은 비율(한 달) - 31쪽은 같은 뜻의 값(ink 호는 같은 한 달 · 옛 호는 마지막 주)
+        turns = chat.get('turnTakingPercent')   # 점수에 쓴 한 달 T(자르기 전) - 칸이 없는 옛 호는 앞 문장만
         prev = DNA_PREV_FIRST if self.ordinal == 1 or s.get('firstIssue') is True or s.get('previousTotal') is None else (
             f"지난 호와의 차이 — {signed_delta_text(s.get('delta'))} · 지난 호 {s.get('previousTotal')}")
         if prev == DNA_PREV_FIRST and self.ordinal > 1:   # 첫 호가 아닌데 견줄 값이 없다 - 사실이 아닌 문장을 쓰지 않는다
@@ -1066,13 +1100,15 @@ class InkIssue:
         self.say('explain', 'love_dna.explain', p.get('explain'))
         view = {**p, 'score': {**s, 'chatDelta': {k: signed_delta_text(split[k]) for k in ('reply', 'balance') if split.get(k) is not None}}}
         corner = _views(self.r['love_dna'], view)
-        sid = {'p25.025': '01', 'p25.029': '02', 'p25.032': DNA_BALANCE + gap, 'p25.034': _s(ia), 'p25.037': _s(ib), 'p25.039': _s(va), 'p25.042': _s(vb)}
+        sid = {'p25.025': '01', 'p25.029': '02', 'p25.032': DNA_BALANCE + (f' 이달은 {turns}%였습니다.' if turns is not None else ''), 'p25.034': _s(ia), 'p25.037': _s(ib), 'p25.039': _s(va), 'p25.042': _s(vb)}
         for k, v in (('p25.035', a), ('p25.036', bb)):
             sid[k] = v if ia is not None else ''
         for k, v in (('p25.040', a), ('p25.041', bb)):
             sid[k] = v if va is not None else ''
         dna_key, dna_photo = self.slot('dna', [self.date_pool])
-        out = [self.page('dna-opener', corner, (), 'love_dna', dna={'openerPhoto': dna_photo}, _slots=[dna_key]),
+        alone = {} if applied else {   # R219-3 - 25쪽이 "아직"인 달에는 대화를 더했다고 쓰지 않는다
+            'swap': {'p23.004': [('나란히 놓고,', '나란히 놓고'), ('이번 달 대화의 리듬을 더해 일치율을 셉니다.', '일치율을 셉니다.\n이번 호에는 대화를 넣지 않았습니다.')]}, 'drops': [('p23.005', 0)]}
+        out = [self.page('dna-opener', corner, (), 'love_dna', dna={'openerPhoto': dna_photo}, _slots=[dna_key], **alone),
                self.page('dna-match', corner, ('chat' if applied else 'chat-pending',), 'love_dna',
                          widths={k: v for k, v in (('@dna.initiationA', ia), ('@dna.receivedA', va)) if v is not None},
                          sid=sid if applied else {}, charts={'p25.001': chart} if applied else {},
@@ -1144,13 +1180,18 @@ class InkIssue:
         line = lambda x: str(x.get('line') or '')  # noqa: E731
         sid: dict = {'p28.008': [f'두 사람의 성격 검사와 {self.m}월의 대화 기록으로\n연애 속 찰나의 반응을 어림해 보았습니다.\n', None, None]}
         bars: dict = {}
+        drops: list = []
         for n, head, body in ((1, 'p28.013', 'p28.016'), (2, 'p28.017', 'p28.020'), (3, 'p28.021', 'p28.024')):
             x = items.get(n) or {}
             sid[head] = title(n, x) if x else ''
             sid[body] = '두 사람 비슷합니다' if x.get('similar') else line(x)
+            if not sid[body]:   # 값이 없는 항목은 제목 · 설명 · "짐작" 배지까지 통째로
+                drops.append((head, 1))
         sid['p28.023'] = str(items.get(3, {}).get('detail') or ('차이가 10%p 아래입니다.' if items.get(3, {}).get('similar') else ''))
         sid.update({'p28.027': f"08 {topic.get('title')}" if topic.get('title') else '', 'p28.030': '두 사람 비슷합니다' if t8.get('similar') and not line(t8) else line(t8),
                     'p28.029': f'열두 주제 가운데 {self.m}월에 뽑힌 주제입니다. 한 해 동안 같은 주제는 다시 나오지 않습니다.' if topic else ''})
+        if not sid['p28.030']:
+            drops += [('p28.027', 1), ('p28.025', 1)]   # 항목과 "이달의 어림짐작" 머리
         short = {1: '고백', 2: '물러섬', 3: '기념일'}
 
         def bar(name_sid: str, val_sid: str, n: int, who: Any, tail: str, pct: Any) -> None:
@@ -1165,7 +1206,9 @@ class InkIssue:
         x3 = as_dict(as_dict(items.get(3)).get('b'))
         bar('p28.039', 'p28.040', 3, x3.get('name'), short[3], x3.get('percent'))
         bar('p28.041', 'p28.042', 8, t8.get('subject'), str(topic.get('barLabel') or '주제'), t8.get('percent'))
-        out = [self.page('rough-guess', self.r['rough_guess'], (), 'rough_guess', sid=sid, bars=bars)]
+        if all(v is None for v in bars.values()):
+            drops.append(('p28.031', 2))   # 막대가 하나도 없으면 그 단째
+        out = [self.page('rough-guess', self.r['rough_guess'], (), 'rough_guess', sid=sid, bars=bars, drops=drops)]
         meas = {n: items[n] for n in (4, 5, 6) if items.get(n, {}).get('source') == 'measured'}
         if meas or day:
             out.append(self._rough_measured(meas, items, day, bool(topic)))
@@ -1217,9 +1260,12 @@ class InkIssue:
         for n, k in ((4, 'p29.041'), (5, 'p29.045'), (6, 'p29.049')):   # 새 필드가 오면 그 문장 그대로
             if meas.get(n, {}).get('text'):
                 sid[k] = meas[n]['text']
+        drops = [] if ok else [('p29.014', 0), ('p29.015', 2)]
+        drops += [(k, 1) for k, there in (('p29.037', 4 in meas), ('p29.042', 5 in meas), ('p29.046', 6 in meas), ('p29.050', bool(day)), ('p29.012', bool(meas))) if not there]
+        swap = {'p29.044': [('하루의 첫 메시지를 누가 보냈는지 셌습니다.', f'{count_ko(session_gap_hours())} 시간 넘게 쉰 뒤 먼저 말을 건 쪽을 셌습니다.')]} if 5 in meas else {}
         d = day_of(day.get('date'))
         view = _views(self.r['rough_guess'], {'busiestDay': {'dateText': md_week(d) if d else '', 'line': day.get('line') or ''}})
-        return self.page('rough-guess-measured', view, (), 'rough_guess', sid=sid, bars=bars, guess={'photo': photo}, _slots=[guess_key], **self.cap_label(photo))
+        return self.page('rough-guess-measured', view, (), 'rough_guess', sid=sid, bars=bars, drops=drops, swap=swap, guess={'photo': photo}, _slots=[guess_key], **self.cap_label(photo))
 
     # -- 연애리그 -------------------------------------------------------------
 
@@ -1228,12 +1274,12 @@ class InkIssue:
         cards = [as_dict(c) for c in as_list(as_dict(p.get('current')).get('cards'))][:2]
         if len(cards) != 2:
             raise InkComposeError('연애리그 선수 카드가 둘이 아니다')
-        season = as_dict(p.get('season'))
         weeks = [as_dict(w) for w in as_list(p.get('weeklyCards'))]
         chat = p.get('chatApplied') is True
+        count = self.chat_weeks()
         nm = [str(c.get('name') or '') for c in cards]
         sid: dict = {'p30.006': f'SEASON {self.y} · {MONTHS_ABBR[self.m - 1]}',
-                     'p30.009': '성격 검사' + (f" + {self.m}월 대화 {season.get('chatWeekCount')}주" if chat else '')}
+                     'p30.009': '성격 검사' + (f' + {self.m}월 대화 {count}주' if chat else '')}
         svg: dict = {}
         for c, card in enumerate(cards):
             st = as_dict(card.get('stats'))
@@ -1244,9 +1290,11 @@ class InkIssue:
             svg[f'p30.{c + 1:03d}'] = charts.radar(st)
         chat_weeks = [w for w in weeks if w.get('chatWeek') is not False and len(as_list(w.get('cards'))) == 2] if chat else []
         labels = [self._week_label(w.get('weekLabel')) for w in chat_weeks]
-        series = {key: [[as_dict(as_dict(w['cards'][c]).get('stats')).get(key) for w in chat_weeks] for c in (0, 1)] for key in ('pus', 'emp')}
-        good = {key: len(chat_weeks) >= 2 and all(isinstance(v, (int, float)) for s_ in ser for v in s_) for key, ser in series.items()}
-        ticks = charts.weekly_ticks([v for key, ser in series.items() if good[key] for s_ in ser for v in s_]) if any(good.values()) else None   # 두 그래프가 같은 눈금
+        # 가로 칸은 그달의 모든 주 - 대화가 없는 주는 자리만 둔다(None)
+        series = {key: [[as_dict(as_dict(w['cards'][c]).get('stats')).get(key) if w in chat_weeks else None for w in weeks] for c in (0, 1)] for key in ('pus', 'emp')}
+        seen = {key: [v for s_ in ser for v in s_ if v is not None] for key, ser in series.items()}
+        good = {key: len(chat_weeks) >= 2 and len(v) == 2 * len(chat_weeks) and all(isinstance(x, (int, float)) for x in v) for key, v in seen.items()}
+        ticks = charts.weekly_ticks([x for key, v in seen.items() if good[key] for x in v]) if any(good.values()) else None   # 두 그래프가 같은 눈금
         for key, target in (('pus', 'p30.003'), ('emp', 'p30.004')):
             svg[target] = charts.weekly_chart(*series[key], nm, ticks, None) if good[key] else None
         corner = self.r['league_monthly']
@@ -1254,25 +1302,44 @@ class InkIssue:
 
         rep = as_dict(p.get('matchReport'))
         item = {str(x.get('key')): x for x in (as_dict(i) for i in as_list(rep.get('items')))}
+        month = as_dict(p.get('matchMonth'))   # R222-2 - ink로 만든 호의 한 달치 값. 없는 옛 호는 저장된 마지막 주 값 그대로
         rid = {'p31.004': nm[0], 'p31.006': nm[1]}
         pair_bars: dict = {}
+        drops: list = []
+        shown_items = 0
         for key, (x, y) in {'possession': ('p31.010', 'p31.012'), 'shots_on_target': ('p31.016', 'p31.017'), 'give_take_balance': ('p31.023', 'p31.025'),
                             'late_night': ('p31.032', 'p31.034'), 'assists': ('p31.038', 'p31.039')}.items():
-            it = item.get(key) if item.get(key, {}).get('measured') is True else None
-            va, vb = self._pair_text(it)
-            if key in ('late_night', 'assists', 'shots_on_target') and it and it.get('a') is None:
-                va = vb = None   # 틀의 설명(메시지 비율 · 횟수)과 저장된 값(두 사람 합 · 비율)이 다른 셈이라 놓지 않는다
-            if key == 'give_take_balance':   # 저장된 값 = 각자가 **답한** 비율(`leagueSeason.ts` answeredShareOf) · 틀의 설명 = "받은 답장의 비율" - 받은 사람 쪽에 놓는다(R211-4)
-                va, vb = vb, va
-            rid[x], rid[y] = va or '', vb or ''
+            if month:
+                va, vb = (_s(as_dict(month.get(MATCH_MONTH[key])).get(k)) or None for k in ('a', 'b'))   # 받은 답장은 25쪽과 같은 값이라 바꿔 놓지 않는다
+            else:
+                it = item.get(key) if item.get(key, {}).get('measured') is True else None
+                va, vb = self._pair_text(it)
+                if key in ('late_night', 'assists', 'shots_on_target') and it and it.get('a') is None:
+                    va = vb = None   # 틀의 설명(메시지 비율 · 횟수)과 저장된 값(두 사람 합 · 비율)이 다른 셈이라 놓지 않는다
+                if key == 'give_take_balance':   # 저장된 값 = 각자가 **답한** 비율(`leagueSeason.ts` answeredShareOf) · 틀의 설명 = "받은 답장의 비율" - 받은 사람 쪽에 놓는다(R211-4)
+                    va, vb = vb, va
+            if va is None or vb is None:   # 셀 것이 없는 비율(그 사람이 보낸 메시지 0)도 여기서 빠진다 - 견줄 두 값이 없다
+                drops.append((x, 2))
+                continue
+            shown_items += 1
+            rid[x], rid[y] = va, vb
             pair_bars[(x, y)] = pair_bar_widths(va, vb)
         rally, sub = item.get('pass_accuracy') or {}, item.get('substitution') or {}
-        if rally.get('rallyText'):
+        if month:
+            best = as_dict(month.get('rally'))
+            on = day_of(best.get('date'))
+            rid['p31.019'], rid['p31.020'] = RALLY_TEXT + (f' · {md(on)}' if on else ''), f"{best.get('roundTrips') or 0} 왕복"
+        elif rally.get('rallyText'):
             rid['p31.019'], rid['p31.020'] = rally.get('descText') or '', rally['rallyText']
         else:
             ok = rally.get('measured') is True
             rid['p31.019'], rid['p31.020'] = (rally.get('label') or '', rally.get('valueText') or '') if ok else ('', '')
-        rid['p31.029'] = sub.get('countText') or ''
+        rid['p31.029'] = f"{month.get('switches') or 0}번" if month else sub.get('countText') or ''
+        for value in ('p31.020', 'p31.029'):
+            if rid[value]:
+                shown_items += 1
+            else:
+                drops.append((value, 1))
         rows = []
         if len(chat_weeks) >= 2:
             for key, label in (('pus', '먼저 말을 건 비율'), ('emp', '답장 리듬 · 주고받기(두 사람 공통)')):
@@ -1294,11 +1361,13 @@ class InkIssue:
         if rows:
             j = lambda w: '과' if has_final(w) else '와'  # noqa: E731
             note = ('첫 호라 지난 호와 견준 값은 없습니다. ' if self.ordinal == 1 else '') + f'이 호의 ▲▼는 {self.m}월 {labels[0]}{j(labels[0])} {labels[-1]}를 견준 값입니다.'
-        view = _views(corner, {**p, 'statBreakdown': rows, 'statChanges': shown,
-                               'matchReport': {**rep, 'weekLabel': f"{rep.get('weekLabel')} · 두 사람의 대화" if rep.get('weekLabel') else ''}})
-        out.append(self.page('league-report', view, ('compact' if compact else 'regular',), 'league_monthly', sid=rid, pairBars=pair_bars, league={
+        if not shown:   # 해설이 없으면 "왜 움직였나"의 제목도(견준 값의 설명도 없으면 단째)
+            drops.append(('p31.063', 1 if note else 2))
+        head = f'{self.m}월 · {count}주' if month else rep.get('weekLabel')
+        view = _views(corner, {**p, 'statBreakdown': rows, 'statChanges': shown, 'matchReport': {**rep, 'weekLabel': f'{head} · 두 사람의 대화' if head else ''}})
+        out.append(self.page('league-report', view, ('compact' if compact else 'regular',), 'league_monthly', sid=rid, pairBars=pair_bars, drops=drops, league={
             'sectionNo': ['01', '02'], 'breakdownHead': f'무엇이 움직였나 · {span}' if span else '무엇이 움직였나', 'compareNote': note}))
-        self.toc_league = f'선수 카드 · 매치 리포트 {len(item)}항목'
+        self.toc_league = f'선수 카드 · 매치 리포트 {shown_items}항목'
         return out
 
     def _week_label(self, label: Any) -> str:
@@ -1318,24 +1387,32 @@ class InkIssue:
         pct = lambda k: str(cells.get(k, {}).get('valueText') or '').rstrip('%')  # noqa: E731
         top = max(range(7), key=lambda i: week[i])
         nums = [h for h in hours if isinstance(h, (int, float)) and not isinstance(h, bool)]
-        names = ('아침 6–9시', '오전 9시–낮 12시', '낮 12–3시', '오후 3–6시', '저녁 6–9시', '밤 9시–자정', '새벽')
+        names = ('아침 6–9시', '오전 9시–낮 12시', '낮 12–3시', '오후 3–6시', '저녁 6–9시', '밤 9시–자정', '새벽 0–6시')
         best = max((i for i in range(7) if hours[i] in nums), key=lambda i: hours[i])
         scale = max(30, max(nums))
+        gone = [name.split(' ')[0] for name, h in zip(names, hours) if h not in nums]
+        cut = ' · '.join(gone)
+        ratio = {k: _number(pct(k)) for k in ('date_photo', 'date_memo', 'setlog_couples')}
+        often = None if ratio['date_photo'] is None else int(ratio['date_photo'] / 10 + 0.5)
+        swap = {} if often is None else {'p33.024': [(OVER_OFTEN, f' 열 번 중 {count_ko(often)} 번은 사진이 남았습니다.' if 1 <= often <= 9 else '')]}   # R219-4
+        if ratio['date_memo'] is not None and not (ratio['date_photo'] is not None and ratio['date_memo'] < ratio['date_photo']):
+            swap['p33.027'] = [(OVER_RARER, '')]
+        # 20쌍에 못 미쳐 값이 없는 비율은 큰 숫자의 칸과 설명을 통째로 뺀다
+        drops = [x for key, xs in (('date_photo', (('p33.010', 1), ('p33.022', 2))), ('date_memo', (('p33.014', 1), ('p33.025', 2))), ('setlog_couples', (('p33.018', 1), ('p33.034', 2)))) if ratio[key] is None for x in xs]
+        if len(drops) == 6:
+            drops.append(('p33.009', 1))
         sid = {'p33.004': f'{gf.MONTHS_EN_UPPER[self.m - 1]} {self.y}', 'p33.007': [f'{self.m}월, 활성 커플 ', None],
                'p33.010': '01', 'p33.011': pct('date_photo'), 'p33.014': '02', 'p33.015': pct('date_memo'), 'p33.018': '05', 'p33.019': pct('setlog_couples'),
                'p33.022': '01', 'p33.025': '02', 'p33.028': '03', 'p33.031': '04', 'p33.034': '05', 'p33.037': '03', 'p33.040': '04',
                'p33.030': f'{self.m}월에 오간 대화를 요일별로 나눈 분포입니다. {WEEKDAYS[top]}요일이 {week[top]}%로 가장 많았습니다.',
-               'p33.033': f'하루를 여섯 칸으로 나눠 사진이 찍힌 시각을 셌습니다. {names[best]}가 가장 많았습니다.',
-               'p33.064': '— 새벽 칸은 20쌍에 못 미쳐 지웠습니다' if hours[6] is None else '',
+               'p33.033': f'하루를 {"여섯" if hours[6] is None else "일곱"} 칸으로 나눠 사진이 찍힌 시각을 셌습니다. {names[best]}가 가장 많았습니다.',
+               'p33.064': f'— {cut} 칸은 20쌍에 못 미쳐 지웠습니다' if cut else '',
                'p33.065': f"근거 — {self.m}월 1–{self.last.day}일 · 활성 커플 {p.get('activeCouplesText')} · 칸마다 20쌍 이상 · 모두 비율과 분포 · 다른 커플의 글 · 사진 · 잡지와 순위는 싣지 않습니다"}
-        bars = {}
-        for i, s in enumerate(('p33.045', 'p33.048', 'p33.051', 'p33.054', 'p33.057', 'p33.060')):
-            sid[s] = _s(hours[i])
-            bars[s] = hours[i] / scale * 100 if isinstance(hours[i], (int, float)) else 0
+        cells_of = {s: h if h in nums else None for s, h in zip(('p33.045', 'p33.048', 'p33.051', 'p33.054', 'p33.057', 'p33.060', 'p33.063'), hours)}
         self.toc_over = f'다른 커플들의 기록 · 익명 집계 {len(cells)}개'
         c = self.r['over_shoulder']
         return [self.page('over-opener', c, (), 'over_shoulder'),
-                self.page('over-stats', c, (), 'over_shoulder', sid=sid, bars=bars, charts={'p33.002': chart}, os={'activeCouplesText': re.sub(r'쌍$', '', str(p.get('activeCouplesText') or ''))})]
+                self.page('over-stats', c, (), 'over_shoulder', sid=sid, hours=(cells_of, scale), swap=swap, drops=drops, charts={'p33.002': chart}, os={'activeCouplesText': re.sub(r'쌍$', '', str(p.get('activeCouplesText') or ''))})]
 
     def sponsor_pages(self) -> list:
         """⑤ 0곳이면 지면 0 · 4곳 이하는 1쪽 · 그 위는 2쪽(5 + 나머지). 지금 저장된 한 곳(brand · headline · body)은 첫 자리에 놓는다."""
@@ -1348,8 +1425,9 @@ class InkIssue:
             return []
         if len(items) > SPONSOR_FIRST + SPONSOR_MORE:
             raise InkComposeError(f'협찬이 {len(items)}곳 - 틀은 {SPONSOR_FIRST + SPONSOR_MORE}곳까지다')
+        extra = '' if is_blank(p.get('monthLine')) else str(p['monthLine']).strip()
         out = []
-        for stem, chunk, prefix, icons in (('sponsored', items[:SPONSOR_FIRST], 'p34', ((0, 1), (1, 2), (2, 4), (3, 5))),
+        for stem, chunk, prefix, icons in (('sponsored', items[:SPONSOR_FIRST], 'p34', ((0, 1), (1, 2), (4, 3), (2, 4), (3, 5))),
                                            ('sponsored-more', items[SPONSOR_FIRST:], 'p35', ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5)))):
             if not chunk:
                 continue
@@ -1363,7 +1441,9 @@ class InkIssue:
             self.sponsor_media += [x for k, _ in icons for x in logos[k:k + 1] if x]
             svg = {f'{prefix}.{n:03d}': logo_svg(logos[k]) if k < len(chunk) else None for k, n in icons}
             svg = {s_: v for (s_, v), (k, _n) in zip(svg.items(), icons) if k >= len(chunk) or chunk[k].get('icon') != 'template'}   # 'template' = 틀의 견본 그림 그대로(시험 권만)
-            out.append(self.page(stem, view, (), 'sponsored', sid=sid, charts=svg, sponsor={'words': words + [''] * 4}))
+            # 틀의 고정 글자 가운데 그달 협찬에 달린 것 - 34쪽 둘째 문장은 운영자가 적었을 때만(R219-5) · 35쪽의 수는 두 면에 실린 곳 전부
+            swap = {'p35.047': [('열 곳은', f'{count_ko(len(items))} 곳은')]} if prefix == 'p35' else {'p34.009': [(SPONSOR_KINDS, f' {extra}' if extra else '')]}
+            out.append(self.page(stem, view, (), 'sponsored', sid=sid, charts=svg, swap=swap, sponsor={'words': words + [''] * 4}))
         self.toc_sponsor = f'{count_ko(len(items))} 곳'
         return out
 
@@ -1485,9 +1565,14 @@ class InkIssue:
         return [{'where': as_dict(e).get('where') or '', 'text': as_dict(e).get('text')} for e in as_list(c.get('errata')) if as_dict(e).get('text')]
 
     def errata_page(self) -> list:
+        """정오 - 6건 이상이거나 300자(쪽 이름 포함)를 넘으면 `long`, 1,850자를 넘으면 줄이지 않고 호를 멈춘다(R212-5). 첫 호와 0건은 늘 `normal`."""
         rows = self.errata_rows()
+        size = sum(len(str(x['where'])) + len(str(x['text'])) for x in rows)
+        if size > ERRATA_CHARS_MAX:
+            raise InkComposeError(f'정오가 {size}자 - 한도 {ERRATA_CHARS_MAX}자를 넘는다. 정오는 줄이거나 빼지 않는다(운영자가 나눠 적는다)')
+        is_long = self.ordinal > 1 and bool(rows) and (len(rows) >= ERRATA_LONG_ROWS or size > ERRATA_LONG_CHARS or bool(measured.get('ink:errataLong')))
         first = f'이번 {self.m}월호는 두 사람의 첫 호라, 바로잡을 지난 호가 없습니다.' if self.ordinal == 1 else ''
-        return [self.page('colophon-errata', _views(self.r.get('appendix'), {'errata': rows}), ('normal',), 'colophon', errata={'firstIssueLine': first})]
+        return [self.page('colophon-errata', _views(self.r.get('appendix'), {'errata': rows}), ('long' if is_long else 'normal',), 'colophon', errata={'firstIssueLine': first}, _first=self.ordinal == 1)]
 
     def back_page(self, headline: str) -> Any:
         a, bb = self.names
@@ -1621,6 +1706,13 @@ class InkIssue:
         return out
 
 
+def _number(text: Any) -> Optional[float]:
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return None
+
+
 def _s(v: Any) -> str:
     return '' if v is None else f'{v:g}' if isinstance(v, float) else str(v)
 
@@ -1692,7 +1784,7 @@ def _compose_round(b: Any, book: Any, placed: dict, last: bool) -> tuple:
         b.sentences.clear()
         k.originals.clear()
         k.wants.clear()
-        k.__dict__.update(memos_used=0, memos_left=0, printed_dates=[], missing=[], not_used={}, variants={})
+        k.__dict__.update(memos_used=0, memos_left=0, memo_pairs=0, printed_dates=[], missing=[], not_used={}, variants={})
         for name in ('setlog_total', 'setlog_used', 'guest_total', 'guest_used', 'iv_all', 'iv_used', 'sweet_used', 'postcards_used', 'calendar_used'):
             k.__dict__[name] = 0
         k.sponsor_media = []
@@ -1816,6 +1908,7 @@ def _compose_round(b: Any, book: Any, placed: dict, last: bool) -> tuple:
                                                                                           'heightDropped': int(measured.get('ink:sweet') or 0)}, 'issueOrdinal': k.ordinal}}
     out = c.Composition(pages, b.theme, list(b.shown), b.sentences, report)
     out.originals = list(k.originals)
+    out.memo_pairs = k.memo_pairs   # 한도 안의 둘째 메모가 있는 정류장 수 - 있으면 `ink_page.settle`이 면을 나눈 뒤 한 번 더 잰다
     out.sponsor_media = list(dict.fromkeys(k.sponsor_media))   # 협찬 로고 - 두 사람의 사진이 아니라 사진 수에 세지 않는다
     return k, out
 

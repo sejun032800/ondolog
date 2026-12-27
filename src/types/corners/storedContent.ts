@@ -419,6 +419,8 @@ export const LoveDnaPayloadSchema = z.object({
       replyWeekly: z.array(z.object({ weekLabel: z.string().min(1), a: z.number().min(0).nullable(), b: z.number().min(0).nullable() })).min(1),
       replyMedian: z.object({ a: z.number().min(0).nullable(), b: z.number().min(0).nullable() }),
       replyTrendLine: z.string().min(1).optional(),
+      /** 번갈아 주고받은 비율(한 달 T × 100 · 자르기 전 · R217-2). ink 25쪽만 읽는다 - ink로 만든 호에만 있다. */
+      turnTakingPercent: z.number().int().min(0).max(100).optional(),
     })
     .optional(),
   /** LLM 문장 칸(계약 길이 상한 = valueChecks `LOVE_DNA_VALUE_RULES`). */
@@ -540,6 +542,8 @@ const NoteMaterialsSchema = z.object({
     .optional(),
   /** 2.0-NF ④ 두 사람이 고른 게스트 답 가운데 코너에 담기지 않은 수(다른 링크 · 다른 꼴 · 코너가 빠진 달의 응원). 0이면 칸 없음 · 이름과 글은 적지 않는다. */
   guest: z.object({ textsLeft: z.number().int().min(0), marksLeft: z.number().int().min(0) }).optional(),
+  /** 두 사람 모두의 승인을 받지 못한 게스트 글이 있는가(참 · 거짓만 · R216-5). ink 22쪽만 읽는다 - ink로 만든 호에만 있다. */
+  guestTextUnapproved: z.boolean().optional(),
 })
 
 /**
@@ -684,6 +688,10 @@ const LeagueCardSchema = z.object({
 })
 const LeagueMetricTextSchema = z.object({ key: z.string().min(1), label: z.string().min(1), valueText: z.string().min(1) })
 
+const PercentInt = z.number().int().min(0).max(100)
+const CountPair = z.object({ a: z.number().int().min(0), b: z.number().int().min(0) })
+const PercentPair = z.object({ a: PercentInt, b: PercentInt })
+
 export const LeagueMonthlyPayloadSchema = z.object({
   season: z.object({ label: z.string().min(1), weekCount: z.number().int().min(1).max(31), chatWeekCount: z.number().int().min(0) }),
   /** 그달 마지막 주 카드 2장(R158-9). */
@@ -704,6 +712,18 @@ export const LeagueMonthlyPayloadSchema = z.object({
       )
       .length(7),
   }),
+  /** 매치 리포트의 한 달치 값(R222-2 · 엔진 `src/engine/matchMonth.ts`). ink 31쪽만 읽는다 - ink로 만든 호에만 있다. LLM 요청에는 넣지 않는다. */
+  matchMonth: z
+    .object({
+      possession: PercentPair.nullable(),
+      received: PercentPair.nullable(),
+      lateNight: z.object({ a: PercentInt.nullable(), b: PercentInt.nullable() }),
+      rally: z.object({ roundTrips: z.number().int().min(0), date: IsoDate.nullable() }),
+      switches: z.number().int().min(0),
+      shots: CountPair,
+      assists: CountPair,
+    })
+    .optional(),
   statChanges: z
     .array(
       z.object({
@@ -811,6 +831,8 @@ export const SponsoredPayloadSchema = z.object({
   headline: z.string().min(1).max(30),
   body: z.string().min(1).max(200).nullable(),
   image: SponsorImageSchema.nullable(),
+  /** 34쪽 여는 글의 둘째 문장(R219-5) - 운영자가 적었을 때만. 적는 칸(DB)은 협찬이 처음 생길 때 만든다. 지금 저장하는 길은 없다. */
+  monthLine: z.string().min(1).max(60).optional(),
   /** 2.0-NF - 그달 협찬 전부(자리 순서 · 1 ~ 10). 위 다섯 칸은 맨 앞 자리의 값이다. 그 전 호에는 없다. */
   sponsors: z
     .array(

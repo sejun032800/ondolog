@@ -74,7 +74,7 @@ import {
 import { assembleParticipation } from '../../supabase/functions/_shared/participationAssembly.ts'
 import { assembleOutside } from '../../supabase/functions/_shared/outsideAssembly.ts'
 import { outsideCornerOpen, outsideRowDecision, type OutsideCorner } from '../../src/engine/outsideSchedule20c.ts'
-import { guestAnswersLeft, guestIssuePayload } from '../../src/engine/guest20c.ts'
+import { guestAnswersLeft, guestIssuePayload, guestTextUnapproved } from '../../src/engine/guest20c.ts'
 import { overShoulderActive, overShoulderPayload } from '../../src/engine/overShoulder20c.ts'
 import {
   OverShoulderPayloadSchema,
@@ -90,7 +90,8 @@ import type { ZodType } from 'zod'
 // 2.0-A1 엔진(`src/engine/` - 확장자 없는 import를 갖는 파일이라 Deno 실행은 `--unstable-sloppy-imports`가 필요하다. 명령은 `generateIssueCli.ts` 머리말)
 import { computeChatMetrics } from '../../src/engine/chatMetrics.ts'
 import { computeLoveDnaFacts } from '../../src/engine/loveDna.ts'
-import { dnaChatFacts } from '../../src/engine/dnaChat.ts'
+import { dnaChatFacts, type DnaChatFacts } from '../../src/engine/dnaChat.ts'
+import { matchMonthFacts } from '../../src/engine/matchMonth.ts'
 import { computeRoughGuess } from '../../src/engine/roughGuess.ts'
 // 2.0-A2 연애리그 별지(위임 `m20-a2` ⑧) - 관측 · 수축 v0(`LEAGUE_COEFFICIENTS = LEAGUE_V0` · r161 R161-4)
 import { LEAGUE_COEFFICIENTS, computeLeagueSeason, splitLeagueWeeks, type LeagueCoefficients, type LeagueSeasonResult } from '../../src/engine/leagueSeason.ts'
@@ -973,7 +974,7 @@ export async function generateIssue(
             ...dna.facts,
             partners: [...dna.facts.partners],
             bigFive: [...dna.facts.bigFive],
-            ...(dnaChat === null ? {} : { chat: { ...dnaChat, replyWeekly: [...dnaChat.replyWeekly] } }),
+            ...(dnaChat === null ? {} : { chat: storedDnaChat(dnaChat, edition === 'ink') }),
           }
         : null,
     }
@@ -1237,6 +1238,8 @@ export async function generateIssue(
             },
             interview: { ...interviewFacts.counts },
             ...(guestLeft === null ? {} : { guest: { ...guestLeft } }),
+            // ink 22쪽(R216-5) - 게스트 지면이 있는 호에만 · 참 거짓 하나
+            ...(edition !== 'ink' || guestPayload === null ? {} : { guestTextUnapproved: guestTextUnapproved(outside.responses, outside.replies) }),
           },
       }
       const subSpecs: readonly [Corner20BKind, unknown, ZodType<unknown>, ZodType<unknown>, CornerTitles][] = [
@@ -1280,8 +1283,12 @@ export async function generateIssue(
         )
       }
       const leagueRow = rows.get('league_monthly') as CornerRow
-      const leagueInput: LeagueInput = leagueInputOf(league, extras.people, extras.chatEvents, assembled.messages,
+      const leagueBase: LeagueInput = leagueInputOf(league, extras.people, extras.chatEvents, assembled.messages,
         leaguePrevStats === null ? null : { stats: leaguePrevStats, coefficients: leagueCoefficients })
+      // R222-2 - ink 31쪽의 한 달치 값. 저장에만 싣는다(LLM 요청은 `changes`만 읽는다) · v2.2.0 호에는 칸이 없다
+      const leagueInput: LeagueInput = edition !== 'ink' || leagueBase.facts === null || !league.ok
+        ? leagueBase
+        : { ...leagueBase, facts: { ...leagueBase.facts, matchMonth: matchMonthFacts(extras.chatEvents, extras.people, league.facts.weeks, dnaChat?.received ?? null) } }
       const leagueNow = (await store.listCorners(issue.id)).find((c) => c.id === leagueRow.id) ?? leagueRow
       if (leagueInput.facts !== null && leagueInput.changes.length === 0 && leagueNow.status !== 'ready' && leagueNow.status !== 'published') {
         // 변동 0개(⑨ 전 = 관측 끔 → 늘 여기) - 해설할 것이 없어 LLM 0. 결정론 값도 정식 검증 길로만 저장한다(브랜드 캐스트 0)
@@ -1351,6 +1358,12 @@ export async function generateIssue(
     ...(photoReport === undefined ? {} : { photos: photoReport }),
     magazine20,
   }
+}
+
+/** 25쪽 대화 칸의 저장 꼴 - 번갈아 주고받은 비율(R217-2)은 ink로 만든 호에만 싣는다(v2.2.0의 저장 내용은 그대로). */
+export function storedDnaChat(chat: DnaChatFacts, ink: boolean) {
+  const { turnTakingPercent, ...basic } = chat
+  return { ...basic, replyWeekly: [...chat.replyWeekly], ...(ink ? { turnTakingPercent } : {}) }
 }
 
 /** 리그가 빠진 호의 주 수(발행 노트 재료) - 엔진의 주 나누기 그대로. */

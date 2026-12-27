@@ -176,6 +176,7 @@ class ReplyShare(unittest.TestCase):
             sc = dec.scenario()
             payload(sc, 'love_dna')['chat']['received'] = dict(zip('ab', received))
             next(x for x in payload(sc, 'league_monthly')['matchReport']['items'] if x['key'] == 'give_take_balance')['valueText'] = answered
+            payload(sc, 'league_monthly').pop('matchMonth')   # 한 달치 칸이 없는 옛 호
             comp = ink(sc)
             dna, report = soup(comp, 'dna-match'), soup(comp, 'league-report')
             self.assertEqual((at(dna, 'p25.039'), at(dna, 'p25.042')), tuple(map(str, received)))
@@ -186,13 +187,14 @@ class ReplyShare(unittest.TestCase):
         self.assertEqual([ic.pair_bar_widths(*x) for x in (('47', '53'), ('38', '45'), ('49', '51'), ('14', '19'), ('21', '34'))], [(75, 85), (73, 87), (78, 82), (68, 92), (61, 99)])   # 틀 견본 다섯 줄
         self.assertEqual([ic.pair_bar_widths(*x) for x in (('30', '70'), ('100', '0'), (None, None), ('0', '0'), ('', ''))], [(43, 100), (100, 0), (0, 0), (0, 0), (0, 0)])
         sc = dec.scenario()
+        payload(sc, 'league_monthly').pop('matchMonth')
         items = payload(sc, 'league_monthly')['matchReport']['items']
         next(x for x in items if x['key'] == 'give_take_balance')['valueText'] = '70 : 30'
         next(x for x in items if x['key'] == 'possession')['measured'] = False
         doc = soup(ink(sc), 'league-report')
         width = lambda sid, step: re.match(r'width: (\d+)%', getattr(doc.select_one(f'[data-sid="{sid}"]'), step)('div').find('div')['style']).group(1)  # noqa: E731
         self.assertEqual((width('p31.023', 'find_next_sibling'), width('p31.025', 'find_previous_sibling')), ('43', '100'))
-        self.assertEqual((width('p31.010', 'find_next_sibling'), width('p31.012', 'find_previous_sibling')), ('0', '0'))   # 값이 없는 줄에 견본 막대가 남지 않는다
+        self.assertIsNone(doc.select_one('[data-sid="p31.010"]'))   # 값이 없는 줄은 제목 · 막대까지 통째로 빠진다
 
     def test_no_reply_no_names(self):
         sc = dec.scenario()
@@ -230,7 +232,7 @@ class ReplyMinutes(unittest.TestCase):
         item.update(a={'name': dec.A, 'value': 45, 'display': '45초'}, b={'name': dec.B, 'value': 300, 'display': '5분'}, line='세준님 45초 · 서영님 5분')
         comp = ink(sc)
         doc = soup(comp, 'rough-guess-measured')
-        self.assertEqual((at(doc, 'p29.016'), at(doc, 'p29.018'), at(doc, 'p29.041')), ('1분 미만', '5', '세준님 1분 미만 · 서영님 5분'))
+        self.assertEqual((at(doc, 'p29.016'), at(doc, 'p29.018'), at(doc, 'p29.041')), ('<1', '5', '세준님 1분 미만 · 서영님 5분'))
         self.assertIn('세준 1분 미만, 서영 5분', page(comp, 'dna-match').computed['dna']['replyMedianLine'])
 
     def test_chart_breaks_at_empty_weeks(self):

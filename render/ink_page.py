@@ -23,6 +23,7 @@ import ink_placement as placing  # noqa: E402
 import ink_slots  # noqa: E402
 import measured  # noqa: E402
 from slot_fill import optional_times  # noqa: E402
+from facts import as_list  # noqa: E402
 from garden_page import GardenError, leak_check, set_side  # noqa: E402  (R186-1 - 같은 일은 한 벌)
 
 HERE = Path(__file__).resolve().parent
@@ -33,7 +34,7 @@ INK_ASSETS = ('ink.css', 'fonts-ink.css', 'fonts', 'assets')   # 작업 폴더�
 AUDIT_ARGS = (10, 10, 10.5, 10.5, 10)   # 디자인 check.py SAFE · TOP · BOT · FLOOR(mm) - 시험이 대조한다
 EXTRA_KINDS = ('broken-image', 'clipped', 'hidden')
 LAYOUT_KINDS = frozenset({'overflow', 'overset', 'safe', 'floor', 'overlap', 'over', 'cross', 'clipped'})   # 재서 정하기가 받는 종류(자리가 모자라 생기는 것)
-SETTLE_STEMS = frozenset({'sweet-words', 'interview', 'da-stops', 'guest-open', 'guest-q', 'guest-q-b', 'league-report', 'dna-hearts',
+SETTLE_STEMS = frozenset({'sweet-words', 'interview', 'da-opener', 'da-stops', 'da-night', 'da-close', 'colophon-errata', 'guest-open', 'guest-q', 'guest-q-b', 'league-report', 'dna-hearts',
                            'tm-opener', 'tm-story', 'tm-story-dark', 'tm-story-pair'})
 MAX_SETTLE = 12
 ASSET_DPI = 300
@@ -280,6 +281,12 @@ def next_step(spec: Any, dropped: int, bad: bool, now: dict, found: Any = ()) ->
         return {'ink:sweet': int(now.get('ink:sweet') or 0) + dropped} if dropped else {}
     if not bad:
         return {}
+    if stem.startswith('da-') and now.get('ink:memo2'):   # 면은 첫 메모만으로 이미 나눴다 - 넘치면 둘째 메모만 하나씩 뺀다(정류장 · 첫 메모 · 사진은 그대로)
+        pairs = spec.computed.get('_memo2') or []
+        hit = [key for key, text in pairs if any(len(x) > 3 and x in ' '.join(text.split()) for t in found for x in (y.strip() for y in str(t).split(' ∩ ')))]
+        return {(hit or [key for key, _t in pairs])[-1]: 0} if pairs else {}
+    if stem == 'colophon-errata':   # 한 단에 넘친 정오는 판 폭 두 단으로. 첫 호와 0건은 늘 `normal`
+        return {'ink:errataLong': 1} if 'normal' in var and as_list(spec.corner['payload'].get('errata')) and not spec.computed.get('_first') else {}
     if stem.startswith('tm-'):   # 넘친 칸만 짧은 판으로(I2 나 7절). 짧은 판도 넘치면 그대로 두고 마지막 검사가 멈춘다
         # 사진 설명이 넘치면 짧은 말만 뺀다(I2 다 ③) - 그곳 이름은 자르지 않는다
         labels = spec.computed.get('_tmLabels', [])
@@ -312,7 +319,8 @@ def next_step(spec: Any, dropped: int, bad: bool, now: dict, found: Any = ()) ->
 
 
 def settle(compose_fn: Callable, templates: dict, work: Path, issue: dict, fetch: Callable, say: Callable = lambda s: None, book: Any = None) -> tuple:
-    """(composition, files, {'rounds', 'values'}) - 바꿀 것이 없을 때까지 짜고 · 그리고 · 잰다."""
+    """(composition, files, {'rounds', 'values'}) - 바꿀 것이 없을 때까지 짜고 · 그리고 · 잰다.
+    둘째 메모가 있는 호는 두 번 정한다(R212-7) - 첫 메모만으로 면을 다 나눈 뒤 `ink:memo2`를 켜고, 둘째를 더해 다시 잰다."""
     import render_issue as render
     from photo_fit import PhotoFitError
     from playwright.sync_api import sync_playwright
@@ -325,7 +333,8 @@ def settle(compose_fn: Callable, templates: dict, work: Path, issue: dict, fetch
         browser = p.chromium.launch()
         try:
             page = browser.new_context(viewport=render.VIEWPORT).new_page()
-            for rounds in range(MAX_SETTLE + 1):
+            since = 0   # 지금 단계가 시작된 바퀴
+            for rounds in range(2 * (MAX_SETTLE + 1)):
                 try:
                     with measured.active(now), placing.active(book):
                         comp = compose_fn()
@@ -355,11 +364,17 @@ def settle(compose_fn: Callable, templates: dict, work: Path, issue: dict, fetch
                             found = [x.get('t') or '' for x in audit_ink(page, spec.side, js, extra) if x['k'] in LAYOUT_KINDS]
                         step = next_step(spec, 0, bool(found), now, found)
                     add.update({k: v for k, v in step.items() if now.get(k) != v and k not in add})
+                if not add and comp.memo_pairs and not now.get('ink:memo2'):
+                    now['ink:memo2'], since = 1, rounds + 1
+                    say(f'ink 둘째 메모를 더해 다시 잽니다 - 정류장 {comp.memo_pairs}곳')
+                    continue
                 if not add:
                     unused = {q.name for q in (work / 'photos').iterdir()} - {local[d].rsplit('/', 1)[1] for d in [*comp.shown_photos, *getattr(comp, 'sponsor_media', [])]}
                     for name in unused:   # 앞 바퀴에서만 쓰인 사진 - 결과 폴더에 남기지 않는다
                         (work / 'photos' / name).unlink()
                     return comp, files, {'rounds': rounds, 'values': dict(sorted(now.items()))}
+                if rounds - since >= MAX_SETTLE:
+                    break
                 now.update(add)
                 say(f'ink 재서 정하기 {rounds + 1}번째: ' + ', '.join(f'{k}={v}' for k, v in sorted(add.items())))
         finally:

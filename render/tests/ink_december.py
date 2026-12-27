@@ -26,7 +26,7 @@ ISSUE_ROW = {'period_start': '2026-12-01', 'period_end': '2026-12-31', 'ordinal'
 COUPLE_ROW = {'relationship_start_date': START}
 LABELS = [{'name': A, 'sideLabel': '남자친구', 'romanName': 'SEJUN', 'gender': 'male'}, {'name': B, 'sideLabel': '여자친구', 'romanName': 'SEOYEONG', 'gender': 'female'}]
 NAMES = [A, B]
-MATERIALS = {'messages': 120, 'photos': 55, 'dates': 3, 'memos': 7}   # 사진 55 + 각자의 하루 9 = 견본의 64
+MATERIALS = {'messages': 317, 'photos': 46, 'dates': 5, 'memos': 11}   # 견본(메시지 120 · 사진 64 · 데이트 3 · 메모 7)과 겹치지 않는 값 - 겹치면 견본 값이 남아도 모른다
 
 
 class Sample:
@@ -163,7 +163,7 @@ def love_dna() -> dict:
     p['bigFive'] = [{'key': k, 'label': k, 'a': v[0], 'b': v[1]} for k, v in big.items()]
     p['sternberg'] = {k: {'a': a, 'b': b, 'shared': min(a, b)} for k, (a, b) in {'intimacy': (86, 90), 'passion': (78, 82), 'commitment': (88, 76)}.items()}
     p['attachmentCombo'] = {**p.get('attachmentCombo', {}), 'headline': h.sid('p27.036')}
-    p['chat'] = {'replyMedian': {'a': 3, 'b': 5}, 'replyTrendLine': '첫째 주보다 넷째 주의 간격이 짧았습니다.', 'initiation': {'a': 52, 'b': 48}, 'received': {'a': 49, 'b': 51},
+    p['chat'] = {'turnTakingPercent': 96, 'replyMedian': {'a': 3, 'b': 5}, 'replyTrendLine': '첫째 주보다 넷째 주의 간격이 짧았습니다.', 'initiation': {'a': 52, 'b': 48}, 'received': {'a': 49, 'b': 51},
                  'replyWeekly': [{'weekLabel': f'12월 {w}주차', 'a': x, 'b': y} for w, (x, y) in enumerate(zip((6, 4, 3, 3), (7, 5, 5, 4)), 1)]}
     return out
 
@@ -198,6 +198,8 @@ def league() -> dict:
               item('substitution', 0, 0, countText=r.sid('p31.029')), item('late_night', 14, 19), item('assists', 21, 34)]
     return {'header': {'cornerName': '연애리그'}, 'payload': {
         'season': {'label': '2026년 12월', 'weekCount': 4, 'chatWeekCount': 4}, 'chatApplied': True, 'coeffVersion': 'league_v0', 'current': {'cards': cards}, 'weeklyCards': weekly,
+        'matchMonth': {'possession': {'a': 47, 'b': 53}, 'shots': {'a': 38, 'b': 45}, 'received': {'a': 49, 'b': 51}, 'lateNight': {'a': 14, 'b': 19}, 'assists': {'a': 21, 'b': 34},
+                       'rally': {'roundTrips': 27, 'date': '2026-12-13'}, 'switches': 2},   # 한 달치(R222-2) - 견본과 같은 값이라 캔버스와 견줄 수 있다
         'matchReport': {'weekLabel': '12월 · 4주', 'items': report}, 'statBreakdown': [], 'statChanges': [{'name': A, 'stat': 'pus', 'from': 68, 'to': 73, 'delta': 5, 'explanation': r.slots('.explanation')[0]}]}}
 
 
@@ -217,7 +219,7 @@ def sponsored() -> dict:
             at = lambda d: s.sid(f'{prefix}.{o + d:03d}')  # noqa: E731, B023
             cat, _, area = at(4).partition(' · ')
             out.append({'name': at(0), 'nameEn': at(1), 'category': cat, 'area': area, 'body': at(5), 'benefit': at(6), 'icon': 'template', 'word': words[n] if n < len(words) else ''})
-    return {'header': {'cornerName': '협찬'}, 'payload': {'sponsors': out}}
+    return {'header': {'cornerName': '협찬'}, 'payload': {'sponsors': out, 'monthLine': '반지를 맞추고, 하룻밤 묵고, 사진을 남기고, 편지를 부치는 곳까지.'}}
 
 
 def appendix() -> dict:
@@ -226,7 +228,7 @@ def appendix() -> dict:
         'calendar': {'month': '2027-01', 'marks': []}, 'postcards': cards, 'photoBreaks': [],
         'nextMonth': None,   # 2027년 1월에는 기념일이 없다 - 엔진(`nextMonthFacts`)이 빈 값을 낸다
         'colophon': {'people': LABELS}, 'noteMaterials': {'personality': {'a': True, 'b': True}, 'photosCollected': 21, 'setlog': {'entries': 9, 'days': 3, 'shown': 7},
-                                          'interview': {'monthRounds': 4, 'openedInMonth': 2, 'printed': 2, 'carriedIn': 0, 'answersCollected': 48},
+                                          'interview': {'monthRounds': 4, 'openedInMonth': 2, 'printed': 2, 'carriedIn': 0, 'answersCollected': 48}, 'guestTextUnapproved': False,
                                           'league': {'weekCount': 4, 'chatWeekCount': 4, 'chatApplied': True}}}}
 
 

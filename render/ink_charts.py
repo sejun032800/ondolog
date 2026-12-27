@@ -67,6 +67,17 @@ def _spread(ys: list, gap: float) -> list:
     return [mid - gap / 2, mid + gap / 2] if first_up else [mid + gap / 2, mid - gap / 2]
 
 
+def _runs(xs: list, vals: list, y: Any) -> list:
+    """값이 이어지는 구간마다 점의 목록 - 값이 없는 주(None)에서 끊는다."""
+    runs: list = [[]]
+    for x, v in zip(xs, vals):
+        if v is None:
+            runs.append([])
+        else:
+            runs[-1].append((x, y(v)))
+    return runs
+
+
 def reply_chart(a: Any, b: Any, names: list) -> Optional[str]:
     """두 사람의 결 - 주마다 답장 시간 중앙값(분) 두 선(R197-8). viewBox 0 0 84 46.
     값이 없는 주(None)는 점도 없고 선도 잇지 않는다. 값이 있는 주가 둘보다 적으면 그리지 않는다. 이름은 그 사람의 마지막 점 옆(값이 하나도 없는 사람은 이름도 없다)."""
@@ -88,12 +99,7 @@ def reply_chart(a: Any, b: Any, names: list) -> Optional[str]:
         out += [_line(6, yy, 84, yy, GRID, 0.2), _text(3.6, yy + 0.9, str(step * k), 2.6, SOFT, anchor='end')]
     out += [_text(x, 44, f'W{i}', 2.8, anchor='middle', extra=' letter-spacing="0.3"') for i, x in enumerate(xs, 1)]
     for vals, solid in ((a, True), (b, False)):
-        runs: list = [[]]
-        for x, v in zip(xs, vals):
-            if v is None:
-                runs.append([])
-            else:
-                runs[-1].append((x, y(v)))
+        runs = _runs(xs, vals, y)
         out += [_polyline(run, solid) for run in runs if len(run) > 1]
         out += [_dot(px, py, solid, 1, 0.95, 0.35) for run in runs for px, py in run]
     last = [next(((x, y(v)) for x, v in zip(reversed(xs), reversed(vals)) if v is not None), None) for vals in (a, b)]
@@ -187,9 +193,10 @@ def weekly_ticks(values: list) -> Optional[tuple]:
 
 
 def weekly_chart(a: Any, b: Any, names: list, ticks: Optional[tuple], labels: Optional[list] = None) -> Optional[str]:
-    """연애리그 주간 꺾은선. viewBox 0 0 88 30. 마지막 점 옆 "이름 값"."""
-    a, b = _nums(a), _nums(b)
-    if a is None or b is None or ticks is None or len(a) != len(b) or len(a) < 2:
+    """연애리그 주간 꺾은선. viewBox 0 0 88 30. 가로 칸 = 그달의 모든 주 - 대화가 없는 주(None)는 자리만 두고 점도 없고 선도 잇지 않는다.
+    대화가 있는 주가 둘보다 적으면 그리지 않는다. 마지막 점 옆 "이름 값"."""
+    a, b = ([_num(v) for v in x or []] for x in (a, b))
+    if ticks is None or len(a) != len(b) or any((x is None) != (y_ is None) for x, y_ in zip(a, b)) or sum(v is not None for v in a) < 2:
         return None
     lo, step = ticks
 
@@ -200,12 +207,13 @@ def weekly_chart(a: Any, b: Any, names: list, ticks: Optional[tuple], labels: Op
     for k in range(3):
         yy = 25 - 10 * k
         out += [_line(6, yy, 78, yy, GRID, 0.2), _text(4, yy + 0.9, _plain(lo + step * k), 2.5, SOFT, anchor='end')]
-    ends = _spread([y(a[-1]), y(b[-1])], 3.4)
+    last = max(i for i, v in enumerate(a) if v is not None)
+    ends = _spread([y(a[last]), y(b[last])], 3.4)
     for vals, solid, name, end in ((a, True, names[0], ends[0]), (b, False, names[1], ends[1])):
-        pts = [(x, y(v)) for x, v in zip(xs, vals)]
-        out.append(_polyline(pts, solid))
-        out += [_dot(px, py, solid, 0.9, 0.85, 0.35) for px, py in pts]
-        out.append(_text(76.4, end + 1, f'{name} {_plain(vals[-1])}', 2.6, font=KO_FONT))
+        runs = _runs(xs, vals, y)
+        out += [_polyline(run, solid) for run in runs if len(run) > 1]
+        out += [_dot(px, py, solid, 0.9, 0.85, 0.35) for run in runs for px, py in run]
+        out.append(_text(xs[last] + 2.4, end + 1, f'{name} {_plain(vals[last])}', 2.6, font=KO_FONT))
     labels = labels or [f'W{i}' for i in range(1, len(a) + 1)]
     out += [_text(x, 30.5, s, 2.6, anchor='middle') for x, s in zip(xs, labels)]
     return ''.join(out)
