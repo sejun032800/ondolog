@@ -1074,6 +1074,7 @@ def draw_ink_issue(api: Any, issue: dict, couple: dict, names: list, corners: li
     (out / 'placement.json').write_text(drawn['placement'], encoding='utf-8', newline='\n')   # 다시 찍을 때 `--placement`로 받는다
     if placement is None:
         ink_placement.layout_file(issue['id']).unlink(missing_ok=True)   # 배치가 끝났다 - 사진을 읽은 값은 남기지 않는다
+    drawn['composition'].report['ink']['placement']['way'] = book.way
     drawn['composition'].report['renderFeedback'] = drawn['settled']
     result = finish_drawing(issue, drawn['composition'], drawn['results'], drawn['audit'], drawn['settled'], drawn['photos'], out, image_width)
     assert_pdf_within_limit(result['pdf'])
@@ -1207,6 +1208,9 @@ def render_local(api: ReadOnlyApi, issue_id: str, out: Path, image_width: int = 
                              say=lambda s: None, theme=theme, placement=placement)   # 중간 줄(표지 정리 등)도 화면에 내지 않는다 - 숫자 요약만
     summary = local_summary(drawn, _time.monotonic() - t0)
     say(json.dumps(summary, ensure_ascii=False))
+    placed = drawn['composition'].report.get('ink', {}).get('placement')
+    if placed:   # 파일이 없어 조용히 다른 길로 가는 일이 보이게(I2 라)
+        say(f"사진 배치 - {ink_placement.WAYS[placed['way']]} (실은 자리 {placed['placed']} · 빈 자리 {len(placed['empty'])})")
     return summary
 
 

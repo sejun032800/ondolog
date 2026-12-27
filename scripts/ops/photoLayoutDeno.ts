@@ -12,24 +12,14 @@ export function layoutFolder(): LayoutFolder {
     return dir
   }
   return {
-    async clear() {
-      const dir = path()
-      let removed = 0
-      try {
-        for await (const e of Deno.readDir(dir)) {
-          if (!e.isFile || !e.name.endsWith('.json')) continue
-          await Deno.remove(`${dir}/${e.name}`)
-          removed += 1
-        }
-      } catch (error) {
-        if (!(error instanceof Deno.errors.NotFound)) throw error
-      }
-      return removed
+    async ready() {
+      await Deno.mkdir(path(), { recursive: true })
     },
     async write(name, text) {
       const dir = path()
       await Deno.mkdir(dir, { recursive: true })
-      await Deno.writeTextFile(`${dir}/${name}`, text)
+      await Deno.writeTextFile(`${dir}/${name}.new`, text)
+      await Deno.rename(`${dir}/${name}.new`, `${dir}/${name}`)
     },
   }
 }

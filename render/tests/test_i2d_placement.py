@@ -320,7 +320,7 @@ class Whole(unittest.TestCase):
         self.assertFalse({'cover', 'tm-opener', 'tm-story-dark', 'dna'} & set(blind))
         self.assertEqual({k for k in blind if k.startswith('da-')}, {k for k in none if k.startswith('da-')})
         reads = {k: {**v, 'kind': 'food'} if k.startswith(('dec-river', 'dec-night')) else v for k, v in all_reads(sc).items()}
-        reads['dec-river-7'].update(kind='hands', people=2)   # 손 사진은 채우는 차례가 앞선 게스트 자리도 먼저 고르는 종류다 - 게스트 칸에는 맞지 않는 넓은 사진으로 본다
+        reads['dec-river-7'].update(kind='hands', people=2)
         part = {k: v for k, v in reads.items() if not k.startswith('dec-night')}
         got = slots(issue(sc, pl.Book(load=loader(levels, {'dec-river-7': (3000, 1500)}), reads=part)))
         self.assertEqual(got['dna'], 'dec-river-7')
@@ -470,6 +470,65 @@ class Sizes(unittest.TestCase):
         self.assertEqual(pl.Board({a.path: a}, True, {}).run([w]).picks['da-stop-1'].path, a.path)
 
 
+class Black(unittest.TestCase):
+    """R221-3 - 거의 검은 사진 · R221-2 - 큰 제목의 대비 · R221-4 - 손 사진."""
+
+    @staticmethod
+    def view(mean, std):
+        v = flat(mean, 60, 80)
+        v[:, ::2] += std
+        v[:, 1::2] -= std
+        return v
+
+    def test_black_only_where_ondolog_picks(self):
+        for mean, std in ((0.045, 0.041), (0.054, 0.038)):   # p16 · p28
+            for sid, rule in pl.RULES.items():
+                p = shot(w=round(rule.box[0] * 30), h=round(rule.box[1] * 30), r_=read(), view=self.view(mean, std))
+                group = pl.COUPLE if sid.startswith(('da-', 'setlog-')) else pl.ARTICLE if sid.startswith('tm-') and sid != 'tm-opener' else pl.ONDOLOG
+                got = one(p, sid, group)
+                if group == pl.ONDOLOG or sid == 'tm-story-dark':
+                    self.assertEqual(got, 'black', sid)
+                else:
+                    self.assertIsInstance(got, pl.Fit, sid)
+
+    def test_candle_stays(self):
+        for mean, std in ((0.076, 0.07), (0.076, 0.061), (0.081, 0.04)):   # 하나라도 높으면 남는다
+            p = shot(w=1800, h=2400, r_=read(), view=self.view(mean, std))
+            self.assertIsInstance(one(p, 'guest-open-1'), pl.Fit, (mean, std))
+            self.assertNotEqual(one(p, 'tm-story-dark'), 'black')
+        sides = flat(0.4, 72, 80)
+        sides[:, 5:67] = 0.03   # 잘려서 찍힐 화면만 본다 - 양옆의 밝은 띠는 잘려 나간다
+        self.assertGreater(float(sides.mean()), pl.BLACK_TONE_MAX)
+        self.assertEqual(one(shot(w=1800, h=2000, r_=read(), view=sides), 'guest-open-1', box=(75, 100)), 'black')
+
+    def test_title_contrast_is_only_the_first_area(self):
+        s = BeautifulSoup(T['tm-opener'], 'html.parser')
+        big = max(s.select('[style*="font-size"]'), key=lambda e: float(re.search(r'font-size: ([\d.]+)pt', e['style']).group(1)))
+        self.assertEqual((big.get_text(strip=True), re.search(r'font-size: (\d+)', big['style']).group(1)), ('이달의 우리', '80'))
+        areas, seen = pl.RULES['tm-opener'].text, {}
+        for n, a in enumerate(areas):   # 그 영역만 밝힌 화면 - 대비가 2.7과 3.0 사이
+            for level in np.arange(0.3, 0.95, 0.005):
+                v = flat(0.2, 210, 297)
+                x0, y0, x1, y1 = (round(k * m) for k, m in zip(a, (210, 297, 210, 297)))
+                v[y0:y1, x0:x1] = level
+                low = pl.white_contrast(pl._part(pl.shaded(v, 'tm-opener'), *a))
+                if 2.75 < low < 2.95:
+                    seen[n] = one(shot(w=2100, h=2970, r_=read(), view=v), 'tm-opener')
+                    break
+        self.assertIsInstance(seen[0], pl.Fit)
+        self.assertEqual([seen[n] for n in range(1, len(areas)) if n in seen], ['contrast'] * (len(seen) - 1))
+        self.assertGreater(len(seen), 1)
+
+    def test_hands_go_to_dna_first(self):
+        hands = [shot(f'h{n}', 2000, 1500, read('hands', 2), minute=n) for n in (1, 2)]
+        ws = [pl.Want(s, s, pl.ONDOLOG, [[p.path for p in hands]]) for s in ('guest-qb-1', 'guest-qb-2', 'dna')]
+        for n, want in ((1, {'dna': 'h1'}), (2, {'dna': 'h1', 'guest-qb-1': 'h2'})):
+            got = pl.Board({p.path: p for p in hands[:n]}, True, {}).run(ws)
+            self.assertEqual({k: Path(v.path).stem for k, v in got.picks.items()}, want)
+        blind = pl.Board({p.path: shot(p.id, 2000, 1500, minute=1) for p in hands}, False, {}).run(ws)
+        self.assertNotIn('dna', blind.picks)
+
+
 class Order(unittest.TestCase):
     """3절 · 4절의 차례."""
 
@@ -548,7 +607,7 @@ class Kept(unittest.TestCase):
         sc = self.month()
         sizes = {'own-1': (2400, 1200)}   # 첫 사진은 50%가 잘려 떨어진다
         reads = {n: read() for n in ('own-1', 'own-2')}
-        labels = {'own-1': '실리지 않은 말', 'own-2': '화면을 고르는 손', 'dec-river-1': '달력에는 찍히지 않는 말'}
+        labels = {'own-1': '실리지 않은 말', 'own-2': '화면을 고르는 손', 'dec-stop1': '데이트 사진에는 찍히지 않는 말'}
         comp = issue(sc, pl.Book(load=loader(sizes=sizes), reads=reads, labels=labels))
         self.assertEqual(slots(comp)['tm-story'], 'own-2')
         first = html(comp)
@@ -562,6 +621,18 @@ class Kept(unittest.TestCase):
         again = issue(sc, pl.Book(load=loader(sizes=sizes), stored=pl.read_stored(text, ISSUE)))
         self.assertEqual(html(again), first)
         self.assertEqual(pl.placement_text(ISSUE, again.placement), text)
+
+    def test_the_last_line_says_which_way(self):
+        import render_issue as r
+        from types import SimpleNamespace
+        from unittest import mock
+        for way, word in pl.WAYS.items():
+            report = {'ink': {'placement': {'way': way, 'placed': 29, 'empty': [{'slot': 'dna', 'why': ['none']}]}}}
+            drawn = {'composition': SimpleNamespace(report=report)}
+            said: list = []
+            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(r, 'compose_and_draw', return_value=drawn), mock.patch.object(r, 'local_summary', return_value={}):
+                r.render_local(r.ReadOnlyApi(None), ISSUE, Path(tmp) / 'out', say=said.append)
+            self.assertEqual(said[-1], f'사진 배치 - {word} (실은 자리 29 · 빈 자리 1)')
 
     def test_deleted_photo_leaves_only_its_slot(self):
         sc = dec.scenario()
@@ -602,6 +673,15 @@ class Kept(unittest.TestCase):
             book = pl.open_book(ISSUE, home=home)
             self.assertTrue(book.consent)
             self.assertEqual((book.reads['a']['subject'], book.reads['a']['faces'], book.labels), ((0.1, 0.1, 1.0, 1.0), [(0.0, 0.0, 0.1, 0.1)], {'a': '손'}))
+            self.assertEqual(book.way, 'read')
+            f.write_text(json.dumps({'version': 1, 'issueId': ISSUE, 'consent': False}), encoding='utf-8')
+            none = pl.open_book(ISSUE, home=home)
+            self.assertEqual((none.consent, none.way, none.labels), (False, 'no_consent', {}))
+            self.assertEqual(pl.open_book('gone', home=home).way, 'no_file')
+            kept = home / 'placement.json'
+            kept.write_text(pl.placement_text(ISSUE, []), encoding='utf-8')
+            self.assertEqual(pl.open_book(ISSUE, stored=kept).way, 'stored')
+            self.assertEqual(set(pl.WAYS), {'read', 'no_consent', 'no_file', 'stored'})
             f.write_text(json.dumps({**body, 'issueId': 'other'}), encoding='utf-8')
             for bad in (lambda: pl.open_book(ISSUE, home=home), lambda: pl.open_book(ISSUE, stored=home / 'none.json'), lambda: pl.read_stored('{"version":1}', ISSUE),
                         lambda: pl.layout_file('../x'), lambda: pl.read_stored(json.dumps({'version': 1, 'issueId': ISSUE, 'slots': [{'slot': 'nope', 'photo': 'a', 'x': 1, 'y': 1}]}), ISSUE)):
@@ -667,9 +747,7 @@ class FewPhotos(unittest.TestCase):
 
 
 class Samples(unittest.TestCase):
-    """13 - 샘플의 자리에 샘플 사진을 그대로. 떨어지면 사진이 아니라 규칙이 틀린 것이다 - 규칙은 고치지 않고 여기에 적어 PM에게 보고한다."""
-    KNOWN = {'tm-opener': 'contrast'}   # 제목 자리(위에서 10~20%)의 하늘 - 그늘까지 합친 대비 2.72 < 3.0
-
+    """13 - 샘플의 자리에 샘플 사진을 그대로. 떨어지면 사진이 아니라 규칙이 틀린 것이다 - 규칙은 고치지 않고 PM에게 보고한다."""
     @classmethod
     def setUpClass(cls):
         where = os.environ.get('INK_SAMPLES')
@@ -690,7 +768,7 @@ class Samples(unittest.TestCase):
                 got = one(self.photos[Path(s['dec2026']['photo']).stem], s['id'], group, consent=consent)
                 if isinstance(got, str):
                     bad[s['id']] = got
-        self.assertEqual(bad, self.KNOWN)
+        self.assertEqual(bad, {})
 
     def test_bright_day_photos_fail_the_dark_page(self):
         for name in ('da-park', 'da-apt'):

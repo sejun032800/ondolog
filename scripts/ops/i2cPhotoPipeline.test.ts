@@ -115,7 +115,7 @@ async function run(o: Options = {}) {
       ...(o.noPhotos ? {} : { photos: {
         run: async (b: Uint8Array) => ({ code: 0, stdout: b }),
         measure: async (b: Uint8Array) => ({ code: 0, stdout: new TextEncoder().encode(JSON.stringify((JSON.parse(new TextDecoder().decode(b.slice(4, 4 + new DataView(b.buffer).getUint32(0)))) as unknown[]).map(() => ({ all: { brightness: 0.5, unevenness: 0.1, sharpness: 9 }, subject: null })))) }),
-        layout: { clear: async () => { const n = files.size; files.clear(); return n }, write: async (name: string, text: string) => { files.set(name, text) } },
+        layout: { ready: async () => undefined, write: async (name: string, text: string) => { files.set(name, text) } },
         ...o.photos,
       } satisfies PhotoDeps }),
     }, INK)
@@ -423,13 +423,65 @@ describe('남기지 않는 것 · 비용(시험 9)', () => {
     nothingLeft(r, logged.join('\n'))
   })
 
-  it('다음 생성이 시작할 때 남은 배치 파일을 지운다 · 지우지 못하면 사진 0장으로 멈춘다', async () => {
+  it('끝난 호를 다시 돌려도 배치 파일은 그대로다 · 다른 호의 것도 지우지 않는다', async () => {
     const files = new Map([['old.json', '{}']])
-    const r = await run({ files })
-    expect([...files.keys()]).toEqual([`${r.report.issueId}.json`])
-    const locked = await run({ photos: { layout: { clear: async () => { throw new Error('권한') }, write: async () => undefined } } })
+    const store = freshStore()
+    const one = await run({ store, files, notes: { p10: RIVER_NOTE } })
+    const name = `${one.report.issueId}.json`
+    expect([...files.keys()].sort()).toEqual([name, 'old.json'].sort())
+    const before = files.get(name)
+    expect(before).toContain('화면을 고르는 손')
+    const two = await run({ store, files })
+    expect(two.steps.filter((s) => s === 'read')).toEqual([])
+    expect(files.get(name)).toBe(before)
+  })
+
+  it('폴더를 쓸 수 없으면 사진 0장으로 멈춘다', async () => {
+    const locked = await run({ photos: { layout: { ready: async () => { throw new Error('권한') }, write: async () => undefined } } })
     expect(String(locked.error)).toContain('배치 임시 폴더를 쓸 수 없다')
     expect(locked.sent).toEqual([])
+  })
+
+  it('읽다가 멈추면 앞서 읽은 값이 남는다 · 동의가 없으면 그 사실만 적는다(못 적어도 호는 나온다)', async () => {
+    const store = freshStore()
+    const files = new Map<string, string>()
+    const one = await run({ store, files, down: (s) => (s === 'date:d06:write' ? { stop: 'refusal', text: '' } : undefined) })
+    const name = `${one.report.issueId}.json`
+    const before = files.get(name)
+    expect(before).toBeDefined()
+    reopen(store)
+    const cut = await run({ store, files, read: () => ({ status: 529 }) })
+    expect(cut.report.photos?.outcome).toBe('halted')
+    expect(files.get(name)).toBe(before)
+    reopen(store)
+    const none = await run({ store, files, consent: async () => false })
+    expect(none.report.photos?.outcome).toBe('no_consent')
+    expect(JSON.parse(files.get(name) as string)).toEqual({ version: 1, issueId: one.report.issueId, consent: false })
+    const locked = await run({ consent: async () => false, photos: { layout: { ready: async () => { throw new Error('권한') }, write: async () => { throw new Error('권한') } } } })
+    expect(locked.error).toBeNull()
+    expect(locked.row('this_month')?.status).toBe('ready')
+  })
+
+  it('짧은 말은 이달의 우리를 저장하기 전에 넣는다 · 그 사이에 멈추면 다시 쓰면서 덮어쓴다', async () => {
+    const store = freshStore()
+    const files = new Map<string, string>()
+    const seen: string[] = []
+    let broken = true
+    const layout = { ready: async () => undefined, write: async (name: string, text: string) => {
+      const labels = text.includes('"label"')
+      seen.push(`${labels ? '말' : '값'}:${store.corners.find((c) => c.corner_type === 'this_month')?.status}`)
+      if (labels && broken) throw new Error('디스크')
+      files.set(name, text)
+    } }
+    const one = await run({ store, files, photos: { layout }, notes: { p10: RIVER_NOTE } })
+    expect(String(one.error)).toContain('디스크')
+    expect(one.row('this_month')?.status).toBe('pending')
+    expect(usage(one, 'this_month')?.attempts).toBeGreaterThan(0)
+    broken = false
+    const two = await run({ store, files, photos: { layout }, notes: { p10: RIVER_NOTE } })
+    expect(two.row('this_month')?.status).toBe('ready')
+    expect(layoutLabels(two).p10).toBe('화면을 고르는 손')
+    expect(seen.every((s) => s.endsWith('pending'))).toBe(true)
   })
 
   it('읽은 뒤 코너가 실패하고 다시 돌리면 합계 = 두 실행의 합', async () => {

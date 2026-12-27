@@ -765,8 +765,6 @@ export async function generateIssue(
   /**
    * I2 나 4절 - ink의 이달의 우리. 못 쓰면 코너만 빼지 않고 **호를 멈춘다**(돌려주는 값 `stopped`). 이미 끝난 코너는 다시 실행할 때 부르지 않는다.
    */
-  // I2 다 - 배치 임시 파일: 지난 실행이 남긴 것을 먼저 지운다. 권한이 없어 지우지 못했으면 사진을 보내지 않는다(`runPhotoStage`)
-  const layoutCleared = edition === 'ink' && live !== null && deps.photos !== undefined ? await deps.photos.layout.clear().then(() => true, () => false) : false
   let photoReport: PhotoStageReport | undefined
   type PhotosRead = Pick<Extract<PhotoStage, { outcome: 'ready' }>, 'photos' | 'addLabels'>
   let photosRead: PhotosRead | null = null
@@ -783,7 +781,7 @@ export async function generateIssue(
     let opened: ReturnType<typeof openLiveClient> | null = null
     let failure: string | null = 'photo_reading'
     const stage = await runPhotoStage({
-      deps: deps.photos, store, media, coupleId: params.coupleId, issueId: issue.id, assembled, names, layoutCleared,
+      deps: deps.photos, store, media, coupleId: params.coupleId, issueId: issue.id, assembled, names,
       setlog: day?.columns.flatMap((c) => c.entries) ?? [],
       openClient: () => (opened = openLiveClient('photo_reading', live_, model_, meter_, deadline)),
     }).then((s) => {
@@ -839,10 +837,18 @@ export async function generateIssue(
         await saveUsage(row.id, opened.record(validated.reason)) // 돈은 이미 썼다
         throw new OpsStopError(`this_month content가 검증을 통과하지 못했다 (${validated.reason})`)
       }
+      // 짧은 말은 코너를 저장하기 전에 - 그 사이에 멈추면 코너가 pending이라 다시 쓰면서 덮어쓴다. 거꾸로면 짧은 말이 영영 빠진다
+      if (result.labels.size > 0) {
+        try {
+          await read.addLabels?.(result.labels)
+        } catch (e) {
+          await saveUsage(row.id, opened.record('layout_write')) // 돈은 이미 썼다
+          throw e
+        }
+      }
       regenerated = true
       await saveCornerSuccess(store.cornersTable, { cornerId: row.id, content: validated.content as never, coeffBundle: undefined, generationAttempts: attempts, engineVersion })
       await saveUsage(row.id, opened.record(null))
-      if (result.labels.size > 0) await read.addLabels?.(result.labels)
       return { report: { ...base, outcome: 'ready', status: 'ready', skipReason: null, realApiCalls: attempts, detail: null, log: result.log }, stopped: false }
     }
     if (result.outcome === 'none') {

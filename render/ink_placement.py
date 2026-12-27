@@ -37,6 +37,7 @@ MIN_DPI = 150
 COVER_MIN_PX = 1600         # R210-9 - 지금 판의 1,170px(`compose.COVER_MIN_SHORT_SIDE_PX`)과 따로
 FULL_MIN_PX = 1240
 CONTRAST_MIN = 3.0          # 틀 감사(`tools/check.py`)와 같은 값
+TITLE_CONTRAST_MIN = 2.7    # R221-2 - `tm-opener`의 첫 글자 영역(80pt 고정 제목 "이달의 우리")만. tm-river 2.72
 WRITING_MUCH = 0.10
 CROP_STEP = 0.05
 PEOPLE_MANY = 3
@@ -45,6 +46,8 @@ PEOPLE_MANY = 3
 COVER_TONE_MIN = 0.35       # 창(쪽 x 110~210mm)과 제호 구멍(x 48~110mm)의 평균 밝기. cover-rose 0.46 · 0.39
 OPENER_TONE_MAX = 0.60      # tm-river 0.56
 DARK_TONE_MAX = 0.35        # tm-exhibit 0.15 / 떨어져야 하는 da-apt 0.39 · da-park 0.46
+BLACK_TONE_MAX = 0.08       # R221-3 - 거의 검은 사진 = 밝기와 표준편차가 둘 다 이보다 낮을 때. p16 0.05 · 0.04, p28 0.05 · 0.04 / 남는 p34 0.08 · 0.10
+BLACK_EVEN_MAX = 0.06
 EVEN_MAX = 0.15             # 글자 영역 안 밝기의 표준편차. tm-river 0.12 · tm-exhibit 0.03 / da-park 0.23
 EVEN_MAX_NO_CONSENT = 0.12  # 사진 동의가 없으면 더 엄하게(6절)
 SHARP_MIN = 3.0             # 이보다 흐리면 뒤로. 견본에서 가장 흐린 guest-dessert 3.4
@@ -280,13 +283,14 @@ def fit(p: Photo, rule: SlotRule, box: tuple, side: str, group: int, consent: bo
             if not (_holds(s[0], s[2], frame[0], frame[2]) and _holds(s[1], s[3], frame[1], frame[3])):
                 why = 'subject'
                 continue
-        if rule.id in TEXT_SLOTS and p.view is not None:
+        dark = group == ONDOLOG or rule.id == 'tm-story-dark'   # 거의 검은 사진을 보는 자리 - 두 사람의 기록과 작은 기사 사진은 그대로 싣는다
+        if (dark or rule.id in TEXT_SLOTS) and p.view is not None:
             rows = p.view.shape[1 - axis]
             cut = round(start * rows)
             if cut in seen:   # 축소본에서 같은 화면이다
                 continue
             seen.add(cut)
-            bad = _tone(p, rule, areas, axis, start, kept, consent)
+            bad = ('black' if dark and _black(_cropped(p.view, axis, start, kept)) else '') or (_tone(p, rule, areas, axis, start, kept, consent) if rule.id in TEXT_SLOTS else '')
             if bad:
                 why = bad
                 continue
@@ -295,9 +299,18 @@ def fit(p: Photo, rule: SlotRule, box: tuple, side: str, group: int, consent: bo
     return why
 
 
+def _cropped(view: Any, axis: int, start: float, kept: float) -> Any:
+    return _part(view, start, 0, start + kept, 1) if axis == 0 else _part(view, 0, start, 1, start + kept)
+
+
+def _black(view: Any) -> bool:
+    g = _gray(view)
+    return float(g.mean()) < BLACK_TONE_MAX and float(g.std()) < BLACK_EVEN_MAX
+
+
 def _tone(p: Photo, rule: SlotRule, areas: list, axis: int, start: float, kept: float, consent: bool) -> str:
     """글자가 얹히는 자리의 밝기 · 고르기 · 대비 - 잘린 뒤의 화면에서. 괜찮으면 빈 글자."""
-    view = _part(p.view, start, 0, start + kept, 1) if axis == 0 else _part(p.view, 0, start, 1, start + kept)
+    view = _cropped(p.view, axis, start, kept)
     if rule.id == 'cover':
         for x0, y0, x1, y1 in (COVER_WINDOW, COVER_HOLE):
             seen = _part(view, (x0 - COVER_AT[0]) / COVER_BOX[0], (y0 - COVER_AT[1]) / COVER_BOX[1], (x1 - COVER_AT[0]) / COVER_BOX[0], (y1 - COVER_AT[1]) / COVER_BOX[1])
@@ -308,11 +321,11 @@ def _tone(p: Photo, rule: SlotRule, areas: list, axis: int, start: float, kept: 
         return 'tone'
     view = shaded(view, rule.id)
     limit = EVEN_MAX if consent else EVEN_MAX_NO_CONSENT
-    for a in areas:
+    for n, a in enumerate(areas):
         part = _part(view, *a)
         if float(_gray(part).std()) > limit:
             return 'uneven'
-        if white_contrast(part) < CONTRAST_MIN:
+        if white_contrast(part) < (TITLE_CONTRAST_MIN if rule.id == 'tm-opener' and n == 0 else CONTRAST_MIN):
             return 'contrast'
     return ''
 
@@ -381,6 +394,11 @@ def liking(p: Photo, rule: SlotRule, f: Fit, box: tuple, big_kind: Optional[str]
 # ---------------------------------------------------------------------------
 # 한 권 - 0절 5 · 4절
 # ---------------------------------------------------------------------------
+
+def _turn(sid: str) -> float:
+    """온도록이 고르는 자리의 차례 = `fill_order`. `dna`만 게스트 여섯 앞으로 - 데이트 기록의 손 사진만 받아 고를 것이 가장 적다(R221-4)."""
+    return min(r.order for r in RULES.values() if r.id.startswith('guest-')) - 0.5 if sid == 'dna' else RULES[sid].order
+
 
 class Board:
     """바라는 자리 목록 -> 자리마다의 사진."""
@@ -521,7 +539,7 @@ class Board:
             w = min(ready, key=lambda v: (self.options(v), v.group, RULES[v.id].order, v.key))
             left.remove(w)
             self.stops_page(w) if w.id == 'da-stop-1' else self.one(w, w.tiers)
-        for w in sorted((w for w in wants if w.group == ONDOLOG), key=lambda v: (RULES[v.id].order, v.key)):
+        for w in sorted((w for w in wants if w.group == ONDOLOG), key=lambda v: (_turn(v.id), v.key)):
             every = [p for t in w.tiers for p in t]
             if self.one(w, [[p for p in every if p not in held], [p for p in every if p in held]]):
                 continue
@@ -541,11 +559,13 @@ class Board:
 # ---------------------------------------------------------------------------
 
 def read_layout(text: str, issue_id: str) -> tuple:
-    """배치 임시 파일 -> ({사진 id: 읽은 값(0~1)}, {사진 id: 확인된 짧은 말})."""
+    """배치 임시 파일 -> ({사진 id: 읽은 값(0~1)}, {사진 id: 확인된 짧은 말}). 사진 동의가 없다고 적힌 파일이면 (None, {})."""
     try:
         data = json.loads(text)
         if data['version'] != 1 or data['issueId'] != issue_id:
             raise PlacementError('배치 임시 파일이 이 호의 것이 아니거나 판이 다르다')
+        if data.get('consent') is False:
+            return None, {}
         reads, labels = {}, {}
         for p in data['photos']:
             to = lambda b: tuple(v / (p['width'] if k % 2 == 0 else p['height']) for k, v in enumerate(b))  # noqa: E731,B023
@@ -593,6 +613,9 @@ def measure(data: bytes) -> tuple:
     return (*size, np.asarray(small(VIEW_PX), float) / 255, sharpness(buf.getvalue()))
 
 
+WAYS = {'read': '읽은 값으로', 'no_consent': '동의 없음', 'no_file': '임시 파일 없음', 'stored': '저장된 배치로'}
+
+
 @dataclass
 class Book:
     """한 호의 배치에 쓰는 것. `load`가 없으면 지면만 짜는 길 - 크기는 저장된 값, 픽셀 조건은 보지 않는다."""
@@ -600,6 +623,7 @@ class Book:
     reads: Optional[dict] = None             # None = 사진 동의가 없는 길
     labels: dict = field(default_factory=dict)
     stored: Optional[dict] = None            # 다시 찍을 때 - 고르지 않고 그대로
+    way: str = 'no_file'                     # 어느 길로 찍는가(`WAYS`)
     seen: dict = field(default_factory=dict)
     memo: dict = field(default_factory=dict)
 
@@ -690,9 +714,9 @@ def open_book(issue_id: str, stored: Optional[Path] = None, home: Optional[Path]
     if stored is not None:
         if not stored.is_file():
             raise PlacementError('placement.json이 없다')
-        return Book(stored=read_stored(stored.read_text(encoding='utf-8'), issue_id))
+        return Book(stored=read_stored(stored.read_text(encoding='utf-8'), issue_id), way='stored')
     f = layout_file(issue_id, home)
     if not f.is_file():
         return Book()
     reads, labels = read_layout(f.read_text(encoding='utf-8'), issue_id)
-    return Book(reads=reads, labels=labels)
+    return Book(reads=reads, labels=labels, way='no_consent' if reads is None else 'read')

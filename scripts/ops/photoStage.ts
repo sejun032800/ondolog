@@ -12,7 +12,7 @@ import { pickPhotosToRead, type PhotoReadSource } from '../../src/engine/corners
 import type { PhotoNote } from '../../src/engine/corners/photoNote.ts'
 import { makePhotoCopies, type PhotoCopies, type RunPhotoCopy } from './photoCopy.ts'
 import { photoConsent } from './photoConsent.ts'
-import { layoutText, type LayoutFolder, type RunPhotoMeasure } from './photoLayout.ts'
+import { layoutText, noConsentText, type LayoutFolder, type RunPhotoMeasure } from './photoLayout.ts'
 import { assertReplay, type PhotoReplay } from './photoReplay.ts'
 import type { MediaStore, OpsStore } from './opsStore.ts'
 import { OpsStopError } from './opsGuards.ts'
@@ -60,16 +60,20 @@ export async function runPhotoStage(o: {
   readonly assembled: Pick<AssembledInput, 'dates' | 'photos' | 'photoTimeKnown'>
   readonly setlog: readonly (PhotoReadSource['setlog'][number] & { readonly path: string })[]
   readonly names: readonly string[]
-  /** 지난 실행이 남긴 임시 파일을 지웠는가 - 지우지 못했으면 사진을 보내지 않는다. */
-  readonly layoutCleared: boolean
   readonly openClient: () => { readonly client: LlmClient; readonly attempts: () => number }
 }): Promise<PhotoStage> {
   const { deps, assembled } = o
   const none = { picked: 0, skipped: { missing: 0, unreadable: 0 }, log: null, skipKept: { stop: 0, setlog: 0 }, realApiCalls: 0 }
   if (deps.replay !== undefined) assertReplay(deps.replay, o.store, [...assembled.dates, ...assembled.photos].map((r) => r.id).concat(o.setlog.map((e) => e.entryId)))
   const consent = (): Promise<boolean> => photoConsent(o.store, o.coupleId, deps.consentTimeoutMs)
-  if (!(await consent())) return { outcome: 'ready', photos: undefined, report: { ...none, outcome: 'no_consent' } }
-  if (!o.layoutCleared) throw new OpsStopError('배치 임시 폴더를 쓸 수 없다 - --allow-env=USERPROFILE,HOME과 <홈>/.ondolog/layout의 --allow-read · --allow-write를 더한다')
+  const file = `${o.issueId}.json`
+  // 동의가 없는 실행은 그 폴더의 권한이 없어도 된다 - 못 적으면 렌더가 "임시 파일 없음"으로 알린다
+  const markNoConsent = (): Promise<void> => deps.layout.write(file, noConsentText(o.issueId)).catch(() => undefined)
+  if (!(await consent())) {
+    await markNoConsent()
+    return { outcome: 'ready', photos: undefined, report: { ...none, outcome: 'no_consent' } }
+  }
+  if (!(await deps.layout.ready().then(() => true, () => false))) throw new OpsStopError('배치 임시 폴더를 쓸 수 없다 - --allow-env=USERPROFILE,HOME과 <홈>/.ondolog/layout의 --allow-read · --allow-write를 더한다')
 
   const allowed = deps.replay
   const may = (id: string): boolean => allowed === undefined || allowed.mayRead(id)
@@ -87,14 +91,17 @@ export async function runPhotoStage(o: {
   const result = await readPhotos(readable, o.names, consent, opened.client)
   const base = { picked: ids.length, skipped, log: result.log, skipKept: { stop: 0, setlog: 0 }, realApiCalls: opened.attempts() }
   if (result.outcome === 'halted') return { outcome: 'halted', stage: result.stage, detail: result.detail, report: { ...base, outcome: 'halted' } }
-  if (result.outcome === 'no_consent') return { outcome: 'ready', photos: undefined, report: { ...base, outcome: 'no_consent' } }
+  if (result.outcome === 'no_consent') {
+    await markNoConsent()
+    return { outcome: 'ready', photos: undefined, report: { ...base, outcome: 'no_consent' } }
+  }
 
   const stopPaths = new Set(assembled.dates.flatMap((d) => d.source.stops.flatMap((s) => s.photos.map((p) => p.path))))
   const setlogIds = new Set(setlog.map((e) => e.entryId))
   const skipIds = [...result.notes].filter(([, n]) => n.skip !== null).map(([id]) => id)
   const pathOf = new Map([...assembled.photos.map((p) => [p.id, p.source.path] as const), ...setlog.map((e) => [e.entryId, e.path] as const)])
   const text = await layoutText(o.issueId, copies, result.notes, pathOf, deps.measure)
-  const save = (confirmed?: ReadonlyMap<string, string>): Promise<void> => deps.layout.write(`${o.issueId}.json`, text(confirmed))
+  const save = (confirmed?: ReadonlyMap<string, string>): Promise<void> => deps.layout.write(file, text(confirmed))
   await save()
   return {
     outcome: 'ready',
