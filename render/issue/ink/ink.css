@@ -28,3 +28,37 @@ html[data-native="R"][data-side="L"]:not([data-mirror="folio"]) .flipx,html[data
 .ph{overflow:hidden;background:#DADADA}
 img.ph{background:transparent}
 .ph>img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* v4.2.6 — 두 사람의 결 겹친 원(dna-hearts). 한쪽 높은 값의 개수에 따라 틀이 스스로 바뀐다(렌더러가 할 일 0 · 제목 뒤에 항목 div를 있는 만큼 놓으면 됨)
+   3개 이상 = 이름과 값을 한 줄로 · 0개 = 제목 아래 "없음" */
+.vside{box-sizing:border-box;padding:0 2.8mm}
+.pg>.vside:has(>div:nth-child(4)){width:32mm !important;padding:0}
+.pg>.vside-a.nomirror:has(>div:nth-child(4)){left:59mm !important}
+.pg>.vside-b.nomirror:has(>div:nth-child(4)){left:119mm !important}
+.vside:has(>div:nth-child(4))>div{margin-bottom:.7mm !important;font-size:7.5pt !important;line-height:1.3 !important;white-space:nowrap}
+.vside:has(>div:nth-child(4))>div:first-child{margin-bottom:1.4mm !important;white-space:normal;padding:0 5mm}
+.vside:has(>div:nth-child(4))>div+div>div{display:inline;font-size:7.5pt !important}
+.vside:has(>div:nth-child(4))>div+div>div+div{font-size:9pt !important;margin-left:.8mm}
+.vside>div:only-child::after{content:"없음";display:block;margin-top:2mm;font-weight:500;color:#8E8E8E}
+/* v4.2.7 — 닮은 점이 7 · 8개면 가운데도 작은 꼴(원 선과 1mm 이상) */
+/* 6개부터는 줄 높이를 고정 — 글자 줄이 몇 px 커지는 렌더 PC에서도 줄이 밀려 원 선에 닿지 않게(보통 PC의 모습은 같음) */
+.vmid:has(>div:nth-child(7))>div{box-sizing:border-box;height:17.3125px}
+.vmid:has(>div:nth-child(7))>div:first-child{height:14px}
+.vmid:has(>div:nth-child(8))>div,.vmid:has(>div:nth-child(8))>div:first-child{height:13.5px}
+.vmid:has(>div:nth-child(8))>div{margin-bottom:.35mm !important;font-size:7.5pt !important;line-height:1.35 !important}
+.vmid:has(>div:nth-child(8))>div:first-child{margin-bottom:1mm !important}
+.vmid:has(>div:nth-child(8))>div>span{font-size:9pt !important;line-height:1 !important}
+/* v4.2.6 — 둘째 메모가 있는 정류장만 자리를 조금 당긴다(없으면 지금 모습 그대로) */
+.stop p[data-slot$=".authorName"]{break-before:avoid}
+.memo2{break-inside:avoid}
+.nightcol:has(.memo2){top:16mm !important}
+.lastarea:has(.lastcol .memo2){top:161mm !important}
+.lastarea:has(.lastcol .memo2) .lastcol{gap:4mm !important}
+.lastcol:has(.memo2) .lastq{padding-top:2.4mm !important}
+.lastcol:has(.memo2) .lastq>div:last-child{margin-top:2mm !important}
+.lastcol .memo2{padding-top:2mm !important}
+/* v4.2.6 — 발행 노트 "싣지 않은 것": 모두 3줄 이하면 H 아래 빈 자리(A와 겹치지 않음) · 4줄부터 A 위에 색을 뒤집어 놓는다. 고르는 일은 틀이 한다 */
+.pg>.nlist:not(:has(.na>:nth-child(4),.nb>:nth-child(4))):not(:has(.na>:nth-child(3)):has(.nb>:nth-child(1))):not(:has(.na>:nth-child(2)):has(.nb>:nth-child(2))):not(:has(.na>:nth-child(1)):has(.nb>:nth-child(3))){left:118mm !important;top:157.4mm !important;width:79mm !important;text-wrap:pretty;font-weight:500 !important;font-size:7.5pt !important;line-height:1.4 !important}
+.pg>.nlist:not(:has(.na>:nth-child(4),.nb>:nth-child(4))):not(:has(.na>:nth-child(3)):has(.nb>:nth-child(1))):not(:has(.na>:nth-child(2)):has(.nb>:nth-child(2))):not(:has(.na>:nth-child(1)):has(.nb>:nth-child(3)))>div:first-child{margin-bottom:2.2mm !important}
+.pg>.nlist:not(:has(.na>:nth-child(4),.nb>:nth-child(4))):not(:has(.na>:nth-child(3)):has(.nb>:nth-child(1))):not(:has(.na>:nth-child(2)):has(.nb>:nth-child(2))):not(:has(.na>:nth-child(1)):has(.nb>:nth-child(3)))>.na,.pg>.nlist:not(:has(.na>:nth-child(4),.nb>:nth-child(4))):not(:has(.na>:nth-child(3)):has(.nb>:nth-child(1))):not(:has(.na>:nth-child(2)):has(.nb>:nth-child(2))):not(:has(.na>:nth-child(1)):has(.nb>:nth-child(3)))>.nb{gap:.8mm !important}
+.na:empty+.nb{margin-top:0 !important}

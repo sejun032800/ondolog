@@ -1,4 +1,4 @@
-"""I1 가 시험 - ink v4.2.5 반입 · 렌더러 연결 (위임 m20-i1 가-1 ~ 가-4). 네트워크 0 · 브라우저 0(재서 정하기는 판단 함수만).
+"""I1 가 시험 - ink v4.2.7 반입 · 렌더러 연결 (위임 m20-i1 가-1 ~ 가-4). 네트워크 0 · 브라우저 0(재서 정하기는 판단 함수만).
 
 실행 (저장소 루트에서): render/.venv/Scripts/python.exe -B -m unittest render.tests.test_i1_ink
 """
@@ -87,6 +87,7 @@ class Import(unittest.TestCase):
         self.assertEqual(ip.AUDIT_ARGS, (10, 10, 10.5, 10.5, 10))
         for name in ('AUDIT', 'FITBOX', 'INK_SOLO'):
             self.assertIn('=>', ip.tool_js(name))
+        self.assertIn("k: 'tight'", ip.tool_js('AUDIT'))   # v4.2.7 - 목록과 아래 글자 사이 2mm. 렌더의 감사도 같은 JS를 쓴다
 
 
 class Gate(unittest.TestCase):
@@ -515,9 +516,21 @@ class CanvasDiffs(unittest.TestCase):
     def test_question_count_wording(self):
         self.assertTrue(page(december(), 'guest-q').computed['guest']['qIntroLine'].startswith('질문은 세 개. '))
 
-    def test_ai_question_has_its_mark(self):
-        rows = filled(december(), 'da-close').select('[data-repeat="payload.articles[i].closingQuestions"] > *')
-        self.assertEqual([len([e for e in r.select('[data-const]') if e.get_text(strip=True) == 'AI']) for r in rows], [0, 0, 1])
+    def test_ai_mark_follows_who_wrote_each_question(self):   # R212-6 - 자리가 아니라 저장된 `source`로 가른다
+        def marks(sources):
+            sc = dec.scenario()
+            for q, who in zip(payload(sc, 'date_archive')['articles'][0]['closingQuestions'], sources):
+                q.update({'source': who} if who else {})
+            rows = filled(december(sc), 'da-close').select('[data-repeat="payload.articles[i].closingQuestions"] > *')
+            self.assertEqual(len(rows), 3)
+            self.assertTrue(all(e.get_text(strip=True) for r in rows for e in r.select('[data-slot=".aiMark"]')))   # 빈 표시 상자를 남기지 않는다
+            return [[e.get_text(strip=True) for e in r.select('.ai')] for r in rows]
+        self.assertEqual(marks((None, None, None)), [[], [], ['AI']])   # 옛 호
+        self.assertEqual(marks(('fixed', 'fixed', 'ai')), [[], [], ['AI']])
+        self.assertEqual(marks(('fixed', 'fixed', 'fallback')), [[], [], []])
+        self.assertEqual(marks(('ai', 'ai', 'ai')), [['AI']] * 3)
+        self.assertEqual(marks(('fixed', 'fixed', 'fixed')), [[], [], []])
+        self.assertEqual(marks(('ai', 'fixed', 'fixed')), [['AI'], [], []])
 
     def test_samples_keep_slots_and_styles_of_later_items(self):
         comp = december()
@@ -538,14 +551,14 @@ class CanvasDiffs(unittest.TestCase):
                     continue
                 first = ink_slots._slots(kids[0])
                 for k in kids[1:]:
-                    if ink_slots._has_ai(k) and not ink_slots._has_ai(kids[0]):
-                        found.add((f.stem, 'AI'))
+                    if len(k.select('[data-const]')) != len(kids[0].select('[data-const]')):
+                        found.add((f.stem, 'const'))
                     for name, el in ink_slots._slots(k).items():
                         if name not in first:
                             found.add((f.stem, name))
                         elif el.get_text(strip=True) and el.get('style') != first[name].get('style'):
                             found.add((f.stem, f'style {name}'))
-        self.assertEqual(found, {('da-close', 'AI'), ('setlog-table', 'style .overlapMark'), *(('note', x) for x in ('.used2Sep', '.used2Pre', '.used2', '.unit2'))})
+        self.assertEqual(found, {*(('note', x) for x in ('.used2Sep', '.used2Pre', '.used2', '.unit2'))})
 
     def test_other_persons_memo_is_counted_in_the_note(self):
         sc = dec.scenario()
@@ -639,7 +652,7 @@ class PadAndCounts(unittest.TestCase):
         self.assertNotIn('셋째 메모', text)
         self.assertEqual([r['used'] for r in note(comp)['materials'] if r['label'] == '메모'], [str(base + 1)])
         self.assertIn(f'메모 {7 - base - 1}개', note(comp)['notUsed'][0])
-        self.assertEqual([x['text'] for x in page(comp, 'da-opener').computed['da']['openerStops'][0]['userNotes']], ['첫 메모', '둘째 메모'])   # 둘째 칸이 오면 바로 잇는다
+        self.assertEqual([x['text'] for x in page(comp, 'da-opener').computed['da']['openerStops'][0]['userNotes']], ['첫 메모'])   # 틀에 둘째 칸이 있다 - 넘기면 한도와 노트의 셈 없이 실린다
 
     def test_drawing_is_not_a_memo(self):
         drawing = {'type': 'drawing', 'path': 'c/i/d.png', 'authorId': 'u', 'authorName': dec.A}

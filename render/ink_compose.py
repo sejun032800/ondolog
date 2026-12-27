@@ -1,4 +1,4 @@
-"""ink(v4.2.5) 호 짜기 - 40쪽 순서 · 변형 · 넘침 · 렌더러 계산 값 (위임 m20-i1 가-2 ③ ~ ⑨ · ⑬ ~ ⑳). 순수 계산 - 파일 · 네트워크 0.
+"""ink(v4.2.7) 호 짜기 - 40쪽 순서 · 변형 · 넘침 · 렌더러 계산 값 (위임 m20-i1 가-2 ③ ~ ⑨ · ⑬ ~ ⑳). 순수 계산 - 파일 · 네트워크 0.
 
 지금 판 · garden은 이 모듈을 부르지 않는다(`compose.compose_issue`가 ink 호만 여기로 보낸다). 2.0-NF의 저장 칸(게스트 진술 꼴 · 25쪽 대화 칸 · 셋로그 장소 ·
 이름표 · 협찬 여러 자리)을 잇고, 아직 저장되지 않는 값(어깨너머 요일 · 시간대 비율 · 성격 검사를 한 달 · 매치 리포트의 횟수 칸)은 **비워 둔다**.
@@ -56,8 +56,7 @@ GUEST_TAG_NAMES_MAX = 4         # ⑳ 한 칸 5명 이상이면 이름 넷 + "�
 SPONSOR_FIRST, SPONSOR_MORE = 5, 5
 SPONSOR_ONE_PAGE = 4            # ⑤ 4곳 이하는 1쪽
 SECOND_DATE_UNDER = 28          # ⑯ 본지가 28쪽보다 얇을 때만 둘째 데이트
-MEMO_SLOTS = 1                  # R205-3 정류장의 메모 칸 - 틀에 둘째 칸이 오면 2로(넘기는 값은 이미 둘까지다)
-MEMO_READY = 2
+MEMO_SLOTS = 1                  # R205-3 정류장에 싣는 메모 - 틀(v4.2.6부터)에는 둘째 칸이 있다. 글자 수 한도 · 재기 · 노트의 셈과 함께 I1 마 ②에서 연다
 NEXT_ROWS_MAX = 5               # 틀 `next-max` - 다음 달 면의 날짜 줄은 다섯까지
 VENN_NEAR = 10                  # 틀 고정 문구 "두 값의 차이가 10 이하면 닮은 점"
 
@@ -458,13 +457,13 @@ class InkIssue:
 
     def stop_view(self, n: int, s: dict, counted: bool = True) -> dict:
         """정류장 하나. 가장 먼저 남긴 메모 하나만 싣고(이어 붙이지 않는다 · R205-3) 나머지는 발행 노트가 센다. 그림만 있는 기록은 글 메모가 아니다.
-        값은 틀에 둘째 칸이 올 때를 위해 둘까지 넘긴다. `counted`가 거짓(다시 부른 옛 데이트)이면 이달의 메모 수에 넣지 않는다."""
+        `counted`가 거짓(다시 부른 옛 데이트)이면 이달의 메모 수에 넣지 않는다."""
         memos = memo_notes(s)   # 저장 차례 = 남긴 차례(`inputAssembly.ts` notesOf)
         if counted:
             self.memos_used += len(memos[:MEMO_SLOTS])
             self.memos_left += len(memos[MEMO_SLOTS:])
-        notes = [{'text': str(m['text']), 'authorName': f"— {m['authorName']}의 메모" if m.get('authorName') else ''} for m in memos[:MEMO_READY]]
-        for x in notes[:MEMO_SLOTS]:
+        notes = [{'text': str(m['text']), 'authorName': f"— {m['authorName']}의 메모" if m.get('authorName') else ''} for m in memos[:MEMO_SLOTS]]
+        for x in notes:
             self.say('memo', 'date_archive.userNotes', x['text'], people=True)
         self.say('caption', 'date_archive.aiCaption', s.get('aiCaption'))
         return {'seq': f'{n:02d}', 'placeName': place_label(s), 'time': clock_word(s.get('time')), 'userNotes': notes, 'aiCaption': s.get('aiCaption') or ''}
@@ -550,8 +549,9 @@ class InkIssue:
             used += [close_photo, last_photo]
             close_keys = [big_key, small_key]
         final = stops[-1] if n else {}
-        # AI 표시 - 누가 쓴 물음인지 저장돼 있으면 그대로(대체 문구에는 붙이지 않는다), 옛 호는 셋째 물음만 AI가 썼다
-        asked = [{**as_dict(q), '_ai': as_dict(q)['source'] == 'ai' if as_dict(q).get('source') else as_dict(q).get('type') == 'suggestion'} for q in as_list(a.get('closingQuestions'))]
+        # AI 표시 - 누가 쓴 물음인지 저장돼 있으면 그대로(고정 · 대체 물음에는 붙이지 않는다), 옛 호는 셋째 물음만 AI가 썼다
+        by_ai = lambda q: q['source'] == 'ai' if q.get('source') else q.get('type') == 'suggestion'  # noqa: E731
+        asked = [{**as_dict(q), 'aiMark': 'AI' if by_ai(as_dict(q)) else ''} for q in as_list(a.get('closingQuestions'))]
         views = as_list(as_dict(corner['payload']).get('articles'))
         close_corner = _views(corner, {**self.payload('date_archive'), 'articles': [{**x, 'closingQuestions': asked} if k == i else x for k, x in enumerate(views)]})
         tail = self.page('da-close', close_corner, ('photos' if close_photo or last_photo else 'photos-0',), 'date_archive', {'i': i, 'featured': i}, da={
@@ -1487,7 +1487,7 @@ class InkIssue:
     def errata_page(self) -> list:
         rows = self.errata_rows()
         first = f'이번 {self.m}월호는 두 사람의 첫 호라, 바로잡을 지난 호가 없습니다.' if self.ordinal == 1 else ''
-        return [self.page('colophon-errata', _views(self.r.get('appendix'), {'errata': rows}), (), 'colophon', errata={'firstIssueLine': first})]
+        return [self.page('colophon-errata', _views(self.r.get('appendix'), {'errata': rows}), ('normal',), 'colophon', errata={'firstIssueLine': first})]
 
     def back_page(self, headline: str) -> Any:
         a, bb = self.names

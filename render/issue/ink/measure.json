@@ -395,7 +395,7 @@
    }
   },
   "colophon-errata": {
-   "@errata.firstIssueLine": {
+   "@errata.firstIssueLine [normal]": {
     "box_mm": [
      61.6,
      8.9
@@ -408,7 +408,7 @@
     "repeat": "",
     "optional": true
    },
-   "payload.errata[i].where": {
+   "payload.errata[i].where [normal]": {
     "box_mm": [
      14.6,
      3.7
@@ -421,7 +421,7 @@
     "repeat": "payload.errata",
     "optional": true
    },
-   "payload.errata[i].text": {
+   "payload.errata[i].text [normal]": {
     "box_mm": [
      59.6,
      8.3
@@ -433,6 +433,32 @@
     "chars_per_line_ko": 20,
     "repeat": "payload.errata",
     "optional": true
+   },
+   "payload.errata[i].where [long]": {
+    "box_mm": [
+     15.5,
+     3.7
+    ],
+    "font_pt": 9.0,
+    "line_mm": 5.46,
+    "lines_sample": 1,
+    "chars_sample": 8,
+    "chars_per_line_ko": 4,
+    "repeat": "payload.errata",
+    "optional": false
+   },
+   "payload.errata[i].text [long]": {
+    "box_mm": [
+     117.6,
+     3.7
+    ],
+    "font_pt": 9.0,
+    "line_mm": 5.46,
+    "lines_sample": 1,
+    "chars_sample": 53,
+    "chars_per_line_ko": 37,
+    "repeat": "payload.errata",
+    "optional": false
    },
    "@issue.footerBand": {
     "box_mm": [
@@ -713,6 +739,32 @@
     "repeat": "@da.closeStops",
     "optional": true
    },
+   "@da.closeStops[i].userNotes[1].text [photos]": {
+    "box_mm": [
+     58.0,
+     0.0
+    ],
+    "font_pt": 9.5,
+    "line_mm": 5.76,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 17,
+    "repeat": "@da.closeStops",
+    "optional": true
+   },
+   "@da.closeStops[i].userNotes[1].authorName [photos]": {
+    "box_mm": [
+     58.0,
+     0.0
+    ],
+    "font_pt": 7.0,
+    "line_mm": 2.96,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 23,
+    "repeat": "@da.closeStops",
+    "optional": true
+   },
    "@da.closeStops[i].seq [photos-0]": {
     "box_mm": [
      7.8,
@@ -774,6 +826,32 @@
     "line_mm": 2.96,
     "lines_sample": 1,
     "chars_sample": 8,
+    "chars_per_line_ko": 36,
+    "repeat": "@da.closeStops",
+    "optional": true
+   },
+   "@da.closeStops[i].userNotes[1].text [photos-0]": {
+    "box_mm": [
+     88.0,
+     0.0
+    ],
+    "font_pt": 9.5,
+    "line_mm": 5.76,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 26,
+    "repeat": "@da.closeStops",
+    "optional": true
+   },
+   "@da.closeStops[i].userNotes[1].authorName [photos-0]": {
+    "box_mm": [
+     88.0,
+     0.0
+    ],
+    "font_pt": 7.0,
+    "line_mm": 2.96,
+    "lines_sample": 0,
+    "chars_sample": 0,
     "chars_per_line_ko": 36,
     "repeat": "@da.closeStops",
     "optional": true
@@ -843,16 +921,55 @@
     "repeat": "@da.lastStops",
     "optional": true
    },
+   "@da.lastStops[i].userNotes[1].text": {
+    "box_mm": [
+     112.0,
+     0.0
+    ],
+    "font_pt": 9.5,
+    "line_mm": 5.76,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 34,
+    "repeat": "@da.lastStops",
+    "optional": true
+   },
+   "@da.lastStops[i].userNotes[1].authorName": {
+    "box_mm": [
+     112.0,
+     0.0
+    ],
+    "font_pt": 7.0,
+    "line_mm": 2.96,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 46,
+    "repeat": "@da.lastStops",
+    "optional": true
+   },
+   "payload.articles[i].closingQuestions[i].aiMark": {
+    "box_mm": [
+     3.1,
+     1.7
+    ],
+    "font_pt": 7.0,
+    "line_mm": 2.47,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 1,
+    "repeat": "payload.articles[i].closingQuestions",
+    "optional": true
+   },
    "payload.articles[i].closingQuestions[i].text": {
     "box_mm": [
-     105.0,
-     4.8
+     52.7,
+     3.7
     ],
     "font_pt": 9.0,
     "line_mm": 4.76,
     "lines_sample": 1,
     "chars_sample": 24,
-    "chars_per_line_ko": 33,
+    "chars_per_line_ko": 16,
     "repeat": "payload.articles[i].closingQuestions",
     "optional": false
    },
@@ -984,6 +1101,32 @@
     "line_mm": 2.96,
     "lines_sample": 1,
     "chars_sample": 8,
+    "chars_per_line_ko": 33,
+    "repeat": "@da.nightStops",
+    "optional": true
+   },
+   "@da.nightStops[i].userNotes[1].text": {
+    "box_mm": [
+     82.0,
+     0.0
+    ],
+    "font_pt": 9.5,
+    "line_mm": 5.76,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 24,
+    "repeat": "@da.nightStops",
+    "optional": true
+   },
+   "@da.nightStops[i].userNotes[1].authorName": {
+    "box_mm": [
+     82.0,
+     0.0
+    ],
+    "font_pt": 7.0,
+    "line_mm": 2.96,
+    "lines_sample": 0,
+    "chars_sample": 0,
     "chars_per_line_ko": 33,
     "repeat": "@da.nightStops",
     "optional": true
@@ -1188,7 +1331,7 @@
    "@da.openerStops[i].userNotes[0].text": {
     "box_mm": [
      184.0,
-     27.6
+     32.2
     ],
     "font_pt": 9.5,
     "line_mm": 5.76,
@@ -1207,6 +1350,32 @@
     "line_mm": 2.96,
     "lines_sample": 1,
     "chars_sample": 8,
+    "chars_per_line_ko": 36,
+    "repeat": "@da.openerStops",
+    "optional": true
+   },
+   "@da.openerStops[i].userNotes[1].text": {
+    "box_mm": [
+     88.0,
+     0.0
+    ],
+    "font_pt": 9.5,
+    "line_mm": 5.76,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 26,
+    "repeat": "@da.openerStops",
+    "optional": true
+   },
+   "@da.openerStops[i].userNotes[1].authorName": {
+    "box_mm": [
+     88.0,
+     0.0
+    ],
+    "font_pt": 7.0,
+    "line_mm": 2.96,
+    "lines_sample": 0,
+    "chars_sample": 0,
     "chars_per_line_ko": 36,
     "repeat": "@da.openerStops",
     "optional": true
@@ -1317,6 +1486,32 @@
     "repeat": "@da.pageStops",
     "optional": true
    },
+   "@da.pageStops[i].userNotes[1].text [photos]": {
+    "box_mm": [
+     82.0,
+     0.0
+    ],
+    "font_pt": 9.5,
+    "line_mm": 5.76,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 24,
+    "repeat": "@da.pageStops",
+    "optional": true
+   },
+   "@da.pageStops[i].userNotes[1].authorName [photos]": {
+    "box_mm": [
+     82.0,
+     0.0
+    ],
+    "font_pt": 7.0,
+    "line_mm": 2.96,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 33,
+    "repeat": "@da.pageStops",
+    "optional": true
+   },
    "@da.pageStops[i].aiCaption [photos]": {
     "box_mm": [
      78.1,
@@ -1383,6 +1578,32 @@
     "optional": true
    },
    "@da.pageStops[i].userNotes[0].authorName [photos-0]": {
+    "box_mm": [
+     88.0,
+     0.0
+    ],
+    "font_pt": 7.0,
+    "line_mm": 2.96,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 36,
+    "repeat": "@da.pageStops",
+    "optional": true
+   },
+   "@da.pageStops[i].userNotes[1].text [photos-0]": {
+    "box_mm": [
+     88.0,
+     0.0
+    ],
+    "font_pt": 9.5,
+    "line_mm": 5.76,
+    "lines_sample": 0,
+    "chars_sample": 0,
+    "chars_per_line_ko": 26,
+    "repeat": "@da.pageStops",
+    "optional": true
+   },
+   "@da.pageStops[i].userNotes[1].authorName [photos-0]": {
     "box_mm": [
      88.0,
      0.0
@@ -1516,14 +1737,14 @@
    },
    "@issue.names[i] + 고정 꼬리 \"이 높은 값\"(받침에 따라 이/가)": {
     "box_mm": [
-     30.0,
+     24.4,
      3.7
     ],
     "font_pt": 8.5,
     "line_mm": 3.6,
     "lines_sample": 1,
     "chars_sample": 8,
-    "chars_per_line_ko": 10,
+    "chars_per_line_ko": 8,
     "repeat": "",
     "optional": false
    },
@@ -4586,11 +4807,11 @@
      22.0,
      0.0
     ],
-    "font_pt": 12.0,
-    "line_mm": 5.08,
+    "font_pt": 6.5,
+    "line_mm": 2.29,
     "lines_sample": 0,
     "chars_sample": 0,
-    "chars_per_line_ko": 5,
+    "chars_per_line_ko": 9,
     "repeat": "@setlog.timeline",
     "optional": false
    },

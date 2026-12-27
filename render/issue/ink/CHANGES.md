@@ -1,3 +1,45 @@
+# CHANGES — ink v4.2.7 (디자인 묶음 12b · ROADMAP r212 · 2026-12-23)
+
+12월호 40쪽의 모습은 v4.2.5 · v4.2.6과 같다(두 배 해상도 화면 비교 · 다른 픽셀 0). 렌더러가 새로 할 일 0 · 새 슬롯 0 · 새 서체 0 · 새 그림 0.
+
+| # | 지면 | 바꾼 것 |
+|---|---|---|
+| 1 | `note`(3쪽) "싣지 않은 것" · 3줄 이하 | 자리를 1.6mm 올리고 글자를 8pt → 7.5pt로. "데이트 10 · 사진 35장 · 메모 7개 · 장소 9곳"은 한 줄에 들어간다. "데이트 28 · 사진 288장 · 메모 28개 · 장소 38곳"은 두 줄이 되고, 이때 표 머리글까지 5.9mm · H까지 3.5mm. 4줄 이상의 모습은 그대로 |
+| 2 | `dna-hearts`(27쪽) 닮은 점 7 · 8개 | 7.5pt · 9pt의 작은 꼴(CSS가 고름). 모든 글자가 원 선과 3.4mm 이상. 6개 이하의 모습은 그대로 |
+| — | 같은 곳 · 6개 이상 | 줄 높이를 고정 — 글자 줄이 커지는 렌더 PC에서도 원 선에 닿지 않는다. 보통 PC의 모습은 같음 |
+| — | `tools/check.py` | 새 판정 **`tight`**: `data-clear="2"` 상자의 끝줄이 바로 아래 글자와 2mm 안으로 붙으면 걸림. v4.2.6의 3쪽을 넣으면 걸리는 것을 확인함(0.43mm) |
+| — | `tools/cases.py` · `sample.py` | 새 경우 6개: `note-list3-wrap` · `note-list3-wrap2` · `dna-hearts-mid6` · `-mid7` · `-mid8` · `-mid8-100` · `sample.py batch12b` |
+
+감사: 사진이 있을 때와 없을 때 모두 124경우 findings 0 · leaks 0. `compare.py` 1,520쌍 모두 같음.
+
+## 바뀐 파일 (v4.2.6에서)
+
+`ink.css` · `pages/note.html`(`data-clear` 하나) · `tools/` cases.py · check.py · sample.py · `slots/SLOTS.csv` · 문서 README.md · IMPLEMENT_APP.md · CHANGES.md · 판 번호만 ASSETS.md · `slots/SLOTS.md` · `slots/PHOTO_SLOTS.json` · `.md` · 도구 결과 audit.json
+더한 파일 0 · 뺀 파일 0
+
+# CHANGES — ink v4.2.6 (디자인 묶음 12 · 2026-12-23)
+
+12월호 견본에는 없지만 실제 호에서 나오는 다섯 경우. **12월호 40쪽의 모습은 v4.2.5와 같다**(두 배 해상도 화면 비교 · 다른 픽셀 0). 새 서체 0 · 새 그림 0.
+
+| # | 지면 | 바꾼 것 |
+|---|---|---|
+| 1 | `note`(3쪽) "싣지 않은 것" | 흰 상자와 위 선을 없앰 — A가 더는 잘리지 않는다. **모두 3줄 이하면 H 아래 빈 자리**(A와 겹치지 않음), **4줄부터 A 위에 색을 뒤집어** 놓는다(위 안내 글과 같은 처리 · 700). 고르는 일은 틀이 한다(CSS) |
+| 2 | `da-opener` · `da-stops` · `da-night` · `da-close` | 둘째 메모 `.userNotes[1].text` · `.userNotes[1].authorName`(`data-optional` — 없으면 통째로 빠짐). 들어가는 글자 수는 README §6-4 |
+| 3 | `colophon-errata`(39쪽) | 변형 `normal`(지금 모습) / `long`(정오를 판 폭 두 단으로 · 그림 하나 · 1,850자까지) |
+| 4 | `dna-hearts`(27쪽) | 한글 5자 · 영문 10자 이름까지. 왼쪽 이름은 원 쪽으로 붙고 바깥으로 자람 · 긴 제목은 두 줄 · 세 가지 마음의 이름 칸은 왼쪽으로 자람. 한쪽 3개 이상 = 이름과 값을 한 줄로 · 0개 = "없음" |
+| 5 | `setlog-table`(16쪽) · `da-close`(7쪽) | "같은 시간대" 모든 줄 6.5pt · 500 · 오른쪽 맞춤 · 세 물음의 AI 표시를 물음마다 `.aiMark`로 |
+| — | 도구 | `cases.py`에 24경우를 더하고 `note-list10`의 표를 12월호 값으로 바꿈 · `check.py` `cfg.dom`(반복 문법이 없는 칸 흉내) · `resolve.js`(견본에서 빈 슬롯 채우기) · `sample.py batch12`(바뀐 경우만 찍기) |
+| — | 문서 | README §6-4 · IMPLEMENT_APP §3-3 · SLOTS(883자리) |
+
+감사: 사진이 있을 때와 없을 때 모두 118경우 findings 0 · leaks 0. `compare.py` 1,520쌍 모두 같음.
+
+## 바뀐 파일
+
+`pages/` note · da-opener · da-stops · da-night · da-close · colophon-errata · dna-hearts · setlog-table (8)
+`ink.css` · `tools/` cases.py · check.py · resolve.js · sample.py · `slots/` SLOTS.csv · SLOTS.md
+문서 README.md · IMPLEMENT_APP.md · ASSETS.md · CHANGES.md · 판 번호만 `slots/PHOTO_SLOTS.json` · `.md` · 도구 결과 audit.json · measure.json
+더한 파일 0 · 뺀 파일 0
+
 # CHANGES — ink v4.2.5 (디자인 묶음 11f · ROADMAP r200 · 2026-12-22)
 
 **개발 반입판 · 제본판.** v4.2.4에서 12월호 모습이 바뀐 쪽은 **23 · 38쪽뿐**이다. 새 캔버스 "12월호 수정본 (v4.2.5)"도 업데이트했다.

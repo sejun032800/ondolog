@@ -36,7 +36,17 @@ BOOKS = {
              'rough-guess', 'rough-guess-measured', 'appendix-calendar', 'appendix-postcards', 'next', 'colophon-errata', 'back'],
  'max': ['cover-photo', 'contents-15', 'note-max', 'da-opener-long', 'da-stops-2long', 'da-stops-0', 'da-close-0', 'sw-9long', 'setlog-side-a-6', 'setlog-table-8',
          'interview-long', 'interview-r5', 'guest-q-max', 'dna-match', 'league-report-2', 'sponsored', 'calendar-6w', 'next-max', 'colophon-errata-5', 'back'],
+ # v4.2.6 — 묶음 12에서 바뀐 경우만(경우 이름을 아래에 적음)
+ 'batch12': ['note', 'note-list3', 'note-list4', 'note-list10', 'da-opener-memo50', 'da-opener-memo150', 'da-stops-memo50', 'da-stops-memo150', 'da-stops-0-memo50',
+             'da-stops-0-memo150', 'da-night-memo50', 'da-night-memo150', 'da-close-memo50', 'da-close-memo150', 'da-close-0-memo50', 'da-close-0-memo150',
+             'colophon-errata', 'colophon-errata-long', 'colophon-errata-long2', 'dna-hearts', 'dna-hearts-ko5', 'dna-hearts-en10', 'dna-hearts-zero', 'dna-hearts-five',
+             'dna-hearts-five-en', 'setlog-table-marks', 'da-close-ai3', 'da-close-ai0'],
+ # v4.2.7 — 묶음 12b
+ 'batch12b': ['note-list3', 'note-list3-wrap', 'note-list3-wrap2', 'note-list10', 'dna-hearts-mid6', 'dna-hearts-mid7', 'dna-hearts-mid8', 'dna-hearts-mid8-100'],
 }
+LABEL = """(t) => { const d = document.createElement('div'); d.textContent = t;
+  d.style.cssText = 'position:absolute;left:50%;bottom:4mm;transform:translateX(-50%);z-index:99;color:#C8102E;background:#FFFFFF;font:700 7pt Pretendard,sans-serif;padding:.6mm 2mm';
+  document.querySelector('.pg').appendChild(d); }"""
 STAMP = """() => { const d = document.createElement('div'); d.textContent = '견본 · SAMPLE';
   d.style.cssText = 'position:absolute;left:50%;top:12.5mm;transform:translateX(-50%);z-index:99;padding:1mm 2.4mm;border:.35mm solid #C8102E;color:#C8102E;background:#FFFFFF;font:700 7pt Pretendard,sans-serif;letter-spacing:.12em';
   document.querySelector('.pg').appendChild(d); }"""
@@ -50,7 +60,7 @@ def toc_for(seq):
     return rows
 
 
-async def page_pdf(pg, name, side, num, toc, stamp):
+async def page_pdf(pg, name, side, num, toc, stamp, label=''):
     cfg = dict(CASES[name])
     cfg['html'] = {**cfg.get('html', {}), '@page': f'{num:02d}'}
     if cfg.get('page', name) == 'contents' and toc:
@@ -61,23 +71,26 @@ async def page_pdf(pg, name, side, num, toc, stamp):
     await check.open_case(pg, name, cfg, side, 'ink', '')
     if stamp:
         await pg.evaluate(STAMP)
+    if label:
+        await pg.evaluate(LABEL, label)
     return await pg.pdf(width='210mm', height='297mm', print_background=True, margin={'top': '0', 'right': '0', 'bottom': '0', 'left': '0'}, prefer_css_page_size=True)
 
 
-async def main(out):
+async def main(out, only=()):
     out.mkdir(parents=True, exist_ok=True)
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 794, 'height': 1123})
         pg = await ctx.new_page()
         for book, seq in BOOKS.items():
+            if only and book not in only: continue
             assert len(seq) % 4 == 0 and len(seq) <= 40, (book, len(seq))
-            toc = toc_for(seq) if book != 'dec2026' else None
+            toc = toc_for(seq) if book not in ('dec2026', 'batch12', 'batch12b') else None
             for stamp in (False, True):
                 w = PdfWriter()
                 for i, name in enumerate(seq, 1):
                     side = 'R' if i % 2 else 'L'
-                    for pgx in PdfReader(io.BytesIO(await page_pdf(pg, name, side, i, toc, stamp))).pages:
+                    for pgx in PdfReader(io.BytesIO(await page_pdf(pg, name, side, i, toc, stamp, name if book.startswith('batch') else ''))).pages:
                         w.add_page(pgx)
                 path = out / f'ink_{book}{"_SAMPLE" if stamp else ""}.pdf'
                 with open(path, 'wb') as f:
@@ -86,4 +99,4 @@ async def main(out):
         await b.close()
 
 if __name__ == '__main__':
-    asyncio.run(main(pathlib.Path(sys.argv[1])))
+    asyncio.run(main(pathlib.Path(sys.argv[1]), sys.argv[2:]))

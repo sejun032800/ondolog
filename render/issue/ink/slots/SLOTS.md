@@ -1,6 +1,6 @@
-# SLOTS — ink v4.2.5 슬롯 표
+# SLOTS — ink v4.2.7 슬롯 표
 
-틀 39장 · 자리 861개(반복 안 견본 항목은 하나로 셈) · 렌더러 계산 347 · 고정 문구 347 · 계약(새 필드) 68 · 계약 61 · 두 사람의 사진 29 · 고정 그림 9
+틀 39장 · 자리 883개(반복 안 견본 항목은 하나로 셈) · 렌더러 계산 361 · 고정 문구 351 · 계약(새 필드) 68 · 계약 64 · 두 사람의 사진 29 · 고정 그림 10
 
 - 열: 출처 · 경로(반복 안 칸은 `반복경로[i].칸`) · 반복 · 변형 · 빠짐 가능(data-optional) · 견본 값 · pt · 한 줄 글자(한글)
 - 전체는 `SLOTS.csv`(고정 문구 포함). 이 문서는 고정 문구를 뺀 표
@@ -72,10 +72,13 @@
 
 | 출처 | 경로 | 반복 | 변형 | 빠짐 | 견본 값 | pt | 한 줄 |
 |---|---|---|---|---|---|---|---|
-| 렌더러 계산 | `@errata.firstIssueLine` |  |  | Y | 이번 12월호는 두 사람의 첫 호라, 바로잡을 지난 호가 없습 | 8.5 | 20 |
-| 계약 | `payload.errata[i].where` | payload.errata |  | Y | 11월호 18쪽 | 8.5 | 4 |
-| 계약 | `payload.errata[i].text` | payload.errata |  | Y | “세 번째 질문”의 답 둘이 서로 바뀌어 실렸습니다. 세준 → | 8.5 | 20 |
-| 고정 그림 | `colophon-galaxy.jpg` |  |  |  |  |  |  |
+| 렌더러 계산 | `@errata.firstIssueLine` |  | normal | Y | 이번 12월호는 두 사람의 첫 호라, 바로잡을 지난 호가 없습 | 8.5 | 20 |
+| 계약 | `payload.errata[i].where` | payload.errata | normal | Y | 11월호 18쪽 | 8.5 | 4 |
+| 계약 | `payload.errata[i].text` | payload.errata | normal | Y | “세 번째 질문”의 답 둘이 서로 바뀌어 실렸습니다. 세준 → | 8.5 | 20 |
+| 고정 그림 | `colophon-galaxy.jpg` |  | normal |  |  |  |  |
+| 계약 | `payload.errata[i].where` | payload.errata | long |  | 11월호 18쪽 | 9.0 | 4 |
+| 계약 | `payload.errata[i].text` | payload.errata | long |  | “세 번째 질문”의 답 둘이 서로 바뀌어 실렸습니다. 세준 → | 9.0 | 37 |
+| 고정 그림 | `colophon-galaxy.jpg` |  | long |  |  |  |  |
 | 렌더러 계산 | `@issue.footerBand` |  |  |  | ONDOLOG — DEC. 2026 | 6.5 | 12 |
 | 렌더러 계산 | `@page` |  |  |  | 39 | 11.0 | 1 |
 
@@ -115,20 +118,27 @@
 | 렌더러 계산 | `@da.closeStops[i].time` | @da.closeStops | photos |  | 7:50 저녁 | 7.5 | 4 |
 | 렌더러 계산 | `@da.closeStops[i].userNotes[0].text` | @da.closeStops | photos | Y | 물가를 따라 불빛이 길게 이어져 있었다. 해가 지니까 바람이  | 9.5 | 17 |
 | 렌더러 계산 | `@da.closeStops[i].userNotes[0].authorName` | @da.closeStops | photos | Y | — 세준의 메모 | 7.0 | 23 |
+| 렌더러 계산 | `@da.closeStops[i].userNotes[1].text` | @da.closeStops | photos | Y |  | 9.5 | 17 |
+| 렌더러 계산 | `@da.closeStops[i].userNotes[1].authorName` | @da.closeStops | photos | Y |  | 7.0 | 23 |
 | 렌더러 계산 | `@da.closeStops[i].aiCaption` | @da.closeStops | photos | Y |  | 9.5 |  |
 | 렌더러 계산 | `@da.closeStops[i].seq` | @da.closeStops | photos-0 |  | 05 | 20.0 | 1 |
 | 렌더러 계산 | `@da.closeStops[i].placeName` | @da.closeStops | photos-0 |  | 물가 밤거리 | 11.0 | 4 |
 | 렌더러 계산 | `@da.closeStops[i].time` | @da.closeStops | photos-0 |  | 7:50 저녁 | 7.5 | 4 |
 | 렌더러 계산 | `@da.closeStops[i].userNotes[0].text` | @da.closeStops | photos-0 | Y | 물가를 따라 불빛이 길게 이어져 있었다. 해가 지니까 바람이  | 9.5 | 26 |
 | 렌더러 계산 | `@da.closeStops[i].userNotes[0].authorName` | @da.closeStops | photos-0 | Y | — 세준의 메모 | 7.0 | 36 |
+| 렌더러 계산 | `@da.closeStops[i].userNotes[1].text` | @da.closeStops | photos-0 | Y |  | 9.5 | 26 |
+| 렌더러 계산 | `@da.closeStops[i].userNotes[1].authorName` | @da.closeStops | photos-0 | Y |  | 7.0 | 36 |
 | 렌더러 계산 | `@da.closeStops[i].aiCaption` | @da.closeStops | photos-0 | Y |  | 9.5 |  |
 | 렌더러 계산 | `@da.lastStops[i].seq` | @da.lastStops |  |  | 06 | 20.0 | 1 |
 | 렌더러 계산 | `@da.lastStops[i].placeName` | @da.lastStops |  |  | 작은 술집 | 11.0 | 3 |
 | 렌더러 계산 | `@da.lastStops[i].time` | @da.lastStops |  |  | 9:30 밤 | 7.5 | 3 |
 | 렌더러 계산 | `@da.lastStops[i].userNotes[0].text` | @da.lastStops |  | Y | “오늘의 마지막은 크림 새우와 생맥주. 테이블 위로 무지개 빛 | 9.5 | 34 |
 | 렌더러 계산 | `@da.lastStops[i].userNotes[0].authorName` | @da.lastStops |  | Y | — 서영의 메모 | 7.0 | 46 |
+| 렌더러 계산 | `@da.lastStops[i].userNotes[1].text` | @da.lastStops |  | Y |  | 9.5 | 34 |
+| 렌더러 계산 | `@da.lastStops[i].userNotes[1].authorName` | @da.lastStops |  | Y |  | 7.0 | 46 |
 | 렌더러 계산 | `@da.lastStops[i].aiCaption` | @da.lastStops |  | Y |  | 9.5 |  |
-| 계약 | `payload.articles[i].closingQuestions[i].text` | payload.articles[i].closingQuestions |  |  | 이날의 데이트는 10점 만점에 몇 점인가요? | 9.0 | 33 |
+| 계약 | `payload.articles[i].closingQuestions[i].aiMark` | payload.articles[i].closingQuestions |  | Y |  | 7.0 | 1 |
+| 계약 | `payload.articles[i].closingQuestions[i].text` | payload.articles[i].closingQuestions |  |  | 이날의 데이트는 10점 만점에 몇 점인가요? | 9.0 | 16 |
 | 두 사람의 사진 | `@da.closePhotos[1]` |  |  | Y |  |  |  |
 | 렌더러 계산 | `@da.lastPhotoCaption` |  |  | Y | 06 · 9:30 밤 · 이날의 마지막 사진 | 7.0 | 26 |
 | 렌더러 계산 | `@issue.footerBand` |  |  |  | ONDOLOG — DEC. 2026 | 6.5 | 12 |
@@ -145,6 +155,8 @@
 | 렌더러 계산 | `@da.nightStops[i].time` | @da.nightStops |  |  | 4:30 낮 | 7.5 | 3 |
 | 렌더러 계산 | `@da.nightStops[i].userNotes[0].text` | @da.nightStops |  | Y | 처음 해 보는 나이프 페인팅. 세준이는 보라색만 잔뜩 올렸고  | 9.5 | 24 |
 | 렌더러 계산 | `@da.nightStops[i].userNotes[0].authorName` | @da.nightStops |  | Y | — 서영의 메모 | 7.0 | 33 |
+| 렌더러 계산 | `@da.nightStops[i].userNotes[1].text` | @da.nightStops |  | Y |  | 9.5 | 24 |
+| 렌더러 계산 | `@da.nightStops[i].userNotes[1].authorName` | @da.nightStops |  | Y |  | 7.0 | 33 |
 | 렌더러 계산 | `@da.nightStops[i].aiCaption` | @da.nightStops |  | Y |  | 9.5 |  |
 | 두 사람의 사진 | `@da.nightPhoto` |  |  | Y |  |  |  |
 | 렌더러 계산 | `@page` |  |  |  | 06 | 11.0 | 1 |
@@ -170,6 +182,8 @@
 | 렌더러 계산 | `@da.openerStops[i].time` | @da.openerStops |  |  | 11:20 낮 | 7.5 | 3 |
 | 렌더러 계산 | `@da.openerStops[i].userNotes[0].text` | @da.openerStops |  | Y | 문 열자마자 들어가서 광장이 텅 비어 있었다. 하늘이 너무 파 | 9.5 | 56 |
 | 렌더러 계산 | `@da.openerStops[i].userNotes[0].authorName` | @da.openerStops |  | Y | — 서영의 메모 | 7.0 | 36 |
+| 렌더러 계산 | `@da.openerStops[i].userNotes[1].text` | @da.openerStops |  | Y |  | 9.5 | 26 |
+| 렌더러 계산 | `@da.openerStops[i].userNotes[1].authorName` | @da.openerStops |  | Y |  | 7.0 | 36 |
 | 렌더러 계산 | `@da.openerStops[i].aiCaption` | @da.openerStops |  | Y |  | 9.5 |  |
 | 렌더러 계산 | `@page` |  |  |  | 04 | 11.0 | 1 |
 | 렌더러 계산 | `@issue.footerBand` |  |  |  | ONDOLOG — DEC. 2026 | 6.5 | 12 |
@@ -184,12 +198,16 @@
 | 렌더러 계산 | `@da.pageStops[i].time` | @da.pageStops | photos |  | 12:40 낮 | 7.5 | 3 |
 | 렌더러 계산 | `@da.pageStops[i].userNotes[0].text` | @da.pageStops | photos | Y |  | 9.5 | 24 |
 | 렌더러 계산 | `@da.pageStops[i].userNotes[0].authorName` | @da.pageStops | photos | Y |  | 7.0 | 33 |
+| 렌더러 계산 | `@da.pageStops[i].userNotes[1].text` | @da.pageStops | photos | Y |  | 9.5 | 24 |
+| 렌더러 계산 | `@da.pageStops[i].userNotes[1].authorName` | @da.pageStops | photos | Y |  | 7.0 | 33 |
 | 렌더러 계산 | `@da.pageStops[i].aiCaption` | @da.pageStops | photos | Y | 놀이공원을 나와 아파트 단지 사이로 난 산책길을 걸었습니다.  | 9.5 | 23 |
 | 렌더러 계산 | `@da.pageStops[i].seq` | @da.pageStops | photos-0 |  | 02 | 20.0 | 1 |
 | 렌더러 계산 | `@da.pageStops[i].placeName` | @da.pageStops | photos-0 |  | 단지 산책길 | 11.0 | 4 |
 | 렌더러 계산 | `@da.pageStops[i].time` | @da.pageStops | photos-0 |  | 12:40 낮 | 7.5 | 3 |
 | 렌더러 계산 | `@da.pageStops[i].userNotes[0].text` | @da.pageStops | photos-0 | Y |  | 9.5 | 26 |
 | 렌더러 계산 | `@da.pageStops[i].userNotes[0].authorName` | @da.pageStops | photos-0 | Y |  | 7.0 | 36 |
+| 렌더러 계산 | `@da.pageStops[i].userNotes[1].text` | @da.pageStops | photos-0 | Y |  | 9.5 | 26 |
+| 렌더러 계산 | `@da.pageStops[i].userNotes[1].authorName` | @da.pageStops | photos-0 | Y |  | 7.0 | 36 |
 | 렌더러 계산 | `@da.pageStops[i].aiCaption` | @da.pageStops | photos-0 | Y | 놀이공원을 나와 아파트 단지 사이로 난 산책길을 걸었습니다.  | 9.5 | 26 |
 | 두 사람의 사진 | `@da.pagePhotos[i].path` | @da.pagePhotos |  | Y |  |  |  |
 | 렌더러 계산 | `@issue.footerBand` |  |  |  | ONDOLOG — DEC. 2026 | 6.5 | 12 |
@@ -205,7 +223,7 @@
 | 계약 | `payload.sternbergOverlap.intimacy|passion|commitment.a|b` |  |  |  | 86 | 20.0 | 1 |
 | 계약 | `payload.attachmentCombo.headline` |  |  |  | “먼저 다가가는 쪽과 천천히 마음을 여는 쪽이,서로의 속도를  | 18.0 | 29 |
 | 계약 | `payload.strengths[k] | payload.complements[k] (값 쌍)` |  |  |  | 72 · 78 | 10.0 | 2 |
-| 렌더러 계산 | `@issue.names[i] + 고정 꼬리 "이 높은 값"(받침에 따라 이/가)` |  |  |  | 세준이 높은 값 | 8.5 | 10 |
+| 렌더러 계산 | `@issue.names[i] + 고정 꼬리 "이 높은 값"(받침에 따라 이/가)` |  |  |  | 세준이 높은 값 | 8.5 | 8 |
 | 렌더러 계산 | `고정 문장 + 검사 응답 달(@dna.testMonth)` |  |  |  | 근거 — 스턴버그 · 애착 문항, 두 사람의 11월 응답 ·  | 7.5 | 70 |
 | 렌더러 계산 | `@issue.footerBand` |  |  |  | ONDOLOG — DEC. 2026 | 6.5 | 12 |
 | 렌더러 계산 | `@page` |  |  |  | 27 | 11.0 | 1 |
@@ -569,7 +587,7 @@
 | 렌더러 계산 | `@setlog.timeline[i].b.time` | @setlog.timeline |  | Y |  | 19.0 | 2 |
 | 렌더러 계산 | `@setlog.timeline[i].b.seq` | @setlog.timeline |  | Y |  | 7.5 | 1 |
 | 렌더러 계산 | `@setlog.timeline[i].b.shortLabel` | @setlog.timeline |  | Y |  | 8.5 |  |
-| 렌더러 계산 | `@setlog.timeline[i].overlapMark` | @setlog.timeline |  |  |  | 12.0 | 5 |
+| 렌더러 계산 | `@setlog.timeline[i].overlapMark` | @setlog.timeline |  |  |  | 6.5 | 9 |
 | 렌더러 계산 | `@page` |  |  |  | 16 | 11.0 | 1 |
 | 렌더러 계산 | `@issue.footerBand` |  |  |  | ONDOLOG — DEC. 2026 | 6.5 | 12 |
 

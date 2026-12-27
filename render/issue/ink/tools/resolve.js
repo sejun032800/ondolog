@@ -47,6 +47,9 @@ window.__resolve = (cfg) => {
     (el.hasAttribute("data-slot") ? [el] : [...el.querySelectorAll("[data-slot]")]).forEach(s => { s.textContent = ""; });
   }));
 
+  // 2a-2. v4.2.6 — 견본에서 비어 있는 슬롯(둘째 메모 · 물음마다의 AI 표시)에 값을 넣는 경우: optional이 지우기 전에 채운다(렌더러 순서와 같음)
+  if (cfg.memo2 || cfg.ai2) document.querySelectorAll("[data-slot]").forEach(el => { const v = (cfg.text || {})[el.dataset.slot]; if (v) el.textContent = v; });
+
   // 2b. if — 참인 가지만 남긴다. cfg.ifs 에 없으면 지운다
   document.querySelectorAll("[data-if]").forEach(el => {
     if (!(cfg.ifs || []).includes(el.dataset.if)) el.remove();

@@ -1,4 +1,4 @@
-# IMPLEMENT_APP — ink v4.2.5를 온도록 앱(렌더러)에 붙이는 법
+# IMPLEMENT_APP — ink v4.2.7을 온도록 앱(렌더러)에 붙이는 법
 
 대상: 저장소 `render/`를 고치는 개발 세션(Claude Code). 디자인 결과물(이 폴더)이 기존 문서 · 구현보다 앞선다.
 이 폴더는 저장소의 **`render/issue/ink/`** 자리에 그대로 들어간다(Proteur가 직접 넣음). 아래는 넣은 뒤의 일이다.
@@ -117,7 +117,19 @@ garden 문법과 같다(README §2): `data-slot` · `data-src` · `data-repeat`(
 | **사진 묶음** `data-optional="src"` | `tm-story-pair` · `setlog-side-a/b` · `setlog-table` · `rough-guess-measured` · `appendix-calendar` | 문법 하나를 더한다: `data-optional="src"`인 상자는 **안의 사진(`data-src`)이 하나도 없으면 글자 슬롯이 남아 있어도 상자째 지운다**(사진 · 설명 · 번호 동그라미가 함께 빠짐). 빈 값 `data-optional=""`은 지금 규칙 그대로. 미리보기 흉내는 `tools/resolve.js` 3단계 |
 | **높이로 싣기** `data-fit-bottom` | `sweet-words` 글 단 | 그달 값으로 채운 뒤 상자 아래 끝이 `data-fit-bottom`(168mm · 카메라 윗면)을 넘으면 **안의 반복에서 끝 항목부터 통째로 뺀다**(최소 1개 · R190-6). 뺀 말의 개수는 발행 노트 `@note.notUsed`에 `다정한 말들 — 지면 높이를 넘은 말 N개`로 적는다. 흉내는 `check.py` `FITBOX` |
 | **O–X 이름표** `@guest.lineTags` | `guest-open` · `guest-q` · `guest-q-b` | 칸 0–6 → `.positionPct` = 칸 ÷ 6 × 100(그대로). 눈금은 30–180mm(25mm 간격)로 넓어졌다. **같은 칸에 둘 이상이면 한 이름표로 합친다**: `.nickname` = 이름을 ` · `로 이은 것, `.relation` = 관계를 같은 순서로 이은 것. 위 · 아래 번갈아 놓기는 틀이 한다(칸 순 정렬만 지키면 이웃 이름표가 겹치지 않는다) |
-| 발행 노트 목록 | `note` | 목록이 있는 달은 흰 바탕 상자가 A 글자 위에 놓인다(틀이 함). 최악 10줄까지 확인(`note-list10`) |
+| 발행 노트 목록 | `note` | v4.2.6에서 바뀜 — 3줄 이하는 H 아래, 4줄부터 A 위에 색을 뒤집어 놓는다(틀이 함). 최악 10줄까지 확인(`note-list10`) |
+
+### 3-3. v4.2.6에서 렌더러가 새로 할 일 (묶음 12)
+
+| 무엇 | 지면 | 렌더러가 할 일 |
+|---|---|---|
+| **둘째 메모** `.userNotes[1].text` · `.userNotes[1].authorName` | `da-opener` · `da-stops` · `da-night` · `da-close` | 같은 정류장의 둘째 메모와 이름표(`— 세준의 메모`). 없으면 둘 다 빈 값 → 묶음째 빠짐(`data-optional`). 두 메모 합이 README §6-4의 글자 수를 넘으면 둘째를 빼고 발행 노트에 적는다 |
+| **물음마다 AI 표시** `.aiMark` | `da-close` `closingQuestions` | AI가 쓴 물음이면 `AI`, 고정 물음이면 빈 값 → 표시만 빠짐. `interview`의 `.aiMark`와 같은 규칙 |
+| **정오 변형** `normal` / `long` | `colophon-errata` | 정오가 6건 이상이거나 모두 300자(쪽 이름 포함)를 넘으면 `long`. 첫 호 · 정오 0건은 늘 `normal`. `long`에는 `@errata.firstIssueLine`이 없다. **1,850자를 넘으면 줄이지 말고 멈춰서 운영자에게 알린다** |
+| **겹친 원의 항목** | `dna-hearts` | 제목(`.vside`의 첫 div) 뒤에 항목 div를 있는 만큼 놓는다(0~5개). 3개 이상의 작은 꼴 · 0개의 "없음"은 틀이 한다(CSS). 가운데 "닮은 점"도 같다 — 7 · 8개의 작은 꼴은 틀이 한다(v4.2.7). 상자의 class `vmid`를 지우지 않는다. 0개여도 제목 div는 남긴다. 상자의 class `vside vside-a` · `vside vside-b`를 지우지 않는다 |
+| **긴 이름** | `dna-hearts` | 할 일 0 — 한글 5자 · 영문 10자까지 확인. 제목은 이름과 "높은 값" 사이에서 저절로 두 줄이 된다 |
+
+`ink.css`에 규칙이 더해졌다(맨 아래 v4.2.6). CSS `:has()`와 `text-wrap: balance`를 쓴다 — 이미 필요한 Chromium 125 이상이면 된다.
 
 ## 4. 넘침 · 빈 값
 

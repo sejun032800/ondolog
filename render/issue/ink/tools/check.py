@@ -18,6 +18,7 @@ garden 지면 감사 · 미리보기 — 지면 × 변형 × 좌우 × 서체판
   contrast  대비 3.0 미만 — 바탕 = 상자 색 · 그라데이션 각 색 × 질감 층 최악 낱알(회색 30 · 250, 알파 11.6%). 사진 위 글자 제외
   overlap   서로 다른 글자 요소의 글자 상자(글꼴 ascent · descent 상자)가 겹침. 큰 숫자(32px 이상)가 낀 쌍은 상자 겹침을 후보로 두고
             두 요소만 따로 찍어 잉크(픽셀)가 0.5mm² 넘게 겹칠 때만 실패(ink v4.1)
+  tight     data-clear="2" 상자의 글자 끝줄이 바로 아래 다른 글자와 2mm 안으로 붙음(v4.2.7 · 겹치지 않아도 걸림 · --grow 0에서만)
   leak      실제로 쓰인 글꼴이 웹 글꼴이 아님(시스템 대체 서체 끼임 · R181-11)
 렌더 PC 흉내: --grow 3 · 4 → 글자 줄마다 3 · 4px를 더한다(env3 · 묶음 6~7과 같은 방법)
 """
@@ -67,7 +68,7 @@ FITBOX = r"""() => { const out = [];
     while (box.getBoundingClientRect().bottom > lim + 0.5 && rep.children.length > 1) { rep.lastElementChild.remove(); n++; }
     out.push(n); }); return out; }"""
 
-AUDIT = r"""([side, safeL, safeR, top, bot, floor]) => {
+AUDIT = r"""([side, safeL, safeR, top, bot, floor, grown]) => {
   const W = 794, H = 1123, out = [];
   const isOuterLeft = side === 'L';
   const lum = c => { let m = c.match(/[\d.]+/g).map(Number); if (/^color\(srgb/.test(c)) m = m.map(v => v * 255);
@@ -205,6 +206,12 @@ AUDIT = r"""([side, safeL, safeR, top, bot, floor]) => {
       el.setAttribute('data-ck', 'oa' + n); if (!hit.glyph.getAttribute('data-ck')) hit.glyph.setAttribute('data-ck', 'ob' + n);
       out.push({k: 'over?', a: 'oa' + n, b: hit.glyph.getAttribute('data-ck'), t: txt + ' ∩ ' + hit.glyph.textContent.trim().slice(0, 4)}); }
     else if (hit) out.push({k: 'over', t: txt, on: hit}); }
+  // v4.2.7 — tight: 겹치지는 않지만 바짝 붙은 글자(묶음 12b). 아래에 있고 가로로 겹치는 글자와의 세로 간격만 본다
+  if (!grown) document.querySelectorAll('[data-clear]').forEach(box => { const need = parseFloat(box.dataset.clear) * 96 / 25.4;
+    const mine = info.filter(([e]) => box.contains(e)), rest = info.filter(([e]) => !box.contains(e) && !e.closest('.deco,.folio')); let hit = null;
+    for (const [, ra, ta] of mine) for (const a of ra) for (const [, rb, tb] of rest) for (const b of rb) { const gap = b.t - a.b;
+      if (b.b > a.b && gap < need && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && (!hit || gap < hit.gap)) hit = {gap, t: ta + ' ↕ ' + tb}; }
+    if (hit) out.push({k: 'tight', t: hit.t, mm: +(hit.gap * 25.4 / 96).toFixed(2)}); });
   //  orphan: 사진 설명 슬롯(이름에 photo · caption · takenAt)이 글자를 가졌는데, 그 사진 묶음(.phg)이나 지면에 보이는 사진이 없음
   const shown = i => i.complete && i.naturalWidth > 0 && getComputedStyle(i).visibility !== 'hidden';
   const pagePhotos = [...document.querySelectorAll('img[data-src]')].filter(shown).length;
@@ -286,6 +293,9 @@ async def open_case(pg, name, cfg, side, fontset, reatic_dir):
     if cfg.get('textSeq') or cfg.get('html'):
         await pg.evaluate("([seq, one]) => { for (const [k, vs] of Object.entries(seq || {})) [...document.querySelectorAll(`[data-slot=\"${k}\"]`)].forEach((e, i) => { if (vs[i] != null) e.innerHTML = vs[i]; });"
                           " for (const [k, v] of Object.entries(one || {})) document.querySelectorAll(`[data-slot=\"${k}\"]`).forEach(e => { e.innerHTML = v; }); }", [cfg.get('textSeq'), cfg.get('html')])
+    # v4.2.6 — 반복 문법이 없는 칸(겹친 원의 항목)은 렌더러가 만든 HTML을 흉내 내어 넣는다: cfg.dom = {선택자: innerHTML}
+    if cfg.get('dom'):
+        await pg.evaluate("(d) => { for (const [k, v] of Object.entries(d)) document.querySelectorAll(k).forEach(e => { e.innerHTML = v; }); }", cfg['dom'])
     if cfg.get('widthSeq'):
         await pg.evaluate("(seq) => { for (const [k, vs] of Object.entries(seq)) [...document.querySelectorAll(`[data-width=\"${k}\"]`)].forEach((e, i) => { if (vs[i] != null) e.style.width = vs[i] + '%'; }); }", cfg['widthSeq'])
     await pg.evaluate("document.fonts.ready.then(() => 1)")
@@ -320,7 +330,7 @@ async def run(args):
                     if grow:
                         await pg.evaluate(GROW, grow)
                     fitted = await pg.evaluate(FITBOX)  # v4.2.2 — 높이로 싣기(R190-6): 렌더러처럼 넘치는 항목을 끝에서부터 통째로 뺀다
-                    res = await pg.evaluate(AUDIT, [side, *SAFE[side], TOP, BOT, FLOOR])
+                    res = await pg.evaluate(AUDIT, [side, *SAFE[side], TOP, BOT, FLOOR, bool(grow)])
                     cand = [r for r in res if r['k'] == 'overlap?']
                     ov = [r for r in res if r['k'] == 'over?']
                     res = [r for r in res if r['k'] not in ('overlap?', 'over?')] + (await ink_overlap(pg, cand) if cand else [])

@@ -1,11 +1,11 @@
-"""ink v4.2.5 빈칸 채우기 (위임 m20-i1 가-2 ①). `slot_fill`의 해석 순서를 그대로 쓰고, ink 틀에만 있는 네 가지를 더한다. 틀 파일은 고치지 않는다.
+"""ink v4.2.7 빈칸 채우기 (위임 m20-i1 가-2 ①). `slot_fill`의 해석 순서를 그대로 쓰고, ink 틀에만 있는 네 가지를 더한다. 틀 파일은 고치지 않는다.
 
   자리로 채우기   ink 틀에는 `data-slot` 이름이 경로가 아니라 설명인 칸이 있다("순번" · "|a − b|" · "고정 문장 + …"). 그런 칸은 모두 `data-sid`가 있어,
                   렌더러가 `computed['sid'] = {'p26.018': 값}`으로 자리마다 값을 준다. 값이 없는 설명 칸은 비운다(견본 글자를 남기지 않는다).
   고정 자식 지키기  칸 안에 고정 표식(`data-const` - AI · % · 여는 따옴표)이나 안쪽 칸이 있으면 글자만 바꾼다. 값이 목록이면 글자 토막마다 하나(None = 틀 글자 그대로).
                   값이 비면 표식까지 비운다(표식만 남지 않게).
   SVG 사진        표지는 `<image data-src>`다 - `src`가 아니라 `href`에 넣는다.
-  되풀이 견본      `data-repeat`의 틀은 첫 자식 하나가 원칙인데, ink 틀에는 둘째 뒤 견본에만 있는 칸 · 표식 · 글자 꼴이 있다. 버리지 않고 항목에 맞는 견본을 쓴다(`sample_for`).
+  되풀이 견본      `data-repeat`의 틀은 첫 자식 하나가 원칙인데, ink 틀에는 둘째 뒤 견본에만 있는 칸이 있다. 버리지 않고 항목에 맞는 견본을 쓴다(`sample_for`).
   그래프          `computed['charts'] = {'p25.001': SVG 안쪽 | None}` - 다시 그린 안쪽으로 바꾼다. None이면 그래프째 뺀다(견본 모양을 남기지 않는다).
 """
 
@@ -67,10 +67,6 @@ def _photos(el: Tag) -> list:
     return [e for e in [el, *el.select('img[data-src]')] if e.name == 'img' and e.has_attr('data-src')]
 
 
-def _has_ai(el: Tag) -> bool:
-    return any(e.get_text(strip=True) == 'AI' for e in el.select('[data-const]'))
-
-
 class InkFiller(SlotFiller):
     def __init__(self, soup: BeautifulSoup, ctx: Context, chooser: Any = None) -> None:
         super().__init__(ctx, chooser)
@@ -127,27 +123,18 @@ class InkFiller(SlotFiller):
     def sample_for(self, samples: list, item: Any, index: int, count: int) -> Tag:
         """항목에 맞는 견본. 첫 견본에서 시작해, 거기에 없는 것만 다른 견본에서 가져온다(틀 파일은 그대로).
 
-        ① AI가 쓴 항목(`_ai`)은 AI 표식이 있는 견본  ② 첫 견본에 없는 칸에 값이 있으면 그 칸까지 다 있는 견본
-        ③ 첫 견본에서 비어 있던 칸의 글자 꼴은 채워진 견본의 꼴  ④ 상자 꼴(칸 사이 선 · 여백)은 첫째 · 가운데 · 끝 자리대로
-        ⑤ 사진을 자르는 위치(`object-position`)는 같은 차례 견본의 것(견본보다 많으면 고른 견본 그대로)"""
+        ① 첫 견본에 없는 칸에 값이 있으면 그 칸까지 다 있는 견본  ② 상자 꼴(칸 사이 선 · 여백)은 첫째 · 가운데 · 끝 자리대로
+        ③ 사진을 자르는 위치(`object-position`)는 같은 차례 견본의 것(견본보다 많으면 고른 견본 그대로)"""
         base = samples[0]
         if len(samples) == 1 or not isinstance(item, dict):
             return _clone(base)
         value = lambda name: resolve(name, item, self.ctx)  # noqa: E731
         first, pick = _slots(base), base
-        if item.get('_ai') is True and not _has_ai(base):
-            pick = next((s for s in samples if _has_ai(s) and set(_slots(s)) >= set(first)), base)
         extra = {n for s in samples[1:] for n in _slots(s)} - set(first)
         need = {n for n in extra if is_path(n) and not is_empty(value(n))}
-        if need and pick is base:
+        if need:
             pick = next((s for s in samples if set(_slots(s)) >= set(first) | need), base)
         out = _clone(pick)
-        for name, el in _slots(out).items():
-            if el is out or el.get_text(strip=True) or not is_path(name) or is_empty(value(name)):
-                continue
-            full = next((s for s in (_slots(x).get(name) for x in samples) if s is not None and s.get_text(strip=True)), None)
-            if full is not None and full.get('style'):
-                el['style'] = full['style']
         if index < len(samples):
             for img, at in zip(_photos(out), _photos(samples[index])):
                 crop = _CROP.search(at.get('style') or '')

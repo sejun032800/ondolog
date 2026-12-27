@@ -70,7 +70,7 @@ C.update({
               'lists': {'@note.notUsed': ['다정한 말들 — 지면 상한을 넘은 말 4개', '함께한 하루 — 싣지 않은 데이트 2편 · 사진 31장'],
                         '@note.emptyCorners': ['어깨너머 — 활성 커플이 100쌍보다 적어 싣지 않았습니다', '연애리그 — 대화가 오간 주가 두 주보다 적어 싣지 않았습니다',
                                                '특별 게스트 — 기념일이 없는 달이라 열리지 않았습니다', '협찬 — 이달의 협찬이 없습니다']}},
- 'note-list10': {'page': 'note', 'repeat': {'@note.materials': 6, '@note.volumes': 4},  # 첫 호 최악 10줄(R166-3)
+ 'note-list10': {'page': 'note', 'keep': ['@note.materials', '@note.volumes'],  # 첫 호 최악 10줄(R166-3)
               'lists': {'@note.notUsed': ['다정한 말들 — 지면 높이를 넘은 말 4개', '함께한 하루 — 싣지 않은 데이트 2편 · 사진 31장', '이달의 우리 — 싣지 않은 이야기 1편'],
                         '@note.emptyCorners': ['어깨너머 — 활성 커플이 100쌍보다 적어 싣지 않았습니다', '연애리그 — 대화가 오간 주가 두 주보다 적어 싣지 않았습니다',
                                                '특별 게스트 — 기념일이 없는 달이라 열리지 않았습니다', '협찬 — 이달의 협찬이 없습니다', '각자의 하루 — 두 사람 모두의 기록이 있는 날이 없습니다',
@@ -133,3 +133,81 @@ IV2 = {"text": {"@iv.roundTitle": "둘째 주의<br/>질문들.", "@iv.roundRang
 C['interview-w2'] = {'page': 'interview', 'variants': ['r4', 'normal'], 'keep': ['payload.rounds', '.questions', '.answers'], 'html': {**IV2['text'], '@iv.introLine': '4회차 중 2회차를 실었습니다. 한 사람만 답한 3·4회차는 다음 호로 넘어갑니다.'},
                      'textSeq': {**IV2['textSeq'], '.currentMark': ['', '●', '', '']}}
 CASES = C
+
+# ── v4.2.6 · 묶음 12 ── 12월호 견본에는 없지만 실제 호에서 나오는 경우
+C['note-list4'] = {'page': 'note', 'keep': ['@note.materials', '@note.volumes'],
+                   'lists': {'@note.notUsed': ['데이트 아카이브 — 싣지 않은 데이트 2 · 사진 35장 · 메모 2개 · 장소 2곳', '각자의 하루 — 기록 9건 중 7건 실음'],
+                             '@note.emptyCorners': ['특별 게스트 — 기념일이 없는 달이라 열리지 않았습니다', '협찬 — 이달의 협찬이 없습니다']}}
+C['note-list3'] = {'page': 'note', 'keep': ['@note.materials', '@note.volumes'],
+                   'lists': {'@note.notUsed': ['데이트 아카이브 — 싣지 않은 데이트 2 · 사진 35장 · 메모 2개 · 장소 2곳', '각자의 하루 — 기록 9건 중 7건 실음', '우리 사이 — 4회차 중 2회차 실음']},
+                   'repeat': {'@note.emptyCorners': 0}}
+M50A = '창가 자리에 앉아 해가 질 때까지 이야기했다. 커피가 식는 줄도 몰랐던 오후였고 좋았다.'       # 50자 안팎
+M50B = '돌아가는 길에 같은 노래를 두 번이나 들었다. 다음에도 이 자리에 앉자고 둘이 약속했다.'
+M150A = ('창가 자리에 앉아 오래 이야기했다. 해가 질 때까지 아무 말 없이 있어도 좋았다. 커피가 식는 줄도 모르고 창밖만 한참 바라보았다. 건너편 건물 유리에 노을이 번지는 것을 둘이 같이 보았다. '
+         '나오는 길에 다음에도 이 자리에 앉자고 약속했고, 정말 그럴 것 같았다.')
+M150B = ('나는 사실 그 카페에 들어가기 전부터 배가 고팠다. 그래도 창밖을 보는 옆얼굴이 좋아서 조금 더 참기로 했다. 노을이 다 지고 나서야 배고프다고 말했더니 한참을 웃었다. '
+         '결국 골목 끝 국숫집까지 뛰어갔고, 마지막 손님으로 겨우 들어갔다. 그 국수가 올해 제일 맛있었다.')[:150]
+def _memo(a, b): return {'.userNotes[0].text': a, '.userNotes[0].authorName': '— 서영의 메모', '.userNotes[1].text': b, '.userNotes[1].authorName': '— 세준의 메모', '.aiCaption': ''}
+for _k, _a, _b in (('50', M50A, M50B), ('150', M150A, M150B)):
+    C[f'da-opener-memo{_k}'] = {'page': 'da-opener', 'src': {'@da.articleHero': 1}, 'repeat': {'@da.openerStops': 1}, 'memo2': 1, 'text': _memo(_a, _b)}
+    C[f'da-stops-memo{_k}'] = {'page': 'da-stops', 'variant': 'photos', 'repeat': {'@da.pageStops': 2, '@da.pagePhotos': 2}, 'src': {'.path': 1}, 'memo2': 1, 'text': _memo(_a, _b)}
+    C[f'da-stops-0-memo{_k}'] = {'page': 'da-stops', 'variant': 'photos-0', 'repeat': {'@da.pageStops': 3, '@da.pagePhotos': 0}, 'memo2': 1, 'text': _memo(_a, _b)}
+    C[f'da-night-memo{_k}'] = {'page': 'da-night', 'repeat': {'@da.nightStops': 1}, 'src': {'@da.nightPhoto': 1}, 'memo2': 1, 'text': _memo(_a, _b)}
+    C[f'da-close-memo{_k}'] = {'page': 'da-close', 'variant': 'photos', 'repeat': {'@da.closeStops': 1, '@da.lastStops': 1}, 'keep': ['payload.articles[i].closingQuestions'], 'src': {'@da.closePhotos[0]': 1, '@da.closePhotos[1]': 1}, 'memo2': 1, 'text': _memo(_a, _b)}
+    C[f'da-close-0-memo{_k}'] = {'page': 'da-close', 'variant': 'photos-0', 'repeat': {'@da.closeStops': 2, '@da.lastStops': 1}, 'keep': ['payload.articles[i].closingQuestions'], 'memo2': 1, 'text': _memo(_a, _b)}
+# AI 표시가 물음마다 — 셋 다 AI / 셋 다 고정 물음
+C['da-close-ai3'] = {**C['da-close'], 'page': 'da-close', 'keep': ['@da.closeStops', '@da.lastStops'], 'repeat': {'payload.articles[i].closingQuestions': 3}, 'ai2': 1, 'text': {'.aiMark': 'AI', '.text': '공방에 두고 온 두 그림, 찾아오면 어디에 걸어 둘까요?'}}
+C['da-close-ai0'] = {**C['da-close'], 'page': 'da-close', 'keep': ['@da.closeStops', '@da.lastStops'], 'repeat': {'payload.articles[i].closingQuestions': 3}}
+# 정오가 긴 달 — 8건 · 1,204자
+_ER = ['“세 번째 질문”의 답 둘이 서로 바뀌어 실렸습니다. 세준 → 서영, 서영 → 세준이 맞습니다. 두 답의 원문은 그대로이고 이름표만 바뀌었습니다.',
+       '데이트 날짜가 11월 8일로 실렸습니다. 11월 9일이 맞습니다. 같은 쪽 아래 “이날의 기록”의 요일도 토요일이 아니라 일요일입니다. 사진이 찍힌 시각과 들른 순서는 맞게 실렸습니다.',
+       '두 번째 정류장의 이름이 “연남 책방”으로 실렸습니다. “연희 책방”이 맞습니다. 6쪽 사진 설명과 목차의 한 줄 소개에도 같은 이름이 잘못 들어가 있었습니다.',
+       '사진 두 장의 순서가 바뀌어 실렸습니다. 위가 낮, 아래가 저녁 사진입니다.']
+_EW = ['11월호 5쪽', '11월호 6쪽', '11월호 12쪽', '11월호 16쪽', '11월호 18쪽', '11월호 21쪽', '11월호 26쪽', '11월호 31쪽']
+def _errata(total, n=8):
+    ts, i = [_ER[k % 4] for k in range(n)], 0
+    while sum(map(len, ts)) + sum(len(w) for w in _EW[:n]) < total: ts[i % n] += ' ' + _ER[(i + 1) % 4]; i += 1
+    over = sum(map(len, ts)) + sum(len(w) for w in _EW[:n]) - total
+    if over: ts[(i - 1) % n] = ts[(i - 1) % n][:-over - 1] + '.'
+    return ts
+C['colophon-errata-long'] = {'page': 'colophon-errata', 'variant': 'long', 'repeat': {'payload.errata': 8}, 'textSeq': {'.where': _EW, '.text': _errata(1204)}}
+C['colophon-errata-long2'] = {'page': 'colophon-errata', 'variant': 'long', 'repeat': {'payload.errata': 2}, 'textSeq': {'.where': _EW, '.text': _errata(1204, 2)}}  # 두 건이 긴 경우
+# 겹친 원 — 긴 이름 · 0개 · 다섯 개 몰림
+_T = ['개방성', '성실성', '외향성', '친화성', '정서 안정성', '친밀', '열정', '헌신']
+_N = "font-family: 'Saira Semi Condensed', Pretendard, sans-serif; font-weight: 300; font-size: 10pt"
+def _josa(n):
+    if n[-1].isascii(): return '이' if n[-1].lower() in 'bgklmnpt' else '가'  # 영문 — 견본용 어림(렌더러 규칙을 따름)
+    c = ord(n[-1]) - 0xAC00
+    return '이' if 0 <= c < 11172 and c % 28 else '가'
+def _side(name, items):
+    return (f'<div style="font-size: 8.5pt; font-weight: 700; margin-bottom: 2mm; text-wrap: balance; word-break: keep-all">{name}{_josa(name)} 높은 값</div>'
+            + ''.join(f'<div style="margin-bottom: 1.4mm; text-align: center; line-height: 1.15"><div style="font-size: 8.5pt; font-weight: 700">{t}</div><div style="{_N}">{v}</div></div>' for t, v in items))
+def _mid(items):
+    return ('<div style="font-size: 8.5pt; font-weight: 700; margin-bottom: 2mm">닮은 점</div>'
+            + ''.join(f'<div style="margin-bottom: 1.3mm; font-size: 8.5pt; line-height: 1.3; white-space: nowrap"><b style="font-weight: 700">{t}</b> <span style="{_N}">{v}</span></div>' for t, v in items))
+def _hearts(a, b, A, B, mid):
+    d = {'.vside-a': _side(a, A), '.vside-b': _side(b, B), '[data-sid="p27.041"]': '닮은 점', '[data-sid="p27.060"]': a, '[data-sid="p27.061"]': b,
+         '[data-sid="p27.008"]': f'<span style="width: 2.4mm; height: 2.4mm; border-radius: 50%; background: #141414"></span>{a}',
+         '[data-sid="p27.009"]': f'<span style="box-sizing: border-box; width: 2.4mm; height: 2.4mm; border-radius: 50%; border: 0.35mm solid #141414"></span>{b}',
+         '.vmid': _mid(mid)}
+    for k in ('015', '023', '031'): d[f'[data-sid="p27.{k}"]'] = f'● {a}'
+    for k in ('017', '025', '033'): d[f'[data-sid="p27.{k}"]'] = f'○ {b}'
+    return d
+_P = lambda ks, v: [(_T[k], v) for k in ks]
+C['dna-hearts-ko5'] = {'page': 'dna-hearts', 'dom': _hearts('제갈하늘빛', '남궁아름별', _P([1, 7], '81 · 58'), _P([2], '44 · 69'), _P([0, 3, 4, 5, 6], '72 · 78'))}
+C['dna-hearts-en10'] = {'page': 'dna-hearts', 'dom': _hearts('Alexandria', 'Maximilian', _P([1, 7], '81 · 58'), _P([2, 5], '44 · 69'), _P([0, 3, 4, 6], '100 · 100'))}
+C['dna-hearts-zero'] = {'page': 'dna-hearts', 'dom': _hearts('세준', '서영', _P([1, 4, 7], '81 · 58'), [], _P([0, 2, 3, 5, 6], '72 · 78'))}
+C['dna-hearts-five'] = {'page': 'dna-hearts', 'dom': _hearts('세준', '서영', _P([0, 1, 2, 7, 4], '81 · 58'), _P([5], '70 · 88'), _P([3, 6], '72 · 78'))}
+C['dna-hearts-five-en'] = {'page': 'dna-hearts', 'dom': _hearts('Alexandria', 'Maximilian', [], _P([4, 1, 2, 7, 0], '58 · 100'), _P([3, 5], '72 · 78'))}
+# "같은 시간대" 표시가 모든 줄에서 같은 크기 · 자리
+C['setlog-table-marks'] = {**C['setlog-table'], 'page': 'setlog-table', 'textSeq': {'.overlapMark': ['같은 시간대'] * 7}}
+
+# ── v4.2.7 · 묶음 12b ──
+def _n3(first): return {'page': 'note', 'keep': ['@note.materials', '@note.volumes'], 'repeat': {'@note.emptyCorners': 0},
+                        'lists': {'@note.notUsed': [first, '각자의 하루 — 기록 9건 중 7건 실음', '우리 사이 — 4회차 중 2회차 실음']}}
+C['note-list3-wrap'] = _n3('데이트 아카이브 — 싣지 않은 데이트 10 · 사진 35장 · 메모 7개 · 장소 9곳')
+C['note-list3-wrap2'] = _n3('데이트 아카이브 — 싣지 않은 데이트 28 · 사진 288장 · 메모 28개 · 장소 38곳')
+C['dna-hearts-mid6'] = {'page': 'dna-hearts', 'dom': _hearts('세준', '서영', _P([2], '81 · 58'), _P([5], '44 · 69'), _P([0, 1, 3, 4, 6, 7], '72 · 78'))}
+C['dna-hearts-mid7'] = {'page': 'dna-hearts', 'dom': _hearts('세준', '서영', _P([2], '81 · 58'), [], _P([0, 1, 3, 4, 5, 6, 7], '72 · 78'))}
+C['dna-hearts-mid8'] = {'page': 'dna-hearts', 'dom': _hearts('세준', '서영', [], [], _P(range(8), '72 · 78'))}
+C['dna-hearts-mid8-100'] = {'page': 'dna-hearts', 'dom': _hearts('Alexandria', 'Maximilian', [], [], _P(range(8), '100 · 100'))}

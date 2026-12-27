@@ -71,16 +71,23 @@ break-love,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,
 break-love,slot,렌더러 계산,@page,,,,13,11.0,1
 colophon-errata,const,고정 문구,,,,,정오,9.0,
 colophon-errata,const,고정 문구,,,,,ERRATA,8.0,
-colophon-errata,const,고정 문구,,,,,정오 — 바로잡습니다,8.5,
-colophon-errata,const,고정 문구,,,,,"정오는 지난 호에서 잘못 실린 것을 바로잡는 자리입니다. 쪽과 바로잡을 내용을 한 줄씩 적고, 온도록 운영자",8.5,
-colophon-errata,slot,렌더러 계산,@errata.firstIssueLine,,,Y,"이번 12월호는 두 사람의 첫 호라, 바로잡을 지난 호가 없습니다.",8.5,20
-colophon-errata,slot,계약,payload.errata[i].where,payload.errata,,Y,11월호 18쪽,8.5,4
-colophon-errata,slot,계약,payload.errata[i].text,payload.errata,,Y,"“세 번째 질문”의 답 둘이 서로 바뀌어 실렸습니다. 세준 → 서영, 서영 → 세준이 맞습니다.",8.5,20
-colophon-errata,const,고정 문구,,,,,"날짜나 장소, 이름이 잘못 실렸다면 앱의 설정 › 문의로 알려 주세요. 다음 호의 정오에 쪽과 함께 바로잡아",8.5,
-colophon-errata,const,고정 문구,,,,,"두 사람이 직접 쓴 대화와 메모는 바로잡을 때도 다듬지 않습니다. 원문 그대로 다시 싣거나, 원하면 빼고 그",8.5,
-colophon-errata,const,고정 문구,,,,,"식지 않은하루들을,한 권에접어 둡니다.",25.0,
-colophon-errata,const,고정 문구,,,,,— ONDOLOG,10.0,
-colophon-errata,asset,고정 그림,colophon-galaxy.jpg,,,,,,
+colophon-errata,const,고정 문구,,,normal,,정오 — 바로잡습니다,8.5,
+colophon-errata,const,고정 문구,,,normal,,"정오는 지난 호에서 잘못 실린 것을 바로잡는 자리입니다. 쪽과 바로잡을 내용을 한 줄씩 적고, 온도록 운영자",8.5,
+colophon-errata,slot,렌더러 계산,@errata.firstIssueLine,,normal,Y,"이번 12월호는 두 사람의 첫 호라, 바로잡을 지난 호가 없습니다.",8.5,20
+colophon-errata,slot,계약,payload.errata[i].where,payload.errata,normal,Y,11월호 18쪽,8.5,4
+colophon-errata,slot,계약,payload.errata[i].text,payload.errata,normal,Y,"“세 번째 질문”의 답 둘이 서로 바뀌어 실렸습니다. 세준 → 서영, 서영 → 세준이 맞습니다.",8.5,20
+colophon-errata,const,고정 문구,,,normal,,"날짜나 장소, 이름이 잘못 실렸다면 앱의 설정 › 문의로 알려 주세요. 다음 호의 정오에 쪽과 함께 바로잡아",8.5,
+colophon-errata,const,고정 문구,,,normal,,"두 사람이 직접 쓴 대화와 메모는 바로잡을 때도 다듬지 않습니다. 원문 그대로 다시 싣거나, 원하면 빼고 그",8.5,
+colophon-errata,const,고정 문구,,,normal,,"식지 않은하루들을,한 권에접어 둡니다.",25.0,
+colophon-errata,const,고정 문구,,,normal,,— ONDOLOG,10.0,
+colophon-errata,asset,고정 그림,colophon-galaxy.jpg,,normal,,,,
+colophon-errata,const,고정 문구,,,long,,정오 — 바로잡습니다,8.5,
+colophon-errata,const,고정 문구,,,long,,"정오는 지난 호에서 잘못 실린 것을 바로잡는 자리입니다. 쪽과 바로잡을 내용을 한 줄씩 적고, 온도록 운영자",8.5,
+colophon-errata,slot,계약,payload.errata[i].where,payload.errata,long,,11월호 18쪽,9.0,4
+colophon-errata,slot,계약,payload.errata[i].text,payload.errata,long,,"“세 번째 질문”의 답 둘이 서로 바뀌어 실렸습니다. 세준 → 서영, 서영 → 세준이 맞습니다.",9.0,37
+colophon-errata,const,고정 문구,,,long,,"날짜나 장소, 이름이 잘못 실렸다면 앱의 설정 › 문의로 알려 주세요. 다음 호의 정오에 쪽과 함께 바로잡아",8.5,
+colophon-errata,const,고정 문구,,,long,,"두 사람이 직접 쓴 대화와 메모는 바로잡을 때도 다듬지 않습니다. 원문 그대로 다시 싣거나, 원하면 빼고 그",8.5,
+colophon-errata,asset,고정 그림,colophon-galaxy.jpg,,long,,,,
 colophon-errata,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
 colophon-errata,slot,렌더러 계산,@page,,,,39,11.0,1
 contents,const,고정 문구,,,,,CONTENTS,112.0,
@@ -116,6 +123,8 @@ da-close,slot,렌더러 계산,@da.closeStops[i].placeName,@da.closeStops,photos
 da-close,slot,렌더러 계산,@da.closeStops[i].time,@da.closeStops,photos,,7:50 저녁,7.5,4
 da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[0].text,@da.closeStops,photos,Y,물가를 따라 불빛이 길게 이어져 있었다. 해가 지니까 바람이 갑자기 차가워져서 서영이가 내 주머니에 손을 넣,9.5,17
 da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[0].authorName,@da.closeStops,photos,Y,— 세준의 메모,7.0,23
+da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[1].text,@da.closeStops,photos,Y,,9.5,17
+da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[1].authorName,@da.closeStops,photos,Y,,7.0,23
 da-close,const,고정 문구,,@da.closeStops,photos,Y,AI,7.0,
 da-close,slot,렌더러 계산,@da.closeStops[i].aiCaption,@da.closeStops,photos,Y,,9.5,
 da-close,slot,렌더러 계산,@da.closeStops[i].seq,@da.closeStops,photos-0,,05,20.0,1
@@ -123,6 +132,8 @@ da-close,slot,렌더러 계산,@da.closeStops[i].placeName,@da.closeStops,photos
 da-close,slot,렌더러 계산,@da.closeStops[i].time,@da.closeStops,photos-0,,7:50 저녁,7.5,4
 da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[0].text,@da.closeStops,photos-0,Y,물가를 따라 불빛이 길게 이어져 있었다. 해가 지니까 바람이 갑자기 차가워져서 서영이가 내 주머니에 손을 넣,9.5,26
 da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[0].authorName,@da.closeStops,photos-0,Y,— 세준의 메모,7.0,36
+da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[1].text,@da.closeStops,photos-0,Y,,9.5,26
+da-close,slot,렌더러 계산,@da.closeStops[i].userNotes[1].authorName,@da.closeStops,photos-0,Y,,7.0,36
 da-close,const,고정 문구,,@da.closeStops,photos-0,Y,AI,7.0,
 da-close,slot,렌더러 계산,@da.closeStops[i].aiCaption,@da.closeStops,photos-0,Y,,9.5,
 da-close,slot,렌더러 계산,@da.lastStops[i].seq,@da.lastStops,,,06,20.0,1
@@ -131,10 +142,13 @@ da-close,slot,렌더러 계산,@da.lastStops[i].time,@da.lastStops,,,9:30 밤,7.
 da-close,slot,렌더러 계산,@da.lastStops[i].userNotes[0].text,@da.lastStops,,Y,“오늘의 마지막은 크림 새우와 생맥주. 테이블 위로 무지개 빛이 비쳐서 사진을 몇 번이나 다시 찍었다. 잔을,9.5,34
 da-close,const,고정 문구,,@da.lastStops,,Y,“,46.0,
 da-close,slot,렌더러 계산,@da.lastStops[i].userNotes[0].authorName,@da.lastStops,,Y,— 서영의 메모,7.0,46
+da-close,slot,렌더러 계산,@da.lastStops[i].userNotes[1].text,@da.lastStops,,Y,,9.5,34
+da-close,slot,렌더러 계산,@da.lastStops[i].userNotes[1].authorName,@da.lastStops,,Y,,7.0,46
 da-close,const,고정 문구,,@da.lastStops,,Y,AI,7.0,
 da-close,slot,렌더러 계산,@da.lastStops[i].aiCaption,@da.lastStops,,Y,,9.5,
 da-close,const,고정 문구,,,,,이날을 다시 이야기할 세 물음,9.0,
-da-close,slot,계약,payload.articles[i].closingQuestions[i].text,payload.articles[i].closingQuestions,,,이날의 데이트는 10점 만점에 몇 점인가요?,9.0,33
+da-close,slot,계약,payload.articles[i].closingQuestions[i].aiMark,payload.articles[i].closingQuestions,,Y,,7.0,1
+da-close,slot,계약,payload.articles[i].closingQuestions[i].text,payload.articles[i].closingQuestions,,,이날의 데이트는 10점 만점에 몇 점인가요?,9.0,16
 da-close,const,고정 문구,,,,,■,9.0,
 da-close,photo,두 사람의 사진,@da.closePhotos[1],,,Y,,,
 da-close,slot,렌더러 계산,@da.lastPhotoCaption,,,Y,06 · 9:30 밤 · 이날의 마지막 사진,7.0,26
@@ -148,6 +162,8 @@ da-night,slot,렌더러 계산,@da.nightStops[i].placeName,@da.nightStops,,,그�
 da-night,slot,렌더러 계산,@da.nightStops[i].time,@da.nightStops,,,4:30 낮,7.5,3
 da-night,slot,렌더러 계산,@da.nightStops[i].userNotes[0].text,@da.nightStops,,Y,처음 해 보는 나이프 페인팅. 세준이는 보라색만 잔뜩 올렸고 나는 파스텔을 이것저것 섞었다. 다 그린 두 장,9.5,24
 da-night,slot,렌더러 계산,@da.nightStops[i].userNotes[0].authorName,@da.nightStops,,Y,— 서영의 메모,7.0,33
+da-night,slot,렌더러 계산,@da.nightStops[i].userNotes[1].text,@da.nightStops,,Y,,9.5,24
+da-night,slot,렌더러 계산,@da.nightStops[i].userNotes[1].authorName,@da.nightStops,,Y,,7.0,33
 da-night,const,고정 문구,,@da.nightStops,,Y,AI,7.0,
 da-night,slot,렌더러 계산,@da.nightStops[i].aiCaption,@da.nightStops,,Y,,9.5,
 da-night,photo,두 사람의 사진,@da.nightPhoto,,,Y,,,
@@ -175,6 +191,8 @@ da-opener,slot,렌더러 계산,@da.openerStops[i].placeName,@da.openerStops,,,�
 da-opener,slot,렌더러 계산,@da.openerStops[i].time,@da.openerStops,,,11:20 낮,7.5,3
 da-opener,slot,렌더러 계산,@da.openerStops[i].userNotes[0].text,@da.openerStops,,Y,문 열자마자 들어가서 광장이 텅 비어 있었다. 하늘이 너무 파래서 사진을 찍으면 전부 거짓말처럼 나왔다. 시,9.5,56
 da-opener,slot,렌더러 계산,@da.openerStops[i].userNotes[0].authorName,@da.openerStops,,Y,— 서영의 메모,7.0,36
+da-opener,slot,렌더러 계산,@da.openerStops[i].userNotes[1].text,@da.openerStops,,Y,,9.5,26
+da-opener,slot,렌더러 계산,@da.openerStops[i].userNotes[1].authorName,@da.openerStops,,Y,,7.0,36
 da-opener,slot,렌더러 계산,@da.openerStops[i].aiCaption,@da.openerStops,,Y,,9.5,
 da-opener,slot,렌더러 계산,@page,,,,04,11.0,1
 da-opener,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
@@ -184,6 +202,8 @@ da-stops,slot,렌더러 계산,@da.pageStops[i].placeName,@da.pageStops,photos,,
 da-stops,slot,렌더러 계산,@da.pageStops[i].time,@da.pageStops,photos,,12:40 낮,7.5,3
 da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[0].text,@da.pageStops,photos,Y,,9.5,24
 da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[0].authorName,@da.pageStops,photos,Y,,7.0,33
+da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[1].text,@da.pageStops,photos,Y,,9.5,24
+da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[1].authorName,@da.pageStops,photos,Y,,7.0,33
 da-stops,const,고정 문구,,@da.pageStops,photos,Y,AI,7.0,
 da-stops,slot,렌더러 계산,@da.pageStops[i].aiCaption,@da.pageStops,photos,Y,놀이공원을 나와 아파트 단지 사이로 난 산책길을 걸었습니다. 단풍이 반쯤 든 나무 아래로 낙엽이 깔려 있었고,9.5,23
 da-stops,slot,렌더러 계산,@da.pageStops[i].seq,@da.pageStops,photos-0,,02,20.0,1
@@ -191,6 +211,8 @@ da-stops,slot,렌더러 계산,@da.pageStops[i].placeName,@da.pageStops,photos-0
 da-stops,slot,렌더러 계산,@da.pageStops[i].time,@da.pageStops,photos-0,,12:40 낮,7.5,3
 da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[0].text,@da.pageStops,photos-0,Y,,9.5,26
 da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[0].authorName,@da.pageStops,photos-0,Y,,7.0,36
+da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[1].text,@da.pageStops,photos-0,Y,,9.5,26
+da-stops,slot,렌더러 계산,@da.pageStops[i].userNotes[1].authorName,@da.pageStops,photos-0,Y,,7.0,36
 da-stops,const,고정 문구,,@da.pageStops,photos-0,Y,AI,7.0,
 da-stops,slot,렌더러 계산,@da.pageStops[i].aiCaption,@da.pageStops,photos-0,Y,놀이공원을 나와 아파트 단지 사이로 난 산책길을 걸었습니다. 단풍이 반쯤 든 나무 아래로 낙엽이 깔려 있었고,9.5,26
 da-stops,photo,두 사람의 사진,@da.pagePhotos[i].path,@da.pagePhotos,,Y,,,
@@ -224,7 +246,7 @@ dna-hearts,const,고정 문구,,,,,개방성,8.5,
 dna-hearts,slot,계약,payload.strengths[k] | payload.complements[k] (값 쌍),,,,72 · 78,10.0,2
 dna-hearts,const,고정 문구,,,,,친화성,8.5,
 dna-hearts,const,고정 문구,,,,,정서 안정성,8.5,
-dna-hearts,slot,렌더러 계산,"@issue.names[i] + 고정 꼬리 ""이 높은 값""(받침에 따라 이/가)",,,,세준이 높은 값,8.5,10
+dna-hearts,slot,렌더러 계산,"@issue.names[i] + 고정 꼬리 ""이 높은 값""(받침에 따라 이/가)",,,,세준이 높은 값,8.5,8
 dna-hearts,const,고정 문구,,,,,성실성,8.5,
 dna-hearts,const,고정 문구,,,,,외향성,8.5,
 dna-hearts,slot,렌더러 계산,고정 문장 + 검사 응답 달(@dna.testMonth),,,,"근거 — 스턴버그 · 애착 문항, 두 사람의 11월 응답 · 두 값과 차이를 적었습니다.",7.5,70
@@ -540,7 +562,7 @@ note,slot,렌더러 계산,@note.materials[i].used2Sep,@note.materials,,Y,·,8.5
 note,slot,렌더러 계산,@note.materials[i].used2Pre,@note.materials,,Y,달력,8.5,1
 note,slot,렌더러 계산,@note.materials[i].used2,@note.materials,,Y,1,21.0,1
 note,slot,렌더러 계산,@note.materials[i].unit2,@note.materials,,Y,장,8.5,1
-note,const,고정 문구,,,,Y,싣지 않은 것,8.0,
+note,const,고정 문구,,,,Y,싣지 않은 것,9.0,
 note,slot,렌더러 계산,@note.volumes[i].label,@note.volumes,,,사진,11.0,7
 note,slot,렌더러 계산,@note.volumes[i].collectedPre,@note.volumes,,Y,,8.5,
 note,slot,렌더러 계산,@note.volumes[i].collected,@note.volumes,,,64,26.0,1
@@ -549,8 +571,8 @@ note,slot,렌더러 계산,@note.volumes[i].usedPre,@note.volumes,,Y,,8.5,
 note,slot,렌더러 계산,@note.volumes[i].used,@note.volumes,,,28,26.0,1
 note,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
 note,slot,렌더러 계산,@page,,,,03,11.0,1
-note,const,고정 문구,,@note.notUsed,,Y,다정한 말들 — 지면 상한을 넘은 말 4개,8.0,
-note,const,고정 문구,,@note.emptyCorners,,Y,어깨너머 — 활성 커플이 100쌍보다 적은 달이라 싣지 않았습니다,8.0,
+note,const,고정 문구,,@note.notUsed,,Y,다정한 말들 — 지면 상한을 넘은 말 4개,7.5,
+note,const,고정 문구,,@note.emptyCorners,,Y,어깨너머 — 활성 커플이 100쌍보다 적은 달이라 싣지 않았습니다,7.5,
 over-opener,asset,고정 그림,os-hall.jpg,,,,,,
 over-opener,const,고정 문구,,,,,OVER THE SHOULDER — 어깨너머,11.0,
 over-opener,const,고정 문구,,,,,READING ROOM,11.0,
@@ -731,7 +753,7 @@ setlog-table,slot,렌더러 계산,@setlog.timeline[i].a.shortLabel,@setlog.time
 setlog-table,slot,렌더러 계산,@setlog.timeline[i].b.time,@setlog.timeline,,Y,,19.0,2
 setlog-table,slot,렌더러 계산,@setlog.timeline[i].b.seq,@setlog.timeline,,Y,,7.5,1
 setlog-table,slot,렌더러 계산,@setlog.timeline[i].b.shortLabel,@setlog.timeline,,Y,,8.5,
-setlog-table,slot,렌더러 계산,@setlog.timeline[i].overlapMark,@setlog.timeline,,,,12.0,5
+setlog-table,slot,렌더러 계산,@setlog.timeline[i].overlapMark,@setlog.timeline,,,,6.5,9
 setlog-table,slot,렌더러 계산,@page,,,,16,11.0,1
 setlog-table,slot,렌더러 계산,@issue.footerBand,,,,ONDOLOG — DEC. 2026,6.5,12
 sponsored,const,고정 문구,,,,,SPONSORED — 협찬,11.0,

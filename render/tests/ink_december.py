@@ -237,7 +237,7 @@ def scenario() -> dict:
     return {'corners': [fx.corner_row(t, c, seq=n) for n, (t, c) in enumerate(parts.items(), 1)], 'materials': MATERIALS}
 
 
-# 캔버스와 같은 자리에 같은 견본 사진(`ONDOLOG_ink_v4_2_5_samples.zip`의 파일 이름 - 사진은 저장소에 들이지 않는다)
+# 캔버스와 같은 자리에 같은 견본 사진(`ONDOLOG_ink_v4_2_5_samples.zip` - v4.2.7에도 같은 사진의 파일 이름 - 사진은 저장소에 들이지 않는다)
 SAMPLE_OF = {
     'dec-stop1': 'da-park', 'dec-river-8': 'cover-rose', 'dec-stop2': 'da-apt', 'dec-stop3': 'da-cafe', 'dec-stop4': 'da-paint', 'dec-stop5': 'da-night', 'dec-stop6': 'da-bar',
     'dec-river-0': 'tm-river', 'dec-tm1': 'tm-tablet', 'dec-tm2': 'tm-exhibit', 'dec-tm3': 'tm-bookcafe', 'dec-tm4': 'tm-ivy',
