@@ -11,6 +11,7 @@
  */
 
 import { CHAT_METRICS_V0, type ChatEvent, type PairValue } from './chatMetrics'
+import { containsEmoji, withoutEmoji } from './emojiText'
 import { inSentOrder } from './matchOrder'
 
 /** 맞장구로 보는 낱말 21개 - 이 목록 하나뿐이다. */
@@ -21,8 +22,6 @@ const WORDS: ReadonlySet<string> = new Set(REACTION_WORDS)
 
 const URL_RE = /(?:https?:\/\/|www\.)\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)+\/\S*/giu
 const QUESTION_RE = /[?？]/u
-/** 이모지와 그것을 잇거나 꾸미는 문자(살빛 · 이음 · 모양 고르개 · 국기 · 키캡 테두리). 바탕은 29쪽 `hasEmoji`와 같은 `Extended_Pictographic`. */
-const EMOJI_PARTS_RE = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u{200D}\u{FE0E}\u{FE0F}\u{20E3}\u{E0020}-\u{E007F}]+/gu
 const LAUGH_RE = /[ㅋㅎㅠㅜ]+/gu
 const MARKS_RE = /[\p{P}\p{S}]+/gu
 
@@ -30,10 +29,11 @@ export const asksQuestion = (text: string | null): boolean => text !== null && Q
 
 export function isReaction(text: string | null): boolean {
   if (text === null || asksQuestion(text)) return false
-  const bare = text.normalize('NFC').replace(EMOJI_PARTS_RE, ' ').replace(LAUGH_RE, ' ')
+  const nfc = text.normalize('NFC')
+  const bare = withoutEmoji(nfc).replace(LAUGH_RE, ' ')
   const words = bare.replace(MARKS_RE, ' ').split(/\s+/u).filter((w) => w !== '')
   // 남은 낱말이 없으면 이모지나 ㅋㅎㅠㅜ가 실제로 있었을 때만(문장 부호뿐인 것은 아니다)
-  return words.length === 0 ? bare !== text.normalize('NFC') : words.every((w) => WORDS.has(w))
+  return words.length === 0 ? containsEmoji(nfc) || nfc.search(LAUGH_RE) >= 0 : words.every((w) => WORDS.has(w))
 }
 
 export interface MatchReactions {

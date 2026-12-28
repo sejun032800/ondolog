@@ -73,9 +73,9 @@ DEC40 = ['cover-photo', 'contents', 'note', 'da-opener', 'da-stops', 'da-night',
 
 
 class Import(unittest.TestCase):
-    def test_94_files_and_no_sample_photo(self):
+    def test_96_files_and_no_sample_photo(self):
         files = [f for f in ip.INK_DIR.rglob('*') if f.is_file()]
-        self.assertEqual(len(files), 94)
+        self.assertEqual(len(files), 96)   # 디자인 v4.2.7의 94개 + 이모지 글꼴과 그 라이선스(R224-2)
         self.assertEqual([f.name for f in (ip.INK_DIR / 'images' / 'sample').iterdir()], ['README.txt'])
         self.assertEqual([f.name for f in files if f.suffix == '.pdf'], ['KoPub_LICENSE.pdf'])
         self.assertFalse((ip.INK_DIR / 'compare.json').exists())

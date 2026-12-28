@@ -280,6 +280,31 @@
       "source": "personality_assessments.attachment (a · b 코드값 + pairLabel - 지면에 유형명 0)",
       "deterministic": true,
       "required": true
+    },
+    {
+      "path": "payload.chat.turnTakingPercent",
+      "type": "number",
+      "source": "src/engine/dnaChat.ts(번갈아 주고받은 비율 × 100)",
+      "deterministic": true,
+      "required": false,
+      "range": [
+        0,
+        100
+      ],
+      "decimals": 0,
+      "trace": "한 달 전체 · 자르기 전의 값. LLM 요청에는 넣지 않는다",
+      "ink": "ink로 만든 호에만 있다. 옛 호와 지금 판(v2.2.0)은 없고, 없으면 지면은 전과 같은 꼴",
+      "r217": "R217-2"
+    },
+    {
+      "path": "payload.chat.replyTrendLine (ink)",
+      "type": "string|null",
+      "source": "src/engine/dnaChat.ts printedTrendLine",
+      "deterministic": true,
+      "required": false,
+      "tone": "합니다체",
+      "trace": "ink는 그래프에 찍히는 두 사람의 값(분)으로 정한다: 줄어든 쪽만 있으면 짧았습니다 · 늘어난 쪽만 있으면 길었습니다 · 둘 다 같으면 비슷했습니다 · 엇갈리거나 한 주라도 값이 없으면 null. 지금 판은 두 사람을 합친 중앙값 그대로",
+      "r224": "R224-6"
     }
   ],
   "sample": {

@@ -2,7 +2,8 @@
  * ink 31쪽의 한 달치 매치 리포트(ROADMAP R222-2) · 22쪽의 승인 여부(R216-5). 합성 입력만 쓴다 - 12월 재료의 값은 `scripts/ops/i1eInkFields.test.ts`가 본다.
  */
 import { computeChatMetrics, type ChatEvent } from '../../src/engine/chatMetrics'
-import { dnaChatFacts } from '../../src/engine/dnaChat'
+import { dnaChatFacts, printedTrendLine } from '../../src/engine/dnaChat'
+import { containsEmoji, emojiMessageCounts } from '../../src/engine/emojiText'
 import { splitLeagueWeeks, weeklyChatMetrics } from '../../src/engine/leagueSeason'
 import { guestTextUnapproved, type GuestReplyPartRow } from '../../src/engine/guest20c'
 import { asksQuestion, isReaction, matchReactions, REACTION_WORDS } from '../../src/engine/matchReactions'
@@ -90,6 +91,40 @@ describe('N주 - 달력의 주(월요일 시작)', () => {
     const line = (events: ChatEvent[]) => dnaChatFacts(computeChatMetrics(events, PEOPLE), DEC, events, PEOPLE)?.replyTrendLine
     expect(line(talk('2026-12-02', '2026-12-30'))).toBe('첫째 주와 다섯째 주의 간격이 같았습니다.')
     expect(line(talk('2026-12-09', '2026-12-22'))).toBe('둘째 주와 넷째 주의 간격이 같았습니다.')
+  })
+})
+
+describe('ink 29쪽 이모지(R224-3)', () => {
+  const m = (who: string, text: string) => say(who, '2026-12-05T10:00:00', 0, text)
+
+  it('이모지가 든 메시지의 수 - 한 메시지에 여럿이어도 1 · 국기만 있어도 1 · ㅋㅋ는 아니다 · 사진은 세지 않는다', () => {
+    const photo: ChatEvent = { ...m(A, ''), kind: 'media', text: null }
+    expect(emojiMessageCounts([m(A, '좋아 👍👍😊'), m(A, '🇰🇷'), m(A, 'ㅋㅋ ㅠㅠ'), photo, m(B, '👨‍👩‍👧'), m(B, '❤️ ❄️'), m(B, '1️⃣'), m(B, '1 # *')], PEOPLE)).toEqual({ a: 2, b: 3 })
+    expect(emojiMessageCounts([], PEOPLE)).toEqual({ a: 0, b: 0 })
+  })
+
+  it('31쪽 어시스트와 같은 함수 - 이모지뿐인 메시지는 모두 맞장구다', () => {
+    for (const w of ['😋', '🇰🇷', '1️⃣', '👍🏻', '❄️']) expect([w, containsEmoji(w), isReaction(w)]).toEqual([w, true, true])
+  })
+})
+
+describe('ink 25쪽 "첫째 주보다 …"(R224-6)', () => {
+  const line = (...rows: [number | null, number | null][]) => printedTrendLine(rows.map(([a, b], i) => ({ weekLabel: `${i}`, a, b })))
+
+  it('찍히는 두 사람의 값으로 정한다', () => {
+    expect(line([4, 6], [9, 9], [3, 6])).toBe('첫째 주보다 셋째 주의 간격이 짧았습니다.')
+    expect(line([4, 6], [3, 5])).toBe('첫째 주보다 둘째 주의 간격이 짧았습니다.')
+    expect(line([3, 6], [3, 7])).toBe('첫째 주보다 둘째 주의 간격이 길었습니다.')
+    expect(line([3, 6], [9, 1], [3, 6], [null, null])).toBe('첫째 주와 셋째 주의 간격이 비슷했습니다.')
+    expect(line([0.3, 6], [0.7, 6])).toBe('첫째 주와 둘째 주의 간격이 비슷했습니다.')   // 둘 다 "1분 미만"
+  })
+
+  it('엇갈리거나 한 주라도 한 사람의 값이 없으면 문장이 없다', () => {
+    expect(line([3, 6], [4, 5])).toBeNull()
+    expect(line([3, null], [3, 6])).toBeNull()
+    expect(line([3, null], [2, null])).toBeNull()
+    expect(line([3, 6], [null, null])).toBeNull()
+    expect(line()).toBeNull()
   })
 })
 

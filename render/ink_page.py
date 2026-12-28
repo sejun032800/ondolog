@@ -21,6 +21,7 @@ from bs4 import BeautifulSoup, NavigableString  # noqa: E402
 
 import ink_placement as placing  # noqa: E402
 import ink_slots  # noqa: E402
+import ink_text  # noqa: E402
 import measured  # noqa: E402
 from slot_fill import optional_times  # noqa: E402
 from facts import as_list  # noqa: E402
@@ -137,6 +138,9 @@ def fill_page(spec: Any, templates: dict) -> str:
     for img in soup.select('img[data-src]'):
         img['alt'] = ''   # 틀의 alt는 견본 사진을 설명한다 - 두 사람의 사진에 남의 설명을 달지 않는다
     place_photos(soup, spec)
+    twice = ink_text.drop_repeats(soup, templates[spec.stem], spec.computed.get('_people') or [], (spec.corner or {}).get('payload'))
+    if twice:
+        raise InkError(f'한 지면에 같은 문장이 두 번 있다 ({spec.stem}): {twice}')
     keep_whole(soup)
     if spec.computed.get('_leadByCode'):   # 틀은 여는 글에 늘 AI 표시를 단다 - 코드가 만든 글이면 뗀다
         for el in soup.select('[data-slot="@da.lead"] [data-const]'):
@@ -146,6 +150,7 @@ def fill_page(spec: Any, templates: dict) -> str:
             if el.get_text().startswith('TO THE TWO OF YOU'):
                 el.parent.decompose()
                 break
+    ink_text.add_emoji_font(soup)
     return str(soup)
 
 
@@ -486,10 +491,12 @@ def render_pages(files: list, sides: list, image_width: int, jpeg_quality: int, 
                 page.goto(f.as_uri(), wait_until='load')
                 findings = audit_ink(page, side, js, extra)
                 fonts = leak_check(page)
-                findings += [{'k': 'leak', 't': name} for name in fonts['leaks']]
                 pdf = page.pdf(width='210mm', height='297mm', print_background=True, margin={'top': '0', 'right': '0', 'bottom': '0', 'left': '0'}, prefer_css_page_size=True)
                 image = page.locator('body').screenshot(type='jpeg', quality=jpeg_quality)
                 png = page.locator('body').screenshot(type='png') if with_png else None
+                if fonts['leaks']:   # 어느 글자인지까지 알린다(R224-2). 지면을 바꾸므로 다 찍은 뒤
+                    chars = ink_text.missing_glyphs(page)
+                    findings += [{'k': 'leak', 't': name, 'chars': chars} for name in fonts['leaks']]
                 page.close()
                 out.append({'file': f.name, 'pdf': pdf, 'image': image, 'png': png, 'findings': findings, 'design': {'ran': True, 'same': True}, 'fontsUsed': fonts['used'], 'side': side})
         finally:

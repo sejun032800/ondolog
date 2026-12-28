@@ -42,6 +42,12 @@ v4.0 ASSETS §3과 같다(29장). 출처는 Proteur가 견본용으로 준 사�
 - 표지 제호 = Anton 윤곽 경로(글자가 아니라 OFL 서체에서 뽑은 모양)
 - 바코드 막대 · 협찬 기하 마크 · O—X 선 · 그래프(렌더러가 그린다)
 
+## 4-0. 틀에 넣은 서체 가운데 디자인 압축에 없는 것
+
+| 서체 | 쓴 곳 | 라이선스 | 받은 곳 |
+|---|---|---|---|
+| Noto Color Emoji (`fonts/NotoColorEmoji.woff2`) | 두 사람 · 게스트의 글에 든 이모지 | SIL OFL 1.1 (`fonts/LICENSES/NotoColorEmoji_OFL.txt`) | npm `@fontsource/noto-color-emoji` 6.0.1의 파일 |
+
 ## 4. 서체(그림을 만드는 데만 씀 · 틀에는 넣지 않음)
 
 | 서체 | 쓴 곳 | 라이선스 | 받은 곳 |

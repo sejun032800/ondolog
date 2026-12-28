@@ -33,6 +33,7 @@
 | `fields[].original` | 원문 칸 — **원문 불변 · 자르지 않음(R29-3)** + 앱 · 웹 입력에서 막을 글자 수 제안(`input_limit_suggestion`) |
 | `fields[].trace` | 숫자 칸이 실제 데이터로 거슬러 올라가는 경로(P4 · 판정 금지) |
 | `fields[].aspect_info` | 사진 칸에 가로세로 비율 정보(`width` · `height`)가 있는지 |
+| `fields[].ink` | ink로 만든 호에만 저장되는 선택 칸의 뜻. 옛 호와 지금 판(v2.2.0)의 저장 내용은 바뀌지 않는다 |
 | `sample` | 합성 예시 |
 | `open_questions` | PM · 디자인이 닫을 것 |
 

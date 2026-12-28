@@ -198,6 +198,17 @@
       "source": "시즌 개요(결정론) - 주마다 두 사람 OVR · 채팅 주 · 먼저 말 건 비율(채팅 주만). 승/무/패 0(④ 결정 전)",
       "deterministic": true,
       "required": true
+    },
+    {
+      "path": "payload.matchMonth",
+      "type": "object",
+      "shape": "{possession:{a,b}|null, received:{a,b}|null, lateNight:{a|null,b|null}, rally:{roundTrips,date|null}, switches, shots:{a,b}, assists:{a,b}} - 앞의 셋은 정수 %, 나머지는 센 수",
+      "source": "src/engine/matchMonth.ts",
+      "deterministic": true,
+      "required": false,
+      "trace": "그달 전체의 메시지에서 센 값. ink 31쪽의 일곱 줄. LLM 요청에는 넣지 않는다. payload.matchReport(마지막 주)는 그대로 남는다",
+      "ink": "ink로 만든 호에만 있다. 옛 호와 지금 판(v2.2.0)은 없고, 없으면 지면은 전과 같은 꼴",
+      "r222": "R222-2"
     }
   ],
   "sample": {

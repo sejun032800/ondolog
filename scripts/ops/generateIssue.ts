@@ -91,6 +91,7 @@ import type { ZodType } from 'zod'
 import { computeChatMetrics } from '../../src/engine/chatMetrics.ts'
 import { computeLoveDnaFacts } from '../../src/engine/loveDna.ts'
 import { dnaChatFacts, type DnaChatFacts } from '../../src/engine/dnaChat.ts'
+import { emojiMessageCounts } from '../../src/engine/emojiText.ts'
 import { matchMonthFacts } from '../../src/engine/matchMonth.ts'
 import { computeRoughGuess } from '../../src/engine/roughGuess.ts'
 // 2.0-A2 연애리그 별지(위임 `m20-a2` ⑧) - 관측 · 수축 v0(`LEAGUE_COEFFICIENTS = LEAGUE_V0` · r161 R161-4)
@@ -991,6 +992,8 @@ export async function generateIssue(
               items: [...guess.facts.items],
               busiestDay: guess.facts.busiestDay,
               monthlyTopic: guess.facts.monthlyTopic,
+              // R224-3 - ink 29쪽 06. 저장에만 싣는다(LLM 요청은 그날의 메시지만 읽는다) · v2.2.0 호에는 칸이 없다
+              ...(edition === 'ink' ? { emojiMessages: emojiMessageCounts(extras.chatEvents, extras.people) } : {}),
             },
             dayMessages: assembled.messages.filter((m) => kstDayKey(m.source.at) === (guess.facts.busiestDay as { date: string }).date),
           }
@@ -1360,10 +1363,12 @@ export async function generateIssue(
   }
 }
 
-/** 25쪽 대화 칸의 저장 꼴 - 번갈아 주고받은 비율(R217-2)은 ink로 만든 호에만 싣는다(v2.2.0의 저장 내용은 그대로). */
+/** 25쪽 대화 칸의 저장 꼴 - 번갈아 주고받은 비율(R217-2)과 찍히는 값으로 정한 "첫째 주보다 …" 문장(R224-6)은 ink로 만든 호에만 싣는다(v2.2.0의 저장 내용은 그대로). */
 export function storedDnaChat(chat: DnaChatFacts, ink: boolean) {
-  const { turnTakingPercent, ...basic } = chat
-  return { ...basic, replyWeekly: [...chat.replyWeekly], ...(ink ? { turnTakingPercent } : {}) }
+  const { turnTakingPercent, printedTrendLine, ...basic } = chat
+  if (!ink) return { ...basic, replyWeekly: [...chat.replyWeekly] }
+  const { replyTrendLine: _combined, ...rest } = basic
+  return { ...rest, replyWeekly: [...chat.replyWeekly], ...(printedTrendLine === undefined ? {} : { replyTrendLine: printedTrendLine }), turnTakingPercent }
 }
 
 /** 리그가 빠진 호의 주 수(발행 노트 재료) - 엔진의 주 나누기 그대로. */

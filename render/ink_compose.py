@@ -79,6 +79,8 @@ DNA_BALANCE = '주고받기 점수는 두 사람이 번갈아 주고받은 비�
 GUEST_ALL, GUEST_SOME = '보내 주신 글은 모두 원문 그대로 실었습니다.', '실은 글은 모두 원문 그대로입니다.'   # R199-10 · R216-5
 HEARTS_LEAD = '스턴버그의 세 가지 마음에 두 사람의 값을 나란히 놓았습니다.'
 TYPESET = '서체 · Pretendard · KoPub바탕체 · 배민 도현체 · Anton\nSaira Semi Condensed · Cormorant Garamond'
+EMOJI_MIN = 5   # 29쪽 06 - 이모지가 든 메시지가 두 사람을 합쳐 이보다 적으면 항목을 뺀다(R224-3)
+ROUGH_SIMILAR = 10   # 엔진 `ROUGH_GUESS_V0.similarPercentPoints`와 같은 값(시험이 대조)
 OVER_OFTEN, OVER_RARER = ' 열 번 중 여덟 번은 사진이 남았습니다.', ' 사진보다는 드물게 남았습니다.'   # 틀 33쪽의 고정 글자 가운데 그달 비율에 달린 문장
 RALLY_TEXT = '1분 안에 이어진 왕복이 가장 길었던 때'
 MATCH_MONTH = {'possession': 'possession', 'shots_on_target': 'shots', 'give_take_balance': 'received', 'late_night': 'lateNight', 'assists': 'assists'}   # 틀의 줄 → `matchMonth`의 칸
@@ -1175,6 +1177,10 @@ class InkIssue:
         topic = as_dict(p.get('monthlyTopic'))
         t8 = as_dict(topic.get('item'))
         day = as_dict(p.get('busiestDay'))
+        if 6 in items and as_dict(p.get('emojiMessages')):   # R224-3 - 이모지가 든 메시지를 나눈 값. 칸이 없는 옛 호는 저장된 비율 그대로
+            items[6] = self._emoji_share(items[6], p['emojiMessages'])
+            if items[6] is None:
+                del items[6]
         a, bb = self.names
         title = lambda n, x: f"{n:02d} {x.get('label')}"  # noqa: E731
         line = lambda x: str(x.get('line') or '')  # noqa: E731
@@ -1216,6 +1222,17 @@ class InkIssue:
         self.toc_rough = f'재미로 보는 지면 · {len(items) + bool(day) + bool(topic)}항목'
         return out
 
+    def _emoji_share(self, item: dict, count: dict) -> Optional[dict]:
+        """29쪽 06 - 두 사람을 합쳐 `EMOJI_MIN`보다 적으면 None(항목을 뺀다). 뜻이 있는 만큼 모였을 때만 100으로 나눈다."""
+        n = [int(count.get(k) or 0) for k in ('a', 'b')]
+        if sum(n) < EMOJI_MIN:
+            return None
+        pa = int(n[0] * 100 / sum(n) + 0.5)
+        got = [(self.names[0], pa), (self.names[1], 100 - pa)]
+        similar = abs(2 * pa - 100) < ROUGH_SIMILAR
+        text = f'두 사람 비슷합니다 — {pa} : {100 - pa}' if similar else ' : '.join(f'{who}님 {v}' for who, v in sorted(got, key=lambda t: -t[1]))
+        return {**item, 'similar': similar, 'a': {'name': got[0][0], 'value': got[0][1]}, 'b': {'name': got[1][0], 'value': got[1][1]}, 'text': text, 'byMessage': True}
+
     def _rough_measured(self, meas: dict, items: dict, day: dict, topic: bool) -> Any:
         a, bb = self.names
         rng = [n for n in (4, 5, 6) if n in meas] + ([7] if day else [])
@@ -1245,27 +1262,30 @@ class InkIssue:
                 good = isinstance(v, (int, float)) and not isinstance(v, bool)
                 sid[ns], sid[vs], bars[vs] = (f'{label} · {who}', f'{v:g}', v) if good else ('', '', None)
         say = lambda x: ('두 사람 비슷합니다' if x.get('similar') else str(x.get('line') or ''))  # noqa: E731
-        d4 = [as_dict(r.get(k)).get('display') for k in ('a', 'b')]
         ratio = lambda x: ' : '.join(f"{as_dict(x.get(k)).get('value'):g}" for k in ('a', 'b')) if x else ''  # noqa: E731
         sid.update({
-            'p29.037': f"04 {r.get('label')}" if r else '', 'p29.041': str(r.get('line') or ''),
+            'p29.037': f"04 {r.get('label')}" if r else '', 'p29.041': self._reply_result(sec) if ok else '',
             'p29.042': f"05 {meas[5].get('label')}" if 5 in meas else '', 'p29.045': f'{say(meas[5])} — {ratio(meas[5])}' if 5 in meas else '',
             'p29.046': f"06 {meas[6].get('label')}" if 6 in meas else '', 'p29.049': f'{say(meas[6])} — {ratio(meas[6])}' if 6 in meas else '',
             'p29.050': '07 가장 말이 많았던 날' if day else '', })
-        if 4 in meas and r.get('similar') and all(d4):
-            sid['p29.041'] = f'두 사람 비슷합니다\n{d4[0]} · {d4[1]}'
-        for v, shown in zip(sec, d4):   # 1분보다 짧은 값은 25쪽과 같은 말로('45초' → '1분 미만')
-            if shown and isinstance(v, (int, float)) and v < 60:
-                sid['p29.041'] = re.sub(rf'(?<!\d){re.escape(str(shown))}', minute_text(v / 60), sid['p29.041'])
-        for n, k in ((4, 'p29.041'), (5, 'p29.045'), (6, 'p29.049')):   # 새 필드가 오면 그 문장 그대로
+        for n, k in ((5, 'p29.045'), (6, 'p29.049')):   # 문장이 함께 오면 그 문장 그대로
             if meas.get(n, {}).get('text'):
                 sid[k] = meas[n]['text']
         drops = [] if ok else [('p29.014', 0), ('p29.015', 2)]
         drops += [(k, 1) for k, there in (('p29.037', 4 in meas), ('p29.042', 5 in meas), ('p29.046', 6 in meas), ('p29.050', bool(day)), ('p29.012', bool(meas))) if not there]
-        swap = {'p29.044': [('하루의 첫 메시지를 누가 보냈는지 셌습니다.', f'{count_ko(session_gap_hours())} 시간 넘게 쉰 뒤 먼저 말을 건 쪽을 셌습니다.')]} if 5 in meas else {}
+        swap = {'p29.044': [('하루의 첫 메시지를 누가 보냈는지 셌습니다.', f'{count_ko(session_gap_hours())} 시간 쉰 뒤 먼저 말을 건 쪽을 셌습니다.')]} if 5 in meas else {}   # R224-4
+        if meas.get(6, {}).get('byMessage'):
+            swap['p29.048'] = [('두 사람이 보낸 이모지를 나눠 셌습니다.', '이모지가 든 메시지를 나눠 셌습니다.')]
         d = day_of(day.get('date'))
         view = _views(self.r['rough_guess'], {'busiestDay': {'dateText': md_week(d) if d else '', 'line': day.get('line') or ''}})
         return self.page('rough-guess-measured', view, (), 'rough_guess', sid=sid, bars=bars, drops=drops, swap=swap, guess={'photo': photo}, _slots=[guess_key], **self.cap_label(photo))
+
+    def _reply_result(self, seconds: list) -> str:
+        """29쪽 04의 두 줄(R224-5) - 견주는 것은 지면에 **찍히는 분**이다. 둘 다 1분 미만이면 같은 것."""
+        a, b = (minute_text(v / 60) for v in seconds)
+        if a == b:
+            return f'두 사람 비슷합니다\n중앙값 {a}'
+        return f'{self.names[0] if seconds[0] < seconds[1] else self.names[1]}님 답장이 조금 더 빠릅니다\n중앙값 {a} · {b}'
 
     # -- 연애리그 -------------------------------------------------------------
 
@@ -1348,11 +1368,18 @@ class InkIssue:
                     f, t = (as_dict(as_dict(w['cards'][c]).get('stats')).get(key) for w in (chat_weeks[0], chat_weeks[-1]))
                     row[side] = {'fromTo': f'{f} → {t}', 'deltaText': '' if f == t else f"{'▲' if t > f else '▼'}{abs(t - f)}"}
                 rows.append(row)
-        changes = [as_dict(c) for c in as_list(p.get('statChanges')) if not is_blank(as_dict(c).get('explanation'))]
+        told: set = set()
+        written = [c for c in (as_dict(x) for x in as_list(p.get('statChanges'))) if not is_blank(c.get('explanation'))]
+        changes = []
+        for c in written:   # AI가 같은 문장을 두 번 냈으면 하나만(R224-7)
+            key = ' '.join(str(c.get('explanation') or '').split())
+            if key not in told:
+                told.add(key)
+                changes.append(c)
         cap = int(measured.get('ink:leagueChanges') or LEAGUE_CHANGES_MAX)
         shown = changes[:cap]
-        if len(shown) < len(changes):
-            self.not_used['league_monthly'] = f'연애리그 — 변동 해설 {len(changes)}개 중 {len(shown)}개 실음'
+        if len(shown) < len(written):
+            self.not_used['league_monthly'] = f'연애리그 — 변동 해설 {len(written)}개 중 {len(shown)}개 실음'
         for c in shown:
             self.say('leagueChange', 'league_monthly.statChanges', c['explanation'])
         compact = sum(len(str(c['explanation'])) for c in shown) > LEAGUE_COMPACT_CHARS or bool(measured.get('ink:leagueCompact'))
@@ -1908,6 +1935,8 @@ def _compose_round(b: Any, book: Any, placed: dict, last: bool) -> tuple:
                                                                                           'heightDropped': int(measured.get('ink:sweet') or 0)}, 'issueOrdinal': k.ordinal}}
     out = c.Composition(pages, b.theme, list(b.shown), b.sentences, report)
     out.originals = list(k.originals)
+    for p in out.pages:   # 같은 문장 찾기(`ink_text.drop_repeats`)가 두 사람 · 게스트의 원문은 보지 않는다
+        p.computed['_people'] = out.originals
     out.memo_pairs = k.memo_pairs   # 한도 안의 둘째 메모가 있는 정류장 수 - 있으면 `ink_page.settle`이 면을 나눈 뒤 한 번 더 잰다
     out.sponsor_media = list(dict.fromkeys(k.sponsor_media))   # 협찬 로고 - 두 사람의 사진이 아니라 사진 수에 세지 않는다
     return k, out

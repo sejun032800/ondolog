@@ -911,7 +911,7 @@ def gate_failure(audit: dict[str, Any], issue_id: str) -> Optional[str]:
     blocked = audit.get('blocked', [])
     if blocked:
         reasons.append('넘침 · 잘림 · 겹침을 받을 길이 없는 칸이 있다(옮길 수 없는 자리): ' + '; '.join(
-            f"{b['n']}쪽 {b['stem']} {b['k']}" for b in blocked))
+            f"{b['n']}쪽 {b['stem']} {b['k']}" + (f" - 글꼴에 없는 글자 {' · '.join(b['chars'])}" if b.get('chars') else '') for b in blocked))
     left = audit.get('feedbackLeft', [])
     if left:
         reasons.append('되받기 길의 넘침 · 겹침이 남았다: ' + '; '.join(f"{b['n']}쪽 {b['stem']} {b['k']}" for b in left))
@@ -942,7 +942,7 @@ def audit_summary(composition: Composition, results: list[dict[str, Any]], issue
         for f in res['findings']:
             way = route(f, movable, extra)
             if way == 'fail' and not (f['k'] == 'clipped' or (f['k'] == 'overset' and f.get('originalSlots'))):
-                blocked.append({'n': n, 'stem': spec.stem, 'k': f['k']})
+                blocked.append({'n': n, 'stem': spec.stem, 'k': f['k'], **({'chars': f['chars']} if f.get('chars') else {})})
             elif way == 'feedback':
                 feedback_pages.add(n)
                 feedback_left.append({'n': n, 'stem': spec.stem, 'k': f['k']})

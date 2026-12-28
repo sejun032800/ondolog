@@ -244,8 +244,8 @@ class Sentences(unittest.TestCase):
         src = (HERE.parents[1] / 'src/engine/chatMetrics.ts').read_text(encoding='utf-8')
         self.assertEqual(int(re.search(r'sessionGapMs: (\d+) \* 60 \* 60 \* 1000', src).group(1)), ic.session_gap_hours())
         got = at(filled(december(), 'rough-guess-measured'), 'p29.044')
-        self.assertEqual(got, f'{ic.count_ko(ic.session_gap_hours())} 시간 넘게 쉰 뒤 먼저 말을 건 쪽을 셌습니다.')
-        self.assertEqual(got, '여섯 시간 넘게 쉰 뒤 먼저 말을 건 쪽을 셌습니다.')
+        self.assertEqual(got, f'{ic.count_ko(ic.session_gap_hours())} 시간 쉰 뒤 먼저 말을 건 쪽을 셌습니다.')
+        self.assertEqual(got, '여섯 시간 쉰 뒤 먼저 말을 건 쪽을 셌습니다.')
 
     def test_under_a_minute(self):
         for a, b, want in ((45, 300, ('<1', '5')), (45, 20, ('<1', '<1')), (60, 300, ('1', '5'))):

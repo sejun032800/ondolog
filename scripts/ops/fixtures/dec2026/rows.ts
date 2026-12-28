@@ -57,7 +57,7 @@ export function decTables(raw: DecRaw): Record<string, readonly Row[]> {
     ],
     guest_invites: [{
       id: 'inv-dec', couple_id: COUPLE_ID, form: 'statement', milestone_type: 'days', milestone_days: raw.guest.milestone.day, milestone_date: raw.guest.milestone.date, question_codes: [], custom_question: null,
-      created_at: '2026-12-10T10:00:00+09:00', statement_a: 'A01', statement_b: 'B01', statement_b_who: 'a', statement_c: 'C01', statement_a_text: '둘은 처음부터 닮았다.', statement_b_text: '먼저 연락하는 쪽은 하준이다.', statement_c_text: '10년 뒤에도 똑같이 놀고 있다.',
+      created_at: '2026-12-10T10:00:00+09:00', statement_a: 'A01', statement_b: 'B01', statement_b_who: 'a', statement_c: 'C01', statement_a_text: '두 사람은 처음 봤을 때부터 잘 어울렸다.', statement_b_text: `먼저 연락하는 쪽은 늘 ${raw.couple.A.name}이다.`, statement_c_text: '10년 뒤에도 두 사람은 지금처럼 장난치며 지낼 것이다.',
     }],
     guest_responses: [],
     guest_replies: raw.guest.responses.map((r, i) => ({ id: `rep${i}`, invite_id: 'inv-dec', couple_id: COUPLE_ID, nickname: r.nickname, relation: r.relation, filtered: false, responded_at: `2026-12-12T1${i}:00:00+09:00` })),

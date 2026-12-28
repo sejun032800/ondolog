@@ -9,15 +9,16 @@ import * as path from 'path'
 import { ENTRIES_BUCKET } from '../../supabase/functions/_shared/mediaPath.ts'
 import { computeChatMetrics, type ChatEvent } from '../../src/engine/chatMetrics.ts'
 import { dnaChatFacts } from '../../src/engine/dnaChat.ts'
+import { emojiMessageCounts } from '../../src/engine/emojiText.ts'
 import { isChatWeek, splitLeagueWeeks, weeklyChatMetrics } from '../../src/engine/leagueSeason.ts'
 import { computeLoveDnaFacts } from '../../src/engine/loveDna.ts'
 import { matchMonthFacts } from '../../src/engine/matchMonth.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
-import { LeagueMonthlyPayloadSchema, LeagueMonthlyStoredSchema, LoveDnaStoredSchema, PublicationNoteStoredSchema } from '../../src/types/corners/storedContent.ts'
+import { LeagueMonthlyPayloadSchema, LeagueMonthlyStoredSchema, LoveDnaStoredSchema, PublicationNoteStoredSchema, RoughGuessStoredSchema } from '../../src/types/corners/storedContent.ts'
 import { buildDecTables } from './fixtures/dec2026/tables.ts'
 import { PROFILE_A, PROFILE_B } from './fixtures/m20a2-league/leagueFixtures'
 import { COUPLE_ID, FIXTURE_YEAR, SEJUN_ID, SEOYOUNG_ID, buildTables, periodOf } from './fixtures/m1-month/dataset.ts'
-import { LEAGUE_ENTRY, LOVE_DNA_ENTRY, generateIssue, type GenerateParams } from './generateIssue.ts'
+import { LEAGUE_ENTRY, LOVE_DNA_ENTRY, generateIssue, storedDnaChat, type GenerateParams } from './generateIssue.ts'
 import { memoryMedia, memoryStore } from './opsMemoryStore.ts'
 
 const NORM: NormData = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/engine/data/norm-synthetic-v3.json'), 'utf8'))
@@ -26,7 +27,7 @@ const Y = FIXTURE_YEAR
 const BASIC: GenerateParams = { coupleId: COUPLE_ID, periodStart: `${Y}-09-01`, periodEndExclusive: `${Y}-10-01`, cadence: 'monthly' }
 const INK: GenerateParams = { ...BASIC, edition: 'ink' }
 const couple = { id: COUPLE_ID, status: 'active', nickname: 'test-i1e', members: [SEJUN_ID, SEOYOUNG_ID].map((id) => ({ id, ai_usage_agreed_at: AGREED })) }
-const NEW_KEYS = ['matchMonth', 'turnTakingPercent', 'guestTextUnapproved']
+const NEW_KEYS = ['matchMonth', 'turnTakingPercent', 'guestTextUnapproved', 'emojiMessages']
 
 const assessment = (id: string, userId: string, over: Record<string, unknown>) => ({
   id, user_id: userId, seq: 1, mbti: 'ENFJ', q1: 'A', q2: 'B', big_o: 60, big_c: 70, big_e: 80, big_a: 50, big_n: 40, stern_intimacy: 70, stern_passion: 60, stern_commitment: 80,
@@ -56,10 +57,11 @@ async function run(params: GenerateParams, guests: Record<string, unknown>[]) {
   const content = (t: string) => store.corners.find((c) => c.corner_type === t)?.content
   return { report, content }
 }
-const strip = (value: unknown): string => JSON.stringify(value, (k, v) => (NEW_KEYS.includes(k) ? undefined : v))
+/** "첫째 주보다 …" 문장(`replyTrendLine`)은 ink에서 정하는 법이 다르다(R224-6) - 두 쪽 모두 빼고 견준다. */
+const strip = (value: unknown): string => JSON.stringify(value, (k, v) => (NEW_KEYS.includes(k) || k === 'replyTrendLine' ? undefined : v))
 
 describe('ink에만 생기는 저장 칸', () => {
-  it('ink 호에는 셋이 있고, 셋을 빼면 v2.2.0의 저장 내용과 바이트까지 같다', async () => {
+  it('ink 호에는 새 칸이 있고, 그것을 빼면 v2.2.0의 저장 내용과 바이트까지 같다', async () => {
     const [ink, basic] = [await run(INK, [answer('가', true, true)]), await run(BASIC, [answer('가', true, true)])]
     expect(ink.report.realApiCalls).toBe(0)
     const league = LeagueMonthlyStoredSchema.parse(ink.content('league_monthly')).payload
@@ -68,10 +70,11 @@ describe('ink에만 생기는 저장 칸', () => {
     expect(league.matchReport.weekLabel).toBe(league.current.weekLabel)   // 지금 칸은 마지막 주 그대로
     expect(chat?.turnTakingPercent).toEqual(expect.any(Number))
     expect(PublicationNoteStoredSchema.parse(ink.content('publication_note')).payload.noteMaterials.guestTextUnapproved).toBe(false)
+    expect(RoughGuessStoredSchema.parse(ink.content('rough_guess')).payload.emojiMessages).toEqual({ a: expect.any(Number), b: expect.any(Number) })
     for (const t of ['league_monthly', 'love_dna', 'publication_note', 'special_guest', 'rough_guess']) {
       const text = JSON.stringify(basic.content(t))
       expect(NEW_KEYS.filter((k) => text.includes(k))).toEqual([])
-      expect(strip(ink.content(t))).toBe(text)
+      expect(strip(ink.content(t))).toBe(strip(basic.content(t)))
     }
   })
 
@@ -120,6 +123,15 @@ describe('12월 재료', () => {
       possession: { a: 49, b: 51 }, received: { a: 50, b: 50 }, lateNight: { a: 12, b: 16 }, rally: { roundTrips: 12, date: '2026-12-13' }, switches: 1,
       shots: { a: 21, b: 16 }, assists: { a: 0, b: 1 },
     })
+  })
+
+  it('R224 - 이모지가 든 메시지 하준 5 · 다영 9 · 25쪽 문장은 찍히는 값(두 주 모두 3 · 6)으로', () => {
+    expect(emojiMessageCounts(events, who)).toEqual({ a: 5, b: 9 })
+    expect([chat.replyWeekly[0], chat.replyWeekly[4]].map((w) => [w.a, w.b])).toEqual([[3, 6], [3, 6]])
+    expect(chat.printedTrendLine).toBe('첫째 주와 다섯째 주의 간격이 비슷했습니다.')
+    expect(storedDnaChat(chat, true).replyTrendLine).toBe(chat.printedTrendLine)
+    expect(storedDnaChat(chat, false)).toMatchObject({ replyTrendLine: '첫째 주보다 다섯째 주의 간격이 길었습니다.' })
+    expect(JSON.stringify(storedDnaChat(chat, false))).not.toContain('printed')
   })
 
   it('다른 쪽의 같은 뜻 값과 같다 - 25쪽 받은 답장 · 대화가 있던 다섯 주 · 저장 꼴을 통과한다', () => {

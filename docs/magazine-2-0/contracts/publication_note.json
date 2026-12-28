@@ -108,6 +108,9 @@
     "new_cells_m20nf": [
       "noteMaterials.interview.answersCollected (선택 · 정수) = 실은 회차의 답 + 공개되지 않은 회차의 답 개수(호 전체의 수 하나 - 회차 · 사람 · 문항은 적지 않음). ink 노트 '우리 사이 답'의 모은 수. 없으면 실은 회차의 답만 센다(R211-4)",
       "noteMaterials.guest {textsLeft, marksLeft} (선택 · 정수) = 두 사람이 골랐지만 코너에 담기지 않은 게스트 답의 수(다른 링크 · 다른 꼴 · 코너가 빠진 달의 응원). 노트 '싣지 않은 것'에 코너당 한 줄 · 이름과 글 0"
+    ],
+    "new_cells_ink": [
+      "noteMaterials.guestTextUnapproved (선택 · 참거짓) = 두 사람 모두의 승인을 받지 못한 게스트 글이 있는가. 몇 개인지 · 누구인지 · 글은 적지 않는다. ink 특별 게스트의 안내 문장만 읽는다. ink로 만든 호에만 있고, 없으면 그 문장을 쓰지 않는다(R216-5)"
     ]
   }
 }

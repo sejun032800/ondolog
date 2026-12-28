@@ -478,6 +478,8 @@ export const RoughGuessPayloadSchema = z.object({
     })
     .nullable(),
   monthlyTopic: z.object({ id: z.number().int().min(1).max(12), title: z.string().min(1), item: ProbabilityItemSchema }),
+  /** 이모지가 든 메시지의 수(한 달 · 한 메시지에 여럿이어도 1 · R224-3). ink 29쪽 06만 읽는다 - ink로 만든 호에만 있다. */
+  emojiMessages: z.object({ a: z.number().int().min(0), b: z.number().int().min(0) }).optional(),
 })
 
 export const RoughGuessStoredSchema = cornerEnvelopeSchema(RoughGuessPayloadSchema)

@@ -232,7 +232,7 @@ class ReplyMinutes(unittest.TestCase):
         item.update(a={'name': dec.A, 'value': 45, 'display': '45초'}, b={'name': dec.B, 'value': 300, 'display': '5분'}, line='세준님 45초 · 서영님 5분')
         comp = ink(sc)
         doc = soup(comp, 'rough-guess-measured')
-        self.assertEqual((at(doc, 'p29.016'), at(doc, 'p29.018'), at(doc, 'p29.041')), ('<1', '5', '세준님 1분 미만 · 서영님 5분'))
+        self.assertEqual((at(doc, 'p29.016'), at(doc, 'p29.018'), at(doc, 'p29.041')), ('<1', '5', '세준님 답장이 조금 더 빠릅니다\n중앙값 1분 미만 · 5분'.replace('\n', '')))
         self.assertIn('세준 1분 미만, 서영 5분', page(comp, 'dna-match').computed['dna']['replyMedianLine'])
 
     def test_chart_breaks_at_empty_weeks(self):

@@ -1,3 +1,14 @@
+# 저장소에서 더한 것 — 컬러 이모지 글꼴 (ROADMAP R224-2 · 2026-12-28)
+
+**다음 디자인 판으로 통째로 바꿀 때 아래 셋이 빠지면 안 된다.** 빠지면 `render/tests/test_i3_pages.py`가 떨어지고, 이모지가 있는 호가 글꼴 검사에 걸려 멈춘다.
+
+1. `fonts/NotoColorEmoji.woff2` (1,999,420바이트 · sha256 `138d4015…3595b`)
+2. `fonts/LICENSES/NotoColorEmoji_OFL.txt`
+3. `fonts-ink.css`의 `@font-face` 한 줄
+
+글꼴 이름은 틀에 적지 않는다. 렌더러(`render/ink_text.py`)가 이모지가 있는 지면에만 이름 줄의 넓은 이름(`serif` · `sans-serif`) 바로 앞에 더한다. 맨 뒤에 두면 ☎ · ☺에 윈도우 글꼴이 낀다.
+이모지가 없는 지면은 글꼴을 넣기 전과 바이트까지 같다. `tools/check.py`는 그대로다 - 이 폴더의 글꼴이면 통과하고 컴퓨터의 글꼴(Segoe UI Emoji)이면 걸린다.
+
 # CHANGES — ink v4.2.7 (디자인 묶음 12b · ROADMAP r212 · 2026-12-23)
 
 12월호 40쪽의 모습은 v4.2.5 · v4.2.6과 같다(두 배 해상도 화면 비교 · 다른 픽셀 0). 렌더러가 새로 할 일 0 · 새 슬롯 0 · 새 서체 0 · 새 그림 0.

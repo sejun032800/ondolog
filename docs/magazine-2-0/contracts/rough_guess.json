@@ -79,6 +79,17 @@
         1,
         12
       ]
+    },
+    {
+      "path": "payload.emojiMessages",
+      "type": "object",
+      "shape": "{a, b} - 정수 0 이상",
+      "source": "src/engine/matchReactions.ts(31쪽 어시스트와 같은 이모지 판정 src/engine/emojiText.ts) · 저장 scripts/ops/generateIssue.ts",
+      "deterministic": true,
+      "required": false,
+      "trace": "이모지가 든 메시지의 수(한 달 · 한 메시지에 여럿이어도 1 · 국기 포함). 지면은 두 사람에게 나눈 몫(%)을 찍는다. 합쳐 다섯보다 적으면 06을 싣지 않는다",
+      "ink": "ink로 만든 호에만 있다. 옛 호와 지금 판(v2.2.0)은 없고, 없으면 지면은 전과 같은 꼴",
+      "r224": "R224-3 ~ R224-5"
     }
   ],
   "sample": {

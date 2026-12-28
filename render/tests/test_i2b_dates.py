@@ -6,6 +6,7 @@
 """
 
 import copy
+import itertools
 import json
 import re
 import sys
@@ -33,8 +34,18 @@ TITLE_MAX = int(re.search(r'DATE_TITLE_LINE = \{ min: \d+, max: (\d+)', (ENGINE 
 LONG = '애니메이션전시장에서 서대문형무소역사관까지 걸어갔습니다. 저녁 10시 40분에는 빨간문북카페앞으로 옮겼습니다. '
 
 
+_SYL = '가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후'
+_TURN = itertools.count()
+
+
 def filler(n: int) -> str:
-    return (LONG * 9)[:n - 1].rstrip() + '.'
+    """길이 n의 글. 문장마다 앞 두 글자를 바꾼다(글자 폭은 같다) - 같은 AI 문장은 한 지면에 한 번만 실리므로(R224-7) 되풀이하면 길이를 재지 못한다."""
+    out = ''
+    while len(out) < n:
+        for s in LONG.split('. ')[:-1]:
+            i = next(_TURN)
+            out += _SYL[i % len(_SYL)] + _SYL[i // len(_SYL) % len(_SYL)] + s[2:] + '. '
+    return out[:n - 1].rstrip() + '.'
 
 
 def stored() -> dict:
