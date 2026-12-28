@@ -13,7 +13,7 @@ import { PHOTO_CHECK_TEXT, PHOTO_READ_TEXT } from '../../supabase/functions/_sha
 import { HARNESS_BUDGET_USD, INK_LLM_MODEL, ISSUE_BUDGET_USD, SAFETY_STOP, usageCostUsd, worstCallCostUsd } from '../../src/engine/corners/llmSafety.ts'
 import type { NormData } from '../../src/engine/normPercentile.ts'
 import { COUPLE_ID, SEJUN_ID, SEOYOUNG_ID } from './fixtures/m1-month/dataset.ts'
-import { PREVIOUS_LEAGUE_STATS, decVolumeTables, personalityCheck, photoFiles, withOverShoulderBars, type CheckRow, type DecVolumeRaw, type Size } from './fixtures/dec2026/volume.ts'
+import { decVolumeTables, personalityCheck, photoFiles, withOverShoulderBars, type CheckRow, type DecVolumeRaw, type Size } from './fixtures/dec2026/volume.ts'
 import { INK_CALL_BUDGETS, generateIssue, type GenerateReport, type LiveClientConfig } from './generateIssue.ts'
 import { materialsOf } from './finalMeasureCore.ts'
 import { OpsStopError } from './opsGuards.ts'
@@ -226,11 +226,7 @@ export async function decReplay(m: DecMaterial, round: number): Promise<{ replay
     store.issues[store.issues.indexOf(made)] = issue
     return issue
   }
-  // 시험 값 - 11월 호의 리그 카드(연애리그의 ▲▼). 다른 코너는 넣지 않는다
-  const last = await insert({ couple_id: COUPLE_ID, issue_type: 'monthly', period_start: '2026-11-01', period_end: '2026-11-30', publish_mode: 'compressed' })
-  store.issues[0] = { ...last, published_at: '2026-12-01T09:00:00+09:00' }
-  const card = await store.insertCorner({ couple_id: COUPLE_ID, issue_id: last.id, corner_type: 'league_monthly', seq: 7, period_start: '2026-11-01', period_end: '2026-11-30' })
-  store.corners[store.corners.indexOf(card)] = { ...card, status: 'published', content: { payload: { current: { cards: PREVIOUS_LEAGUE_STATS.map((stats) => ({ stats })) } } } }
+  // 지난 호는 넣지 않는다 - 12월이 두 사람의 첫 호다(디자인 샘플과 같다)
   return { replay, tables, photos }
 }
 
@@ -343,7 +339,7 @@ export function forbiddenWords(raw: DecVolumeRaw, expected: Record<string, unkno
     ['기대값', Object.keys(expected).filter((k) => /[_수]/.test(k) && k.length >= 5)],
     ['게스트', (raw.guest.responses as { nickname: string; relation: string; cheer: string; answers: { text: string }[] }[]).flatMap((r) => [r.nickname, ...(live ? [] : [r.relation]), r.cheer, ...r.answers.map((a) => a.text)])],
     ['11월 기록', raw.previousMonth.dates.flatMap((x) => [x.dateOn, x.region, ...x.stops.map((s) => s.placeName)])],
-    ['시험 값', ['11월 호', '한쌍 주얼리', '1,284', 'over_shoulder']],
+    ['시험 값', ['한쌍 주얼리', '1,284', 'over_shoulder']],
   ])
 }
 

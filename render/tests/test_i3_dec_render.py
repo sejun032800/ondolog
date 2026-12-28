@@ -29,6 +29,11 @@ class PageFacts(unittest.TestCase):
             ('@note.notUsed', '각자의 하루 — 기록 9건 중 7건 실음', False), ('@note.notUsed', '우리 사이 — 4회차 중 2회차 실음', False),
             ('.seq', '1', False), ('', '0 W1', False)])
 
+    def test_words_that_belong_to_this_issue(self):
+        said = [f'1쪽에 틀의 견본 글자가 남았다 ({w})' for w in ('DEC.', '1ST ', '서영 5분')]
+        self.assertEqual(m.left_words(said, 1), said[2:])
+        self.assertEqual(m.left_words(said, 2), said[1:])   # 둘째 호의 1ST는 견본이 남은 것이다
+
     def test_sample_texts_cover_every_slot(self):
         s = m.sample_texts()
         for key in ('테마 제목', '이달의 우리 여는 글', '맺음', '데이트 제목', '데이트 여는 글', '캡션', '셋째 물음', '기사 1 왼쪽', '기사 1 오른쪽', '기사 2 왼쪽', '기사 2 오른쪽', '기사 3 왼쪽', '기사 4 왼쪽'):

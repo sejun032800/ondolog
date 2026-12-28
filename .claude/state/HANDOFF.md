@@ -16,17 +16,18 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I3` 지면 고치기 · 12월 재현 도구 (메인 세션, 2026-12-28, 위임 `phase-7/m20-i3-dispatch-december-run.md`) - **끝 보고 · 미커밋**
+## `I3` 지면 고치기 · 12월 재현 도구 (메인 세션, 2026-12-28, 위임 `phase-7/m20-i3-dispatch-december-run.md`) - **커밋됨(`4abc2a6` · `9bd4551`) · 작은 고침 셋은 미커밋**
 
 - 이모지 글꼴 = `render/issue/ink/fonts/NotoColorEmoji.woff2`. 이모지가 있는 지면에만 이름 줄에 붙는다(`render/ink_text.py`). 디자인 판을 통째로 바꾸면 글꼴 · `fonts-ink.css`의 한 줄 · `ASSETS.md`가 빠지므로 `ink/CHANGES.md`를 보고 다시 넣는다(빠지면 `test_i3_pages.py`가 떨어진다).
 - 이모지 판정은 `src/engine/emojiText.ts` 하나(29쪽 06 · 31쪽 어시스트). 29쪽 06은 `rough_guess.payload.emojiMessages`(ink로 만든 호에만)가 있어야 새 꼴이 된다.
 - 한 지면에 같은 문장이 두 번: AI의 글은 뒤의 것을 지우고, 코드의 글이면 호를 멈춘다(`ink_text.drop_repeats`). 시험의 채움 글은 문장마다 앞 글자를 바꿔야 길이를 잰다.
 - 재현 도구: 명령은 `finalMeasureCli.ts <plan|run|report> --set dec` · `final_measure_render.py render --set dec`. 글의 길은 실제 `generateIssue` 그대로이고 저장소와 사진만 메모리다(`finalMeasureInk.ts`). 산출은 `scripts/ops/out/m20dec/`(git 밖). 사진 폴더는 `--photos`를 여러 번.
 - 재료 · 기대값 = `scripts/ops/fixtures/dec2026/`(초안 3). 시험 값을 쓴 칸은 `volume.ts`의 `TEST_VALUES`. `fake_pages.json`은 가짜 한 권의 지면 글자(시험용)로, 재료나 틀의 자리가 바뀌면 다시 만든다.
+- 재현 재료에는 지난 호가 없다 - 12월이 첫 호다(디자인 샘플과 같다). 시험 값은 어깨너머와 협찬뿐이다. 11월 21일의 데이트와 사진 둘은 함정이라 남아 있다.
 - 열린 항목
   - [ ] 재현 `run`은 사람이 키를 넣고 돌린다. 보내도 되는 사진 목록 파일도 사람이 만든다(저장소 밖)
   - [ ] 어깨너머의 요일 · 시간대 막대를 엔진이 저장하지 않아 실제 호에서는 그 지면이 빠진다(전부터). 재현 도구에서는 시험 값
-  - [ ] 29쪽 05가 비슷하지 않을 때의 꼴("먼저 말을 거는 쪽 — X님 — 62 : 38")이 어색하다 - PM이 볼 것
+  - [x] 29쪽 05가 비슷하지 않을 때 "다영님 62 : 하준님 38"(큰 쪽이 앞 · `ink_compose._shares`)
 
 ## `I1` 마 ② 둘째 메모 · 긴 정오 · 한 달치 매치 리포트 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i1e-dispatch-ink-v4_2_7-import.md` ② + r223) - **닫음(커밋 `4703728`)**
 

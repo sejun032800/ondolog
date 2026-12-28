@@ -88,6 +88,7 @@ def main(mode: str) -> int:
 DEC_OUT = OUT_ROOT / 'm20dec'
 TOO_SMALL, TOO_DARK = 'size', ('tone', 'black', 'uneven', 'contrast')
 OWN_MONTH = ('(DEC.)', '(DECEMBER)', '(12월호)')   # 견본이 12월호라 이 호에는 진짜로 나오는 글자
+FIRST_ISSUE = ('(1ST )',)   # 견본이 첫 호라 첫 호에는 진짜로 나오는 글자. 둘째 호부터는 남은 견본이다
 WHY_KO = {'size': '크기가 모자람', 'tone': '밝기가 맞지 않음', 'black': '거의 검음', 'uneven': '글자 자리의 밝기가 고르지 않음', 'contrast': '글자 자리의 대비가 모자람'}
 
 
@@ -200,6 +201,11 @@ def photo_reader(folders: list, files: dict):
     return get
 
 
+def left_words(facts: list, ordinal: int) -> list:
+    """지면 대조에서 이 호에 진짜로 나오는 글자를 뺀 것."""
+    return [x for x in facts if not x.endswith(OWN_MONTH + (FIRST_ISSUE if ordinal == 1 else ()))]
+
+
 def main_dec(round_no: int, folders: list, out: Path = None, home: Path = None) -> int:
     import ink_placement as pl
     sys.stdout.reconfigure(encoding='utf-8')
@@ -234,7 +240,7 @@ def main_dec(round_no: int, folders: list, out: Path = None, home: Path = None) 
             (done / 'left_out.json').write_text(json.dumps(left_out(book, o['files']), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
             pl.layout_file(o['issueId'], home).unlink(missing_ok=True)   # 배치가 끝났다 - 사진을 읽은 값은 남기지 않는다
         audit = json.loads((done / 'audit.json').read_text(encoding='utf-8'))
-        row.update({k: res[k] for k in ('pages', 'reductions', 'pdfMb', 'absent')}, facts=[x for x in res['facts'] if not x.endswith(OWN_MONTH)], placement=res['ink']['placement'], settled=res['settled'], totals=audit['totals'])
+        row.update({k: res[k] for k in ('pages', 'reductions', 'pdfMb', 'absent')}, facts=left_words(res['facts'], o['ordinal']), placement=res['ink']['placement'], settled=res['settled'], totals=audit['totals'])
     except (r.StopError, ComposeError, lv.GateStop, pl.PlacementError) as e:   # 멈추면 그대로 적는다(고치지 않는다)
         row['stopped'] = str(e)[:400]
     (base / 'render').mkdir(exist_ok=True)

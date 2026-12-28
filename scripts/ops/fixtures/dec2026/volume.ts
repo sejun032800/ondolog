@@ -60,8 +60,6 @@ export const TEST_VALUES = [
   { where: '어깨너머 - 다른 커플들의 비율과 쌍 수', rows: 'over_shoulder_cells' },
   { where: '어깨너머 - 요일 · 시간대의 막대(엔진이 아직 저장하지 않는 칸이라 저장된 content에 더한다. 실제 호는 이 칸이 없어 지면이 빠진다)', rows: 'over_shoulder.payload.weekday · photoHours' },
   { where: '협찬 - 가게 열 곳의 이름 · 소개 · 혜택', rows: 'sponsor_slots' },
-  { where: '연애리그 카드의 ▲▼ - 지난달(11월) 두 사람의 스탯', rows: 'league_monthly(11월 호)' },
-  { where: '표지 · 차례 · 뒤표지의 호 번호(2ND) - 11월 호가 있는 권이라 둘째 호가 된다', rows: 'issues(11월 호)' },
 ] as const
 
 const ratio = (metric: string, value: number): Row => ({ period_month: '2026-12-01', metric, cell: 'ratio', couples: 1284, value })
@@ -86,12 +84,6 @@ const SPONSORS: readonly (readonly [string, string, string, string | null, strin
   ['우편함', 'POST BOX', 'LETTER KIT', null, '편지지, 봉투, 우표, 밀랍까지 한 상자에 담은 손편지 세트입니다. 한 달 뒤 도착하는 느린 우편도 있습니다.', '느린 우편 1통 무료', 'Letter'],
   ['향 기록소', 'SCENT ARCHIVE', 'PERFUME', '서촌', '두 사람이 고른 장소의 기억으로 향을 섞어 작은 병 두 개에 나눠 담아 드립니다.', '2인 조향 수업 15% 할인', ''],
 ]
-/** 11월 호 리그 카드의 스탯(하준 · 다영). */
-export const PREVIOUS_LEAGUE_STATS = [
-  { pus: 73, emp: 78, att: 68, def: 74, tac: 62, rea: 83 },
-  { pus: 78, emp: 83, att: 84, def: 66, tac: 70, rea: 72 },
-] as const
-
 export interface VolumeOptions {
   /** `data_entries`의 id → 파일에서 읽은 크기. 없는 사진은 크기 없이 들어간다(조립이 뺀다). */
   readonly sizes: ReadonlyMap<string, Size>

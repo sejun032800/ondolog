@@ -72,6 +72,17 @@ describe('한 권을 끝까지', () => {
     expect(new Set(full.state.calls.map((c) => c.group))).toEqual(new Set(['photo_read', 'photo_check', 'writing']))
     expect(full.state.calls.map((c) => c.step)).not.toContain('other')
   })
+  it('첫 호다 - 지난 호 · 지난달과 견준 값이 0이고, 연애리그 요청에 11월과 지난 호가 없다', () => {
+    expect(full.result.ordinal).toBe(1)
+    const payload = (type: string) => (full.result.corners.find((c) => c.corner_type === type)?.content as { payload: Record<string, unknown> }).payload
+    const league = payload('league_monthly') as { current: { cards: { statDeltas: unknown }[] }; weeklyCards: unknown[] }
+    expect(league.current.cards.map((c) => c.statDeltas)).toEqual([null, null])
+    expect(league.weeklyCards).toHaveLength(5)
+    expect(payload('love_dna').score).toMatchObject({ firstIssue: true, previousTotal: null, delta: null })
+    const sent = full.bodies.map((b) => JSON.parse(b) as WireBody).filter((b) => stepOfTexts({ system: systemOf(b), user: '' }).step === 'league')
+    expect(sent).toHaveLength(1)
+    expect(JSON.stringify(sent[0].messages)).not.toMatch(/11월|2026-11|지난달|지난 호|statDeltas|previous/)
+  })
   it('키 · 요청 id · 사진 데이터는 어느 파일에도 없고, 모든 요청이 한 모델이다', async () => {
     const down = await run({ down: (step) => (step === 'date:write' ? 400 : undefined) })
     for (const text of [...full.files.map.values(), ...down.files.map.values()]) expect(text).not.toMatch(/sk-TESTKEY|req_SECRET123|"data":|base64/)
@@ -283,7 +294,8 @@ describe('report', () => {
     expect(sentencesOf(raw, full.result, PAGES).filter((s) => s.page === null && !s.slot.startsWith('데이트 12.12') && !/하준 PUS|두 사람의 결 (애착|닮은|다른)/.test(s.slot))).toEqual([])
     expect(text).toMatch(/tm-exhibit\.jpg|p17\.jpg|da-\w+\.jpg/)
   })
-  it('시험 값의 목록에 3쪽과 AI가 쓰는 칸이 없다', () => {
+  it('시험 값의 목록에는 어깨너머와 협찬만 있다', () => {
+    expect([...new Set(TEST_VALUES.map((t) => t.where.split(' - ')[0]))]).toEqual(['어깨너머', '협찬'])
     expect(TEST_VALUES.map((t) => t.where).join(' ')).not.toMatch(/발행 노트|3쪽|이달의 우리|데이트/)
   })
   it('한 권의 어림 $1과 견준 줄, 갈래별 금액이 있다', () => {

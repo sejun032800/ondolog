@@ -1228,10 +1228,13 @@ class InkIssue:
         if sum(n) < EMOJI_MIN:
             return None
         pa = int(n[0] * 100 / sum(n) + 0.5)
-        got = [(self.names[0], pa), (self.names[1], 100 - pa)]
         similar = abs(2 * pa - 100) < ROUGH_SIMILAR
-        text = f'두 사람 비슷합니다 — {pa} : {100 - pa}' if similar else ' : '.join(f'{who}님 {v}' for who, v in sorted(got, key=lambda t: -t[1]))
-        return {**item, 'similar': similar, 'a': {'name': got[0][0], 'value': got[0][1]}, 'b': {'name': got[1][0], 'value': got[1][1]}, 'text': text, 'byMessage': True}
+        text = f'두 사람 비슷합니다 — {max(pa, 100 - pa)} : {min(pa, 100 - pa)}' if similar else self._shares(pa, 100 - pa)   # 비슷할 때의 차례 = 왼쪽 막대의 차례(큰 쪽부터)
+        return {**item, 'similar': similar, 'a': {'name': self.names[0], 'value': pa}, 'b': {'name': self.names[1], 'value': 100 - pa}, 'text': text, 'byMessage': True}
+
+    def _shares(self, a: Any, b: Any) -> str:
+        """29쪽 05 · 06이 비슷하지 않을 때의 결과 - "다영님 62 : 하준님 38"(큰 쪽이 앞)."""
+        return ' : '.join(f'{who}님 {v:g}' for who, v in sorted(zip(self.names, (a, b)), key=lambda t: -t[1]))
 
     def _rough_measured(self, meas: dict, items: dict, day: dict, topic: bool) -> Any:
         a, bb = self.names
@@ -1263,11 +1266,15 @@ class InkIssue:
                 sid[ns], sid[vs], bars[vs] = (f'{label} · {who}', f'{v:g}', v) if good else ('', '', None)
         say = lambda x: ('두 사람 비슷합니다' if x.get('similar') else str(x.get('line') or ''))  # noqa: E731
         ratio = lambda x: ' : '.join(f"{as_dict(x.get(k)).get('value'):g}" for k in ('a', 'b')) if x else ''  # noqa: E731
+        six = {'a': {'value': vals[0][1]}, 'b': {'value': vals[1][1]}} if as_dict(meas.get(6)).get('similar') else meas.get(6)   # 비슷할 때는 막대의 차례(큰 쪽부터) - `vals`는 위의 06
         sid.update({
             'p29.037': f"04 {r.get('label')}" if r else '', 'p29.041': self._reply_result(sec) if ok else '',
             'p29.042': f"05 {meas[5].get('label')}" if 5 in meas else '', 'p29.045': f'{say(meas[5])} — {ratio(meas[5])}' if 5 in meas else '',
-            'p29.046': f"06 {meas[6].get('label')}" if 6 in meas else '', 'p29.049': f'{say(meas[6])} — {ratio(meas[6])}' if 6 in meas else '',
+            'p29.046': f"06 {meas[6].get('label')}" if 6 in meas else '', 'p29.049': f'{say(meas[6])} — {ratio(six)}' if 6 in meas else '',
             'p29.050': '07 가장 말이 많았던 날' if day else '', })
+        first = [as_dict(as_dict(meas.get(5)).get(k)).get('value') for k in ('a', 'b')]
+        if 5 in meas and not meas[5].get('similar') and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in first):
+            sid['p29.045'] = self._shares(*first)
         for n, k in ((5, 'p29.045'), (6, 'p29.049')):   # 문장이 함께 오면 그 문장 그대로
             if meas.get(n, {}).get('text'):
                 sid[k] = meas[n]['text']

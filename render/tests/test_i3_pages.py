@@ -127,9 +127,26 @@ class Page29(unittest.TestCase):
     def test_first_word_line(self):
         self.assertEqual(at(rough(), 'p29.044'), '여섯 시간 쉰 뒤 먼저 말을 건 쪽을 셌습니다.')
 
+    def test_first_word_result(self):
+        def first(a, b, similar):
+            def f(p):
+                x = next(x for x in p['items'] if x['no'] == 5)
+                x.update(similar=similar, line='비슷합니다' if similar else f"먼저 말을 거는 쪽 — {'세준' if a >= b else '서영'}님")
+                x['a']['value'], x['b']['value'] = a, b
+            return f
+        for a, b, similar, want in ((62, 38, False, '세준님 62 : 서영님 38'), (38, 62, False, '서영님 62 : 세준님 38'), (100, 0, False, '세준님 100 : 서영님 0'),
+                                    (52, 48, True, '두 사람 비슷합니다 — 52 : 48'), (48, 52, True, '두 사람 비슷합니다 — 48 : 52')):
+            s = rough(tweak=first(a, b, similar))
+            self.assertEqual(at(s, 'p29.045'), want)
+            self.assertEqual([at(s, x) for x in ('p29.019', 'p29.020', 'p29.021', 'p29.022')], ['05 먼저 말 건 쪽 · 세준', str(a), '05 먼저 말 건 쪽 · 서영', str(b)])
+
+    def test_similar_emoji_follows_the_bars(self):
+        s = rough(emoji=(10, 11))
+        self.assertEqual([at(s, x) for x in ('p29.024', 'p29.026')], ['52', '48'])
+
     def test_emoji_share(self):
         self.assertEqual(ic.ROUGH_SIMILAR, int(re.search(r'similarPercentPoints: (\d+)', (HERE.parents[1] / 'src/engine/roughGuess.ts').read_text(encoding='utf-8')).group(1)))
-        for emoji, want in (((5, 9), '서영님 64 : 세준님 36'), ((9, 5), '세준님 64 : 서영님 36'), ((5, 0), '세준님 100 : 서영님 0'), ((10, 11), '두 사람 비슷합니다 — 48 : 52')):
+        for emoji, want in (((5, 9), '서영님 64 : 세준님 36'), ((9, 5), '세준님 64 : 서영님 36'), ((5, 0), '세준님 100 : 서영님 0'), ((10, 11), '두 사람 비슷합니다 — 52 : 48'), ((11, 10), '두 사람 비슷합니다 — 52 : 48')):
             s = rough(emoji=emoji)
             self.assertEqual((at(s, 'p29.049'), at(s, 'p29.048')), (want, '이모지가 든 메시지를 나눠 셌습니다.'))
         s = rough(emoji=(5, 9))
@@ -150,7 +167,7 @@ class Page29(unittest.TestCase):
         def ratio(p):
             x = next(x for x in p['items'] if x['no'] == 6)
             x.update(similar=True)
-            x['a']['value'], x['b']['value'] = 7, 4
+            x['a']['value'], x['b']['value'] = 4, 7   # 막대는 큰 쪽부터라 결과도 큰 쪽부터
         s = rough(tweak=ratio)
         self.assertEqual((at(s, 'p29.048'), at(s, 'p29.049')), ('두 사람이 보낸 이모지를 나눠 셌습니다.', '두 사람 비슷합니다 — 7 : 4'))
 
