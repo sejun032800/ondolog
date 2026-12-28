@@ -64,7 +64,7 @@ export interface IssueOutcome {
 }
 
 /** `render_issue.collect_materials`와 같은 셈 - 기간 KST [시작, 끝) · 미삭제 · 본문 있는 대화 · 그 기간 데이트 · 촬영 시각 사진 ∪ 데이트/구간 묶인 사진 · 묶인 메모. */
-export function materialsOf(tables: Tables, issue: MeasureIssue): IssueOutcome['materials'] {
+export function materialsOf(tables: Tables, issue: Pick<MeasureIssue, 'periodStart' | 'periodEndExclusive'>): IssueOutcome['materials'] {
   const lo = Date.parse(`${issue.periodStart}T00:00:00+09:00`)
   const hi = Date.parse(`${issue.periodEndExclusive}T00:00:00+09:00`)
   const inRange = (v: unknown) => typeof v === 'string' && Date.parse(v) >= lo && Date.parse(v) < hi

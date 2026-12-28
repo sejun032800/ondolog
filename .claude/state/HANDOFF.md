@@ -16,7 +16,19 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - [ ] 칸 단위 권한 표(`messages` · `couples` · `profiles` · `personality_profiles` · `interview_answers` - 026 · 027 · 20261130120100 · 20261206120000)에 칸을 더하면 커플(authenticated) INSERT · UPDATE 권한을 그 칸에 따로 줘야 함 — 아니면 앱 쓰기 42501(기본 권한은 새 표에만 붙는다)
 - [ ] `npx supabase db push --dry-run`에 그 마이그레이션만 나오는지(사람)
 
-## `I1` 마 ② 둘째 메모 · 긴 정오 · 한 달치 매치 리포트 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i1e-dispatch-ink-v4_2_7-import.md` ② + r223) - **② 끝 보고 · 미커밋**
+## `I3` 지면 고치기 · 12월 재현 도구 (메인 세션, 2026-12-28, 위임 `phase-7/m20-i3-dispatch-december-run.md`) - **끝 보고 · 미커밋**
+
+- 이모지 글꼴 = `render/issue/ink/fonts/NotoColorEmoji.woff2`. 이모지가 있는 지면에만 이름 줄에 붙는다(`render/ink_text.py`). 디자인 판을 통째로 바꾸면 글꼴 · `fonts-ink.css`의 한 줄 · `ASSETS.md`가 빠지므로 `ink/CHANGES.md`를 보고 다시 넣는다(빠지면 `test_i3_pages.py`가 떨어진다).
+- 이모지 판정은 `src/engine/emojiText.ts` 하나(29쪽 06 · 31쪽 어시스트). 29쪽 06은 `rough_guess.payload.emojiMessages`(ink로 만든 호에만)가 있어야 새 꼴이 된다.
+- 한 지면에 같은 문장이 두 번: AI의 글은 뒤의 것을 지우고, 코드의 글이면 호를 멈춘다(`ink_text.drop_repeats`). 시험의 채움 글은 문장마다 앞 글자를 바꿔야 길이를 잰다.
+- 재현 도구: 명령은 `finalMeasureCli.ts <plan|run|report> --set dec` · `final_measure_render.py render --set dec`. 글의 길은 실제 `generateIssue` 그대로이고 저장소와 사진만 메모리다(`finalMeasureInk.ts`). 산출은 `scripts/ops/out/m20dec/`(git 밖). 사진 폴더는 `--photos`를 여러 번.
+- 재료 · 기대값 = `scripts/ops/fixtures/dec2026/`(초안 3). 시험 값을 쓴 칸은 `volume.ts`의 `TEST_VALUES`. `fake_pages.json`은 가짜 한 권의 지면 글자(시험용)로, 재료나 틀의 자리가 바뀌면 다시 만든다.
+- 열린 항목
+  - [ ] 재현 `run`은 사람이 키를 넣고 돌린다. 보내도 되는 사진 목록 파일도 사람이 만든다(저장소 밖)
+  - [ ] 어깨너머의 요일 · 시간대 막대를 엔진이 저장하지 않아 실제 호에서는 그 지면이 빠진다(전부터). 재현 도구에서는 시험 값
+  - [ ] 29쪽 05가 비슷하지 않을 때의 꼴("먼저 말을 거는 쪽 — X님 — 62 : 38")이 어색하다 - PM이 볼 것
+
+## `I1` 마 ② 둘째 메모 · 긴 정오 · 한 달치 매치 리포트 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i1e-dispatch-ink-v4_2_7-import.md` ② + r223) - **닫음(커밋 `4703728`)**
 
 - 31쪽의 한 달치 값 = 선택 칸 `league_monthly.payload.matchMonth`(엔진 `matchMonth.ts` · `matchReactions.ts` · `matchOrder.ts`). ink로 만든 호에만 저장하고 AI 요청에는 넣지 않는다. 칸이 없는 옛 호는 지금까지의 꼴 그대로.
 - 같은 방식의 새 칸 둘: `love_dna.payload.chat.turnTakingPercent`(25쪽 문장) · `noteMaterials.guestTextUnapproved`(22쪽 문장).
@@ -26,10 +38,10 @@ HANDOFF에 무언가를 더할 때는 끝에 붙이지 말고 "열린 항목"이
 - 견본 값이 남은 칸 찾기 = `render/tests/test_i1e_leftover.py` + 견본과 겹치는 값이 없는 세 권 `ink_other.py`. 고정 글자여서 같은 칸은 까닭과 함께 표 셋(`FIXED` · `PHRASES` · `PLACES`)에 있다. 틀을 다시 받으면 이 시험부터 본다.
 - 시험: 렌더 43파일 940개(나눠 돌림 · 견본 사진 시험 포함) · jest 174묶음 3,333개 · 타입 검사 셋 0 · gate 통과(335초 · 단독) · ink 시험 권 28개 가운데 `vol6-batch4`만 멈춤.
 - 열린 항목
-  - [ ] ink는 두 사람의 글에 이모지가 하나라도 있으면 글꼴 끼임(`leak`)으로 호를 멈춘다(전부터 · 첫 메모도 같음). 이모지 글꼴을 정해야 한다
-  - [ ] 29쪽 05의 새 문구가 73mm 칸에서 두 줄(79.9mm)이라 아래 글이 6.35mm 밀린다. 겹침은 없다
+  - [x] (I3 이모지 글꼴) ink는 두 사람의 글에 이모지가 하나라도 있으면 글꼴 끼임(`leak`)으로 호를 멈춘다(전부터 · 첫 메모도 같음). 이모지 글꼴을 정해야 한다
+  - [x] (I3 한 줄 문구) 29쪽 05의 새 문구가 73mm 칸에서 두 줄(79.9mm)이라 아래 글이 6.35mm 밀린다. 겹침은 없다
   - [ ] 3쪽 사진 줄의 "다시 실은 사진 N장 · 서로 다른 N장"이 표의 오른쪽 끝을 넘는다(전부터)
-  - [ ] 티키타카가 0왕복인 달의 꼴("0 왕복" · 날짜 없음)은 PE안 - PM 확인 전
+  - [x] 티키타카가 0왕복인 달의 꼴("0 왕복" · 날짜 없음)은 PE안 - PM 확정(R224-8)
   - [ ] 34쪽 둘째 문장(`sponsored.payload.monthLine`)을 적는 칸과 화면은 협찬이 처음 생길 때
 
 ## `I1` 마 ① ink v4.2.7 반입 · 물음마다의 AI 표시 (메인 세션, 2026-12-27, 위임 `phase-7/m20-i1e-dispatch-ink-v4_2_7-import.md`) - **닫음(커밋 `a9e4475`)**

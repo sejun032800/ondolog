@@ -18,6 +18,8 @@
  *   (run) 위에 --allow-env=ONDOLOG_LLM_API_KEY --allow-net=api.anthropic.com 를 더하고 `run`
  *   (report) --allow-read=scripts/ops/out/m20x --allow-write=scripts/ops/out/m20x 로 `report`
  *
+ * 12월 재현(I3): `--set dec` - 지어낸 12월 재료로 ink 한 권. 인자와 산출은 `finalMeasureInkCli.ts`(산출 `scripts/ops/out/m20dec/`). 이 파일의 나머지는 부르지 않는다.
+ *
  * 2.0-X2(R171-11) 작은 재실측: 끝에 `--set x2` - B · C 두 호만 · 산출 `scripts/ops/out/m20x2/`(권한 경로도 m20x2로).
  */
 import { createLlmClient } from '../../supabase/functions/_shared/llmClient.ts'
@@ -38,9 +40,14 @@ import {
 import { renderMeasureReport } from './finalMeasureReport.ts'
 import { ISSUE_BUDGET_USD } from '../../src/engine/corners/llmSafety.ts'
 import { memoryStore } from './opsMemoryStore.ts'
+import { decMain } from './finalMeasureInkCli.ts'
 
 const NORM_FILE = 'src/engine/data/norm-synthetic-v3.json'
 const cmd = Deno.args[0]
+if (Deno.args.some((a, i) => a === '--set' && Deno.args[i + 1] === 'dec')) {
+  await decMain(Deno.args)
+  Deno.exit()
+}
 const SET: 'x' | 'x2' = Deno.args.slice(1).join(' ') === '--set x2' ? 'x2' : 'x'
 if (!['plan', 'run', 'report'].includes(cmd ?? '') || (Deno.args.length > 1 && SET !== 'x2')) {
   throw new OpsStopError('사용: finalMeasureCli.ts plan | run | report [--set x2]')
